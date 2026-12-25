@@ -11,6 +11,15 @@ npm run dev
 
 Mở http://localhost:5173. Kiểm tra trước khi commit: `npm run typecheck`, `npm test`, `npm run build`.
 
+## Trong game có gì
+
+- **Mỗi lượt một khác:** vị trí trại, rương và sự kiện đổi theo từng lượt. Thắng màn 2 sẽ mở bậc khó 1 đến 10, quái mạnh hơn và thưởng nhiều hơn.
+- **Thẻ thăng cấp:** ngoài thẻ cộng chỉ số còn có thẻ đổi cách đánh, ví dụ xác quái nổ dây chuyền.
+- **Trùm:** còn nửa máu thì nổi giận, gọi quái, lao thẳng hoặc bắn đạn vòng tròn.
+- **Doanh trại (nút Chỉ Huy):** trang bị, thiên phú, chọn màn và bậc, 3 nhiệm vụ mỗi ngày, sổ tay tướng và trang bị, nút tắt âm thanh và rung.
+
+Muốn chỉnh cân bằng, sửa các file trong `src/data/`: `stages.json` (màn, trùm, bậc khó, thẻ), `events.json` (sự kiện), `goals.json` (nhiệm vụ, hướng dẫn), `feel.json` (âm thanh, rung).
+
 ## Build APK Android
 
 Cần JDK 21 và Android SDK 36. Đặt `ANDROID_HOME` trỏ tới thư mục SDK, hoặc mở thư mục `android/` bằng Android Studio một lần.
