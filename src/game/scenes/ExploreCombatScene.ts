@@ -58,6 +58,7 @@ import {
   COMMANDER_BASE_STATS,
   ENEMY_MAP,
   FEEL_CONFIG,
+  VFX_CONFIG,
   ENHANCE_CONFIG,
   ITEM_RARITIES,
   ITEM_TEMPLATE_MAP,
@@ -82,6 +83,7 @@ import { AutoUnit } from '../entities/AutoUnit';
 import { Commander } from '../entities/Commander';
 import { Enemy, type EnemyScaling } from '../entities/Enemy';
 import { LootDrop } from '../entities/LootDrop';
+import { VfxSystem, hexColor } from '../systems/VfxSystem';
 import { AoETelegraphSystem } from '../systems/AoETelegraphSystem';
 import { isRareDrop } from '../systems/SoundSystem';
 import { AutoChessCombatSystem } from '../systems/AutoChessCombatSystem';
@@ -165,6 +167,7 @@ export class ExploreCombatScene extends Phaser.Scene {
   private fog!: FogOfWarSystem;
   private joystick!: VirtualJoystick;
   private telegraphs!: AoETelegraphSystem;
+  private vfx!: VfxSystem;
   private combat!: AutoChessCombatSystem;
   private camps: CampRuntime[] = [];
   private chests: ChestRuntime[] = [];
@@ -183,7 +186,7 @@ export class ExploreCombatScene extends Phaser.Scene {
   private vortexTickAccum = 0;
   private vortexDamage = 0;
   private vortexRadius = 240;
-  private vortexRing: Phaser.GameObjects.Arc | null = null;
+  private vortexRing: Phaser.GameObjects.Container | null = null;
   private burnZones: BurnZone[] = [];
   private runEffects: RunEffects = NO_RUN_EFFECTS;
 
@@ -264,8 +267,9 @@ export class ExploreCombatScene extends Phaser.Scene {
     this.initRunState();
 
     // Systems
-    this.telegraphs = new AoETelegraphSystem(this);
-    this.combat = new AutoChessCombatSystem(this, this.telegraphs, {
+    this.vfx = new VfxSystem(this);
+    this.telegraphs = new AoETelegraphSystem(this, this.vfx);
+    this.combat = new AutoChessCombatSystem(this, this.telegraphs, this.vfx, {
       getEffects: () => this.runEffects,
       onBlast: (x, y, radius, rawDamage, color) => this.blast(x, y, radius, rawDamage, color),
       spawnMinion: (archetypeId, x, y) => this.spawnMinion(archetypeId, x, y),
@@ -426,7 +430,7 @@ export class ExploreCombatScene extends Phaser.Scene {
 
     const spreadRow = (list: readonly UnitInstance[], baseY: number) => {
       const count = list.length;
-      const spacing = count > 3 ? 38 : 44;
+      const spacing = count > 3 ? 46 : 52;
       list.forEach((unit, idx) => {
         const x = (idx - (count - 1) / 2) * spacing;
         const arcY = Math.abs(idx - (count - 1) / 2) * (baseY < 0 ? 6 : -4);
@@ -434,8 +438,8 @@ export class ExploreCombatScene extends Phaser.Scene {
       });
     };
 
-    spreadRow(front, -34);
-    spreadRow(back, 34);
+    spreadRow(front, -52);
+    spreadRow(back, 46);
     return offsets;
   }
 
@@ -1174,6 +1178,13 @@ export class ExploreCombatScene extends Phaser.Scene {
 
   private handleEnemyKilled(enemy: Enemy): void {
     EventBus.emit('sfx:play', { id: 'kill' });
+    const tone = hexColor(enemy.archetype.color);
+    this.vfx.glow(enemy.x, enemy.y, enemy.archetype.radius * 2.4, tone, 320);
+    this.vfx.burst(enemy.x, enemy.y, [tone, 0xffffff], enemy.isBoss ? 40 : 12, {
+      speed: enemy.isBoss ? 320 : 170,
+      lifeMs: enemy.isBoss ? 800 : 480,
+      scale: enemy.isBoss ? 1.6 : 1.1,
+    });
     if (enemy.isBoss) {
       EventBus.emit('fx:shake', { strength: 'heavy' });
       this.playStarBurst(enemy.x, enemy.y, 0xfbbf24, 40);
@@ -1207,15 +1218,9 @@ export class ExploreCombatScene extends Phaser.Scene {
   }
 
   private blast(x: number, y: number, radius: number, rawDamage: number, color: number): void {
-    const flash = this.add.circle(x, y, radius, color, 0.4).setScale(0.3).setDepth(45);
-    this.tweens.add({
-      targets: flash,
-      scale: 1,
-      alpha: 0,
-      duration: 280,
-      ease: 'Cubic.easeOut',
-      onComplete: () => flash.destroy(),
-    });
+    this.vfx.glow(x, y, radius * 1.2, color, 320);
+    this.vfx.ring(x, y, radius, color, 320);
+    this.vfx.burst(x, y, [color, 0xffffff], 10, { speed: 200, lifeMs: 380 });
     this.damageEnemiesAround(x, y, radius, rawDamage);
   }
 
@@ -1241,6 +1246,7 @@ export class ExploreCombatScene extends Phaser.Scene {
       zone.ground.setAlpha(0.75 + Math.sin(this.worldTime * 14) * 0.2);
       if (zone.tickAccum >= burnTickSec) {
         zone.tickAccum -= burnTickSec;
+        this.vfx.rise(zone.x, zone.y, zone.radius * 0.8, [0xf97316, 0xfbbf24, 0xef4444], 8);
         this.damageEnemiesAround(zone.x, zone.y, zone.radius, zone.damagePerSec * burnTickSec);
       }
       if (zone.remainingSec <= 0) zone.ground.destroy();
@@ -1374,6 +1380,7 @@ export class ExploreCombatScene extends Phaser.Scene {
       COMMANDER_BASE_STATS,
     );
     this.skillCooldowns[skillId] = skill.cooldownSec;
+    const look = VFX_CONFIG.skills[skillId];
     EventBus.emit('quest:progress', { metric: 'skillsCast' });
 
     EventBus.emit('world:toast', {
@@ -1389,31 +1396,25 @@ export class ExploreCombatScene extends Phaser.Scene {
 
     if (skill.effect === 'aoe_heal') {
       this.commander.heal(power);
+      const healed: Array<AutoUnit | Commander> = [this.commander];
       for (const unit of this.squad) {
         if (unit.alive && Math.hypot(unit.x - this.commander.x, unit.y - this.commander.y) <= skill.radius) {
           unit.heal(power);
+          healed.push(unit);
         }
       }
+      if (look) this.vfx.healWave(this.commander.x, this.commander.y, skill.radius, look, healed);
       if (this.runEffects.holyFirePct > 0) {
         const fire = (power * this.runEffects.holyFirePct) / 100;
         this.blast(this.commander.x, this.commander.y, skill.radius, fire, 0xfde047);
       }
-      const pulse = this.add
-        .image(this.commander.x, this.commander.y, 'particle_ring')
-        .setTint(0x22c55e)
-        .setScale(0.6)
-        .setAlpha(0.95)
-        .setDepth(46);
-      this.tweens.add({
-        targets: pulse,
-        scale: skill.radius / 26,
-        alpha: 0,
-        duration: 480,
-        onComplete: () => pulse.destroy(),
-      });
     } else if (skill.effect === 'squad_haste') {
       this.hasteRemainingSec = skill.durationSec;
       this.hastePct = power;
+      if (look) {
+        const allies = this.squad.filter((unit) => unit.alive);
+        this.vfx.warCry(this.commander.x, this.commander.y, VFX_CONFIG.warCryRadius, look, skill.iconKey, allies);
+      }
       for (const unit of this.squad) {
         unit.setHasteAura(true);
         if (this.runEffects.orderManaPct > 0) {
@@ -1428,10 +1429,11 @@ export class ExploreCombatScene extends Phaser.Scene {
       this.vortexRadius = skill.radius;
       this.commander.setMagnetBoost(skill.radius);
       this.vortexRing?.destroy();
-      this.vortexRing = this.add
-        .circle(this.commander.x, this.commander.y, skill.radius, 0x38bdf8, 0.08)
-        .setDepth(13);
-      this.vortexRing.setStrokeStyle(2, 0x38bdf8, 0.65);
+      if (look) {
+        const { x, y } = this.commander;
+        this.vortexRing = this.vfx.createVortex(x, y, skill.radius, look);
+        this.vfx.vortexPull(x, y, skill.radius, look);
+      }
       this.emitBuffState();
     } else if (skill.effect === 'meteor_stun') {
       const target = this.findNearestActiveEnemy(this.commander.x, this.commander.y);
@@ -1500,7 +1502,8 @@ export class ExploreCombatScene extends Phaser.Scene {
 
       if (this.vortexRing) {
         this.vortexRing.setPosition(this.commander.x, this.commander.y);
-        this.vortexRing.setAlpha(0.55 + Math.sin(this.worldTime * 8) * 0.25);
+        this.vortexRing.setAlpha(0.8 + Math.sin(this.worldTime * 8) * 0.2);
+        this.vortexRing.rotation -= dtSec * 3.2;
       }
 
       // Periodic AoE damage around Commander while vortex is active
@@ -1509,6 +1512,8 @@ export class ExploreCombatScene extends Phaser.Scene {
         this.vortexTickAccum = 0;
         const dmgTick = Math.round(this.vortexDamage * 0.35);
         this.damageEnemiesAround(this.commander.x, this.commander.y, this.vortexRadius, dmgTick);
+        const look = VFX_CONFIG.skills.loot_vortex;
+        if (look) this.vfx.vortexPull(this.commander.x, this.commander.y, this.vortexRadius, look);
       }
 
       if (this.vortexRemainingSec <= 0) {

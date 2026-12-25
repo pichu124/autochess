@@ -1,6 +1,11 @@
 import Phaser from 'phaser';
 import type { Lane } from '../../core/bossPhase';
+import { VFX_CONFIG } from '../../data';
 import { EventBus } from '../EventBus';
+import type { VfxSystem } from './VfxSystem';
+
+const METEOR_DRIFT_X = 230;
+const METEOR_HEIGHT = 270;
 
 interface ActiveTelegraph {
   kind: 'enemy' | 'meteor' | 'lane';
@@ -11,7 +16,8 @@ interface ActiveTelegraph {
   elapsedSec: number;
   outerRing: Phaser.GameObjects.Shape;
   innerFill: Phaser.GameObjects.Shape;
-  meteorSprite?: Phaser.GameObjects.Arc;
+  meteorSprite?: Phaser.GameObjects.Image;
+  rune?: Phaser.GameObjects.Image;
   onDetonate: () => void;
 }
 
@@ -33,10 +39,12 @@ export interface MeteorTelegraphParams {
 
 export class AoETelegraphSystem {
   private readonly scene: Phaser.Scene;
+  private readonly vfx: VfxSystem;
   private telegraphs: ActiveTelegraph[] = [];
 
-  constructor(scene: Phaser.Scene) {
+  constructor(scene: Phaser.Scene, vfx: VfxSystem) {
     this.scene = scene;
+    this.vfx = vfx;
   }
 
   spawnEnemyTelegraph(params: EnemyTelegraphParams): void {
@@ -74,10 +82,20 @@ export class AoETelegraphSystem {
       .setScale(0.1)
       .setDepth(15);
 
+    const rune = this.scene.add
+      .image(params.x, params.y, 'fx_circle')
+      .setDisplaySize(params.radius * 2.2, params.radius * 2.2)
+      .setTint(0xfbbf24)
+      .setAlpha(0.55)
+      .setBlendMode(Phaser.BlendModes.ADD)
+      .setDepth(15);
+
+    // The rock sits in the drawing's lower-left, where the origin goes.
     const meteorSprite = this.scene.add
-      .circle(params.x + 60, params.y - 260, 18, 0xf97316, 1)
+      .image(params.x + METEOR_DRIFT_X, params.y - METEOR_HEIGHT, 'fx_meteor')
+      .setOrigin(44 / 128, 84 / 128)
+      .setDisplaySize(118, 118)
       .setDepth(75);
-    meteorSprite.setStrokeStyle(3, 0xfef08a, 1);
 
     this.telegraphs.push({
       kind: 'meteor',
@@ -89,6 +107,7 @@ export class AoETelegraphSystem {
       outerRing,
       innerFill,
       meteorSprite,
+      rune,
       onDetonate: params.onDetonate,
     });
   }
@@ -127,20 +146,26 @@ export class AoETelegraphSystem {
       entry.innerFill.setScale(scale, entry.kind === 'lane' ? 1 : scale);
 
       if (entry.meteorSprite) {
-        entry.meteorSprite.x = Phaser.Math.Linear(entry.x + 60, entry.x, progress);
-        entry.meteorSprite.y = Phaser.Math.Linear(entry.y - 260, entry.y, progress);
+        entry.meteorSprite.x = Phaser.Math.Linear(entry.x + METEOR_DRIFT_X, entry.x, progress);
+        entry.meteorSprite.y = Phaser.Math.Linear(entry.y - METEOR_HEIGHT, entry.y, progress);
+        this.vfx.trail(entry.meteorSprite.x + 12, entry.meteorSprite.y - 12, 0xf97316);
       }
+      if (entry.rune) entry.rune.rotation += dtSec * 4;
 
       if (progress >= 1) {
         if (entry.kind === 'lane') EventBus.emit('fx:shake', { strength: 'medium' });
-        else {
-          const color = entry.kind === 'meteor' ? 0xf97316 : 0xef4444;
-          this.spawnImpactVfx(entry.x, entry.y, entry.radius, color);
+        else if (entry.kind === 'meteor') {
+          this.vfx.meteorImpact(entry.x, entry.y, entry.radius, VFX_CONFIG.skills.meteor_strike!);
+          EventBus.emit('fx:shake', { strength: 'medium' });
+        } else {
+          this.vfx.slamImpact(entry.x, entry.y, entry.radius);
+          EventBus.emit('fx:shake', { strength: 'light' });
         }
         EventBus.emit('sfx:play', { id: 'boom' });
         entry.outerRing.destroy();
         entry.innerFill.destroy();
         entry.meteorSprite?.destroy();
+        entry.rune?.destroy();
         entry.onDetonate();
       } else {
         remaining.push(entry);
@@ -150,39 +175,12 @@ export class AoETelegraphSystem {
     this.telegraphs = remaining;
   }
 
-  private spawnImpactVfx(x: number, y: number, radius: number, color: number): void {
-    const shockwave = this.scene.add
-      .image(x, y, 'particle_ring')
-      .setTint(color)
-      .setScale(0.3)
-      .setAlpha(0.95)
-      .setDepth(52);
-
-    this.scene.tweens.add({
-      targets: shockwave,
-      scale: Math.max(1.2, (radius / 32) * 1.1),
-      alpha: 0,
-      duration: 300,
-      ease: 'Cubic.easeOut',
-      onComplete: () => shockwave.destroy(),
-    });
-
-    const flash = this.scene.add.circle(x, y, radius, color, 0.35).setDepth(16);
-    this.scene.tweens.add({
-      targets: flash,
-      alpha: 0,
-      duration: 240,
-      onComplete: () => flash.destroy(),
-    });
-
-    EventBus.emit('fx:shake', { strength: 'light' });
-  }
-
   clear(): void {
     for (const entry of this.telegraphs) {
       entry.outerRing.destroy();
       entry.innerFill.destroy();
       entry.meteorSprite?.destroy();
+      entry.rune?.destroy();
     }
     this.telegraphs = [];
   }

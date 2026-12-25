@@ -1,0 +1,30 @@
+{
+  "sprites": {
+    "commander": 60,
+    "unitByStar": { "1": 48, "2": 54, "3": 61 },
+    "enemyScale": 2.7,
+    "bossScale": 2.9,
+    "turnDeadZone": 2
+  },
+  "warCryRadius": 130,
+  "projectiles": {
+    "forest_ranger": "arrow",
+    "steel_gunner": "bolt"
+  },
+  "ultimates": {
+    "iron_vanguard": { "style": "shield", "color": "#38bdf8", "glow": "#e0f2fe", "particles": 14 },
+    "bark_guardian": { "style": "bloom", "color": "#22c55e", "glow": "#bbf7d0", "particles": 14 },
+    "forest_ranger": { "style": "arrows", "color": "#facc15", "glow": "#fef9c3", "particles": 10 },
+    "void_acolyte": { "style": "implosion", "color": "#a855f7", "glow": "#f5d0fe", "particles": 18 },
+    "steel_gunner": { "style": "laser", "color": "#c084fc", "glow": "#fdf4ff", "particles": 10 },
+    "thorn_weaver": { "style": "thorns", "color": "#22c55e", "glow": "#c084fc", "particles": 12 },
+    "moss_colossus": { "style": "quake_bloom", "color": "#4ade80", "glow": "#dcfce7", "particles": 18 },
+    "void_archon": { "style": "black_hole", "color": "#38bdf8", "glow": "#6366f1", "particles": 22 }
+  },
+  "skills": {
+    "rally_heal": { "color": "#22c55e", "glow": "#bbf7d0", "particles": 24 },
+    "attack_order": { "color": "#f59e0b", "glow": "#fef08a", "particles": 20 },
+    "loot_vortex": { "color": "#38bdf8", "glow": "#e0f2fe", "particles": 12 },
+    "meteor_strike": { "color": "#f97316", "glow": "#fef08a", "particles": 28 }
+  }
+}

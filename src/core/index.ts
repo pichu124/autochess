@@ -17,3 +17,4 @@ export * from './stageGen';
 export * from './tiers';
 export * from './tutorial';
 export * from './worldEvents';
+export * from './facing';

@@ -6,6 +6,7 @@ import {
   computeAttackDamage,
   computeCommanderSkillValue,
   computeGridSlotPosition,
+  gridColumnFor,
   computeManaGainOnAttack,
   computeManaGainOnHit,
   computeMitigatedDamage,
@@ -77,5 +78,12 @@ describe('pure combat math & 3x4 grid positioning', () => {
     const leftCol = computeGridSlotPosition(500, 500, 'player', 0, 0);
     const rightCol = computeGridSlotPosition(500, 500, 'player', 3, 0);
     expect(leftCol.x).toBeLessThan(rightCol.x);
+  });
+});
+
+describe('gridColumnFor', () => {
+  it('gives every fighter in a row its own column, from the middle outwards', () => {
+    expect([0, 1, 2, 3].map(gridColumnFor)).toEqual([1, 2, 0, 3]);
+    expect([4, 5].map(gridColumnFor)).toEqual([1, 2]);
   });
 });

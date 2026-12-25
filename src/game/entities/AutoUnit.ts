@@ -1,11 +1,12 @@
 import Phaser from 'phaser';
 import { computeManaGainOnHit } from '../../core/combat';
+import { type Facing, turnToward } from '../../core/facing';
 import type { StarLevel, UnitDefinition, UnitEffectiveStats, UnitInstance } from '../../core/types';
-import { t } from '../../data';
+import { VFX_CONFIG, t } from '../../data';
 import { EventBus } from '../EventBus';
 
 function getStarSpriteSize(star: StarLevel): number {
-  return star === 3 ? 50 : star === 2 ? 44 : 38;
+  return VFX_CONFIG.sprites.unitByStar[star];
 }
 
 function getStarColor(star: StarLevel): string {
@@ -22,7 +23,7 @@ export class AutoUnit {
   private readonly starLabel: Phaser.GameObjects.Text;
   private readonly hpFill: Phaser.GameObjects.Rectangle;
   private readonly manaFill: Phaser.GameObjects.Rectangle;
-  private readonly hasteRing: Phaser.GameObjects.Arc;
+  private readonly hasteRing: Phaser.GameObjects.Image;
   private offsetX: number;
   private offsetY: number;
 
@@ -34,6 +35,7 @@ export class AutoUnit {
   attackTimer = 0.25;
   private regenAccum = 0;
   private bobSeed: number;
+  private facing: Facing = 1;
 
   constructor(
     scene: Phaser.Scene,
@@ -57,15 +59,19 @@ export class AutoUnit {
     this.mana = definition.baseStats.startingMana;
     this.bobSeed = Math.random() * Math.PI * 2;
 
-    const shadow = scene.add.ellipse(0, 16, 28, 11, 0x000000, 0.32);
-    this.hasteRing = scene.add.circle(0, 0, 24, 0xfbbf24, 0.14).setVisible(false);
-    this.hasteRing.setStrokeStyle(2, 0xfde047, 0.85);
+    const shadow = scene.add.ellipse(0, 20, 32, 12, 0x000000, 0.32);
+    this.hasteRing = scene.add
+      .image(0, 14, 'fx_circle')
+      .setDisplaySize(62, 62)
+      .setTint(0xfbbf24)
+      .setBlendMode(Phaser.BlendModes.ADD)
+      .setVisible(false);
 
     const size = getStarSpriteSize(instance.star);
     this.sprite = scene.add.image(0, 0, definition.visual.textureKey).setDisplaySize(size, size);
 
     this.starLabel = scene.add
-      .text(0, 16, '★'.repeat(instance.star), {
+      .text(0, 26, '★'.repeat(instance.star), {
         fontSize: instance.star >= 2 ? '11px' : '10px',
         color: getStarColor(instance.star),
         stroke: '#090d16',
@@ -73,10 +79,10 @@ export class AutoUnit {
       })
       .setOrigin(0.5);
 
-    const hpBg = scene.add.rectangle(0, -24, 34, 5, 0x0f172a, 0.9);
-    this.hpFill = scene.add.rectangle(-16, -24, 32, 3, 0x38bdf8, 1).setOrigin(0, 0.5);
-    const manaBg = scene.add.rectangle(0, -19, 34, 3, 0x0f172a, 0.85);
-    this.manaFill = scene.add.rectangle(-16, -19, 32, 2, 0xc084fc, 1).setOrigin(0, 0.5);
+    const hpBg = scene.add.rectangle(0, -34, 34, 5, 0x0f172a, 0.9);
+    this.hpFill = scene.add.rectangle(-16, -34, 32, 3, 0x38bdf8, 1).setOrigin(0, 0.5);
+    const manaBg = scene.add.rectangle(0, -29, 34, 3, 0x0f172a, 0.85);
+    this.manaFill = scene.add.rectangle(-16, -29, 32, 2, 0xc084fc, 1).setOrigin(0, 0.5);
 
     this.container = scene.add
       .container(startX + offsetX, startY + offsetY, [
@@ -208,10 +214,28 @@ export class AutoUnit {
       this.container.x += dx * followFactor;
       this.container.y += dy * followFactor;
       this.bobSeed += dtSec * 10;
-      this.sprite.y = Math.sin(this.bobSeed) * 1.8;
+      this.walkPose(dx);
     } else {
+      this.sprite.angle = Phaser.Math.Linear(this.sprite.angle, 0, 0.2);
       this.sprite.y = Phaser.Math.Linear(this.sprite.y, 0, 0.2);
     }
+  }
+
+  private walkPose(dx: number): void {
+    this.sprite.y = -Math.abs(Math.sin(this.bobSeed)) * 3;
+    this.sprite.angle = Math.sin(this.bobSeed) * 5;
+    this.faceBy(dx);
+  }
+
+  private faceBy(dx: number): void {
+    this.facing = turnToward(this.facing, dx, VFX_CONFIG.sprites.turnDeadZone);
+    this.sprite.setFlipX(this.facing < 0);
+  }
+
+  /** Turns to the target and settles into a fighting stance. */
+  aimAt(tx: number): void {
+    this.faceBy(tx - this.container.x);
+    this.sprite.angle = 0;
   }
 
   snapTo(x: number, y: number): void {
@@ -234,6 +258,8 @@ export class AutoUnit {
     const step = Math.min(dist, this.effectiveStats.moveSpeed * dtSec);
     this.container.x += (dx / dist) * step;
     this.container.y += (dy / dist) * step;
+    this.bobSeed += dtSec * 10;
+    this.walkPose(dx);
   }
 
   lungeToward(tx: number, ty: number): void {
@@ -324,28 +350,23 @@ export class AutoUnit {
 
   setHasteAura(active: boolean): void {
     this.hasteRing.setVisible(active && this.alive);
+    if (active) this.hasteRing.rotation = this.scene.time.now / 500;
   }
 
   showUltimateCallout(text: string): void {
     this.spawnFloatingText(text, '#e879f9', 12);
-    const ring = this.scene.add
-      .image(this.container.x, this.container.y, 'particle_ring')
-      .setTint(0xc084fc)
-      .setScale(0.35)
-      .setAlpha(0.9)
-      .setDepth(44);
     this.scene.tweens.add({
-      targets: ring,
-      scale: 1.9,
-      alpha: 0,
-      duration: 380,
-      onComplete: () => ring.destroy(),
+      targets: this.sprite,
+      y: -9,
+      duration: 110,
+      yoyo: true,
+      ease: 'Cubic.easeOut',
     });
   }
 
   private spawnFloatingText(text: string, color: string, sizePx: number): void {
     const label = this.scene.add
-      .text(this.container.x, this.container.y - 30, text, {
+      .text(this.container.x, this.container.y - 40, text, {
         fontSize: `${sizePx}px`,
         fontStyle: 'bold',
         color,

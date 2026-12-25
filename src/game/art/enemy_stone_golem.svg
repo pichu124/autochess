@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+<defs>
+<linearGradient id="golem_lava" x1="0" y1="0" x2="1" y2="1">
+<stop offset="0" stop-color="#fbbf24"/>
+<stop offset="1" stop-color="#f97316"/>
+</linearGradient>
+<radialGradient id="golem_glow" cx="50%" cy="50%" r="50%">
+<stop offset="0" stop-color="#fbbf24"/>
+<stop offset="1" stop-color="#f97316"/>
+</radialGradient>
+</defs>
+<g stroke="#0b1020" stroke-linejoin="round" stroke-linecap="round">
+<path d="M80 42 L94 28 L108 32 L94 52 Z" fill="#64748b" stroke-width="4"/>
+<path d="M72 16 L84 6 L112 8 L118 24 L106 36 L76 34 Z" fill="#64748b" stroke-width="4"/>
+<path d="M72 16 L76 34 L106 36 L92 26 L78 24 Z" fill="#334155" stroke="none"/>
+<path d="M84 6 L112 8 L118 24 L108 14 L86 12 Z" fill="#94a3b8" stroke="none"/>
+<path d="M82 22 L96 18 L106 24 M94 12 L94 20" fill="none" stroke-width="2"/>
+<path d="M84 26 L98 24 L102 30" fill="none" stroke="url(#golem_lava)" stroke-width="2.5"/>
+<path d="M68 80 L90 80 L94 118 L66 118 Z" fill="#334155" stroke-width="4"/>
+<path d="M76 80 L90 80 L92 104 L78 104 Z" fill="#64748b" stroke="none"/>
+<path d="M70 98 L90 98" fill="none" stroke-width="2"/>
+<path d="M34 80 L58 80 L56 120 L30 120 Z" fill="#64748b" stroke-width="4"/>
+<path d="M34 80 L42 80 L40 120 L30 120 Z" fill="#334155" stroke="none"/>
+<path d="M48 80 L58 80 L57 98 L48 98 Z" fill="#94a3b8" stroke="none"/>
+<path d="M34 98 L56 98 M40 112 L52 112" fill="none" stroke-width="2"/>
+<path d="M42 102 L48 110" fill="none" stroke="url(#golem_lava)" stroke-width="2"/>
+<path d="M38 74 L84 74 L80 88 L42 88 Z" fill="#334155" stroke-width="4"/>
+<path d="M32 40 L90 36 L86 78 L36 78 Z" fill="#64748b" stroke-width="4"/>
+<path d="M32 40 L48 40 L46 78 L36 78 Z" fill="#334155" stroke="none"/>
+<path d="M68 38 L90 36 L88 56 L72 52 Z" fill="#94a3b8" stroke="none"/>
+<path d="M36 58 L86 56 M60 40 L58 76" fill="none" stroke-width="2"/>
+<path d="M52 46 L62 56 L58 68 M62 56 L74 52 M48 64 L58 68 L66 74" fill="none" stroke="url(#golem_lava)" stroke-width="3"/>
+<polygon points="82,36 96,24 98,40 108,34 100,48 84,46" fill="#64748b" stroke-width="4"/>
+<polygon points="86,36 96,24 98,40 92,38" fill="#94a3b8" stroke="none"/>
+<polygon points="16,42 8,24 24,32 28,20 38,38 22,48" fill="#64748b" stroke-width="4"/>
+<polygon points="8,24 24,32 28,20 22,36 14,36" fill="#94a3b8" stroke="none"/>
+<path d="M52 24 L84 24 L82 52 L52 52 Z" fill="#64748b" stroke-width="4"/>
+<path d="M52 24 L62 24 L60 52 L52 52 Z" fill="#334155" stroke="none"/>
+<path d="M72 24 L84 24 L83 36 L72 34 Z" fill="#94a3b8" stroke="none"/>
+<path d="M60 35 L82 35 L80 43 L60 43 Z" fill="#0b1020" stroke="none"/>
+<polygon points="62,37 70,38 69,42 63,41" fill="url(#golem_glow)" stroke="none"/>
+<polygon points="73,38 80,37 79,41 74,42" fill="url(#golem_glow)" stroke="none"/>
+<path d="M50 26 L86 24 L84 35 L68 37 L50 33 Z" fill="#94a3b8" stroke-width="3"/>
+<path d="M58 46 L76 46" fill="none" stroke-width="2"/>
+<path d="M16 42 L42 40 L38 74 L12 72 Z" fill="#64748b" stroke-width="4"/>
+<path d="M16 42 L24 42 L20 72 L12 72 Z" fill="#334155" stroke="none"/>
+<path d="M30 40 L42 40 L40 58 L30 56 Z" fill="#94a3b8" stroke="none"/>
+<path d="M8 72 L40 72 L42 104 L28 110 L6 102 Z" fill="#64748b" stroke-width="4"/>
+<path d="M8 72 L18 72 L16 106 L6 102 Z" fill="#334155" stroke="none"/>
+<path d="M26 72 L40 72 L41 88 L28 86 Z" fill="#94a3b8" stroke="none"/>
+<path d="M12 88 L38 88 M18 100 L34 100 M26 88 L26 108" fill="none" stroke-width="2"/>
+<path d="M16 78 L28 86 L22 96" fill="none" stroke="url(#golem_lava)" stroke-width="2.5"/>
+</g>
+</svg>

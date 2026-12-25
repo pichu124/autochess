@@ -1,7 +1,9 @@
 import Phaser from 'phaser';
 import { createBossPhaseState } from '../../core/bossPhase';
+import { type Facing, turnToward } from '../../core/facing';
 import type { EnemyArchetype, EnemyBossConfig } from '../../core/types';
-import { t } from '../../data';
+import { VFX_CONFIG, t } from '../../data';
+import type { VfxSystem } from '../systems/VfxSystem';
 
 export interface EnemyScaling {
   stat: number;
@@ -9,6 +11,8 @@ export interface EnemyScaling {
   attackSpeedPct: number;
   cooldownPct: number;
 }
+
+const MIN_FLASH_GAP_MS = 350;
 
 export class Enemy {
   readonly archetype: EnemyArchetype;
@@ -47,6 +51,10 @@ export class Enemy {
   /** Time left standing still while a special move is announced. */
   castRemainingSec = 0;
   private enraged = false;
+  private facing: Facing = -1;
+  private readonly aura: Phaser.GameObjects.Image;
+  private emberTimer = 0;
+  private lastFlashAt = -Infinity;
 
   constructor(
     scene: Phaser.Scene,
@@ -78,10 +86,25 @@ export class Enemy {
     this.expReward = Math.max(1, Math.round(archetype.expReward * Math.max(1, scaling.reward)));
     this.slamTimer = this.bossConfig ? this.bossConfig.slamCooldownSec * this.cooldownMult * 0.65 : 999;
 
-    const displayScale = isBoss ? 2.2 : 2.0;
+    const displayScale = isBoss ? VFX_CONFIG.sprites.bossScale : VFX_CONFIG.sprites.enemyScale;
     const size = archetype.radius * displayScale;
-    const shadow = scene.add.ellipse(0, size * 0.42, size * 0.85, size * 0.3, 0x000000, 0.35);
-    this.sprite = scene.add.image(0, 0, `enemy_${archetype.id}`).setDisplaySize(size, size);
+    const shadow = scene.add.ellipse(0, size * 0.43, size * 0.75, size * 0.22, 0x000000, 0.35);
+    this.sprite = scene.add.image(0, 0, `enemy_${archetype.id}`).setDisplaySize(size, size).setFlipX(true);
+    this.aura = scene.add
+      .image(0, 0, 'fx_glow')
+      .setDisplaySize(size * 1.7, size * 1.7)
+      .setTint(0xff3b1f)
+      .setBlendMode(Phaser.BlendModes.ADD)
+      .setVisible(false);
+    // Slow breathing, so nobody stands frozen.
+    scene.tweens.add({
+      targets: this.sprite,
+      scaleY: this.sprite.scaleY * 1.045,
+      duration: 700 + Math.random() * 300,
+      yoyo: true,
+      repeat: -1,
+      ease: 'Sine.easeInOut',
+    });
 
     this.barWidth = isBoss ? 76 : 36;
     const barY = -size * 0.55 - 8;
@@ -101,7 +124,7 @@ export class Enemy {
       .setOrigin(0.5)
       .setVisible(false);
 
-    const children: Phaser.GameObjects.GameObject[] = [shadow, this.sprite, hpBg, this.hpFill, this.stunBadge];
+    const children: Phaser.GameObjects.GameObject[] = [shadow, this.aura, this.sprite, hpBg, this.hpFill, this.stunBadge];
 
     if (isBoss) {
       const badge = scene.add
@@ -140,7 +163,17 @@ export class Enemy {
   updatePatrol(worldTime: number): void {
     if (!this.alive || this.isBoss) return;
     this.container.x = this.homeX + Math.cos(worldTime * 1.1 + this.patrolPhase) * 9;
+    this.faceBy(-Math.sin(worldTime * 1.1 + this.patrolPhase) * 9);
     this.container.y = this.homeY + Math.sin(worldTime * 0.9 + this.patrolPhase) * 6;
+  }
+
+  private faceBy(dx: number): void {
+    this.facing = turnToward(this.facing, dx, VFX_CONFIG.sprites.turnDeadZone);
+    this.sprite.setFlipX(this.facing < 0);
+  }
+
+  aimAt(tx: number): void {
+    this.faceBy(tx - this.container.x);
   }
 
   snapTo(x: number, y: number): void {
@@ -161,6 +194,7 @@ export class Enemy {
     const step = Math.min(dist, this.moveSpeed * dtSec);
     this.container.x += (dx / dist) * step;
     this.container.y += (dy / dist) * step;
+    this.faceBy(dx);
   }
 
   tickStun(dtSec: number): boolean {
@@ -180,7 +214,24 @@ export class Enemy {
 
   enrage(): void {
     this.enraged = true;
+    this.aura.setVisible(true);
     this.resetTint();
+  }
+
+  /** Embers around an enraged boss, and ghosts behind a charging one. */
+  updateVfx(dtSec: number, vfx: VfxSystem): void {
+    if (!this.alive) return;
+    this.emberTimer -= dtSec;
+    if (this.dashRemainingSec > 0) {
+      if (this.emberTimer > 0) return;
+      this.emberTimer = 0.035;
+      vfx.afterimage(this.sprite, this.x, this.y, 0xff5a3c);
+    } else if (this.enraged) {
+      this.aura.setAlpha(0.55 + Math.sin(this.scene.time.now / 160) * 0.2);
+      if (this.emberTimer > 0) return;
+      this.emberTimer = 0.45;
+      vfx.rise(this.x, this.y + this.archetype.radius, this.archetype.radius, [0xf97316, 0xfbbf24], 4);
+    }
   }
 
   private resetTint(): void {
@@ -219,7 +270,12 @@ export class Enemy {
     this.updateHpBar();
     this.spawnFloatingText(isCrit ? `${dealt}!` : `${dealt}`, isCrit ? '#fde047' : '#f8fafc', isCrit ? 15 : 12);
 
-    this.sprite.setTint(0xffffff);
+    // White flash on crits, never on big bosses and at most 3 times a second, so nothing strobes.
+    const now = this.scene.time.now;
+    if (isCrit && !this.isBoss && now - this.lastFlashAt >= MIN_FLASH_GAP_MS) {
+      this.lastFlashAt = now;
+      this.sprite.setTintFill(0xffffff);
+    } else this.sprite.setTint(0xffb4a8);
     this.scene.tweens.add({
       targets: this.sprite,
       angle: { from: isCrit ? 10 : 4, to: 0 },
@@ -250,7 +306,7 @@ export class Enemy {
 
   private spawnFloatingText(text: string, color: string, sizePx: number): void {
     const label = this.scene.add
-      .text(this.container.x + (Math.random() - 0.5) * 16, this.container.y - this.archetype.radius - 12, text, {
+      .text(this.container.x + (Math.random() - 0.5) * 16, this.container.y - this.sprite.displayHeight / 2 - 8, text, {
         fontSize: `${sizePx}px`,
         fontStyle: 'bold',
         color,
@@ -276,6 +332,7 @@ export class Enemy {
   }
 
   destroy(): void {
+    this.scene.tweens.killTweensOf(this.sprite);
     this.container.destroy();
   }
 }

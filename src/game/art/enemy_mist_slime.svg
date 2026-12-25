@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+  <defs>
+    <radialGradient id="slime_body" cx="62%" cy="38%" r="62%">
+      <stop offset="0%" stop-color="#7dd3fc" stop-opacity="0.92"/>
+      <stop offset="55%" stop-color="#38bdf8" stop-opacity="0.9"/>
+      <stop offset="100%" stop-color="#0284c7" stop-opacity="0.96"/>
+    </radialGradient>
+    <radialGradient id="slime_core" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#0c4a6e" stop-opacity="0.9"/>
+      <stop offset="65%" stop-color="#0369a1" stop-opacity="0.65"/>
+      <stop offset="100%" stop-color="#0284c7" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <g stroke-linecap="round" stroke-linejoin="round">
+    <path d="M52 12 C62 8 72 13 68 21 C66 25 60 24 62 28 C82 32 104 50 110 74 C114 90 108 104 98 107 C96 115 89 115 87 107 C82 108 79 109 76 118 C72 118 68 112 65 109 C58 110 53 116 47 116 C43 116 41 110 38 107 C24 105 15 92 16 75 C17 52 33 34 50 28 C44 25 42 15 52 12 Z" fill="url(#slime_body)" stroke="#0b1020" stroke-width="4"/>
+    <path d="M22 72 C20 90 29 102 42 104 C44 108 46 112 49 112 C52 112 56 106 64 105 C69 108 72 114 75 114 C77 106 81 104 88 103 C89 108 93 108 95 103 C68 104 38 96 22 72 Z" fill="#0284c7" opacity="0.75"/>
+    <ellipse cx="60" cy="76" rx="28" ry="22" fill="url(#slime_core)"/>
+    <ellipse cx="56" cy="78" rx="14" ry="11" fill="#075985" opacity="0.55"/>
+    <path d="M64 33 C82 37 98 50 104 70 C98 56 84 44 64 38 Z" fill="#bae6fd" opacity="0.85"/>
+    <ellipse cx="88" cy="48" rx="8" ry="4" transform="rotate(34 88 48)" fill="#f0f9ff" opacity="0.95"/>
+    <circle cx="98" cy="58" r="2.5" fill="#f0f9ff" opacity="0.9"/>
+    <path d="M53 16 C59 14 63 18 60 22 C57 25 53 23 54 19" fill="none" stroke="#0b1020" stroke-width="2"/>
+    <path d="M48 61 L66 65 C66 74 59 79 53 77 C47 75 45 68 48 61 Z" fill="#0b1020"/>
+    <path d="M97 59 L82 64 C82 73 88 78 94 76 C99 74 100 66 97 59 Z" fill="#0b1020"/>
+    <line x1="46" y1="57" x2="67" y2="63" stroke="#0b1020" stroke-width="2.5"/>
+    <line x1="99" y1="55" x2="81" y2="62" stroke="#0b1020" stroke-width="2.5"/>
+    <circle cx="53" cy="67" r="3" fill="#ffffff"/>
+    <circle cx="59" cy="72" r="1.5" fill="#ffffff"/>
+    <circle cx="88" cy="66" r="2.8" fill="#ffffff"/>
+    <circle cx="93" cy="71" r="1.4" fill="#ffffff"/>
+    <path d="M58 84 Q75 88 92 82 C91 96 83 102 74 102 C65 102 58 95 58 84 Z" fill="#0b1020" stroke="#0b1020" stroke-width="2"/>
+    <path d="M66 96 C71 92 79 92 84 96 C80 100 70 100 66 96 Z" fill="#fb7185"/>
+    <polygon points="64,85 68,86 65,92" fill="#ffffff"/>
+    <polygon points="82,85 86,84 85,91" fill="#ffffff"/>
+    <path d="M13 42 C17 47 18 52 14 54 C10 55 8 51 10 47 Z" fill="#38bdf8" stroke="#0b1020" stroke-width="2.5"/>
+    <circle cx="14" cy="49" r="1.5" fill="#f0f9ff"/>
+    <path d="M116 78 C119 83 120 87 116 89 C113 90 111 86 113 83 Z" fill="#38bdf8" stroke="#0b1020" stroke-width="2.5"/>
+    <circle cx="116" cy="84" r="1.3" fill="#f0f9ff"/>
+  </g>
+</svg>

@@ -2,6 +2,7 @@ import React from 'react';
 import { SHOP_CONFIG, SYNERGY_MAP, UNIT_MAP, t } from '../../data';
 import { EventBus } from '../../game/EventBus';
 import { useGameStore } from '../store/useGameStore';
+import { SpriteArt } from './SpriteArt';
 
 export function ShopDrawer(): React.ReactElement | null {
   const shopOpen = useGameStore((s) => s.shopOpen);
@@ -102,9 +103,10 @@ export function ShopDrawer(): React.ReactElement | null {
                 }`}
               >
                 <div className="flex min-w-0 items-center gap-2.5">
-                  <span
-                    className="h-6 w-6 shrink-0 rounded-full border border-slate-900 shadow"
-                    style={{ backgroundColor: def?.visual.primaryColor ?? '#334155' }}
+                  <SpriteArt
+                    artKey={def?.visual.textureKey ?? ''}
+                    color={def?.visual.primaryColor ?? '#334155'}
+                    className="h-11 w-11 shrink-0"
                   />
                   <div className="min-w-0">
                     <div className="flex items-center gap-1.5">

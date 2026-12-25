@@ -6,6 +6,7 @@ import stagesJson from './stages.json';
 import eventsJson from './events.json';
 import feelJson from './feel.json';
 import goalsJson from './goals.json';
+import vfxJson from './vfx.json';
 import type {
   ActiveSkillDefinition,
   EnemyArchetype,
@@ -25,6 +26,7 @@ import type {
   SynergyId,
   UnitDefinition,
   UnitsConfigFile,
+  VfxConfig,
   WorldEventDefinition,
 } from '../core/types';
 
@@ -41,6 +43,7 @@ export const TUTORIAL_STEPS = GOALS_CONFIG.tutorial;
 
 export type SoundId = keyof typeof feelJson.sounds;
 export const FEEL_CONFIG = feelJson as unknown as FeelConfig;
+export const VFX_CONFIG = vfxJson as unknown as VfxConfig;
 export const SOUNDS = feelJson.sounds as Record<SoundId, SoundDefinition>;
 
 export const UNITS: UnitDefinition[] = UNITS_CONFIG.units;

@@ -9,16 +9,18 @@ import {
   computeGridSlotPosition,
   computeManaGainOnAttack,
   computeMitigatedDamage,
+  gridColumnFor,
 } from '../../core/combat';
 import { type Lane, isInsideLane, ringAngles, tickBossPhase } from '../../core/bossPhase';
 import type { BossAbility, RunEffects } from '../../core/types';
-import { PROGRESSION_CONFIG, STAR_SCALING, t } from '../../data';
+import { PROGRESSION_CONFIG, STAR_SCALING, VFX_CONFIG, t } from '../../data';
 import { EventBus } from '../EventBus';
 import type { AutoUnit } from '../entities/AutoUnit';
 import type { Commander } from '../entities/Commander';
 import type { Enemy } from '../entities/Enemy';
 import { Projectile } from '../entities/Projectile';
 import type { AoETelegraphSystem } from './AoETelegraphSystem';
+import { type VfxSystem, hexColor } from './VfxSystem';
 
 export interface StartCombatParams {
   campId: string;
@@ -32,7 +34,7 @@ export interface StartCombatParams {
 }
 
 interface EnemyBullet {
-  sprite: Phaser.GameObjects.Arc;
+  sprite: Phaser.GameObjects.Container;
   vx: number;
   vy: number;
   radius: number;
@@ -58,6 +60,7 @@ export interface CombatCallbacks {
 export class AutoChessCombatSystem {
   private readonly scene: Phaser.Scene;
   private readonly telegraphs: AoETelegraphSystem;
+  private readonly vfx: VfxSystem;
   private readonly callbacks: CombatCallbacks;
 
   private gridGraphics: Phaser.GameObjects.Graphics | null = null;
@@ -79,10 +82,12 @@ export class AutoChessCombatSystem {
   constructor(
     scene: Phaser.Scene,
     telegraphs: AoETelegraphSystem,
+    vfx: VfxSystem,
     callbacks: CombatCallbacks,
   ) {
     this.scene = scene;
     this.telegraphs = telegraphs;
+    this.vfx = vfx;
     this.callbacks = callbacks;
   }
 
@@ -196,7 +201,7 @@ export class AutoChessCombatSystem {
     const back = this.squad.filter((u) => u.alive && u.definition.baseStats.range > 100);
 
     front.forEach((unit, idx) => {
-      const col = Math.min(COMBAT_GRID_COLS - 1, (idx === 0 ? 1 : idx === 1 ? 2 : idx) % COMBAT_GRID_COLS);
+      const col = gridColumnFor(idx);
       const row = Math.floor(idx / COMBAT_GRID_COLS);
       const pos = computeGridSlotPosition(centerX, centerY, 'player', col, row);
       unit.snapTo(pos.x, pos.y);
@@ -204,7 +209,7 @@ export class AutoChessCombatSystem {
     });
 
     back.forEach((unit, idx) => {
-      const col = Math.min(COMBAT_GRID_COLS - 1, (idx === 0 ? 1 : idx === 1 ? 2 : idx) % COMBAT_GRID_COLS);
+      const col = gridColumnFor(idx);
       const row = Math.min(COMBAT_GRID_ROWS - 1, 2 - Math.floor(idx / COMBAT_GRID_COLS));
       const pos = computeGridSlotPosition(centerX, centerY, 'player', col, row);
       unit.snapTo(pos.x, pos.y);
@@ -223,8 +228,7 @@ export class AutoChessCombatSystem {
       }
 
       const isRanged = enemy.range > 100;
-      const colOrder = [1, 2, 0, 3];
-      const col = colOrder[idx % colOrder.length] ?? 1;
+      const col = gridColumnFor(idx);
       const row = isRanged ? 2 : Math.min(1, Math.floor(idx / COMBAT_GRID_COLS));
       const pos = computeGridSlotPosition(centerX, centerY, 'enemy', col, row);
       enemy.snapTo(pos.x, pos.y);
@@ -263,6 +267,7 @@ export class AutoChessCombatSystem {
         continue;
       }
 
+      unit.aimAt(target.x);
       unit.attackTimer -= dtSec;
       if (unit.attackTimer <= 0) {
         const atkSpeed = Math.max(0.25, unit.effectiveStats.attackSpeed * hasteMult);
@@ -279,6 +284,7 @@ export class AutoChessCombatSystem {
     // Enemy AI
     for (const enemy of this.enemies) {
       if (!enemy.alive) continue;
+      enemy.updateVfx(dtSec, this.vfx);
       if (enemy.dashRemainingSec > 0) {
         enemy.dashRemainingSec -= dtSec;
         continue;
@@ -320,6 +326,7 @@ export class AutoChessCombatSystem {
         continue;
       }
 
+      enemy.aimAt(targetX);
       enemy.attackTimer -= dtSec;
       if (enemy.attackTimer <= 0) {
         enemy.attackTimer = 1 / Math.max(0.25, enemy.attackSpeed);
@@ -375,20 +382,22 @@ export class AutoChessCombatSystem {
 
     unit.gainMana(computeManaGainOnAttack(unit.effectiveStats.manaRegenPct));
 
+    const color = hexColor(unit.definition.visual.accentColor);
     if (unit.effectiveStats.range > 100) {
-      const color = Phaser.Display.Color.HexStringToColor(unit.definition.visual.accentColor).color;
       this.projectiles.push(
-        new Projectile(this.scene, {
+        new Projectile(this.scene, this.vfx, {
           startX: unit.x,
           startY: unit.y,
           target,
           color,
+          style: VFX_CONFIG.projectiles[unit.definition.id],
           speed: 480,
           onHit: dealHit,
         }),
       );
     } else {
       unit.lungeToward(target.x, target.y);
+      this.vfx.slash(target.x, target.y, Math.atan2(target.y - unit.y, target.x - unit.x), color, 58);
       dealHit();
     }
   }
@@ -404,7 +413,7 @@ export class AutoChessCombatSystem {
     if (!next) return;
 
     this.projectiles.push(
-      new Projectile(this.scene, {
+      new Projectile(this.scene, this.vfx, {
         startX: from.x,
         startY: from.y,
         target: next,
@@ -445,36 +454,33 @@ export class AutoChessCombatSystem {
     const basePower = unit.effectiveStats.atk * ult.powerMultiplier * starMult * skillPowerMult;
 
     unit.showUltimateCallout(t(ult.nameKey));
+    const look = VFX_CONFIG.ultimates[unit.definition.id];
+    const playLook = (allies: Array<AutoUnit | Commander> = []) => {
+      if (look) {
+        this.vfx.ultimate(look, { caster: unit, target: primaryTarget, radius: ult.radius, allies });
+      }
+    };
 
     if (ult.effect === 'aoe_heal') {
       const healAmount = Math.round(basePower * 1.4);
+      const healed: Array<AutoUnit | Commander> = [];
       for (const ally of this.squad) {
         if (ally.alive && Math.hypot(ally.x - unit.x, ally.y - unit.y) <= ult.radius + 60) {
           ally.heal(healAmount);
+          healed.push(ally);
         }
       }
       if (Math.hypot(commander.x - unit.x, commander.y - unit.y) <= ult.radius + 60) {
         commander.heal(healAmount * 0.65);
+        healed.push(commander);
       }
+      playLook(healed);
       return;
     }
+    playLook();
 
     if (ult.effect === 'shield_bash') {
       const hitRadius = ult.radius;
-      const shock = this.scene.add
-        .image(primaryTarget.x, primaryTarget.y, 'particle_ring')
-        .setTint(0x38bdf8)
-        .setScale(0.4)
-        .setAlpha(0.9)
-        .setDepth(50);
-      this.scene.tweens.add({
-        targets: shock,
-        scale: hitRadius / 30,
-        alpha: 0,
-        duration: 280,
-        onComplete: () => shock.destroy(),
-      });
-
       for (const enemy of this.getAliveEnemies()) {
         if (Math.hypot(enemy.x - primaryTarget.x, enemy.y - primaryTarget.y) <= hitRadius) {
           const dmg = computeMitigatedDamage(basePower, enemy.def);
@@ -492,13 +498,14 @@ export class AutoChessCombatSystem {
       const targets = this.getAliveEnemies().slice(0, 3);
       for (const tgt of targets) {
         this.projectiles.push(
-          new Projectile(this.scene, {
+          new Projectile(this.scene, this.vfx, {
             startX: unit.x,
             startY: unit.y,
             target: tgt,
-            color: 0xfacc15,
-            speed: 560,
-            radius: 6,
+            color: look ? hexColor(look.color) : 0xfacc15,
+            style: look?.style === 'laser' ? 'bolt' : 'arrow',
+            speed: look?.style === 'laser' ? 820 : 560,
+            radius: 8,
             onHit: () => {
               if (!tgt.alive) return;
               const dmg = computeMitigatedDamage(basePower * 0.78, tgt.def);
@@ -512,17 +519,6 @@ export class AutoChessCombatSystem {
     }
 
     // void_burst
-    const blast = this.scene.add
-      .circle(primaryTarget.x, primaryTarget.y, ult.radius, 0xa855f7, 0.35)
-      .setDepth(45);
-    this.scene.tweens.add({
-      targets: blast,
-      scale: 1.15,
-      alpha: 0,
-      duration: 320,
-      onComplete: () => blast.destroy(),
-    });
-
     for (const enemy of this.getAliveEnemies()) {
       if (Math.hypot(enemy.x - primaryTarget.x, enemy.y - primaryTarget.y) <= ult.radius) {
         const dmg = computeMitigatedDamage(basePower, enemy.def);
@@ -549,7 +545,7 @@ export class AutoChessCombatSystem {
     if (enemy.range > 100) {
       const targetPos = targetUnit ?? commander;
       this.projectiles.push(
-        new Projectile(this.scene, {
+        new Projectile(this.scene, this.vfx, {
           startX: enemy.x,
           startY: enemy.y,
           target: targetPos,
@@ -562,12 +558,24 @@ export class AutoChessCombatSystem {
     } else {
       const targetPos = targetUnit ?? commander;
       enemy.lungeToward(targetPos.x, targetPos.y);
+      this.vfx.slash(
+        targetPos.x,
+        targetPos.y,
+        Math.atan2(targetPos.y - enemy.y, targetPos.x - enemy.x),
+        0xff6b6b,
+        enemy.isBoss ? 88 : 48,
+      );
       dealHit();
     }
   }
 
   private announceEnrage(boss: Enemy): void {
     boss.enrage();
+    const size = boss.archetype.radius;
+    this.vfx.glow(boss.x, boss.y, size * 4, 0xef4444, 520);
+    this.vfx.ring(boss.x, boss.y, size * 4, 0xf97316, 560);
+    this.vfx.ring(boss.x, boss.y, size * 2.8, 0xfbbf24, 520, 140);
+    this.vfx.burst(boss.x, boss.y, [0xef4444, 0xf97316, 0xfbbf24], 30, { speed: 300, lifeMs: 700, scale: 1.4 });
     EventBus.emit('fx:shake', { strength: 'heavy' });
     EventBus.emit('sfx:play', { id: 'enrage' });
     EventBus.emit('world:toast', {
@@ -657,7 +665,10 @@ export class AutoChessCombatSystem {
       const side = i % 2 === 0 ? 1 : -1;
       const x = Phaser.Math.Clamp(boss.x + side * (70 + i * 14), 40, this.mapWidth - 40);
       const minion = this.callbacks.spawnMinion(ability.archetypeId, x, boss.y + 20);
-      if (minion) this.enemies.push(minion);
+      if (!minion) continue;
+      this.enemies.push(minion);
+      this.vfx.runeCircle(minion.x, minion.y + 10, 40, 0xc084fc, 700);
+      this.vfx.rise(minion.x, minion.y + 10, 24, [0xa855f7, 0xe9d5ff], 10);
     }
   }
 
@@ -666,11 +677,21 @@ export class AutoChessCombatSystem {
     ability: Extract<BossAbility, { kind: 'bullet_ring' }>,
     wave: number,
   ): void {
+    this.vfx.ring(boss.x, boss.y, boss.archetype.radius * 2.6, 0xfb7185, 320);
     for (const angle of ringAngles(ability.bullets, wave)) {
+      const size = ability.bulletRadius;
+      const glow = this.scene.add
+        .image(-size * 0.4, 0, 'fx_glow')
+        .setDisplaySize(size * 6.5, size * 4.2)
+        .setTint(0xf43f5e)
+        .setBlendMode(Phaser.BlendModes.ADD);
+      // The solid core is exactly the size that hurts.
+      const core = this.scene.add.circle(0, 0, size, 0xfb7185, 1);
+      core.setStrokeStyle(2, 0xfff1f2, 0.95);
       const sprite = this.scene.add
-        .circle(boss.x, boss.y, ability.bulletRadius, 0xfb7185, 1)
+        .container(boss.x, boss.y, [glow, core])
+        .setRotation(angle)
         .setDepth(60);
-      sprite.setStrokeStyle(2, 0xfff1f2, 0.95);
       this.bullets.push({
         sprite,
         vx: Math.cos(angle) * ability.speed,

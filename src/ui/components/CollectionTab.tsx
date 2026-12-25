@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { ITEM_RARITIES, ITEM_TEMPLATES, SYNERGY_MAP, UNITS, UNIT_MAP, t } from '../../data';
 import { useGameStore } from '../store/useGameStore';
+import { SpriteArt } from './SpriteArt';
 
 const CELL = 'min-h-[62px] rounded-lg border px-1.5 py-2 text-center text-[11px]';
 const UNKNOWN = `${CELL} border-dashed border-[#24324f] bg-[#0f172a] text-slate-500`;
@@ -39,9 +40,10 @@ export function CollectionTab(): React.ReactElement {
                 openUnitId === unit.id ? 'border-violet-400' : 'border-[#334155]'
               }`}
             >
-              <span
-                className="mx-auto mb-1 block h-3 w-3 rounded-full"
-                style={{ backgroundColor: unit.visual.primaryColor }}
+              <SpriteArt
+                artKey={unit.visual.textureKey}
+                color={unit.visual.primaryColor}
+                className="mx-auto mb-1 block h-12 w-12"
               />
               <span className="block leading-tight">{t(unit.nameKey)}</span>
               <span className="text-amber-300">{'★'.repeat(star)}</span>

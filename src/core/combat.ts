@@ -86,6 +86,13 @@ export function clampArenaCenter(
   };
 }
 
+const COLUMN_ORDER = [1, 2, 0, 3] as const;
+
+/** Column for the nth fighter of a side, filling each row from the middle outwards. */
+export function gridColumnFor(index: number): number {
+  return COLUMN_ORDER[index % COLUMN_ORDER.length] ?? 1;
+}
+
 /**
  * Computes world coordinates for a 3x4 tactical Auto-Chess grid cell.
  * col: 0..3 left-to-right.

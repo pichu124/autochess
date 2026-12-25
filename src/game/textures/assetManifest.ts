@@ -13,6 +13,7 @@ export type AssetCategory =
   | 'world'
   | 'particle'
   | 'beam'
+  | 'effect'
   | 'skill_icon'
   | 'item_icon';
 
@@ -23,7 +24,8 @@ export interface AssetManifestEntry {
   height: number;
   /**
    * Optional external PNG/spritesheet path.
-   * When omitted, BootScene (Milestone 2) generates a procedural Canvas/Graphics texture.
+   * When omitted, BootScene uses the drawing in `src/game/art/<key>.svg`,
+   * and failing that a procedural Canvas/Graphics texture.
    */
   externalPath?: string;
   frameWidth?: number;
@@ -154,11 +156,27 @@ const itemIconEntries: AssetManifestEntry[] = ITEM_TEMPLATES.map((tpl) => ({
     tpl.slot === 'weapon' ? '#f87171' : tpl.slot === 'armor' ? '#60a5fa' : '#fbbf24',
 }));
 
+/** Powers of two, so that WebGL can shrink them smoothly. */
+const effectEntries: AssetManifestEntry[] = (
+  [
+    ['fx_glow', 128, 128],
+    ['fx_circle', 256, 256],
+    ['fx_vortex', 256, 256],
+    ['fx_slash', 128, 128],
+    ['fx_meteor', 128, 128],
+    ['fx_thorn', 128, 128],
+    ['fx_shield', 128, 128],
+    ['fx_arrow', 128, 48],
+    ['fx_leaf', 32, 32],
+  ] as const
+).map(([key, width, height]) => ({ key, category: 'effect', width, height, fallbackColor: '#ffffff' }));
+
 export const ASSET_MANIFEST: readonly AssetManifestEntry[] = [
   ...staticEntries,
   ...unitEntries,
   ...enemyEntries,
   ...beamEntries,
+  ...effectEntries,
   ...skillIconEntries,
   ...itemIconEntries,
 ];

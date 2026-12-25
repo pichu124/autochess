@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" id="fxcircle_root">
+<g fill="none" stroke="#fff" stroke-linecap="round" stroke-linejoin="round">
+<circle id="fxcircle_outer" cx="128" cy="128" r="112" stroke-width="6" stroke-opacity=".9"/>
+<circle id="fxcircle_inner" cx="128" cy="128" r="82" stroke-width="4" stroke-opacity=".7"/>
+<g id="fxcircle_star" stroke-width="4" stroke-opacity=".85">
+<polygon points="128,58 189,163 67,163"/>
+<polygon points="128,198 189,93 67,93"/>
+</g>
+<g id="fxcircle_diamonds" stroke-width="3" stroke-opacity="1">
+<polygon points="128,51 134,58 128,65 122,58"/>
+<polygon points="189,86 195,93 189,100 183,93"/>
+<polygon points="189,156 195,163 189,170 183,163"/>
+<polygon points="128,191 134,198 128,205 122,198"/>
+<polygon points="67,156 73,163 67,170 61,163"/>
+<polygon points="67,86 73,93 67,100 61,93"/>
+</g>
+<g id="fxcircle_runes" stroke-width="3" stroke-opacity=".6">
+<path d="M123,25 L133,25 L123,37 L133,37"/>
+<path d="M171,39 L177,50 L182,39"/>
+<path d="M206,74 L218,74 L212,86"/>
+<path d="M219,122 L231,128 L219,134"/>
+<path d="M206,172 L218,172 M212,172 L212,184"/>
+<path d="M171,206 L182,218 M182,206 L171,218"/>
+<path d="M123,219 L128,231 L133,219"/>
+<path d="M74,207 L85,207 L74,217 L85,217"/>
+<path d="M38,171 L50,177 L38,183"/>
+<path d="M25,122 L37,122 M31,122 L31,134"/>
+<path d="M39,74 L49,85 M49,74 L39,85"/>
+<path d="M74,49 L79,38 L85,49"/>
+</g>
+</g>
+</svg>

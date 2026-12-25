@@ -15,6 +15,7 @@ import {
 import { EventBus } from '../../game/EventBus';
 import { useGameStore } from '../store/useGameStore';
 import { TutorialHint } from './TutorialHint';
+import { SpriteArt } from './SpriteArt';
 
 export function HUD(): React.ReactElement {
   const runState = useGameStore((s) => s.runState);
@@ -344,9 +345,10 @@ export function HUD(): React.ReactElement {
                       Lv.{skillLv}
                     </span>
                   )}
-                  <span
-                    className="relative z-10 h-2.5 w-2.5 rounded-full"
-                    style={{ backgroundColor: skill.color }}
+                  <SpriteArt
+                    artKey={skill.iconKey}
+                    color={skill.color}
+                    className="relative z-10 h-7 w-7"
                   />
                   <span className="relative z-10 mt-1 whitespace-nowrap text-[10px] font-semibold text-slate-100">
                     {t(`skill.${skill.id}.short`)}

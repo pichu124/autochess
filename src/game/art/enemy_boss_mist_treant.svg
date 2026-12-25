@@ -1,0 +1,71 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160">
+  <defs>
+    <radialGradient id="treantking_glow" cx="50%" cy="50%" r="55%">
+      <stop offset="0%" stop-color="#ecfccb"/>
+      <stop offset="45%" stop-color="#bef264"/>
+      <stop offset="100%" stop-color="#4d7c0f"/>
+    </radialGradient>
+    <linearGradient id="treantking_crack" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#bef264"/>
+      <stop offset="55%" stop-color="#22c55e"/>
+      <stop offset="100%" stop-color="#15803d"/>
+    </linearGradient>
+  </defs>
+  <g stroke="#0b1020" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M68 40 C52 34 36 30 22 20 C16 15 14 10 18 6 C22 12 26 16 32 18 L34 8 L38 18 L48 12 L46 22 C54 26 62 30 70 34 Z" fill="#78350f" stroke-width="4"/>
+    <path d="M68 38 C56 32 40 28 26 18 L20 10 L30 20 L48 24 Z" fill="#92400e" stroke="none"/>
+    <path d="M96 36 C110 28 124 24 136 16 L142 6 C146 10 144 16 138 22 L150 20 L138 28 L146 34 L130 32 C118 34 108 38 100 42 Z" fill="#78350f" stroke-width="4"/>
+    <path d="M98 36 C112 28 126 24 142 10 L136 22 L124 28 L104 36 Z" fill="#d97706" stroke="none"/>
+    <g stroke-width="4">
+      <path d="M14 12 C12 6 22 6 26 10 C30 14 24 20 18 18 C12 18 12 14 14 12 Z" fill="#15803d"/>
+      <path d="M30 10 C30 6 40 6 42 10 C44 14 38 18 32 16 C28 14 28 12 30 10 Z" fill="#15803d"/>
+      <path d="M136 10 C140 6 148 6 150 12 C150 16 144 20 138 18 C134 16 134 12 136 10 Z" fill="#15803d"/>
+      <path d="M140 20 C144 16 152 18 152 24 C152 28 144 30 140 26 C138 24 138 22 140 20 Z" fill="#15803d"/>
+    </g>
+    <g stroke="none">
+      <path d="M16 10 C18 7 24 8 25 11 C22 10 18 11 16 10 Z" fill="#22c55e"/>
+      <path d="M32 9 C34 7 40 8 40 11 C38 10 34 10 32 9 Z" fill="#22c55e"/>
+      <path d="M138 9 C142 7 148 8 148 12 C145 10 140 11 138 9 Z" fill="#22c55e"/>
+      <path d="M142 20 C146 18 150 20 150 23 C148 21 144 21 142 20 Z" fill="#22c55e"/>
+    </g>
+    <path d="M54 114 L50 138 L42 150 L54 152 L60 146 L66 152 L74 148 L72 118 Z" fill="#92400e" stroke-width="4"/>
+    <path d="M54 116 L50 138 L44 149 L53 150 L58 134 L62 118 Z" fill="#451a03" stroke="none"/>
+    <path d="M64 118 L68 146 L72 146 L70 118 Z" fill="#d97706" stroke="none"/>
+    <path d="M58 126 L56 142 M66 128 L66 144" fill="none" stroke-width="2.5"/>
+    <path d="M88 118 L90 148 L98 152 L104 146 L112 152 L120 148 L112 136 L108 114 Z" fill="#92400e" stroke-width="4"/>
+    <path d="M89 120 L91 146 L98 150 L98 132 L96 118 Z" fill="#78350f" stroke="none"/>
+    <path d="M102 118 L110 138 L116 146 L110 134 L106 116 Z" fill="#d97706" stroke="none"/>
+    <path d="M97 126 L98 142 M105 128 L108 142" fill="none" stroke-width="2.5"/>
+    <path d="M48 74 C44 94 50 114 60 122 L102 122 C112 114 116 94 112 72 Z" fill="#92400e" stroke-width="4"/>
+    <path d="M50 76 C47 94 52 112 62 120 L78 120 C68 110 62 94 62 76 Z" fill="#451a03" stroke="none"/>
+    <path d="M94 74 C104 82 110 96 108 114 L100 120 C104 104 100 88 88 76 Z" fill="#d97706" stroke="none"/>
+    <path d="M78 88 L86 96 L82 106 L88 116 L76 112 L72 102 L64 98 L72 94 Z" fill="url(#treantking_crack)" stroke-width="2.5"/>
+    <path d="M94 94 L102 90 L96 102 L102 110 L90 104 Z" fill="url(#treantking_crack)" stroke-width="2.5"/>
+    <path d="M42 74 L48 64 L58 68 L66 60 L78 66 L90 58 L102 66 L112 62 L118 74 L110 86 L96 82 L84 90 L70 84 L54 88 Z" fill="#15803d" stroke-width="4"/>
+    <path d="M44 74 L52 84 L68 82 L58 72 L48 68 Z" fill="#14532d" stroke="none"/>
+    <path d="M88 62 L100 68 L112 64 L116 74 L104 74 L92 68 Z" fill="#22c55e" stroke="none"/>
+    <path d="M54 74 L62 80 M102 72 L110 78" fill="none" stroke-width="2.5"/>
+    <path d="M56 42 C56 30 70 26 86 28 C102 30 114 38 114 54 C114 68 106 82 94 86 L72 86 C60 80 56 64 56 42 Z" fill="#92400e" stroke-width="4"/>
+    <path d="M58 44 C58 58 60 76 72 84 L82 84 C70 76 66 58 68 38 Z" fill="#78350f" stroke="none"/>
+    <path d="M88 30 C102 32 112 40 112 54 C112 60 110 66 106 72 C108 56 102 40 86 32 Z" fill="#d97706" stroke="none"/>
+    <path d="M66 36 L76 44 M102 36 L94 44" fill="none" stroke-width="2.5"/>
+    <polygon points="64,46 83,52 78,59 64,56" fill="url(#treantking_glow)" stroke-width="2.5"/>
+    <polygon points="108,46 91,52 96,59 108,56" fill="url(#treantking_glow)" stroke-width="2.5"/>
+    <circle cx="75" cy="53" r="2" fill="#ecfccb" stroke="none"/>
+    <circle cx="100" cy="53" r="2" fill="#ecfccb" stroke="none"/>
+    <path d="M64 64 L74 68 L86 66 L98 68 L108 64 L104 78 L92 82 L78 82 L68 78 Z" fill="url(#treantking_glow)" stroke-width="2.5"/>
+    <polygon points="68,65 73,74 77,67" fill="#d97706" stroke-width="2.5"/>
+    <polygon points="83,66 87,75 91,67" fill="#d97706" stroke-width="2.5"/>
+    <polygon points="97,67 101,74 105,65" fill="#d97706" stroke-width="2.5"/>
+    <polygon points="72,80 76,72 80,81" fill="#92400e" stroke-width="2.5"/>
+    <polygon points="92,81 96,72 100,80" fill="#92400e" stroke-width="2.5"/>
+    <path d="M52 72 C34 70 20 80 18 98 L6 96 L14 106 L8 116 L22 116 L24 128 L34 116 L42 110 C40 96 42 88 56 84 Z" fill="#92400e" stroke-width="4"/>
+    <path d="M22 88 C18 96 18 106 24 114 L34 110 C28 100 28 92 36 84 Z" fill="#451a03" stroke="none"/>
+    <path d="M38 74 C44 72 48 74 50 78 L34 86 C30 82 32 76 38 74 Z" fill="#d97706" stroke="none"/>
+    <path d="M30 84 L24 96 M36 90 L30 102" fill="none" stroke-width="2.5"/>
+    <path d="M108 70 C126 68 140 78 142 96 L154 92 L146 104 L152 116 L138 114 L136 126 L126 114 L118 108 C120 94 118 86 104 82 Z" fill="#92400e" stroke-width="4"/>
+    <path d="M118 86 C122 94 122 104 128 110 L134 104 C128 96 126 88 120 82 Z" fill="#78350f" stroke="none"/>
+    <path d="M112 72 C124 72 134 78 138 92 L130 92 C126 82 118 76 110 76 Z" fill="#d97706" stroke="none"/>
+    <path d="M128 82 L134 94 M124 88 L128 100" fill="none" stroke-width="2.5"/>
+  </g>
+</svg>

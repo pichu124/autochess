@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" id="fxmeteor_root">
+<defs>
+<linearGradient id="fxmeteor_g1" x1="25%" y1="75%" x2="95%" y2="5%">
+<stop offset="0%" stop-color="#dc2626"/>
+<stop offset="55%" stop-color="#ef4444" stop-opacity=".85"/>
+<stop offset="100%" stop-color="#7f1d1d" stop-opacity="0"/>
+</linearGradient>
+<linearGradient id="fxmeteor_g2" x1="25%" y1="75%" x2="90%" y2="10%">
+<stop offset="0%" stop-color="#ea580c"/>
+<stop offset="50%" stop-color="#f97316"/>
+<stop offset="100%" stop-color="#f97316" stop-opacity="0"/>
+</linearGradient>
+<linearGradient id="fxmeteor_g3" x1="28%" y1="72%" x2="85%" y2="15%">
+<stop offset="0%" stop-color="#fbbf24"/>
+<stop offset="65%" stop-color="#fde047" stop-opacity=".9"/>
+<stop offset="100%" stop-color="#fef08a" stop-opacity="0"/>
+</linearGradient>
+<linearGradient id="fxmeteor_g4" x1="30%" y1="70%" x2="78%" y2="22%">
+<stop offset="0%" stop-color="#fff"/>
+<stop offset="50%" stop-color="#fef9c3" stop-opacity=".9"/>
+<stop offset="100%" stop-color="#fef08a" stop-opacity="0"/>
+</linearGradient>
+<radialGradient id="fxmeteor_rock" cx="40%" cy="60%" r="55%">
+<stop offset="0%" stop-color="#7c2d12"/>
+<stop offset="55%" stop-color="#431407"/>
+<stop offset="100%" stop-color="#270a02"/>
+</radialGradient>
+</defs>
+<path fill="url(#fxmeteor_g1)" d="M14,68 C16,44 52,32 82,18 C98,10 116,4 126,2 C120,16 112,24 122,22 C108,36 96,42 104,48 C88,62 82,92 64,110 C42,122 10,104 14,68Z"/>
+<path fill="url(#fxmeteor_g2)" d="M22,72 C24,50 56,38 84,22 C98,14 112,10 118,8 C108,24 98,32 106,36 C90,50 78,78 62,100 C44,112 18,98 22,72Z"/>
+<path fill="url(#fxmeteor_g3)" d="M30,74 C34,56 60,44 82,30 C94,22 104,18 108,16 C98,30 88,40 94,44 C78,56 68,78 56,94 C42,102 26,90 30,74Z"/>
+<path fill="url(#fxmeteor_g4)" d="M38,76 C44,62 62,52 80,38 C88,32 94,28 96,26 C88,38 80,46 72,62 C62,78 52,86 44,86 C36,84 36,80 38,76Z"/>
+<circle cx="44" cy="84" r="28" fill="url(#fxmeteor_rock)"/>
+<g fill="none" stroke-linecap="round" stroke-linejoin="round">
+<path stroke="#f97316" stroke-width="4.5" d="M24,70 L38,78 L46,64 M38,78 L34,94 L22,98 M34,94 L48,104 L60,96 M46,78 L62,82 L68,72 M46,78 L54,92"/>
+<path stroke="#fbbf24" stroke-width="2" d="M24,70 L38,78 L46,64 M38,78 L34,94 L22,98 M34,94 L48,104 L60,96 M46,78 L62,82 L68,72 M46,78 L54,92"/>
+</g>
+<circle cx="38" cy="78" r="2.2" fill="#fef08a"/>
+<circle cx="88" cy="14" r="2.5" fill="#fbbf24"/>
+<circle cx="108" cy="28" r="2" fill="#f97316"/>
+<circle cx="72" cy="18" r="1.5" fill="#fef08a"/>
+<circle cx="114" cy="12" r="1.8" fill="#fff"/>
+</svg>

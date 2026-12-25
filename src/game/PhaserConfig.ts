@@ -18,6 +18,8 @@ export function createPhaserGame(parent: HTMLElement): Phaser.Game {
       width: GAME_WIDTH,
       height: GAME_HEIGHT,
     },
+    // The drawings are larger than they appear; mipmaps keep them smooth.
+    render: { mipmapFilter: 'LINEAR_MIPMAP_LINEAR' },
     // All sound comes from SoundSystem.
     audio: { noAudio: true },
     input: {

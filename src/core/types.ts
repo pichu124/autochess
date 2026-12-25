@@ -660,6 +660,47 @@ export interface FeelConfig {
   rareDropMinRarity: Rarity;
 }
 
+export type UltimateStyle =
+  | 'shield'
+  | 'bloom'
+  | 'arrows'
+  | 'implosion'
+  | 'laser'
+  | 'thorns'
+  | 'quake_bloom'
+  | 'black_hole';
+
+export type ProjectileStyle = 'orb' | 'arrow' | 'bolt';
+
+export interface SkillLook {
+  /** Main colour, as #rrggbb. */
+  color: string;
+  /** Highlight colour, as #rrggbb. */
+  glow: string;
+  particles: number;
+}
+
+export interface UltimateLook extends SkillLook {
+  style: UltimateStyle;
+}
+
+export interface VfxConfig {
+  sprites: {
+    commander: number;
+    unitByStar: Record<'1' | '2' | '3', number>;
+    /** Drawn size as a multiple of the enemy's radius. Does not change hits. */
+    enemyScale: number;
+    bossScale: number;
+    turnDeadZone: number;
+  };
+  /** Reach of the rally wave; the haste itself has no range. */
+  warCryRadius: number;
+  /** Shot shape by unit id; every other shot is an orb. */
+  projectiles: Record<string, ProjectileStyle>;
+  ultimates: Record<string, UltimateLook>;
+  skills: Record<string, SkillLook>;
+}
+
 export interface SaveState {
   schemaVersion: number;
   lastActiveTimestamp: number;

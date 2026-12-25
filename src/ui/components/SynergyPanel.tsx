@@ -2,6 +2,7 @@ import React from 'react';
 import { PROGRESSION_CONFIG, SHOP_CONFIG, SYNERGIES, UNIT_MAP, t } from '../../data';
 import { formatStatBadges } from '../formatStats';
 import { useGameStore } from '../store/useGameStore';
+import { SpriteArt } from './SpriteArt';
 
 export function SynergyPanel(): React.ReactElement {
   const synergies = useGameStore((s) => s.synergies);
@@ -126,9 +127,10 @@ export function SynergyPanel(): React.ReactElement {
                 className="flex items-center justify-between rounded-lg border border-[#24324f] bg-[#162038] px-2.5 py-2 text-xs"
               >
                 <div className="flex items-center gap-2 min-w-0">
-                  <span
-                    className="h-3 w-3 shrink-0 rounded-full"
-                    style={{ backgroundColor: def.visual.primaryColor }}
+                  <SpriteArt
+                    artKey={def.visual.textureKey}
+                    color={def.visual.primaryColor}
+                    className="h-8 w-8 shrink-0"
                   />
                   <span className="truncate font-medium text-slate-100">{t(def.nameKey)}</span>
                 </div>

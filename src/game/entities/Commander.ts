@@ -1,7 +1,8 @@
 import Phaser from 'phaser';
 import { computeMitigatedDamage } from '../../core/combat';
 import type { CommanderEffectiveStats } from '../../core/types';
-import { t } from '../../data';
+import { type Facing, turnToward } from '../../core/facing';
+import { VFX_CONFIG, t } from '../../data';
 import { EventBus } from '../EventBus';
 import type { InputVector } from '../systems/VirtualJoystick';
 
@@ -18,6 +19,7 @@ export class Commander {
   magnetRadius: number;
   alive = true;
   private walkTimer = 0;
+  private facing: Facing = 1;
   private regenAccum = 0;
 
   constructor(scene: Phaser.Scene, x: number, y: number, stats: CommanderEffectiveStats) {
@@ -27,15 +29,16 @@ export class Commander {
     this.baseMagnetRadius = stats.magnetRadius;
     this.magnetRadius = stats.magnetRadius;
 
-    const shadow = scene.add.ellipse(0, 18, 34, 14, 0x000000, 0.35);
+    const shadow = scene.add.ellipse(0, 25, 38, 14, 0x000000, 0.35);
     this.magnetRing = scene.add.circle(0, 0, this.magnetRadius, 0xfacc15, 0.03);
     this.magnetRing.setStrokeStyle(1, 0xfacc15, 0.16);
 
-    this.sprite = scene.add.image(0, 0, 'commander').setDisplaySize(48, 48);
+    const size = VFX_CONFIG.sprites.commander;
+    this.sprite = scene.add.image(0, 0, 'commander').setDisplaySize(size, size);
 
-    const hpBg = scene.add.rectangle(0, -30, 46, 6, 0x0f172a, 0.9);
+    const hpBg = scene.add.rectangle(0, -38, 46, 6, 0x0f172a, 0.9);
     hpBg.setStrokeStyle(1, 0x334155, 1);
-    this.hpFill = scene.add.rectangle(-22, -30, 44, 4, 0x22c55e, 1).setOrigin(0, 0.5);
+    this.hpFill = scene.add.rectangle(-22, -38, 44, 4, 0x22c55e, 1).setOrigin(0, 0.5);
 
     this.container = scene.add
       .container(x, y, [shadow, this.magnetRing, this.sprite, hpBg, this.hpFill])
@@ -92,9 +95,13 @@ export class Commander {
         worldHeight - margin,
       );
       this.walkTimer += dtSec * 12;
-      this.sprite.y = Math.sin(this.walkTimer) * 2.5;
-      this.sprite.rotation = Math.atan2(input.y, input.x) + Math.PI / 2;
+      // Hop from foot to foot, leaning with each step.
+      this.sprite.y = -Math.abs(Math.sin(this.walkTimer)) * 4;
+      this.sprite.angle = Math.sin(this.walkTimer) * 5;
+      this.facing = turnToward(this.facing, input.x, 0.15);
+      this.sprite.setFlipX(this.facing < 0);
     } else {
+      this.sprite.angle = Phaser.Math.Linear(this.sprite.angle, 0, 0.2);
       this.sprite.y = Phaser.Math.Linear(this.sprite.y, 0, 0.2);
     }
   }
@@ -162,7 +169,7 @@ export class Commander {
 
   private spawnFloatingText(text: string, color: string, sizePx: number): void {
     const label = this.scene.add
-      .text(this.container.x, this.container.y - 36, text, {
+      .text(this.container.x, this.container.y - 44, text, {
         fontSize: `${sizePx}px`,
         fontStyle: 'bold',
         color,
