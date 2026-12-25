@@ -86,6 +86,8 @@ export interface StageCompletionReward {
   stageIndex: number;
   gold: number;
   exp: number;
+  tier?: number;
+  isLastStage?: boolean;
 }
 
 export function applyStageCompletion(
@@ -98,6 +100,9 @@ export function applyStageCompletion(
   return {
     ...saveState,
     highestStageCleared: Math.max(saveState.highestStageCleared, reward.stageIndex),
+    highestTierCleared: reward.isLastStage
+      ? Math.max(saveState.highestTierCleared, reward.tier ?? 0)
+      : saveState.highestTierCleared,
     totalRunsCompleted: saveState.totalRunsCompleted + 1,
     commander: {
       ...commander,

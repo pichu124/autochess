@@ -323,6 +323,102 @@ export interface StageDefinition {
   enemyStatScale: number;
 }
 
+/** Rules for rearranging a stage at the start of a run. Distances are in world pixels. */
+export interface RunVariationConfig {
+  eventsPerRun: number;
+  layoutTries: number;
+  triesPerPoint: number;
+  campMargin: number;
+  campJitterY: number;
+  bossJitterX: number;
+  zoneGap: number;
+  spawnClearance: number;
+  propMargin: number;
+  propJitterY: number;
+  propZoneGap: number;
+  propGap: number;
+}
+
+export interface WorldEventReward {
+  exp?: number;
+  healPct?: number;
+  itemMinRarity?: Rarity;
+  squadBuffs?: StatModifier;
+}
+
+export interface WorldEventChoice {
+  id: string;
+  labelKey: string;
+  goldCost?: number;
+  hpCostPct?: number;
+  /** Chance that the reward is given. Leave out for a sure thing. */
+  successPct?: number;
+  failHpCostPct?: number;
+  reward?: WorldEventReward & { gold?: number };
+  /** Walks away; the event can be visited again. */
+  leaves?: boolean;
+}
+
+export interface WorldEventDefinition {
+  id: string;
+  nameKey: string;
+  descriptionKey: string;
+  color: string;
+  weight: number;
+  choices: WorldEventChoice[];
+}
+
+export interface WorldEventPoint {
+  id: string;
+  eventId: string;
+  x: number;
+  y: number;
+}
+
+export interface WorldEventOutcome {
+  success: boolean;
+  goldDelta: number;
+  hpCostPct: number;
+  reward: WorldEventReward;
+}
+
+export interface EventsConfigFile {
+  variation: RunVariationConfig;
+  events: WorldEventDefinition[];
+}
+
+export interface RunStage {
+  stage: StageDefinition;
+  eventPoints: WorldEventPoint[];
+}
+
+export interface TierAffix {
+  id: string;
+  minTier: number;
+  descriptionKey: string;
+  enemyAttackSpeedPct?: number;
+  bossCooldownPct?: number;
+  shrineHealPct?: number;
+}
+
+export interface TierConfig {
+  maxTier: number;
+  enemyStatPctPerTier: number;
+  rewardPctPerTier: number;
+  lootStagePerTier: number;
+  affixes: TierAffix[];
+}
+
+export interface TierModifiers {
+  enemyStatMult: number;
+  rewardMult: number;
+  lootStageBonus: number;
+  enemyAttackSpeedPct: number;
+  bossCooldownPct: number;
+  shrineHealPct: number;
+  affixes: TierAffix[];
+}
+
 export type DraftUpgradeKind = 'skill_upgrade' | 'squad_buff' | 'max_slots';
 
 export interface DraftUpgradeDefinition {
@@ -372,6 +468,8 @@ export interface IdleConfig {
   expStageMultiplier: number;
   minutesPerLootChest: number;
   maxLootChests: number;
+  /** How many stages one cleared difficulty tier is worth. */
+  stagesPerTier: number;
 }
 
 export interface StagesConfigFile {
@@ -379,6 +477,7 @@ export interface StagesConfigFile {
   stages: StageDefinition[];
   progressionConfig: ProgressionConfig;
   idleConfig: IdleConfig;
+  tierConfig: TierConfig;
 }
 
 export interface ShopSlot {
@@ -403,6 +502,7 @@ export interface MergeEvent {
 
 export interface RunState {
   stageId: string;
+  tier: number;
   gold: number;
   runLevel: number;
   runExp: number;
@@ -414,6 +514,7 @@ export interface RunState {
   draftPickCounts: Record<string, number>;
   clearedCampIds: string[];
   openedChestIds: string[];
+  resolvedEventIds: string[];
   bossDefeated: boolean;
 }
 
@@ -430,6 +531,7 @@ export interface SaveState {
   schemaVersion: number;
   lastActiveTimestamp: number;
   highestStageCleared: number;
+  highestTierCleared: number;
   commander: CommanderSaveState;
   inventory: ItemInstance[];
   totalRunsCompleted: number;

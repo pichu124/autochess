@@ -1,7 +1,7 @@
 import { RARITY_ORDER } from './equipment';
 import type { ItemInstance, Rarity, SaveAdapter, SaveState, StorageLike } from './types';
 
-export const SAVE_SCHEMA_VERSION = 1;
+export const SAVE_SCHEMA_VERSION = 2;
 export const DEFAULT_SAVE_STORAGE_KEY = 'autochess_explorer_save_v1';
 
 const VALID_RARITIES = new Set<string>(RARITY_ORDER);
@@ -11,6 +11,7 @@ export function createDefaultSaveState(nowTimestamp: number = Date.now()): SaveS
     schemaVersion: SAVE_SCHEMA_VERSION,
     lastActiveTimestamp: nowTimestamp,
     highestStageCleared: 0,
+    highestTierCleared: 0,
     commander: {
       level: 1,
       exp: 0,
@@ -85,7 +86,7 @@ function sanitizeInventory(raw: unknown): ItemInstance[] {
 }
 
 /**
- * Validates and migrates any raw parsed JSON payload into a valid v1 SaveState.
+ * Validates and migrates any raw parsed JSON payload into a valid current SaveState.
  */
 export function migrateSaveState(raw: unknown, nowTimestamp: number = Date.now()): SaveState {
   const defaults = createDefaultSaveState(nowTimestamp);
@@ -102,6 +103,7 @@ export function migrateSaveState(raw: unknown, nowTimestamp: number = Date.now()
         ? raw['lastActiveTimestamp']
         : nowTimestamp,
     highestStageCleared: Math.floor(toFiniteNonNegative(raw['highestStageCleared'], 0)),
+    highestTierCleared: Math.floor(toFiniteNonNegative(raw['highestTierCleared'], 0)),
     commander: {
       level: Math.max(1, Math.floor(toFiniteNonNegative(rawCommander['level'], 1))),
       exp: Math.floor(toFiniteNonNegative(rawCommander['exp'], 0)),

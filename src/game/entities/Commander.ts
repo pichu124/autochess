@@ -134,6 +134,15 @@ export class Commander {
     return dealt;
   }
 
+  /** Pays part of max HP for an event. Never kills. */
+  payHp(pct: number): void {
+    if (!this.alive || pct <= 0) return;
+    const cost = Math.min(this.hp - 1, Math.round((this.maxHp * pct) / 100));
+    this.hp -= cost;
+    this.updateHpBar();
+    this.spawnFloatingText(`-${cost}`, '#f87171', 14);
+  }
+
   heal(amount: number): number {
     if (!this.alive) return 0;
     const actual = Math.max(0, Math.min(this.maxHp - this.hp, Math.round(amount)));

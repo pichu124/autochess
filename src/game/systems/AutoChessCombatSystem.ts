@@ -254,7 +254,7 @@ export class AutoChessCombatSystem {
       if (enemy.bossConfig) {
         enemy.slamTimer -= dtSec;
         if (enemy.slamTimer <= 0) {
-          enemy.slamTimer = enemy.bossConfig.slamCooldownSec;
+          enemy.slamTimer = enemy.bossConfig.slamCooldownSec * enemy.cooldownMult;
           this.triggerEnemySlam(enemy, commander);
         }
       }

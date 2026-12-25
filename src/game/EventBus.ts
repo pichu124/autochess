@@ -8,7 +8,8 @@ import type {
 } from '../core/types';
 
 export interface GameEvents {
-  'game:ready': { stageId: string };
+  /** `seed` rebuilds the same map layout, which helps when chasing a bug report. */
+  'game:ready': { stageId: string; tier: number; seed: number };
   'run:stateChanged': { runState: RunState; synergies: SynergyStatus[] };
   'combat:started': { campId: string; isBoss: boolean };
   'combat:ended': { campId: string; victory: boolean; isBoss: boolean };
@@ -27,7 +28,10 @@ export interface GameEvents {
   /** Asks the store to re-emit the current save, e.g. when a scene starts. */
   'meta:syncRequested': undefined;
   'game:pauseChanged': { paused: boolean };
-  'stage:completed': { stageId: string; goldEarned: number; expEarned: number };
+  'event:opened': { eventId: string };
+  'event:choiceSelected': { choiceId: string };
+  'event:closed': undefined;
+  'stage:completed': { stageId: string; tier: number; goldEarned: number; expEarned: number };
   'exploration:telemetry': {
     commanderX: number;
     commanderY: number;
@@ -43,7 +47,7 @@ export interface GameEvents {
   'world:chestOpened': { chestId: string; gold: number; exp: number; item?: ItemInstance };
   'world:shrineUsed': { shrineId: string; healAmount: number };
   'world:toast': { text: string; tone: 'info' | 'loot' | 'heal' | 'warning' };
-  'game:resetStage': { stageId: string };
+  'game:resetStage': { stageId: string; tier: number };
   'combat:status': {
     active: boolean;
     campId: string | null;
@@ -61,6 +65,7 @@ export interface GameEvents {
   'run:ended': {
     victory: boolean;
     stageId: string;
+    tier: number;
     gold: number;
     commanderExp: number;
     campsCleared: number;

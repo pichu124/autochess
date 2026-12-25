@@ -2,6 +2,13 @@ import Phaser from 'phaser';
 import type { EnemyArchetype, EnemyBossConfig } from '../../core/types';
 import { t } from '../../data';
 
+export interface EnemyScaling {
+  stat: number;
+  reward: number;
+  attackSpeedPct: number;
+  cooldownPct: number;
+}
+
 export class Enemy {
   readonly archetype: EnemyArchetype;
   readonly isBoss: boolean;
@@ -26,6 +33,8 @@ export class Enemy {
   readonly moveSpeed: number;
   readonly goldReward: number;
   readonly expReward: number;
+  /** Multiplies the wait between special moves; below 1 means more often. */
+  readonly cooldownMult: number;
 
   alive = true;
   attackTimer = 0.4;
@@ -37,7 +46,7 @@ export class Enemy {
     archetype: EnemyArchetype,
     x: number,
     y: number,
-    statScale: number,
+    scaling: EnemyScaling,
     patrolPhase: number,
     isBoss = false,
   ) {
@@ -50,16 +59,17 @@ export class Enemy {
 
     this.bossConfig = archetype.bossConfig ?? null;
 
-    this.maxHp = Math.max(1, Math.round(archetype.hp * statScale));
+    this.maxHp = Math.max(1, Math.round(archetype.hp * scaling.stat));
     this.hp = this.maxHp;
-    this.atk = Math.max(1, Math.round(archetype.atk * statScale));
-    this.def = Math.max(0, Math.round(archetype.def * statScale));
-    this.attackSpeed = archetype.attackSpeed;
+    this.atk = Math.max(1, Math.round(archetype.atk * scaling.stat));
+    this.def = Math.max(0, Math.round(archetype.def * scaling.stat));
+    this.attackSpeed = archetype.attackSpeed * (1 + scaling.attackSpeedPct / 100);
+    this.cooldownMult = 1 + scaling.cooldownPct / 100;
     this.range = archetype.range;
     this.moveSpeed = archetype.moveSpeed;
-    this.goldReward = Math.max(1, Math.round(archetype.goldReward * Math.max(1, statScale)));
-    this.expReward = Math.max(1, Math.round(archetype.expReward * Math.max(1, statScale)));
-    this.slamTimer = this.bossConfig ? this.bossConfig.slamCooldownSec * 0.65 : 999;
+    this.goldReward = Math.max(1, Math.round(archetype.goldReward * Math.max(1, scaling.reward)));
+    this.expReward = Math.max(1, Math.round(archetype.expReward * Math.max(1, scaling.reward)));
+    this.slamTimer = this.bossConfig ? this.bossConfig.slamCooldownSec * this.cooldownMult * 0.65 : 999;
 
     const displayScale = isBoss ? 2.2 : 2.0;
     const size = archetype.radius * displayScale;

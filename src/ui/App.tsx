@@ -8,6 +8,7 @@ import { PhaserGameHost } from './components/PhaserGameHost';
 import { QuickInventoryPanel } from './components/QuickInventoryPanel';
 import { ShopDrawer } from './components/ShopDrawer';
 import { SynergyPanel } from './components/SynergyPanel';
+import { WorldEventModal } from './components/WorldEventModal';
 import { bindNativeApp } from './nativeApp';
 import { bindGameEvents, useGameStore } from './store/useGameStore';
 
@@ -40,6 +41,7 @@ export function App(): React.ReactElement {
         <HUD />
         <ShopDrawer />
         <LevelUpModal />
+        <WorldEventModal />
         <HubModal />
         <IdleModal />
 

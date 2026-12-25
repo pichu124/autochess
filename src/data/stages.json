@@ -454,6 +454,19 @@
     "goldStageMultiplier": 0.65,
     "expStageMultiplier": 0.55,
     "minutesPerLootChest": 45,
-    "maxLootChests": 12
+    "maxLootChests": 12,
+    "stagesPerTier": 0.4
+  },
+  "tierConfig": {
+    "maxTier": 10,
+    "enemyStatPctPerTier": 22,
+    "rewardPctPerTier": 30,
+    "lootStagePerTier": 0.5,
+    "affixes": [
+      { "id": "frenzy", "minTier": 2, "descriptionKey": "tier.affix.frenzy", "enemyAttackSpeedPct": 15 },
+      { "id": "restless_boss", "minTier": 4, "descriptionKey": "tier.affix.restless_boss", "bossCooldownPct": -20 },
+      { "id": "dry_shrines", "minTier": 6, "descriptionKey": "tier.affix.dry_shrines", "shrineHealPct": -40 },
+      { "id": "bloodlust", "minTier": 8, "descriptionKey": "tier.affix.bloodlust", "enemyAttackSpeedPct": 20 }
+    ]
   }
 }

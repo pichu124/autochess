@@ -68,6 +68,13 @@ const staticEntries: AssetManifestEntry[] = [
     fallbackColor: '#10b981',
   },
   {
+    key: 'world_event',
+    category: 'world',
+    width: 44,
+    height: 44,
+    fallbackColor: '#ffffff',
+  },
+  {
     key: 'loot_gold',
     category: 'world',
     width: 20,

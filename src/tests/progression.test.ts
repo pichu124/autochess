@@ -15,6 +15,7 @@ import { ACTIVE_SKILLS, PASSIVE_TALENTS, PROGRESSION_CONFIG } from '../data';
 function makeRunState(overrides: Partial<RunState> = {}): RunState {
   return {
     stageId: 'stage_1',
+    tier: 0,
     gold: 10,
     runLevel: 1,
     runExp: 0,
@@ -31,6 +32,7 @@ function makeRunState(overrides: Partial<RunState> = {}): RunState {
     draftPickCounts: {},
     clearedCampIds: [],
     openedChestIds: [],
+    resolvedEventIds: [],
     bossDefeated: false,
     ...overrides,
   };

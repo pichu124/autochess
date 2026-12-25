@@ -1,6 +1,15 @@
 import React, { useEffect } from 'react';
 import { getRunExpForNextLevel } from '../../core/progression';
-import { ACTIVE_SKILLS, ENEMY_MAP, PROGRESSION_CONFIG, STAGE_MAP, STAGES, t } from '../../data';
+import { getHighestSelectableTier } from '../../core/tiers';
+import {
+  ACTIVE_SKILLS,
+  ENEMY_MAP,
+  PROGRESSION_CONFIG,
+  STAGE_MAP,
+  STAGES,
+  TIER_CONFIG,
+  t,
+} from '../../data';
 import { EventBus } from '../../game/EventBus';
 import { useGameStore } from '../store/useGameStore';
 
@@ -11,6 +20,7 @@ export function HUD(): React.ReactElement {
   const activeBuffs = useGameStore((s) => s.activeBuffs);
   const runEnded = useGameStore((s) => s.runEnded);
   const draftOptions = useGameStore((s) => s.draftOptions);
+  const activeEventId = useGameStore((s) => s.activeEventId);
   const shopOpen = useGameStore((s) => s.shopOpen);
   const setShopOpen = useGameStore((s) => s.setShopOpen);
   const skillCooldowns = useGameStore((s) => s.skillCooldowns);
@@ -19,13 +29,19 @@ export function HUD(): React.ReactElement {
   const setActiveMobileDrawer = useGameStore((s) => s.setActiveMobileDrawer);
   const startStage = useGameStore((s) => s.startStage);
   const openHub = useGameStore((s) => s.openHub);
-  const talentPoints = useGameStore((s) => s.saveState.commander.talentPoints);
+  const saveState = useGameStore((s) => s.saveState);
+  const talentPoints = saveState.commander.talentPoints;
 
   const stageId = runState?.stageId ?? 'stage_1';
   const stage = STAGE_MAP[stageId] ?? STAGE_MAP['stage_1']!;
   const nextStage = STAGES.find((entry) => entry.index === stage.index + 1);
   const bossArch = ENEMY_MAP[stage.boss.archetypeId];
   const bossName = bossArch ? t(bossArch.nameKey) : stage.boss.id;
+  const tier = runState?.tier ?? 0;
+  const nextTier =
+    !nextStage && tier < getHighestSelectableTier(saveState, STAGES.length, TIER_CONFIG)
+      ? tier + 1
+      : null;
   const runLevel = runState?.runLevel ?? 1;
   const runExp = runState?.runExp ?? 0;
   const expNeeded = Math.max(1, getRunExpForNextLevel(runLevel, PROGRESSION_CONFIG));
@@ -59,7 +75,7 @@ export function HUD(): React.ReactElement {
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.repeat) return;
-      if (draftOptions !== null || runEnded !== null) return;
+      if (draftOptions !== null || activeEventId !== null || runEnded !== null) return;
       const targetTag = (event.target as HTMLElement | null)?.tagName;
       if (targetTag === 'INPUT' || targetTag === 'TEXTAREA') return;
 
@@ -74,7 +90,7 @@ export function HUD(): React.ReactElement {
 
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [draftOptions, runEnded]);
+  }, [draftOptions, activeEventId, runEnded]);
 
   const handleReset = () => {
     startStage(stageId);
@@ -95,6 +111,11 @@ export function HUD(): React.ReactElement {
               <span className="rounded bg-amber-400/20 px-1.5 py-0.5 text-[10px] font-semibold text-amber-300">
                 {t('hud.level', { level: runLevel })}
               </span>
+              {tier > 0 && (
+                <span className="shrink-0 rounded bg-rose-500/25 px-1.5 py-0.5 text-[10px] font-semibold text-rose-200">
+                  {t('tier.label', { tier })}
+                </span>
+              )}
             </div>
             <div className="mt-1 flex flex-wrap items-center gap-x-2 whitespace-nowrap text-[10px] text-slate-300">
               <span className="font-semibold text-amber-300">
@@ -376,12 +397,22 @@ export function HUD(): React.ReactElement {
                 {t('run.nextStage', { stage: t(nextStage.nameKey) })}
               </button>
             )}
+            {runEnded.victory && nextTier !== null && (
+              <button
+                type="button"
+                id="btn-run-next-tier"
+                onClick={() => startStage(stageId, nextTier)}
+                className="w-full rounded-xl bg-amber-400 py-2 text-sm font-bold text-slate-950 transition hover:bg-amber-300"
+              >
+                {t('run.nextTier', { tier: nextTier })}
+              </button>
+            )}
             <button
               type="button"
               id="btn-run-retry"
               onClick={handleReset}
               className={`w-full rounded-xl py-2 text-sm font-bold transition ${
-                runEnded.victory && nextStage
+                runEnded.victory && (nextStage || nextTier !== null)
                   ? 'border border-[#334155] bg-[#162038] text-slate-100 hover:bg-[#1e2c4d]'
                   : 'bg-amber-400 text-slate-950 hover:bg-amber-300'
               }`}

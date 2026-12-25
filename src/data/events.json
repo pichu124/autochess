@@ -1,0 +1,85 @@
+{
+  "variation": {
+    "eventsPerRun": 2,
+    "layoutTries": 60,
+    "triesPerPoint": 40,
+    "campMargin": 190,
+    "campJitterY": 90,
+    "bossJitterX": 280,
+    "zoneGap": 10,
+    "spawnClearance": 90,
+    "propMargin": 80,
+    "propJitterY": 260,
+    "propZoneGap": 30,
+    "propGap": 110
+  },
+  "events": [
+    {
+      "id": "blood_altar",
+      "nameKey": "event.blood_altar.name",
+      "descriptionKey": "event.blood_altar.desc",
+      "color": "#ef4444",
+      "weight": 10,
+      "choices": [
+        { "id": "offer", "labelKey": "event.blood_altar.offer", "hpCostPct": 30, "reward": { "itemMinRarity": "rare" } },
+        { "id": "leave", "labelKey": "event.leave", "leaves": true }
+      ]
+    },
+    {
+      "id": "cursed_chest",
+      "nameKey": "event.cursed_chest.name",
+      "descriptionKey": "event.cursed_chest.desc",
+      "color": "#c084fc",
+      "weight": 10,
+      "choices": [
+        { "id": "open", "labelKey": "event.cursed_chest.open", "successPct": 50, "failHpCostPct": 40, "reward": { "itemMinRarity": "epic" } },
+        { "id": "strip", "labelKey": "event.cursed_chest.strip", "reward": { "gold": 12 } }
+      ]
+    },
+    {
+      "id": "war_drum",
+      "nameKey": "event.war_drum.name",
+      "descriptionKey": "event.war_drum.desc",
+      "color": "#f59e0b",
+      "weight": 10,
+      "choices": [
+        { "id": "fury", "labelKey": "event.war_drum.fury", "reward": { "squadBuffs": { "atkPct": 25, "hpPct": -12 } } },
+        { "id": "guard", "labelKey": "event.war_drum.guard", "reward": { "squadBuffs": { "hpPct": 25, "atkPct": -8 } } }
+      ]
+    },
+    {
+      "id": "merchant",
+      "nameKey": "event.merchant.name",
+      "descriptionKey": "event.merchant.desc",
+      "color": "#fbbf24",
+      "weight": 10,
+      "choices": [
+        { "id": "item", "labelKey": "event.merchant.item", "goldCost": 30, "reward": { "itemMinRarity": "uncommon" } },
+        { "id": "potion", "labelKey": "event.merchant.potion", "goldCost": 12, "reward": { "healPct": 70 } },
+        { "id": "leave", "labelKey": "event.leave", "leaves": true }
+      ]
+    },
+    {
+      "id": "old_sage",
+      "nameKey": "event.old_sage.name",
+      "descriptionKey": "event.old_sage.desc",
+      "color": "#38bdf8",
+      "weight": 10,
+      "choices": [
+        { "id": "learn", "labelKey": "event.old_sage.learn", "reward": { "exp": 70 } },
+        { "id": "beg", "labelKey": "event.old_sage.beg", "reward": { "gold": 25 } }
+      ]
+    },
+    {
+      "id": "mana_spring",
+      "nameKey": "event.mana_spring.name",
+      "descriptionKey": "event.mana_spring.desc",
+      "color": "#34d399",
+      "weight": 10,
+      "choices": [
+        { "id": "drink", "labelKey": "event.mana_spring.drink", "reward": { "squadBuffs": { "skillPowerPct": 25, "manaRegenPct": 25 } } },
+        { "id": "bathe", "labelKey": "event.mana_spring.bathe", "reward": { "healPct": 60 } }
+      ]
+    }
+  ]
+}

@@ -399,6 +399,40 @@ function drawShrine(scene: Phaser.Scene, entry: AssetManifestEntry): void {
   canvasTex.refresh();
 }
 
+/** White standing stone with a rune, tinted per event by the scene. */
+function drawWorldEvent(scene: Phaser.Scene, entry: AssetManifestEntry): void {
+  const res = createCtx(scene, entry.key, entry.width, entry.height);
+  if (!res) return;
+  const { canvasTex, ctx } = res;
+  const cx = entry.width / 2;
+
+  const glow = ctx.createRadialGradient(cx, cx, 4, cx, cx, 21);
+  glow.addColorStop(0, 'rgba(255, 255, 255, 0.55)');
+  glow.addColorStop(1, 'rgba(255, 255, 255, 0)');
+  ctx.fillStyle = glow;
+  ctx.fillRect(0, 0, entry.width, entry.height);
+
+  ctx.fillStyle = '#475569';
+  ctx.strokeStyle = '#ffffff';
+  ctx.lineWidth = 2.5;
+  ctx.beginPath();
+  ctx.moveTo(cx - 11, 38);
+  ctx.lineTo(cx - 9, 14);
+  ctx.lineTo(cx, 6);
+  ctx.lineTo(cx + 9, 14);
+  ctx.lineTo(cx + 11, 38);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.fillStyle = '#ffffff';
+  drawPolygon(ctx, cx, 22, 6, 4, -Math.PI / 2);
+  ctx.fill();
+  ctx.fillRect(cx - 1.5, 30, 3, 5);
+
+  canvasTex.refresh();
+}
+
 function drawSimpleProp(scene: Phaser.Scene, entry: AssetManifestEntry): void {
   const res = createCtx(scene, entry.key, entry.width, entry.height);
   if (!res) return;
@@ -578,6 +612,8 @@ export function generateProceduralTextures(scene: Phaser.Scene): void {
       drawChest(scene, entry.key, 'open', entry.width, entry.height);
     } else if (entry.key === 'world_shrine') {
       drawShrine(scene, entry);
+    } else if (entry.key === 'world_event') {
+      drawWorldEvent(scene, entry);
     } else if (unitByKey.has(entry.key)) {
       drawUnit(scene, unitByKey.get(entry.key)!, entry);
     } else if (enemyByKey.has(entry.key)) {

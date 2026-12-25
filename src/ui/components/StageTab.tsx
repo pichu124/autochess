@@ -1,10 +1,84 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { isStageUnlocked } from '../../core/progression';
-import { STAGES, t } from '../../data';
+import { getHighestSelectableTier, getTierModifiers } from '../../core/tiers';
+import { STAGES, TIER_CONFIG, t } from '../../data';
 import { useGameStore } from '../store/useGameStore';
 
+interface TierPickerProps {
+  tier: number;
+  maxTier: number;
+  onChange: (tier: number) => void;
+}
+
+function TierPicker({ tier, maxTier, onChange }: TierPickerProps): React.ReactElement {
+  const mods = getTierModifiers(tier, TIER_CONFIG);
+  const stepButton =
+    'h-9 w-9 shrink-0 rounded-lg border border-[#334155] bg-[#162038] text-base font-bold text-slate-100 enabled:hover:bg-[#1e2c4d] disabled:cursor-not-allowed disabled:opacity-40';
+
+  return (
+    <section className="space-y-2 rounded-xl border border-rose-400/40 bg-[#121a2d] p-3">
+      <div className="flex items-center justify-between gap-2">
+        <h3 className="text-sm font-bold text-slate-50">{t('tier.title')}</h3>
+        {maxTier > 0 && (
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              id="btn-tier-down"
+              aria-label={t('tier.down')}
+              disabled={tier <= 0}
+              onClick={() => onChange(tier - 1)}
+              className={stepButton}
+            >
+              −
+            </button>
+            <span id="tier-value" className="w-16 text-center text-sm font-bold text-rose-200">
+              {tier === 0 ? t('tier.base') : t('tier.label', { tier })}
+            </span>
+            <button
+              type="button"
+              id="btn-tier-up"
+              aria-label={t('tier.up')}
+              disabled={tier >= maxTier}
+              onClick={() => onChange(tier + 1)}
+              className={stepButton}
+            >
+              +
+            </button>
+          </div>
+        )}
+      </div>
+
+      {tier > 0 && (
+        <ul className="space-y-0.5 text-[11px] text-slate-300">
+          <li className="font-semibold text-rose-200">
+            {t('tier.enemy', { pct: Math.round((mods.enemyStatMult - 1) * 100) })}
+          </li>
+          {mods.affixes.map((affix) => (
+            <li key={affix.id}>{t(affix.descriptionKey)}</li>
+          ))}
+          <li className="font-semibold text-amber-300">
+            {t('tier.reward', { pct: Math.round((mods.rewardMult - 1) * 100) })}
+          </li>
+        </ul>
+      )}
+      {maxTier === 0 ? (
+        <p className="text-[11px] text-slate-400">{t('tier.locked')}</p>
+      ) : (
+        maxTier < TIER_CONFIG.maxTier && (
+          <p className="text-[11px] text-slate-400">{t('tier.nextHint', { tier: maxTier })}</p>
+        )
+      )}
+    </section>
+  );
+}
+
 export function StageTab(): React.ReactElement {
-  const highestStageCleared = useGameStore((s) => s.saveState.highestStageCleared);
+  const saveState = useGameStore((s) => s.saveState);
+  const { highestStageCleared } = saveState;
+  const maxTier = getHighestSelectableTier(saveState, STAGES.length, TIER_CONFIG);
+  const currentTier = useGameStore((s) => s.runState?.tier ?? 0);
+  // Opens on the hardest tier already beaten, which is the one most players come back to.
+  const [tier, setTier] = useState(() => Math.max(currentTier, saveState.highestTierCleared));
   const currentStageId = useGameStore((s) => s.runState?.stageId);
   const startStage = useGameStore((s) => s.startStage);
 
@@ -12,9 +86,11 @@ export function StageTab(): React.ReactElement {
     <div className="space-y-2 overflow-y-auto">
       <p className="text-[11px] text-slate-400">{t('stage.restartHint')}</p>
 
+      <TierPicker tier={tier} maxTier={maxTier} onChange={setTier} />
+
       {STAGES.map((stage) => {
         const unlocked = isStageUnlocked(stage.index, highestStageCleared);
-        const isCurrent = stage.id === currentStageId;
+        const isCurrent = stage.id === currentStageId && tier === currentTier;
 
         return (
           <div
@@ -38,7 +114,7 @@ export function StageTab(): React.ReactElement {
               type="button"
               id={`btn-start-${stage.id}`}
               disabled={!unlocked}
-              onClick={() => startStage(stage.id)}
+              onClick={() => startStage(stage.id, tier)}
               className="w-full rounded-lg bg-amber-400 py-2 text-xs font-bold text-slate-950 transition enabled:hover:bg-amber-300 disabled:cursor-not-allowed disabled:bg-[#1e293b] disabled:text-slate-400"
             >
               {!unlocked

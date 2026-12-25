@@ -32,6 +32,7 @@ function seed(overrides: Partial<SaveState> = {}, commander: Partial<SaveState['
 function makeRun(unitIds: string[]): RunState {
   return {
     stageId: 'stage_1',
+    tier: 0,
     gold: 0,
     runLevel: 1,
     runExp: 0,
@@ -48,6 +49,7 @@ function makeRun(unitIds: string[]): RunState {
     draftPickCounts: {},
     clearedCampIds: [],
     openedChestIds: [],
+    resolvedEventIds: [],
     bossDefeated: false,
   };
 }
@@ -135,7 +137,7 @@ describe('equipment actions', () => {
 describe('game event wiring', () => {
   it('banks commander EXP and gold when a stage is completed', () => {
     unbind = bindGameEvents();
-    EventBus.emit('stage:completed', { stageId: 'stage_1', goldEarned: 50, expEarned: 160 });
+    EventBus.emit('stage:completed', { stageId: 'stage_1', tier: 0, goldEarned: 50, expEarned: 160 });
     expect(useGameStore.getState().saveState.commander).toMatchObject({ gold: 50, level: 2, talentPoints: 1 });
   });
 
@@ -193,6 +195,72 @@ describe('stage selection', () => {
     useGameStore.getState().startStage('stage_2');
     off();
     expect(started).toEqual(['stage_2']);
+  });
+});
+
+describe('difficulty tiers', () => {
+  const startedTiers = () => {
+    const started: number[] = [];
+    unbind = EventBus.on('game:resetStage', ({ tier }) => started.push(tier));
+    return started;
+  };
+
+  it('refuses a tier that is not open yet', () => {
+    const started = startedTiers();
+    useGameStore.getState().startStage('stage_1', 1);
+    seed({ highestStageCleared: 2 });
+    useGameStore.getState().startStage('stage_1', 1);
+    useGameStore.getState().startStage('stage_1', 2);
+    expect(started).toEqual([1]);
+  });
+
+  it('replays at the tier of the current run unless told otherwise', () => {
+    seed({ highestStageCleared: 2, highestTierCleared: 3 });
+    useGameStore.setState({ runState: { ...makeRun([]), tier: 3 } });
+    const started = startedTiers();
+    useGameStore.getState().startStage('stage_1');
+    useGameStore.getState().startStage('stage_1', 0);
+    useGameStore.setState({ runState: null });
+    expect(started).toEqual([3, 0]);
+  });
+
+  it('records the tier when the last stage falls', () => {
+    seed({ highestStageCleared: 2 });
+    unbind = bindGameEvents();
+    EventBus.emit('stage:completed', { stageId: 'stage_1', tier: 1, goldEarned: 0, expEarned: 0 });
+    expect(useGameStore.getState().saveState.highestTierCleared).toBe(0);
+    EventBus.emit('stage:completed', { stageId: 'stage_2', tier: 1, goldEarned: 0, expEarned: 0 });
+    expect(useGameStore.getState().saveState.highestTierCleared).toBe(1);
+  });
+
+  it('pays more idle gold after clearing tiers', () => {
+    const idleGold = (highestTierCleared: number) => {
+      seed({ highestStageCleared: 2, highestTierCleared, lastActiveTimestamp: NOW - HOUR });
+      useGameStore.getState().checkIdleRewards();
+      return useGameStore.getState().idlePreview?.gold ?? 0;
+    };
+    expect(idleGold(3)).toBeGreaterThan(idleGold(0));
+  });
+});
+
+describe('world events', () => {
+  it('shows an event until the scene closes it', () => {
+    unbind = bindGameEvents();
+    EventBus.emit('event:opened', { eventId: 'blood_altar' });
+    expect(useGameStore.getState().activeEventId).toBe('blood_altar');
+    EventBus.emit('event:closed');
+    expect(useGameStore.getState().activeEventId).toBeNull();
+  });
+
+  it('lets Back walk away only from events that can be left', () => {
+    const chosen: string[] = [];
+    unbind = EventBus.on('event:choiceSelected', ({ choiceId }) => chosen.push(choiceId));
+    useGameStore.setState({ activeEventId: 'blood_altar' });
+    expect(useGameStore.getState().handleBack()).toBe(true);
+    useGameStore.setState({ activeEventId: 'old_sage' });
+    expect(useGameStore.getState().handleBack()).toBe(true);
+    useGameStore.setState({ activeEventId: null });
+    expect(chosen).toEqual(['leave']);
   });
 });
 

@@ -3,9 +3,11 @@ import synergiesJson from './synergies.json';
 import skillsJson from './skills.json';
 import itemsJson from './items.json';
 import stagesJson from './stages.json';
+import eventsJson from './events.json';
 import type {
   ActiveSkillDefinition,
   EnemyArchetype,
+  EventsConfigFile,
   ItemTemplate,
   ItemsConfigFile,
   PassiveTalentDefinition,
@@ -18,6 +20,7 @@ import type {
   SynergyId,
   UnitDefinition,
   UnitsConfigFile,
+  WorldEventDefinition,
 } from '../core/types';
 
 export const UNITS_CONFIG = unitsJson as unknown as UnitsConfigFile;
@@ -25,6 +28,7 @@ export const SYNERGIES_CONFIG = synergiesJson as unknown as SynergiesConfigFile;
 export const SKILLS_CONFIG = skillsJson as unknown as SkillsConfigFile;
 export const ITEMS_CONFIG = itemsJson as unknown as ItemsConfigFile;
 export const STAGES_CONFIG = stagesJson as unknown as StagesConfigFile;
+export const EVENTS_CONFIG = eventsJson as unknown as EventsConfigFile;
 
 export const UNITS: UnitDefinition[] = UNITS_CONFIG.units;
 export const STAR_SCALING = UNITS_CONFIG.starScaling;
@@ -45,6 +49,9 @@ export const ENEMY_ARCHETYPES: EnemyArchetype[] = STAGES_CONFIG.enemyArchetypes;
 export const STAGES: StageDefinition[] = STAGES_CONFIG.stages;
 export const PROGRESSION_CONFIG = STAGES_CONFIG.progressionConfig;
 export const IDLE_CONFIG = STAGES_CONFIG.idleConfig;
+export const TIER_CONFIG = STAGES_CONFIG.tierConfig;
+export const RUN_VARIATION_CONFIG = EVENTS_CONFIG.variation;
+export const WORLD_EVENTS: WorldEventDefinition[] = EVENTS_CONFIG.events;
 
 export const UNIT_MAP: Record<string, UnitDefinition> = Object.fromEntries(
   UNITS.map((unit) => [unit.id, unit]),
@@ -72,6 +79,10 @@ export const ENEMY_MAP: Record<string, EnemyArchetype> = Object.fromEntries(
 
 export const STAGE_MAP: Record<string, StageDefinition> = Object.fromEntries(
   STAGES.map((stage) => [stage.id, stage]),
+);
+
+export const WORLD_EVENT_MAP: Record<string, WorldEventDefinition> = Object.fromEntries(
+  WORLD_EVENTS.map((event) => [event.id, event]),
 );
 
 export const RARITY_LIST: Rarity[] = ['common', 'uncommon', 'rare', 'epic', 'legendary'];

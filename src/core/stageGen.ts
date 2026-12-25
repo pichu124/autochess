@@ -1,0 +1,131 @@
+import type {
+  RunStage,
+  RunVariationConfig,
+  StageDefinition,
+  WorldEventDefinition,
+  WorldEventPoint,
+} from './types';
+
+interface Point {
+  x: number;
+  y: number;
+}
+
+const distance = (a: Point, b: Point): number => Math.hypot(a.x - b.x, a.y - b.y);
+
+/** Draws `count` different entries, weighted. */
+function pickWeighted<T extends { weight: number }>(
+  entries: readonly T[],
+  count: number,
+  rng: () => number,
+): T[] {
+  const pool = [...entries];
+  const picked: T[] = [];
+  while (picked.length < count && pool.length > 0) {
+    let cursor = rng() * pool.reduce((sum, entry) => sum + entry.weight, 0);
+    let index = pool.findIndex((entry) => (cursor -= entry.weight) < 0);
+    if (index < 0) index = pool.length - 1;
+    picked.push(...pool.splice(index, 1));
+  }
+  return picked;
+}
+
+function tryLayout(
+  base: StageDefinition,
+  events: readonly WorldEventDefinition[],
+  config: RunVariationConfig,
+  rng: () => number,
+): RunStage | null {
+  const zones: Array<Point & { aggroRadius: number }> = [];
+  const props: Point[] = [];
+
+  const randomPoint = (y: number, jitterY: number, margin: number): Point => ({
+    x: Math.round(margin + rng() * (base.mapWidth - margin * 2)),
+    y: Math.round(
+      Math.min(base.mapHeight - margin, Math.max(margin, y + (rng() * 2 - 1) * jitterY)),
+    ),
+  });
+
+  const search = (make: () => Point, isFree: (point: Point) => boolean): Point | null => {
+    for (let i = 0; i < config.triesPerPoint; i += 1) {
+      const point = make();
+      if (isFree(point)) return point;
+    }
+    return null;
+  };
+
+  const boss = {
+    ...base.boss,
+    x: Math.round(base.boss.x + (rng() * 2 - 1) * config.bossJitterX),
+  };
+  zones.push(boss);
+
+  const camps = [];
+  for (const camp of base.camps) {
+    // Camps keep their rough height on the map so the later ones stay the harder ones.
+    const point = search(
+      () => randomPoint(camp.y, config.campJitterY, config.campMargin),
+      (candidate) =>
+        distance(candidate, base.spawnPoint) > camp.aggroRadius + config.spawnClearance &&
+        zones.every(
+          (zone) =>
+            distance(candidate, zone) > camp.aggroRadius + zone.aggroRadius + config.zoneGap,
+        ),
+    );
+    if (!point) return null;
+    const placed = { ...camp, ...point };
+    zones.push(placed);
+    camps.push(placed);
+  }
+
+  const placeProp = (make: () => Point): Point | null => {
+    const point = search(
+      make,
+      (candidate) =>
+        distance(candidate, base.spawnPoint) > config.spawnClearance &&
+        zones.every((zone) => distance(candidate, zone) > zone.aggroRadius + config.propZoneGap) &&
+        props.every((prop) => distance(candidate, prop) > config.propGap),
+    );
+    if (point) props.push(point);
+    return point;
+  };
+
+  const placeAll = <T extends Point>(entries: readonly T[]): T[] | null => {
+    const placed: T[] = [];
+    for (const entry of entries) {
+      const point = placeProp(() => randomPoint(entry.y, config.propJitterY, config.propMargin));
+      if (!point) return null;
+      placed.push({ ...entry, ...point });
+    }
+    return placed;
+  };
+
+  const shrines = placeAll(base.shrines);
+  const chests = shrines && placeAll(base.chests);
+  if (!shrines || !chests) return null;
+
+  const eventPoints: WorldEventPoint[] = [];
+  for (const event of pickWeighted(events, config.eventsPerRun, rng)) {
+    const point = placeProp(() =>
+      randomPoint(base.mapHeight / 2, base.mapHeight / 2, config.propMargin),
+    );
+    if (!point) return null;
+    eventPoints.push({ id: `event_${event.id}`, eventId: event.id, ...point });
+  }
+
+  return { stage: { ...base, camps, chests, shrines, boss }, eventPoints };
+}
+
+/** Rearranges a stage for one run. Falls back to the hand-made layout if nothing fits. */
+export function generateRunStage(
+  base: StageDefinition,
+  events: readonly WorldEventDefinition[],
+  config: RunVariationConfig,
+  rng: () => number = Math.random,
+): RunStage {
+  for (let i = 0; i < config.layoutTries; i += 1) {
+    const layout = tryLayout(base, events, config, rng);
+    if (layout) return layout;
+  }
+  return { stage: base, eventPoints: [] };
+}

@@ -13,6 +13,7 @@ import {
   applyDraftOption,
   generateDraftOptions,
 } from '../../core/progression';
+import { createSeededRng } from '../../core/rng';
 import { createDefaultSaveState } from '../../core/saveManager';
 import {
   autoDeployUpToLimit,
@@ -22,7 +23,13 @@ import {
   sellUnit,
   toggleUnitDeployment,
 } from '../../core/shop';
-import { calculateSynergies, computeUnitEffectiveStats } from '../../core/synergy';
+import { generateRunStage } from '../../core/stageGen';
+import {
+  calculateSynergies,
+  computeUnitEffectiveStats,
+  mergeStatModifiers,
+} from '../../core/synergy';
+import { getTierModifiers } from '../../core/tiers';
 import type {
   ActiveSkillDefinition,
   CampDefinition,
@@ -35,8 +42,12 @@ import type {
   StageDefinition,
   StarLevel,
   StatModifier,
+  TierModifiers,
   UnitInstance,
+  WorldEventDefinition,
+  WorldEventPoint,
 } from '../../core/types';
+import { canAffordChoice, resolveEventChoice } from '../../core/worldEvents';
 import {
   ACTIVE_SKILLS,
   COMMANDER_BASE_STATS,
@@ -47,19 +58,23 @@ import {
   ITEM_TEMPLATES,
   PASSIVE_TALENTS,
   PROGRESSION_CONFIG,
+  RUN_VARIATION_CONFIG,
   SHOP_CONFIG,
   SKILL_MAP,
   STAGE_MAP,
   STAR_SCALING,
   SYNERGIES,
+  TIER_CONFIG,
   UNIT_MAP,
   UNITS,
+  WORLD_EVENT_MAP,
+  WORLD_EVENTS,
   t,
 } from '../../data';
 import { EventBus } from '../EventBus';
 import { AutoUnit } from '../entities/AutoUnit';
 import { Commander } from '../entities/Commander';
-import { Enemy } from '../entities/Enemy';
+import { Enemy, type EnemyScaling } from '../entities/Enemy';
 import { LootDrop } from '../entities/LootDrop';
 import { AoETelegraphSystem } from '../systems/AoETelegraphSystem';
 import { AutoChessCombatSystem } from '../systems/AutoChessCombatSystem';
@@ -104,12 +119,28 @@ interface BossRuntime {
   inZone: boolean;
 }
 
+interface EventRuntime {
+  point: WorldEventPoint;
+  def: WorldEventDefinition;
+  ring: Phaser.GameObjects.Arc;
+  sprite: Phaser.GameObjects.Image;
+  label: Phaser.GameObjects.Text;
+  resolved: boolean;
+  /** Set after walking away, so the event opens again only on a new visit. */
+  waitForExit: boolean;
+}
+
 interface SceneInitData {
   stageId?: string;
+  tier?: number;
 }
 
 export class ExploreCombatScene extends Phaser.Scene {
   private stage!: StageDefinition;
+  private eventPoints: WorldEventPoint[] = [];
+  private layoutSeed = 0;
+  private tier = 0;
+  private tierMods: TierModifiers = getTierModifiers(0, TIER_CONFIG);
   private runState!: RunState;
   private saveState: SaveState = createDefaultSaveState();
   private commander!: Commander;
@@ -121,6 +152,8 @@ export class ExploreCombatScene extends Phaser.Scene {
   private camps: CampRuntime[] = [];
   private chests: ChestRuntime[] = [];
   private shrines: ShrineRuntime[] = [];
+  private worldEvents: EventRuntime[] = [];
+  private openEvent: EventRuntime | null = null;
   private bossZone!: BossRuntime;
   private lootDrops: LootDrop[] = [];
   private unsubscribers: Array<() => void> = [];
@@ -151,13 +184,26 @@ export class ExploreCombatScene extends Phaser.Scene {
 
   init(data: SceneInitData): void {
     const requestedId = data.stageId ?? 'stage_1';
-    this.stage = STAGE_MAP[requestedId] ?? STAGE_MAP['stage_1']!;
+    const base = STAGE_MAP[requestedId] ?? STAGE_MAP['stage_1']!;
+    this.tier = data.tier ?? 0;
+    this.tierMods = getTierModifiers(this.tier, TIER_CONFIG);
+    this.layoutSeed = Math.floor(Math.random() * 0xffffffff);
+    const { stage, eventPoints } = generateRunStage(
+      base,
+      WORLD_EVENTS,
+      RUN_VARIATION_CONFIG,
+      createSeededRng(this.layoutSeed),
+    );
+    this.stage = stage;
+    this.eventPoints = eventPoints;
   }
 
   create(): void {
     this.camps = [];
     this.chests = [];
     this.shrines = [];
+    this.worldEvents = [];
+    this.openEvent = null;
     this.squad = [];
     this.lootDrops = [];
     this.unsubscribers = [];
@@ -207,6 +253,7 @@ export class ExploreCombatScene extends Phaser.Scene {
     this.spawnCamps();
     this.spawnChests();
     this.spawnShrines();
+    this.spawnWorldEvents();
     this.spawnBossZone();
 
     // Fog of War & Input systems
@@ -228,8 +275,8 @@ export class ExploreCombatScene extends Phaser.Scene {
 
     // EventBus bindings
     this.unsubscribers.push(
-      EventBus.on('game:resetStage', ({ stageId }) => {
-        this.scene.restart({ stageId });
+      EventBus.on('game:resetStage', ({ stageId, tier }) => {
+        this.scene.restart({ stageId, tier });
       }),
       EventBus.on('skill:castRequested', ({ skillId }) => {
         this.tryCastSkill(skillId);
@@ -248,6 +295,9 @@ export class ExploreCombatScene extends Phaser.Scene {
       }),
       EventBus.on('draft:selected', ({ option }) => {
         this.handleDraftSelected(option);
+      }),
+      EventBus.on('event:choiceSelected', ({ choiceId }) => {
+        this.handleEventChoice(choiceId);
       }),
       EventBus.on('game:pauseChanged', ({ paused }) => {
         this.isMenuPaused = paused;
@@ -270,7 +320,11 @@ export class ExploreCombatScene extends Phaser.Scene {
       enemiesAlive: 0,
       enemiesTotal: 0,
     });
-    EventBus.emit('game:ready', { stageId: this.stage.id });
+    EventBus.emit('game:ready', {
+      stageId: this.stage.id,
+      tier: this.tier,
+      seed: this.layoutSeed,
+    });
   }
 
   private initRunState(): void {
@@ -282,6 +336,7 @@ export class ExploreCombatScene extends Phaser.Scene {
 
     this.runState = {
       stageId: this.stage.id,
+      tier: this.tier,
       gold: 10,
       runLevel: 1,
       runExp: 0,
@@ -293,6 +348,7 @@ export class ExploreCombatScene extends Phaser.Scene {
       draftPickCounts: {},
       clearedCampIds: [],
       openedChestIds: [],
+      resolvedEventIds: [],
       bossDefeated: false,
     };
   }
@@ -326,7 +382,7 @@ export class ExploreCombatScene extends Phaser.Scene {
   }
 
   private get isPaused(): boolean {
-    return this.isDraftPaused || this.isMenuPaused;
+    return this.isDraftPaused || this.isMenuPaused || this.openEvent !== null;
   }
 
   private syncTweenPause(): void {
@@ -448,7 +504,7 @@ export class ExploreCombatScene extends Phaser.Scene {
   }
 
   private handleShopBuy(slotIndex: number): void {
-    if (this.runEnded || this.isDraftPaused) return;
+    if (this.runEnded || this.isDraftPaused || this.openEvent) return;
     const res = buyShopUnit({
       shop: this.runState.shop,
       slotIndex,
@@ -509,7 +565,7 @@ export class ExploreCombatScene extends Phaser.Scene {
   }
 
   private handleShopReroll(): void {
-    if (this.runEnded || this.isDraftPaused) return;
+    if (this.runEnded || this.isDraftPaused || this.openEvent) return;
     const res = rerollShop(
       this.runState.shop,
       this.runState.gold,
@@ -530,7 +586,7 @@ export class ExploreCombatScene extends Phaser.Scene {
   }
 
   private handleToggleDeploy(unitId: string): void {
-    if (this.runEnded || this.isDraftPaused) return;
+    if (this.runEnded || this.isDraftPaused || this.openEvent) return;
     const res = toggleUnitDeployment(
       this.runState.roster,
       unitId,
@@ -557,7 +613,7 @@ export class ExploreCombatScene extends Phaser.Scene {
   }
 
   private handleSellUnit(unitId: string): void {
-    if (this.runEnded || this.isDraftPaused) return;
+    if (this.runEnded || this.isDraftPaused || this.openEvent) return;
     const target = this.runState.roster.find((u) => u.instanceId === unitId);
     if (!target) return;
 
@@ -683,6 +739,19 @@ export class ExploreCombatScene extends Phaser.Scene {
     g.strokeRect(4, 4, mapWidth - 8, mapHeight - 8);
   }
 
+  private get enemyScaling(): EnemyScaling {
+    return {
+      stat: this.stage.enemyStatScale * this.tierMods.enemyStatMult,
+      reward: this.stage.enemyStatScale,
+      attackSpeedPct: this.tierMods.enemyAttackSpeedPct,
+      cooldownPct: this.tierMods.bossCooldownPct,
+    };
+  }
+
+  private get lootStage(): number {
+    return this.stage.index + this.tierMods.lootStageBonus;
+  }
+
   private spawnCamps(): void {
     this.stage.camps.forEach((def, index) => {
       const ring = this.add.circle(def.x, def.y, def.aggroRadius, 0xef4444, 0.05).setDepth(8);
@@ -709,7 +778,7 @@ export class ExploreCombatScene extends Phaser.Scene {
           const dist = 28 + (spawnIdx % 2) * 18;
           const ex = def.x + Math.cos(angle) * dist;
           const ey = def.y + Math.sin(angle) * dist;
-          const enemy = new Enemy(this, arch, ex, ey, this.stage.enemyStatScale, spawnIdx * 1.4, false);
+          const enemy = new Enemy(this, arch, ex, ey, this.enemyScaling, spawnIdx * 1.4, false);
           enemies.push(enemy);
           spawnIdx += 1;
         }
@@ -764,6 +833,118 @@ export class ExploreCombatScene extends Phaser.Scene {
     }
   }
 
+  private spawnWorldEvents(): void {
+    for (const point of this.eventPoints) {
+      const def = WORLD_EVENT_MAP[point.eventId];
+      if (!def) continue;
+      const color = Phaser.Display.Color.HexStringToColor(def.color).color;
+      const ring = this.add.circle(point.x, point.y, 36, color, 0.14).setDepth(10);
+      ring.setStrokeStyle(2, color, 0.7);
+      const sprite = this.add
+        .image(point.x, point.y, 'world_event')
+        .setDisplaySize(44, 44)
+        .setTint(color)
+        .setDepth(24);
+      const label = this.add
+        .text(point.x, point.y - 44, t(def.nameKey), {
+          fontSize: '11px',
+          fontStyle: 'bold',
+          color: def.color,
+          stroke: '#090d16',
+          strokeThickness: 3,
+        })
+        .setOrigin(0.5)
+        .setDepth(26);
+      this.worldEvents.push({ point, def, ring, sprite, label, resolved: false, waitForExit: false });
+    }
+  }
+
+  private updateWorldEvents(): void {
+    for (const event of this.worldEvents) {
+      if (event.resolved) continue;
+      event.ring.setScale(1 + Math.sin(this.worldTime * 2.6) * 0.08);
+
+      const dist = Math.hypot(this.commander.x - event.point.x, this.commander.y - event.point.y);
+      if (event.waitForExit) {
+        if (dist > 80) event.waitForExit = false;
+        continue;
+      }
+      if (dist > 46 || this.combat.isActive || this.isPaused) continue;
+
+      this.openEvent = event;
+      this.syncTweenPause();
+      this.emitTelemetry(null, false);
+      EventBus.emit('event:opened', { eventId: event.def.id });
+    }
+  }
+
+  private handleEventChoice(choiceId: string): void {
+    const event = this.openEvent;
+    const choice = event?.def.choices.find((entry) => entry.id === choiceId);
+    if (!event || !choice) return;
+    const hpPct = (this.commander.hp / Math.max(1, this.commander.maxHp)) * 100;
+    if (!canAffordChoice(choice, this.runState.gold, hpPct)) return;
+
+    this.openEvent = null;
+    this.syncTweenPause();
+    EventBus.emit('event:closed');
+
+    if (choice.leaves) {
+      event.waitForExit = true;
+      return;
+    }
+
+    event.resolved = true;
+    event.ring.setVisible(false);
+    event.label.setVisible(false);
+    event.sprite.clearTint().setAlpha(0.3);
+
+    const outcome = resolveEventChoice(choice);
+    const { reward } = outcome;
+    this.commander.payHp(outcome.hpCostPct);
+    this.runState = {
+      ...this.runState,
+      gold: this.runState.gold + outcome.goldDelta,
+      resolvedEventIds: [...this.runState.resolvedEventIds, event.point.id],
+      squadBuffs: reward.squadBuffs
+        ? mergeStatModifiers(this.runState.squadBuffs, reward.squadBuffs)
+        : this.runState.squadBuffs,
+    };
+
+    if (reward.healPct) {
+      this.commander.heal((this.commander.maxHp * reward.healPct) / 100);
+      for (const unit of this.squad) unit.heal((unit.maxHp * reward.healPct) / 100);
+    }
+    if (reward.itemMinRarity) {
+      const item = rollLootDrop(
+        this.lootStage,
+        ITEM_TEMPLATES,
+        ITEM_RARITIES,
+        this.nextItemId,
+        Math.random,
+        reward.itemMinRarity,
+      );
+      this.lootDrops.push(
+        new LootDrop(this, { kind: 'item', x: event.point.x, y: event.point.y, item }),
+      );
+    }
+
+    EventBus.emit('world:toast', {
+      text: outcome.success
+        ? choice.successPct === undefined
+          ? t(choice.labelKey)
+          : t('event.successToast', { name: t(event.def.nameKey) })
+        : t('event.failToast', { name: t(event.def.nameKey), pct: outcome.hpCostPct }),
+      tone: outcome.success ? 'loot' : 'warning',
+    });
+
+    this.syncSquadVisuals();
+    const levels = reward.exp ? this.gainRunExp(reward.exp) : 0;
+    this.emitRunState();
+    this.emitTelemetry(null, false);
+    this.queueDrafts(levels);
+  }
+
   private spawnBossZone(): void {
     const bossDef = this.stage.boss;
     const arch = ENEMY_MAP[bossDef.archetypeId]!;
@@ -772,7 +953,7 @@ export class ExploreCombatScene extends Phaser.Scene {
       .setDepth(8);
     dangerRing.setStrokeStyle(3, 0xef4444, 0.6);
 
-    const enemy = new Enemy(this, arch, bossDef.x, bossDef.y, this.stage.enemyStatScale, 0, true);
+    const enemy = new Enemy(this, arch, bossDef.x, bossDef.y, this.enemyScaling, 0, true);
 
     this.bossZone = {
       enemy,
@@ -864,6 +1045,7 @@ export class ExploreCombatScene extends Phaser.Scene {
     this.updateChests(dtSec);
     this.updateShrines(dtSec);
     this.updateLootDrops(dtSec);
+    this.updateWorldEvents();
 
     this.telemetryTimer += dtSec;
     if (this.telemetryTimer >= 0.12) {
@@ -916,6 +1098,7 @@ export class ExploreCombatScene extends Phaser.Scene {
       EventBus.emit('run:ended', {
         victory: false,
         stageId: this.stage.id,
+        tier: this.tier,
         gold: this.runState.gold,
         commanderExp: 0,
         campsCleared: this.runState.clearedCampIds.length,
@@ -941,7 +1124,7 @@ export class ExploreCombatScene extends Phaser.Scene {
       );
 
       const guaranteedItem = rollLootDrop(
-        this.stage.index,
+        this.lootStage,
         ITEM_TEMPLATES,
         ITEM_RARITIES,
         this.nextItemId,
@@ -954,16 +1137,22 @@ export class ExploreCombatScene extends Phaser.Scene {
       EventBus.emit('loot:pickedUp', { gold: 0, exp: 0, item: guaranteedItem });
 
       this.runEnded = true;
+      const goldEarned = Math.round(
+        (this.runState.gold + bossDef.goldReward) * this.tierMods.rewardMult,
+      );
+      const expEarned = Math.round(bossDef.expReward * this.tierMods.rewardMult);
       EventBus.emit('stage:completed', {
         stageId: this.stage.id,
-        goldEarned: this.runState.gold + bossDef.goldReward,
-        expEarned: bossDef.expReward,
+        tier: this.tier,
+        goldEarned,
+        expEarned,
       });
       EventBus.emit('run:ended', {
         victory: true,
         stageId: this.stage.id,
-        gold: this.runState.gold + bossDef.goldReward,
-        commanderExp: bossDef.expReward,
+        tier: this.tier,
+        gold: goldEarned,
+        commanderExp: expEarned,
         campsCleared: this.runState.clearedCampIds.length,
         totalCamps: this.stage.camps.length,
       });
@@ -984,7 +1173,7 @@ export class ExploreCombatScene extends Phaser.Scene {
 
       if (Math.random() <= camp.def.lootChance) {
         const dropItem = rollLootDrop(
-          this.stage.index,
+          this.lootStage,
           ITEM_TEMPLATES,
           ITEM_RARITIES,
           this.nextItemId,
@@ -1252,7 +1441,7 @@ export class ExploreCombatScene extends Phaser.Scene {
       let rolledItem;
       if (chest.def.guaranteedItem) {
         rolledItem = rollLootDrop(
-          this.stage.index,
+          this.lootStage,
           ITEM_TEMPLATES,
           ITEM_RARITIES,
           this.nextItemId,
@@ -1323,10 +1512,11 @@ export class ExploreCombatScene extends Phaser.Scene {
       }
 
       shrine.remainingCooldown = shrine.def.cooldownSec;
-      const healAmount = Math.round((this.commander.maxHp * shrine.def.healPct) / 100);
+      const healPct = shrine.def.healPct * (1 + this.tierMods.shrineHealPct / 100);
+      const healAmount = Math.round((this.commander.maxHp * healPct) / 100);
       this.commander.heal(healAmount);
       for (const unit of this.squad) {
-        unit.heal((unit.maxHp * shrine.def.healPct) / 100);
+        unit.heal((unit.maxHp * healPct) / 100);
       }
 
       const pulse = this.add
@@ -1375,20 +1565,7 @@ export class ExploreCombatScene extends Phaser.Scene {
         EventBus.emit('loot:pickedUp', { gold: drop.amount, exp: 0 });
         stateDirty = true;
       } else if (drop.kind === 'exp') {
-        const expRes = addRunExp(
-          this.runState.runLevel,
-          this.runState.runExp,
-          drop.amount,
-          PROGRESSION_CONFIG,
-        );
-        this.runState = {
-          ...this.runState,
-          runLevel: expRes.level,
-          runExp: expRes.exp,
-        };
-        if (expRes.levelsGained > 0) {
-          gainedLevels += expRes.levelsGained;
-        }
+        gainedLevels += this.gainRunExp(drop.amount);
         EventBus.emit('loot:pickedUp', { gold: 0, exp: drop.amount });
         stateDirty = true;
       } else if (drop.kind === 'item' && drop.item) {
@@ -1411,12 +1588,25 @@ export class ExploreCombatScene extends Phaser.Scene {
     if (stateDirty) {
       this.emitRunState();
     }
-    if (gainedLevels > 0) {
-      this.pendingDraftLevels += gainedLevels;
-      if (!this.isDraftPaused) {
-        this.openNextDraft();
-      }
-    }
+    this.queueDrafts(gainedLevels);
+  }
+
+  /** Adds run EXP and returns how many levels that gave. */
+  private gainRunExp(amount: number): number {
+    const result = addRunExp(
+      this.runState.runLevel,
+      this.runState.runExp,
+      amount,
+      PROGRESSION_CONFIG,
+    );
+    this.runState = { ...this.runState, runLevel: result.level, runExp: result.exp };
+    return result.levelsGained;
+  }
+
+  private queueDrafts(levels: number): void {
+    if (levels <= 0) return;
+    this.pendingDraftLevels += levels;
+    if (!this.isDraftPaused) this.openNextDraft();
   }
 
   private updatePropVisibility(): void {
@@ -1441,6 +1631,13 @@ export class ExploreCombatScene extends Phaser.Scene {
       const explored = this.fog.isExplored(shrine.def.x, shrine.def.y);
       shrine.sprite.setVisible(explored);
       shrine.ring.setVisible(explored);
+    }
+
+    for (const event of this.worldEvents) {
+      const explored = this.fog.isExplored(event.point.x, event.point.y);
+      event.sprite.setVisible(explored);
+      event.ring.setVisible(explored && !event.resolved);
+      event.label.setVisible(explored && !event.resolved);
     }
 
     if (!this.bossZone.defeated) {

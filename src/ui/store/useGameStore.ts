@@ -12,6 +12,7 @@ import {
 import { calculateIdleRewards, claimIdleRewards } from '../../core/idle';
 import { applyStageCompletion, isStageUnlocked, upgradePassiveTalent } from '../../core/progression';
 import { LocalStorageSaveAdapter } from '../../core/saveManager';
+import { getHighestSelectableTier, getIdleStageIndex } from '../../core/tiers';
 import type {
   DraftOption,
   IdleRewardPreview,
@@ -31,6 +32,9 @@ import {
   PASSIVE_TALENTS,
   PROGRESSION_CONFIG,
   STAGE_MAP,
+  STAGES,
+  TIER_CONFIG,
+  WORLD_EVENT_MAP,
   t,
 } from '../../data';
 import { EventBus } from '../../game/EventBus';
@@ -76,6 +80,7 @@ export interface ActiveSkillBuffs {
 export interface RunEndedSummary {
   victory: boolean;
   stageId: string;
+  tier: number;
   gold: number;
   commanderExp: number;
   campsCleared: number;
@@ -96,6 +101,7 @@ interface GameStoreState {
   runEnded: RunEndedSummary | null;
   shopOpen: boolean;
   draftOptions: DraftOption[] | null;
+  activeEventId: string | null;
   recentMerge: MergeEvent | null;
   skillCooldowns: Record<string, { remainingSec: number; totalSec: number }>;
   toasts: ToastMessage[];
@@ -111,7 +117,8 @@ interface GameStoreState {
   enhanceInventoryItem: (itemId: string) => void;
   fuseInventoryItem: (itemId: string) => void;
   upgradeTalent: (talentId: string) => void;
-  startStage: (stageId: string) => void;
+  /** Starts a run; without a tier it keeps the one of the current run. */
+  startStage: (stageId: string, tier?: number) => void;
   checkIdleRewards: () => void;
   claimIdle: () => void;
   commitSave: (next: SaveState) => void;
@@ -120,7 +127,12 @@ interface GameStoreState {
   pushToast: (text: string, tone: ToastMessage['tone']) => void;
   dismissToast: (id: number) => void;
   addInventoryItem: (item: ItemInstance) => void;
-  recordStageCompletion: (stageId: string, goldEarned: number, expEarned: number) => void;
+  recordStageCompletion: (
+    stageId: string,
+    tier: number,
+    goldEarned: number,
+    expEarned: number,
+  ) => void;
   touchLastActive: () => void;
   /** Tracks the app going to background and coming back, for idle rewards. */
   setAppActive: (active: boolean) => void;
@@ -161,6 +173,7 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
   runEnded: null,
   shopOpen: false,
   draftOptions: null,
+  activeEventId: null,
   recentMerge: null,
   skillCooldowns: {},
   toasts: [],
@@ -245,11 +258,13 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
     if (result.ok) commitSave(result.saveState);
   },
 
-  startStage: (stageId) => {
+  startStage: (stageId, tier = get().runState?.tier ?? 0) => {
+    const { saveState } = get();
     const stage = STAGE_MAP[stageId];
-    if (!stage || !isStageUnlocked(stage.index, get().saveState.highestStageCleared)) return;
+    if (!stage || !isStageUnlocked(stage.index, saveState.highestStageCleared)) return;
+    if (tier > getHighestSelectableTier(saveState, STAGES.length, TIER_CONFIG)) return;
     set({ hubTab: null, selectedItemId: null, runEnded: null });
-    EventBus.emit('game:resetStage', { stageId });
+    EventBus.emit('game:resetStage', { stageId, tier });
   },
 
   checkIdleRewards: () => {
@@ -257,7 +272,7 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
     const preview = calculateIdleRewards(
       saveState.lastActiveTimestamp,
       Date.now(),
-      saveState.highestStageCleared,
+      getIdleStageIndex(saveState, IDLE_CONFIG),
       IDLE_CONFIG,
       ITEM_TEMPLATES,
       ITEM_RARITIES,
@@ -302,11 +317,18 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
     get().commitSave({ ...current, inventory: [...current.inventory, item] });
   },
 
-  recordStageCompletion: (stageId, goldEarned, expEarned) => {
+  recordStageCompletion: (stageId, tier, goldEarned, expEarned) => {
     const { saveState, commitSave, pushToast } = get();
+    const stageIndex = STAGE_MAP[stageId]?.index ?? 1;
     const next = applyStageCompletion(
       saveState,
-      { stageIndex: STAGE_MAP[stageId]?.index ?? 1, gold: goldEarned, exp: expEarned },
+      {
+        stageIndex,
+        tier,
+        isLastStage: stageIndex === STAGES.length,
+        gold: goldEarned,
+        exp: expEarned,
+      },
       PROGRESSION_CONFIG,
     );
     commitSave(next);
@@ -324,6 +346,11 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
     const state = get();
     // Idle rewards and level-up choices must be answered, so Back does nothing there.
     if (state.idlePreview || state.draftOptions) return true;
+    if (state.activeEventId) {
+      const wayOut = WORLD_EVENT_MAP[state.activeEventId]?.choices.find((choice) => choice.leaves);
+      if (wayOut) EventBus.emit('event:choiceSelected', { choiceId: wayOut.id });
+      return true;
+    }
     if (state.hubTab) {
       state.closeHub();
       return true;
@@ -362,7 +389,13 @@ export function bindGameEvents(): () => void {
 
   const unsubscribers: Array<() => void> = [
     EventBus.on('game:ready', () => {
-      useGameStore.setState({ runEnded: null, shopOpen: false, draftOptions: null, recentMerge: null });
+      useGameStore.setState({
+        runEnded: null,
+        shopOpen: false,
+        draftOptions: null,
+        activeEventId: null,
+        recentMerge: null,
+      });
       EventBus.emit('game:pauseChanged', { paused: isPaused(useGameStore.getState()) });
     }),
     useGameStore.subscribe((state, previous) => {
@@ -400,6 +433,16 @@ export function bindGameEvents(): () => void {
     EventBus.on('draft:closed', () => {
       useGameStore.setState({ draftOptions: null });
     }),
+    EventBus.on('event:opened', ({ eventId }) => {
+      useGameStore.setState({
+        activeEventId: eventId,
+        shopOpen: false,
+        activeMobileDrawer: 'none',
+      });
+    }),
+    EventBus.on('event:closed', () => {
+      useGameStore.setState({ activeEventId: null });
+    }),
     EventBus.on('shop:merged', ({ event }) => {
       useGameStore.setState({ recentMerge: event });
       const { saveState, commitSave } = useGameStore.getState();
@@ -408,8 +451,8 @@ export function bindGameEvents(): () => void {
         inventory: transferEquipmentOnMerge(saveState.inventory, event, ITEM_TEMPLATE_MAP),
       });
     }),
-    EventBus.on('stage:completed', ({ stageId, goldEarned, expEarned }) => {
-      useGameStore.getState().recordStageCompletion(stageId, goldEarned, expEarned);
+    EventBus.on('stage:completed', ({ stageId, tier, goldEarned, expEarned }) => {
+      useGameStore.getState().recordStageCompletion(stageId, tier, goldEarned, expEarned);
     }),
     EventBus.on('loot:pickedUp', ({ item }) => {
       if (item) {
