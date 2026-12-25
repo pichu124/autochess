@@ -11,6 +11,10 @@ npm run dev
 
 Mở http://localhost:5173. Kiểm tra trước khi commit: `npm run typecheck`, `npm test`, `npm run build`.
 
+## Đưa lên GitHub Pages
+
+Bật một lần: Settings > Pages > Build and deployment > Source: **GitHub Actions**. Sau đó mỗi lần `main` thay đổi, `.github/workflows/pages.yml` chạy test, build rồi đăng lên https://pichu124.github.io/autochess/.
+
 ## Trong game có gì
 
 - **Mỗi lượt một khác:** vị trí trại, rương và sự kiện đổi theo từng lượt. Thắng màn 2 sẽ mở bậc khó 1 đến 10, quái mạnh hơn và thưởng nhiều hơn.
