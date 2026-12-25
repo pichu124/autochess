@@ -1,7 +1,9 @@
 import { create } from 'zustand';
 import { LocalStorageSaveAdapter } from '../../core/saveManager';
 import type {
+  DraftOption,
   ItemInstance,
+  MergeEvent,
   RunState,
   SaveState,
   SynergyStatus,
@@ -64,10 +66,14 @@ interface GameStoreState {
   combatStatus: CombatStatus;
   activeBuffs: ActiveSkillBuffs;
   runEnded: RunEndedSummary | null;
+  shopOpen: boolean;
+  draftOptions: DraftOption[] | null;
+  recentMerge: MergeEvent | null;
   skillCooldowns: Record<string, { remainingSec: number; totalSec: number }>;
   toasts: ToastMessage[];
   activeMobileDrawer: MobileDrawerTab;
   setActiveMobileDrawer: (tab: MobileDrawerTab) => void;
+  setShopOpen: (open: boolean) => void;
   pushToast: (text: string, tone: ToastMessage['tone']) => void;
   dismissToast: (id: number) => void;
   addInventoryItem: (item: ItemInstance) => void;
@@ -107,11 +113,16 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
     vortexRemainingSec: 0,
   },
   runEnded: null,
+  shopOpen: false,
+  draftOptions: null,
+  recentMerge: null,
   skillCooldowns: {},
   toasts: [],
   activeMobileDrawer: 'none',
 
   setActiveMobileDrawer: (tab) => set({ activeMobileDrawer: tab }),
+
+  setShopOpen: (open) => set({ shopOpen: open }),
 
   pushToast: (text, tone) => {
     const id = nextToastId++;
@@ -183,7 +194,7 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
 export function bindGameEvents(): () => void {
   const unsubscribers: Array<() => void> = [
     EventBus.on('game:ready', () => {
-      useGameStore.setState({ runEnded: null });
+      useGameStore.setState({ runEnded: null, shopOpen: false, draftOptions: null, recentMerge: null });
     }),
     EventBus.on('run:stateChanged', ({ runState, synergies }) => {
       useGameStore.setState({ runState, synergies });
@@ -198,7 +209,16 @@ export function bindGameEvents(): () => void {
       useGameStore.setState({ activeBuffs });
     }),
     EventBus.on('run:ended', (summary) => {
-      useGameStore.setState({ runEnded: summary });
+      useGameStore.setState({ runEnded: summary, shopOpen: false, draftOptions: null });
+    }),
+    EventBus.on('draft:opened', ({ options }) => {
+      useGameStore.setState({ draftOptions: options, shopOpen: false, activeMobileDrawer: 'none' });
+    }),
+    EventBus.on('draft:closed', () => {
+      useGameStore.setState({ draftOptions: null });
+    }),
+    EventBus.on('shop:merged', ({ event }) => {
+      useGameStore.setState({ recentMerge: event });
     }),
     EventBus.on('stage:completed', ({ stageId, goldEarned }) => {
       useGameStore.getState().recordStageCompletion(stageId, goldEarned);

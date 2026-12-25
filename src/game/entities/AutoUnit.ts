@@ -1,19 +1,29 @@
 import Phaser from 'phaser';
 import { computeManaGainOnHit } from '../../core/combat';
-import type { UnitDefinition, UnitEffectiveStats, UnitInstance } from '../../core/types';
+import type { StarLevel, UnitDefinition, UnitEffectiveStats, UnitInstance } from '../../core/types';
+import { t } from '../../data';
+
+function getStarSpriteSize(star: StarLevel): number {
+  return star === 3 ? 50 : star === 2 ? 44 : 38;
+}
+
+function getStarColor(star: StarLevel): string {
+  return star === 3 ? '#f472b6' : star === 2 ? '#fb923c' : '#fde047';
+}
 
 export class AutoUnit {
-  readonly instance: UnitInstance;
+  instance: UnitInstance;
   readonly definition: UnitDefinition;
-  readonly effectiveStats: UnitEffectiveStats;
+  effectiveStats: UnitEffectiveStats;
   readonly container: Phaser.GameObjects.Container;
   private readonly scene: Phaser.Scene;
   private readonly sprite: Phaser.GameObjects.Image;
+  private readonly starLabel: Phaser.GameObjects.Text;
   private readonly hpFill: Phaser.GameObjects.Rectangle;
   private readonly manaFill: Phaser.GameObjects.Rectangle;
   private readonly hasteRing: Phaser.GameObjects.Arc;
-  private readonly offsetX: number;
-  private readonly offsetY: number;
+  private offsetX: number;
+  private offsetY: number;
 
   hp: number;
   maxHp: number;
@@ -50,12 +60,13 @@ export class AutoUnit {
     this.hasteRing = scene.add.circle(0, 0, 24, 0xfbbf24, 0.14).setVisible(false);
     this.hasteRing.setStrokeStyle(2, 0xfde047, 0.85);
 
-    this.sprite = scene.add.image(0, 0, definition.visual.textureKey).setDisplaySize(38, 38);
+    const size = getStarSpriteSize(instance.star);
+    this.sprite = scene.add.image(0, 0, definition.visual.textureKey).setDisplaySize(size, size);
 
-    const starLabel = scene.add
-      .text(0, 15, '★'.repeat(instance.star), {
-        fontSize: '10px',
-        color: '#fde047',
+    this.starLabel = scene.add
+      .text(0, 16, '★'.repeat(instance.star), {
+        fontSize: instance.star >= 2 ? '11px' : '10px',
+        color: getStarColor(instance.star),
         stroke: '#090d16',
         strokeThickness: 2.5,
       })
@@ -71,7 +82,7 @@ export class AutoUnit {
         shadow,
         this.hasteRing,
         this.sprite,
-        starLabel,
+        this.starLabel,
         hpBg,
         this.hpFill,
         manaBg,
@@ -88,6 +99,77 @@ export class AutoUnit {
 
   get y(): number {
     return this.container.y;
+  }
+
+  syncUnitData(
+    instance: UnitInstance,
+    newStats: UnitEffectiveStats,
+    offsetX: number,
+    offsetY: number,
+  ): void {
+    const starredUp = instance.star > this.instance.star;
+    const prevRatio = this.maxHp > 0 ? this.hp / this.maxHp : 1;
+
+    this.instance = instance;
+    this.effectiveStats = newStats;
+    this.offsetX = offsetX;
+    this.offsetY = offsetY;
+    this.maxHp = newStats.hp;
+
+    if (starredUp) {
+      this.hp = this.maxHp;
+      this.alive = true;
+      this.container.setAlpha(1);
+    } else if (this.alive) {
+      this.hp = Math.max(1, Math.min(this.maxHp, Math.round(this.maxHp * prevRatio)));
+    }
+
+    const size = getStarSpriteSize(instance.star);
+    this.sprite.setDisplaySize(size, size);
+    this.starLabel.setText('★'.repeat(instance.star));
+    this.starLabel.setColor(getStarColor(instance.star));
+    this.starLabel.setFontSize(instance.star >= 2 ? '11px' : '10px');
+    this.updateHpBar();
+  }
+
+  playMergeVfx(newStar: StarLevel): void {
+    const tint = newStar === 3 ? 0xf472b6 : 0xfbbf24;
+    const burst = this.scene.add.particles(this.container.x, this.container.y, 'particle_dot', {
+      speed: { min: 45, max: 140 },
+      lifespan: 480,
+      scale: { start: 1.0, end: 0 },
+      tint: [0xfef08a, tint, 0xffffff],
+      quantity: 16,
+      emitting: false,
+    });
+    burst.setDepth(65);
+    burst.explode(16);
+    this.scene.time.delayedCall(520, () => burst.destroy());
+
+    const ring = this.scene.add
+      .image(this.container.x, this.container.y, 'particle_ring')
+      .setTint(tint)
+      .setScale(0.4)
+      .setAlpha(0.95)
+      .setDepth(64);
+    this.scene.tweens.add({
+      targets: ring,
+      scale: 2.3,
+      alpha: 0,
+      duration: 460,
+      ease: 'Cubic.easeOut',
+      onComplete: () => ring.destroy(),
+    });
+
+    this.scene.tweens.add({
+      targets: this.container,
+      scale: 1.4,
+      duration: 180,
+      yoyo: true,
+      ease: 'Back.easeOut',
+    });
+
+    this.spawnFloatingText(t('shop.mergeCallout', { star: newStar }), getStarColor(newStar), 14);
   }
 
   updateFollow(dtSec: number, leaderX: number, leaderY: number, worldWidth: number, worldHeight: number): void {

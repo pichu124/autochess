@@ -45,6 +45,8 @@ export class AutoChessCombatSystem {
   private activeIsBoss = false;
   private squad: AutoUnit[] = [];
   private enemies: Enemy[] = [];
+  private arenaCenterX = 0;
+  private arenaCenterY = 0;
   private statusTimer = 0;
 
   constructor(
@@ -73,6 +75,26 @@ export class AutoChessCombatSystem {
     return this.enemies.filter((e) => e.alive);
   }
 
+  syncActiveSquad(squad: AutoUnit[], centerX?: number, centerY?: number): void {
+    if (!this.activeCampId) return;
+    const prevSet = new Set(this.squad.map((u) => u.instance.instanceId));
+    this.squad = squad;
+    const cx = centerX ?? this.arenaCenterX;
+    const cy = centerY ?? this.arenaCenterY;
+
+    let addedIdx = 0;
+    for (const unit of squad) {
+      if (!prevSet.has(unit.instance.instanceId) && unit.alive) {
+        const isRanged = unit.definition.baseStats.range > 100;
+        const col = (addedIdx + 1) % COMBAT_GRID_COLS;
+        const row = isRanged ? 2 : 0;
+        const pos = computeGridSlotPosition(cx, cy, 'player', col, row);
+        unit.snapTo(pos.x, pos.y);
+        addedIdx += 1;
+      }
+    }
+  }
+
   startCombat(params: StartCombatParams): void {
     this.clearVisuals();
     this.activeCampId = params.campId;
@@ -87,6 +109,8 @@ export class AutoChessCombatSystem {
       params.mapWidth,
       params.mapHeight,
     );
+    this.arenaCenterX = center.x;
+    this.arenaCenterY = center.y;
 
     this.drawTacticalGrid(center.x, center.y);
     this.snapSquadToGrid(center.x, center.y);

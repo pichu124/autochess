@@ -1,6 +1,17 @@
 import React from 'react';
-import { SYNERGIES, UNIT_MAP, t } from '../../data';
+import type { StatModifier } from '../../core/types';
+import { SHOP_CONFIG, SYNERGIES, UNIT_MAP, t } from '../../data';
 import { useGameStore } from '../store/useGameStore';
+
+function formatRunBuffs(buffs: StatModifier | undefined): string[] {
+  if (!buffs) return [];
+  const list: string[] = [];
+  for (const [k, v] of Object.entries(buffs)) {
+    if (v === undefined || v === 0) continue;
+    list.push(t(`panel.inventory.stat.${k}`, { val: v }));
+  }
+  return list;
+}
 
 export function SynergyPanel(): React.ReactElement {
   const synergies = useGameStore((s) => s.synergies);
@@ -8,6 +19,8 @@ export function SynergyPanel(): React.ReactElement {
 
   const statusById = new Map(synergies.map((s) => [s.id, s]));
   const deployedUnits = runState ? runState.roster.filter((u) => u.deployed) : [];
+  const benchCount = runState ? runState.roster.filter((u) => !u.deployed).length : 0;
+  const buffBadges = formatRunBuffs(runState?.squadBuffs);
 
   const sortedSynergies = [...SYNERGIES].sort((a, b) => {
     const sa = statusById.get(a.id);
@@ -75,12 +88,35 @@ export function SynergyPanel(): React.ReactElement {
         })}
       </div>
 
+      {buffBadges.length > 0 && (
+        <div className="space-y-1 rounded-xl border border-amber-400/30 bg-[#162038] p-2.5">
+          <p className="text-[10px] font-semibold uppercase tracking-wide text-amber-300">
+            {t('panel.synergy.runBuffs')}
+          </p>
+          <div className="flex flex-wrap gap-1">
+            {buffBadges.map((badge) => (
+              <span
+                key={badge}
+                className="rounded bg-[#0f172a] px-1.5 py-0.5 text-[10px] font-medium text-emerald-300"
+              >
+                {badge}
+              </span>
+            ))}
+          </div>
+        </div>
+      )}
+
       <div className="h-px bg-[#24324f]" />
 
       <div className="space-y-1.5">
-        <h3 className="text-xs font-semibold uppercase tracking-wide text-slate-400">
-          {t('panel.synergy.squad')} ({deployedUnits.length})
-        </h3>
+        <div className="flex items-center justify-between">
+          <h3 className="text-xs font-semibold uppercase tracking-wide text-slate-400">
+            {t('panel.synergy.squad')} ({deployedUnits.length})
+          </h3>
+          <span className="text-[10px] text-slate-400">
+            {t('panel.synergy.benchCount', { count: benchCount, max: SHOP_CONFIG.benchCapacity })}
+          </span>
+        </div>
         <div className="space-y-1.5">
           {deployedUnits.map((unit) => {
             const def = UNIT_MAP[unit.definitionId];

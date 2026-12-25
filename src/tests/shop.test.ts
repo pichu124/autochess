@@ -1,10 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import {
+  autoDeployUpToLimit,
   buyShopUnit,
   createInitialShop,
   rerollShop,
   resolveStarUpMerges,
   sellUnit,
+  toggleUnitDeployment,
 } from '../core/shop';
 import type { ShopState, UnitInstance } from '../core/types';
 import { SHOP_CONFIG, UNIT_MAP, UNITS } from '../data';
@@ -176,5 +178,54 @@ describe('shop economy & 3-to-1 star-up merges', () => {
     // cost 2 * 3 copies * 0.7 = 4.2 -> 4
     expect(sell2.refundGold).toBe(4);
     expect(sell2.roster).toHaveLength(0);
+  });
+
+  it('toggles unit deployment respecting squad cap, bench cap, and minimum 1 deployed', () => {
+    const roster: UnitInstance[] = [
+      { instanceId: 'd1', definitionId: 'iron_vanguard', star: 1, deployed: true },
+      { instanceId: 'd2', definitionId: 'bark_guardian', star: 1, deployed: true },
+      { instanceId: 'b1', definitionId: 'forest_ranger', star: 1, deployed: false },
+    ];
+
+    const squadFull = toggleUnitDeployment(roster, 'b1', 2, 8);
+    expect(squadFull.ok).toBe(false);
+    expect(squadFull.reason).toBe('squad_full');
+
+    const deployOk = toggleUnitDeployment(roster, 'b1', 3, 8);
+    expect(deployOk.ok).toBe(true);
+    expect(deployOk.roster.find((u) => u.instanceId === 'b1')?.deployed).toBe(true);
+
+    const benchOk = toggleUnitDeployment(roster, 'd2', 3, 8);
+    expect(benchOk.ok).toBe(true);
+    expect(benchOk.roster.find((u) => u.instanceId === 'd2')?.deployed).toBe(false);
+
+    const minOne = toggleUnitDeployment(benchOk.roster, 'd1', 3, 8);
+    expect(minOne.ok).toBe(false);
+    expect(minOne.reason).toBe('min_one_deployed');
+
+    const benchFullRoster: UnitInstance[] = [
+      { instanceId: 'd1', definitionId: 'iron_vanguard', star: 1, deployed: true },
+      { instanceId: 'd2', definitionId: 'bark_guardian', star: 1, deployed: true },
+      { instanceId: 'b1', definitionId: 'forest_ranger', star: 1, deployed: false },
+    ];
+    const benchFull = toggleUnitDeployment(benchFullRoster, 'd2', 3, 1);
+    expect(benchFull.ok).toBe(false);
+    expect(benchFull.reason).toBe('bench_full');
+  });
+
+  it('auto-deploys highest-star bench units up to maxSquadSlots', () => {
+    const roster: UnitInstance[] = [
+      { instanceId: 'd1', definitionId: 'iron_vanguard', star: 1, deployed: true },
+      { instanceId: 'b1', definitionId: 'bark_guardian', star: 1, deployed: false },
+      { instanceId: 'b2', definitionId: 'void_archon', star: 2, deployed: false },
+      { instanceId: 'b3', definitionId: 'forest_ranger', star: 1, deployed: false },
+    ];
+
+    const promoted = autoDeployUpToLimit(roster, 3);
+    expect(promoted.filter((u) => u.deployed).map((u) => u.instanceId).sort()).toEqual([
+      'b2',
+      'b3',
+      'd1',
+    ]);
   });
 });

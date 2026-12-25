@@ -15,9 +15,12 @@ export interface GameEvents {
   'combat:ended': { campId: string; victory: boolean; isBoss: boolean };
   'shop:buyRequested': { slotIndex: number };
   'shop:rerollRequested': undefined;
+  'shop:toggleDeployRequested': { unitId: string };
+  'shop:sellRequested': { unitId: string };
   'shop:merged': { event: MergeEvent };
   'draft:opened': { options: DraftOption[] };
   'draft:selected': { option: DraftOption };
+  'draft:closed': undefined;
   'skill:castRequested': { skillId: string };
   'skill:cooldownUpdated': { skillId: string; remainingSec: number; totalSec: number };
   'loot:pickedUp': { gold: number; exp: number; item?: ItemInstance };

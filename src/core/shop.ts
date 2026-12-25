@@ -353,3 +353,98 @@ export function sellUnit(
     removedUnitId: unitId,
   };
 }
+
+export interface ToggleDeploymentResult {
+  ok: boolean;
+  reason?: 'unit_not_found' | 'squad_full' | 'bench_full' | 'min_one_deployed';
+  roster: UnitInstance[];
+}
+
+export function toggleUnitDeployment(
+  roster: readonly UnitInstance[],
+  unitId: string,
+  maxSquadSlots: number,
+  benchCapacity: number,
+): ToggleDeploymentResult {
+  const target = roster.find((unit) => unit.instanceId === unitId);
+  if (!target) {
+    return {
+      ok: false,
+      reason: 'unit_not_found',
+      roster: roster.map((unit) => ({ ...unit })),
+    };
+  }
+
+  const deployedCount = roster.filter((unit) => unit.deployed).length;
+  const benchCount = roster.length - deployedCount;
+
+  if (!target.deployed) {
+    if (deployedCount >= maxSquadSlots) {
+      return {
+        ok: false,
+        reason: 'squad_full',
+        roster: roster.map((unit) => ({ ...unit })),
+      };
+    }
+    return {
+      ok: true,
+      roster: roster.map((unit) =>
+        unit.instanceId === unitId ? { ...unit, deployed: true } : { ...unit },
+      ),
+    };
+  }
+
+  if (deployedCount <= 1) {
+    return {
+      ok: false,
+      reason: 'min_one_deployed',
+      roster: roster.map((unit) => ({ ...unit })),
+    };
+  }
+
+  if (benchCount >= benchCapacity) {
+    return {
+      ok: false,
+      reason: 'bench_full',
+      roster: roster.map((unit) => ({ ...unit })),
+    };
+  }
+
+  return {
+    ok: true,
+    roster: roster.map((unit) =>
+      unit.instanceId === unitId ? { ...unit, deployed: false } : { ...unit },
+    ),
+  };
+}
+
+/**
+ * Promotes highest-star (tie-break newest/highest index) bench units to deployed
+ * until deployed count reaches maxSquadSlots or bench is empty.
+ */
+export function autoDeployUpToLimit(
+  roster: readonly UnitInstance[],
+  maxSquadSlots: number,
+): UnitInstance[] {
+  const working = roster.map((unit) => ({ ...unit }));
+  let deployedCount = working.filter((unit) => unit.deployed).length;
+
+  while (deployedCount < maxSquadSlots) {
+    let bestIdx = -1;
+    let bestStar = -1;
+    for (let i = 0; i < working.length; i += 1) {
+      const unit = working[i]!;
+      if (unit.deployed) continue;
+      if (unit.star > bestStar || (unit.star === bestStar && i > bestIdx)) {
+        bestStar = unit.star;
+        bestIdx = i;
+      }
+    }
+    if (bestIdx < 0) break;
+    const chosen = working[bestIdx]!;
+    working[bestIdx] = { ...chosen, deployed: true };
+    deployedCount += 1;
+  }
+
+  return working;
+}

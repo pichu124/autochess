@@ -10,6 +10,9 @@ export function HUD(): React.ReactElement {
   const combatStatus = useGameStore((s) => s.combatStatus);
   const activeBuffs = useGameStore((s) => s.activeBuffs);
   const runEnded = useGameStore((s) => s.runEnded);
+  const draftOptions = useGameStore((s) => s.draftOptions);
+  const shopOpen = useGameStore((s) => s.shopOpen);
+  const setShopOpen = useGameStore((s) => s.setShopOpen);
   const skillCooldowns = useGameStore((s) => s.skillCooldowns);
   const toasts = useGameStore((s) => s.toasts);
   const activeMobileDrawer = useGameStore((s) => s.activeMobileDrawer);
@@ -35,10 +38,25 @@ export function HUD(): React.ReactElement {
       ? Math.max(0, Math.min(100, Math.round((combatStatus.bossHp / combatStatus.bossMaxHp) * 100)))
       : 0;
 
-  // Bind keyboard hotkeys 1-4 to cast Commander active skills
+  // Detect if any available shop slot completes a 2-star merge
+  const hasMergeInShop = (() => {
+    if (!runState) return false;
+    const oneStar = new Map<string, number>();
+    for (const unit of runState.roster) {
+      if (unit.star === 1) {
+        oneStar.set(unit.definitionId, (oneStar.get(unit.definitionId) ?? 0) + 1);
+      }
+    }
+    return runState.shop.slots.some(
+      (slot) => !slot.sold && slot.unitId && (oneStar.get(slot.unitId) ?? 0) >= 2,
+    );
+  })();
+
+  // Bind keyboard hotkeys 1-4 to cast Commander active skills (suppressed during draft/end modals)
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.repeat) return;
+      if (draftOptions !== null || runEnded !== null) return;
       const targetTag = (event.target as HTMLElement | null)?.tagName;
       if (targetTag === 'INPUT' || targetTag === 'TEXTAREA') return;
 
@@ -53,7 +71,7 @@ export function HUD(): React.ReactElement {
 
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, []);
+  }, [draftOptions, runEnded]);
 
   const handleReset = () => {
     clearRunEnded();
@@ -177,35 +195,54 @@ export function HUD(): React.ReactElement {
 
       {/* Bottom Bar */}
       <div className="space-y-2">
-        {/* Mobile Drawer Toggles (< lg only) */}
-        <div className="pointer-events-auto flex items-center justify-between gap-2 lg:hidden">
+        {/* Action Row: Mobile Drawers (< lg) + Shop Button (always visible) */}
+        <div className="pointer-events-auto flex items-center justify-between gap-2">
+          <div className="flex gap-1.5 lg:hidden">
+            <button
+              type="button"
+              id="btn-drawer-synergy"
+              onClick={() =>
+                setActiveMobileDrawer(activeMobileDrawer === 'synergy' ? 'none' : 'synergy')
+              }
+              className={`rounded-lg border px-2.5 py-1.5 text-[11px] font-semibold backdrop-blur-sm transition ${
+                activeMobileDrawer === 'synergy'
+                  ? 'border-amber-400 bg-amber-500/20 text-amber-200'
+                  : 'border-[#24324f] bg-[#0b101d]/85 text-slate-200'
+              }`}
+            >
+              {t('hud.drawer.synergy')}
+            </button>
+            <button
+              type="button"
+              id="btn-drawer-inventory"
+              onClick={() =>
+                setActiveMobileDrawer(activeMobileDrawer === 'inventory' ? 'none' : 'inventory')
+              }
+              className={`rounded-lg border px-2.5 py-1.5 text-[11px] font-semibold backdrop-blur-sm transition ${
+                activeMobileDrawer === 'inventory'
+                  ? 'border-sky-400 bg-sky-500/20 text-sky-200'
+                  : 'border-[#24324f] bg-[#0b101d]/85 text-slate-200'
+              }`}
+            >
+              {t('hud.drawer.inventory')}
+            </button>
+          </div>
+
+          <div className="hidden lg:block" />
+
           <button
             type="button"
-            id="btn-drawer-synergy"
-            onClick={() =>
-              setActiveMobileDrawer(activeMobileDrawer === 'synergy' ? 'none' : 'synergy')
-            }
-            className={`rounded-lg border px-3 py-1.5 text-[11px] font-semibold backdrop-blur-sm transition ${
-              activeMobileDrawer === 'synergy'
-                ? 'border-amber-400 bg-amber-500/20 text-amber-200'
-                : 'border-[#24324f] bg-[#0b101d]/85 text-slate-200'
-            }`}
+            id="btn-open-shop"
+            onClick={() => setShopOpen(!shopOpen)}
+            className="relative flex items-center gap-1.5 rounded-lg border border-amber-400/60 bg-amber-500/20 px-3 py-1.5 text-[11px] font-bold text-amber-200 shadow backdrop-blur-sm transition hover:bg-amber-500/30"
           >
-            {t('hud.drawer.synergy')}
-          </button>
-          <button
-            type="button"
-            id="btn-drawer-inventory"
-            onClick={() =>
-              setActiveMobileDrawer(activeMobileDrawer === 'inventory' ? 'none' : 'inventory')
-            }
-            className={`rounded-lg border px-3 py-1.5 text-[11px] font-semibold backdrop-blur-sm transition ${
-              activeMobileDrawer === 'inventory'
-                ? 'border-sky-400 bg-sky-500/20 text-sky-200'
-                : 'border-[#24324f] bg-[#0b101d]/85 text-slate-200'
-            }`}
-          >
-            {t('hud.drawer.inventory')}
+            {hasMergeInShop && (
+              <span className="h-2 w-2 animate-pulse rounded-full bg-amber-300" />
+            )}
+            <span>{t('shop.open')}</span>
+            <span className="rounded bg-[#0b101d]/70 px-1.5 py-0.5 text-[10px] text-amber-300">
+              {runState?.gold ?? 0}v
+            </span>
           </button>
         </div>
 
@@ -231,6 +268,7 @@ export function HUD(): React.ReactElement {
               const cooling = remaining > 0;
               const total = cd?.totalSec ?? skill.cooldownSec;
               const cdPct = cooling ? Math.min(100, Math.round((remaining / Math.max(1, total)) * 100)) : 0;
+              const skillLv = runState?.skillLevels[skill.id] ?? 1;
 
               return (
                 <button
@@ -255,6 +293,11 @@ export function HUD(): React.ReactElement {
                   <span className="absolute left-1 top-0.5 text-[8px] font-bold text-slate-400">
                     {idx + 1}
                   </span>
+                  {skillLv > 1 && (
+                    <span className="absolute right-1 top-0.5 text-[8px] font-extrabold text-amber-300">
+                      Lv.{skillLv}
+                    </span>
+                  )}
                   <span
                     className="relative z-10 h-2.5 w-2.5 rounded-full"
                     style={{ backgroundColor: skill.color }}

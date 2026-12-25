@@ -1,16 +1,25 @@
 import Phaser from 'phaser';
 import { computeCommanderSkillValue, computeMitigatedDamage } from '../../core/combat';
 import { rollLootDrop } from '../../core/equipment';
-import { addRunExp } from '../../core/progression';
-import { createInitialShop } from '../../core/shop';
+import { addRunExp, applyDraftOption, generateDraftOptions } from '../../core/progression';
+import {
+  autoDeployUpToLimit,
+  buyShopUnit,
+  createInitialShop,
+  rerollShop,
+  sellUnit,
+  toggleUnitDeployment,
+} from '../../core/shop';
 import { calculateSynergies, computeUnitEffectiveStats } from '../../core/synergy';
 import type {
   ActiveSkillDefinition,
   CampDefinition,
   ChestDefinition,
+  DraftOption,
   RunState,
   ShrineDefinition,
   StageDefinition,
+  StarLevel,
   UnitInstance,
 } from '../../core/types';
 import {
@@ -107,6 +116,9 @@ export class ExploreCombatScene extends Phaser.Scene {
   private vortexRing: Phaser.GameObjects.Arc | null = null;
 
   private runEnded = false;
+  private isDraftPaused = false;
+  private pendingDraftLevels = 0;
+  private nextUnitSeq = 1;
   private nextItemId = 1;
   private telemetryTimer = 0;
   private cooldownEmitTimer = 0;
@@ -135,6 +147,9 @@ export class ExploreCombatScene extends Phaser.Scene {
     this.vortexTickAccum = 0;
     this.vortexRing = null;
     this.runEnded = false;
+    this.isDraftPaused = false;
+    this.pendingDraftLevels = 0;
+    this.nextUnitSeq = 1;
     this.telemetryTimer = 0;
     this.cooldownEmitTimer = 0;
     this.worldTime = 0;
@@ -157,7 +172,7 @@ export class ExploreCombatScene extends Phaser.Scene {
 
     // Entities
     this.commander = new Commander(this, this.stage.spawnPoint.x, this.stage.spawnPoint.y);
-    this.spawnStarterSquad();
+    this.syncSquadVisuals();
     this.spawnCamps();
     this.spawnChests();
     this.spawnShrines();
@@ -187,6 +202,21 @@ export class ExploreCombatScene extends Phaser.Scene {
       }),
       EventBus.on('skill:castRequested', ({ skillId }) => {
         this.tryCastSkill(skillId);
+      }),
+      EventBus.on('shop:buyRequested', ({ slotIndex }) => {
+        this.handleShopBuy(slotIndex);
+      }),
+      EventBus.on('shop:rerollRequested', () => {
+        this.handleShopReroll();
+      }),
+      EventBus.on('shop:toggleDeployRequested', ({ unitId }) => {
+        this.handleToggleDeploy(unitId);
+      }),
+      EventBus.on('shop:sellRequested', ({ unitId }) => {
+        this.handleSellUnit(unitId);
+      }),
+      EventBus.on('draft:selected', ({ option }) => {
+        this.handleDraftSelected(option);
       }),
     );
 
@@ -236,19 +266,48 @@ export class ExploreCombatScene extends Phaser.Scene {
     };
   }
 
-  private spawnStarterSquad(): void {
-    const offsets: Array<{ x: number; y: number }> = [
-      { x: -38, y: -32 },
-      { x: 38, y: -32 },
-      { x: 0, y: 32 },
-    ];
+  private computeFormationOffsets(deployed: readonly UnitInstance[]): Map<string, { x: number; y: number }> {
+    const offsets = new Map<string, { x: number; y: number }>();
+    const front = deployed.filter((u) => (UNIT_MAP[u.definitionId]?.baseStats.range ?? 64) <= 100);
+    const back = deployed.filter((u) => (UNIT_MAP[u.definitionId]?.baseStats.range ?? 64) > 100);
 
+    const spreadRow = (list: readonly UnitInstance[], baseY: number) => {
+      const count = list.length;
+      const spacing = count > 3 ? 38 : 44;
+      list.forEach((unit, idx) => {
+        const x = (idx - (count - 1) / 2) * spacing;
+        const arcY = Math.abs(idx - (count - 1) / 2) * (baseY < 0 ? 6 : -4);
+        offsets.set(unit.instanceId, { x, y: baseY + arcY });
+      });
+    };
+
+    spreadRow(front, -34);
+    spreadRow(back, 34);
+    return offsets;
+  }
+
+  private syncSquadVisuals(mergedStars?: ReadonlyMap<string, StarLevel>): void {
+    const deployed = this.runState.roster.filter((u) => u.deployed);
+    const deployedIds = new Set(deployed.map((u) => u.instanceId));
     const synergies = calculateSynergies(this.runState.roster, UNIT_MAP, SYNERGIES);
+    const offsets = this.computeFormationOffsets(deployed);
 
-    this.runState.roster.forEach((inst, idx) => {
+    const existingById = new Map(this.squad.map((u) => [u.instance.instanceId, u]));
+    const nextSquad: AutoUnit[] = [];
+
+    // Destroy units no longer deployed
+    for (const unit of this.squad) {
+      if (!deployedIds.has(unit.instance.instanceId)) {
+        unit.destroy();
+      }
+    }
+
+    const playedMergeIds = new Set<string>();
+
+    for (const inst of deployed) {
       const def = UNIT_MAP[inst.definitionId];
-      if (!def) return;
-      const offset = offsets[idx] ?? { x: (idx - 1) * 40, y: 32 };
+      if (!def) continue;
+      const offset = offsets.get(inst.instanceId) ?? { x: 0, y: 34 };
       const stats = computeUnitEffectiveStats({
         unit: inst,
         unitDef: def,
@@ -258,18 +317,255 @@ export class ExploreCombatScene extends Phaser.Scene {
         runBuffModifiers: this.runState.squadBuffs,
       });
 
-      const unitEntity = new AutoUnit(
-        this,
-        inst,
-        def,
-        stats,
-        this.commander.x,
-        this.commander.y,
-        offset.x,
-        offset.y,
-      );
-      this.squad.push(unitEntity);
+      const existing = existingById.get(inst.instanceId);
+      if (existing) {
+        existing.syncUnitData(inst, stats, offset.x, offset.y);
+        nextSquad.push(existing);
+        const mergedStar = mergedStars?.get(inst.instanceId);
+        if (mergedStar) {
+          existing.playMergeVfx(mergedStar);
+          playedMergeIds.add(inst.instanceId);
+        }
+      } else {
+        const created = new AutoUnit(
+          this,
+          inst,
+          def,
+          stats,
+          this.commander.x,
+          this.commander.y,
+          offset.x,
+          offset.y,
+        );
+        nextSquad.push(created);
+        const mergedStar = mergedStars?.get(inst.instanceId);
+        if (mergedStar) {
+          created.playMergeVfx(mergedStar);
+          playedMergeIds.add(inst.instanceId);
+        }
+      }
+    }
+
+    // Celebrate merges that occurred entirely on the bench over Commander
+    if (mergedStars) {
+      for (const [id, star] of mergedStars.entries()) {
+        if (!playedMergeIds.has(id)) {
+          this.playBenchMergeBurst(star);
+        }
+      }
+    }
+
+    this.squad = nextSquad;
+    if (this.combat?.isActive) {
+      this.combat.syncActiveSquad(this.squad);
+    }
+  }
+
+  private playBenchMergeBurst(newStar: StarLevel): void {
+    const tint = newStar === 3 ? 0xf472b6 : 0xfbbf24;
+    const ring = this.add
+      .image(this.commander.x, this.commander.y, 'particle_ring')
+      .setTint(tint)
+      .setScale(0.5)
+      .setAlpha(0.95)
+      .setDepth(64);
+    this.tweens.add({
+      targets: ring,
+      scale: 2.5,
+      alpha: 0,
+      duration: 500,
+      onComplete: () => ring.destroy(),
     });
+  }
+
+  private handleShopBuy(slotIndex: number): void {
+    if (this.runEnded || this.isDraftPaused) return;
+    const res = buyShopUnit({
+      shop: this.runState.shop,
+      slotIndex,
+      gold: this.runState.gold,
+      roster: this.runState.roster,
+      unitDefs: UNIT_MAP,
+      shopConfig: SHOP_CONFIG,
+      idGenerator: () => `unit_${this.stage.id}_${this.nextUnitSeq++}`,
+    });
+
+    if (!res.ok) {
+      const msgKey =
+        res.reason === 'insufficient_gold'
+          ? 'shop.err.insufficientGold'
+          : res.reason === 'bench_full'
+            ? 'shop.err.benchFull'
+            : null;
+      if (msgKey) {
+        EventBus.emit('world:toast', { text: t(msgKey), tone: 'warning' });
+      }
+      return;
+    }
+
+    const nextRoster = autoDeployUpToLimit(res.roster, this.runState.maxSquadSlots);
+    this.runState = {
+      ...this.runState,
+      gold: res.gold,
+      shop: res.shop,
+      roster: nextRoster,
+    };
+
+    const mergedStars = new Map<string, StarLevel>();
+    for (const evt of res.merges) {
+      mergedStars.set(evt.resultInstanceId, evt.toStar);
+      EventBus.emit('shop:merged', { event: evt });
+      const def = UNIT_MAP[evt.definitionId];
+      EventBus.emit('world:toast', {
+        text: t('shop.mergedToast', {
+          name: def ? t(def.nameKey) : evt.definitionId,
+          star: evt.toStar,
+        }),
+        tone: 'loot',
+      });
+    }
+
+    if (res.merges.length === 0 && res.purchasedUnit) {
+      const def = UNIT_MAP[res.purchasedUnit.definitionId];
+      EventBus.emit('world:toast', {
+        text: t('shop.boughtToast', {
+          name: def ? t(def.nameKey) : res.purchasedUnit.definitionId,
+        }),
+        tone: 'info',
+      });
+    }
+
+    this.syncSquadVisuals(mergedStars.size > 0 ? mergedStars : undefined);
+    this.emitRunState();
+  }
+
+  private handleShopReroll(): void {
+    if (this.runEnded || this.isDraftPaused) return;
+    const res = rerollShop(
+      this.runState.shop,
+      this.runState.gold,
+      this.runState.runLevel,
+      UNITS,
+      SHOP_CONFIG,
+    );
+    if (!res.ok) {
+      EventBus.emit('world:toast', { text: t('shop.err.insufficientGold'), tone: 'warning' });
+      return;
+    }
+    this.runState = {
+      ...this.runState,
+      gold: res.gold,
+      shop: res.shop,
+    };
+    this.emitRunState();
+  }
+
+  private handleToggleDeploy(unitId: string): void {
+    if (this.runEnded || this.isDraftPaused) return;
+    const res = toggleUnitDeployment(
+      this.runState.roster,
+      unitId,
+      this.runState.maxSquadSlots,
+      SHOP_CONFIG.benchCapacity,
+    );
+    if (!res.ok) {
+      const msgKey =
+        res.reason === 'squad_full'
+          ? 'shop.err.squadFull'
+          : res.reason === 'bench_full'
+            ? 'shop.err.benchFull'
+            : res.reason === 'min_one_deployed'
+              ? 'shop.err.minOne'
+              : null;
+      if (msgKey) {
+        EventBus.emit('world:toast', { text: t(msgKey), tone: 'warning' });
+      }
+      return;
+    }
+    this.runState = { ...this.runState, roster: res.roster };
+    this.syncSquadVisuals();
+    this.emitRunState();
+  }
+
+  private handleSellUnit(unitId: string): void {
+    if (this.runEnded || this.isDraftPaused) return;
+    const target = this.runState.roster.find((u) => u.instanceId === unitId);
+    if (!target) return;
+
+    const deployedCount = this.runState.roster.filter((u) => u.deployed).length;
+    if (target.deployed && deployedCount <= 1 && this.runState.roster.length <= 1) {
+      EventBus.emit('world:toast', { text: t('shop.err.minOne'), tone: 'warning' });
+      return;
+    }
+
+    const res = sellUnit(this.runState.roster, unitId, UNIT_MAP, SHOP_CONFIG);
+    if (!res.ok) return;
+
+    const nextRoster = autoDeployUpToLimit(res.roster, this.runState.maxSquadSlots);
+    this.runState = {
+      ...this.runState,
+      gold: this.runState.gold + res.refundGold,
+      roster: nextRoster,
+    };
+    const def = UNIT_MAP[target.definitionId];
+    EventBus.emit('world:toast', {
+      text: t('shop.soldToast', {
+        name: def ? t(def.nameKey) : target.definitionId,
+        gold: res.refundGold,
+      }),
+      tone: 'loot',
+    });
+    this.syncSquadVisuals();
+    this.emitRunState();
+  }
+
+  private openNextDraft(): void {
+    if (this.pendingDraftLevels <= 0 || this.runEnded) {
+      this.isDraftPaused = false;
+      this.tweens.resumeAll();
+      EventBus.emit('draft:closed');
+      return;
+    }
+
+    const options = generateDraftOptions(this.runState, ACTIVE_SKILLS, PROGRESSION_CONFIG);
+    if (options.length === 0) {
+      this.pendingDraftLevels = 0;
+      this.isDraftPaused = false;
+      this.tweens.resumeAll();
+      EventBus.emit('draft:closed');
+      return;
+    }
+
+    this.isDraftPaused = true;
+    this.tweens.pauseAll();
+    EventBus.emit('draft:opened', { options });
+  }
+
+  private handleDraftSelected(option: DraftOption): void {
+    this.runState = applyDraftOption(this.runState, option);
+    if (option.kind === 'max_slots') {
+      this.runState = {
+        ...this.runState,
+        roster: autoDeployUpToLimit(this.runState.roster, this.runState.maxSquadSlots),
+      };
+    }
+
+    EventBus.emit('world:toast', {
+      text: t('draft.pickedToast', { name: t(option.nameKey) }),
+      tone: 'heal',
+    });
+
+    this.pendingDraftLevels = Math.max(0, this.pendingDraftLevels - 1);
+    this.syncSquadVisuals();
+    this.emitRunState();
+
+    if (this.pendingDraftLevels > 0) {
+      this.openNextDraft();
+    } else {
+      this.isDraftPaused = false;
+      this.tweens.resumeAll();
+      EventBus.emit('draft:closed');
+    }
   }
 
   private drawBiomeTerrain(): void {
@@ -422,7 +718,7 @@ export class ExploreCombatScene extends Phaser.Scene {
   }
 
   update(_time: number, deltaMs: number): void {
-    if (this.runEnded) return;
+    if (this.runEnded || this.isDraftPaused) return;
 
     const dtSec = Math.min(0.05, deltaMs / 1000);
     this.worldTime += dtSec;
@@ -648,7 +944,7 @@ export class ExploreCombatScene extends Phaser.Scene {
   }
 
   private tryCastSkill(skillId: string): void {
-    if (this.runEnded || !this.commander.alive) return;
+    if (this.runEnded || this.isDraftPaused || !this.commander.alive) return;
     const skill: ActiveSkillDefinition | undefined = SKILL_MAP[skillId];
     if (!skill) return;
 
@@ -984,6 +1280,7 @@ export class ExploreCombatScene extends Phaser.Scene {
   private updateLootDrops(dtSec: number): void {
     const remaining: LootDrop[] = [];
     let stateDirty = false;
+    let gainedLevels = 0;
 
     for (const drop of this.lootDrops) {
       const picked = drop.update(
@@ -1014,6 +1311,9 @@ export class ExploreCombatScene extends Phaser.Scene {
           runLevel: expRes.level,
           runExp: expRes.exp,
         };
+        if (expRes.levelsGained > 0) {
+          gainedLevels += expRes.levelsGained;
+        }
         EventBus.emit('loot:pickedUp', { gold: 0, exp: drop.amount });
         stateDirty = true;
       } else if (drop.kind === 'item' && drop.item) {
@@ -1035,6 +1335,12 @@ export class ExploreCombatScene extends Phaser.Scene {
     this.lootDrops = remaining;
     if (stateDirty) {
       this.emitRunState();
+    }
+    if (gainedLevels > 0) {
+      this.pendingDraftLevels += gainedLevels;
+      if (!this.isDraftPaused) {
+        this.openNextDraft();
+      }
     }
   }
 
@@ -1108,6 +1414,7 @@ export class ExploreCombatScene extends Phaser.Scene {
   }
 
   private cleanup(): void {
+    this.tweens?.resumeAll();
     for (const unsub of this.unsubscribers) {
       unsub();
     }
