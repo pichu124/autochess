@@ -1,10 +1,12 @@
 import React, { useEffect } from 'react';
 import { getRunExpForNextLevel } from '../../core/progression';
+import { countClaimableQuests } from '../../core/quests';
 import { getHighestSelectableTier } from '../../core/tiers';
 import {
   ACTIVE_SKILLS,
   ENEMY_MAP,
   PROGRESSION_CONFIG,
+  QUEST_CONFIG,
   STAGE_MAP,
   STAGES,
   TIER_CONFIG,
@@ -12,6 +14,7 @@ import {
 } from '../../data';
 import { EventBus } from '../../game/EventBus';
 import { useGameStore } from '../store/useGameStore';
+import { TutorialHint } from './TutorialHint';
 
 export function HUD(): React.ReactElement {
   const runState = useGameStore((s) => s.runState);
@@ -30,7 +33,8 @@ export function HUD(): React.ReactElement {
   const startStage = useGameStore((s) => s.startStage);
   const openHub = useGameStore((s) => s.openHub);
   const saveState = useGameStore((s) => s.saveState);
-  const talentPoints = saveState.commander.talentPoints;
+  const hubBadge =
+    saveState.commander.talentPoints + countClaimableQuests(saveState.daily, QUEST_CONFIG);
 
   const stageId = runState?.stageId ?? 'stage_1';
   const stage = STAGE_MAP[stageId] ?? STAGE_MAP['stage_1']!;
@@ -138,9 +142,9 @@ export function HUD(): React.ReactElement {
               className="flex items-center gap-1 rounded-lg border border-violet-400/60 bg-violet-500/20 px-2 py-1.5 text-[10px] font-bold text-violet-100 transition hover:bg-violet-500/30"
             >
               <span>{t('hub.open')}</span>
-              {talentPoints > 0 && (
+              {hubBadge > 0 && (
                 <span className="rounded bg-violet-300 px-1 text-[10px] text-slate-950">
-                  {talentPoints}
+                  {hubBadge}
                 </span>
               )}
             </button>
@@ -162,6 +166,8 @@ export function HUD(): React.ReactElement {
             style={{ width: `${expPct}%` }}
           />
         </div>
+
+        <TutorialHint />
 
         {/* Combat Banner, Active Buff Pills & Toasts */}
         <div className="flex flex-col items-center gap-1">

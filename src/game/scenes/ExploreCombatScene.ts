@@ -563,6 +563,7 @@ export class ExploreCombatScene extends Phaser.Scene {
       return;
     }
 
+    EventBus.emit('shop:bought');
     const nextRoster = autoDeployUpToLimit(res.roster, this.runState.maxSquadSlots);
     this.runState = {
       ...this.runState,
@@ -930,6 +931,7 @@ export class ExploreCombatScene extends Phaser.Scene {
     }
 
     event.resolved = true;
+    EventBus.emit('quest:progress', { metric: 'eventsResolved' });
     event.ring.setVisible(false);
     event.label.setVisible(false);
     event.sprite.clearTint().setAlpha(0.3);
@@ -1372,6 +1374,7 @@ export class ExploreCombatScene extends Phaser.Scene {
       COMMANDER_BASE_STATS,
     );
     this.skillCooldowns[skillId] = skill.cooldownSec;
+    EventBus.emit('quest:progress', { metric: 'skillsCast' });
 
     EventBus.emit('world:toast', {
       text: t('combat.skillCast', { name: t(skill.nameKey) }),

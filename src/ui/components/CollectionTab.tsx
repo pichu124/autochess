@@ -1,0 +1,98 @@
+import React, { useState } from 'react';
+import { ITEM_RARITIES, ITEM_TEMPLATES, SYNERGY_MAP, UNITS, UNIT_MAP, t } from '../../data';
+import { useGameStore } from '../store/useGameStore';
+
+const CELL = 'min-h-[62px] rounded-lg border px-1.5 py-2 text-center text-[11px]';
+const UNKNOWN = `${CELL} border-dashed border-[#24324f] bg-[#0f172a] text-slate-500`;
+
+export function CollectionTab(): React.ReactElement {
+  const collection = useGameStore((s) => s.saveState.collection);
+  const [openUnitId, setOpenUnitId] = useState<string | null>(null);
+  const openUnit = openUnitId ? UNIT_MAP[openUnitId] : undefined;
+
+  const seenUnits = UNITS.filter((unit) => collection.units[unit.id]).length;
+  const seenItems = ITEM_TEMPLATES.filter((item) => collection.items[item.id]).length;
+
+  return (
+    <div className="space-y-2 overflow-y-auto">
+      <h3 className="text-sm font-bold text-slate-50">
+        {t('collection.units', { seen: seenUnits, total: UNITS.length })}
+      </h3>
+      <div className="grid grid-cols-4 gap-1.5">
+        {UNITS.map((unit) => {
+          const star = collection.units[unit.id];
+          if (!star) {
+            return (
+              <div key={unit.id} className={UNKNOWN}>
+                {t('collection.unknown')}
+              </div>
+            );
+          }
+          return (
+            <button
+              key={unit.id}
+              type="button"
+              id={`btn-collection-${unit.id}`}
+              aria-pressed={openUnitId === unit.id}
+              onClick={() => setOpenUnitId(openUnitId === unit.id ? null : unit.id)}
+              className={`${CELL} bg-[#162038] font-semibold text-slate-100 ${
+                openUnitId === unit.id ? 'border-violet-400' : 'border-[#334155]'
+              }`}
+            >
+              <span
+                className="mx-auto mb-1 block h-3 w-3 rounded-full"
+                style={{ backgroundColor: unit.visual.primaryColor }}
+              />
+              <span className="block leading-tight">{t(unit.nameKey)}</span>
+              <span className="text-amber-300">{'★'.repeat(star)}</span>
+            </button>
+          );
+        })}
+      </div>
+
+      {openUnit ? (
+        <div className="space-y-1 rounded-xl border border-violet-400/50 bg-[#121a2d] p-3 text-[11px] text-slate-300">
+          <p className="text-xs font-bold text-slate-50">{t(openUnit.nameKey)}</p>
+          <p>
+            {[...openUnit.origins, ...openUnit.classes]
+              .map((trait) => t(SYNERGY_MAP[trait].nameKey))
+              .join(' · ')}
+          </p>
+          <p>
+            <span className="font-semibold text-violet-200">{t(openUnit.ultimate.nameKey)}:</span>{' '}
+            {t(openUnit.ultimate.descriptionKey)}
+          </p>
+        </div>
+      ) : (
+        <p className="text-[11px] text-slate-400">{t('collection.unitHint')}</p>
+      )}
+
+      <h3 className="pt-1 text-sm font-bold text-slate-50">
+        {t('collection.items', { seen: seenItems, total: ITEM_TEMPLATES.length })}
+      </h3>
+      <div className="grid grid-cols-3 gap-1.5">
+        {ITEM_TEMPLATES.map((item) => {
+          const best = collection.items[item.id];
+          if (!best) {
+            return (
+              <div key={item.id} className={UNKNOWN}>
+                {t('collection.unknown')}
+              </div>
+            );
+          }
+          const rarity = ITEM_RARITIES[best];
+          return (
+            <div
+              key={item.id}
+              className={`${CELL} bg-[#162038] font-semibold`}
+              style={{ borderColor: rarity.color, color: rarity.color }}
+            >
+              <span className="block leading-tight">{t(item.nameKey)}</span>
+              <span className="text-[10px] font-normal">{t(rarity.nameKey)}</span>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}

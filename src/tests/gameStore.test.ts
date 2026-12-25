@@ -2,6 +2,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { COMMANDER_TARGET_ID } from '../core/equipment';
 import { createDefaultSaveState } from '../core/saveManager';
 import type { ItemInstance, RunState, SaveState } from '../core/types';
+import { getDailyQuests, getDayKey } from '../core/quests';
+import { QUEST_CONFIG, TUTORIAL_STEPS } from '../data';
 import { EventBus } from '../game/EventBus';
 import { bindGameEvents, useGameStore } from '../ui/store/useGameStore';
 
@@ -26,6 +28,7 @@ function seed(overrides: Partial<SaveState> = {}, commander: Partial<SaveState['
     idlePreview: null,
     hubTab: null,
     toasts: [],
+    tutorialSeen: [],
   });
 }
 
@@ -240,6 +243,85 @@ describe('difficulty tiers', () => {
       return useGameStore.getState().idlePreview?.gold ?? 0;
     };
     expect(idleGold(3)).toBeGreaterThan(idleGold(0));
+  });
+});
+
+describe('daily quests', () => {
+  const today = () => getDailyQuests(getDayKey(NOW), QUEST_CONFIG);
+
+  it('counts game events and pays the claimed quest', () => {
+    unbind = bindGameEvents();
+    const quest = today()[0]!;
+    useGameStore.getState().trackQuest(quest.metric, quest.target);
+    useGameStore.getState().claimQuestReward(quest.id);
+    useGameStore.getState().claimQuestReward(quest.id);
+    expect(useGameStore.getState().saveState.commander.gold).toBe(quest.rewardGold);
+  });
+
+  it('adds a bonus item when all three are claimed', () => {
+    unbind = bindGameEvents();
+    for (const quest of today()) {
+      useGameStore.getState().trackQuest(quest.metric, quest.target);
+      useGameStore.getState().claimQuestReward(quest.id);
+    }
+    expect(useGameStore.getState().saveState.inventory).toHaveLength(1);
+  });
+
+  it('drops yesterday when the game comes back to the front', () => {
+    unbind = bindGameEvents();
+    const quest = today()[0]!;
+    useGameStore.getState().trackQuest(quest.metric, 1);
+    vi.setSystemTime(NOW + 24 * HOUR);
+    useGameStore.getState().setAppActive(true);
+    expect(useGameStore.getState().saveState.daily).toMatchObject({ progress: {}, claimed: [] });
+  });
+});
+
+describe('collection book', () => {
+  it('remembers fielded units and picked up items', () => {
+    unbind = bindGameEvents();
+    EventBus.emit('run:stateChanged', { runState: makeRun(['u1']), synergies: [] });
+    useGameStore.getState().addInventoryItem(item('x', { rarity: 'rare' }));
+    expect(useGameStore.getState().saveState.collection).toEqual({
+      units: { forest_ranger: 1 },
+      items: { iron_blade: 'rare' },
+    });
+  });
+});
+
+describe('tutorial', () => {
+  it('ends by itself once every step was done', () => {
+    unbind = bindGameEvents();
+    for (const step of TUTORIAL_STEPS) useGameStore.getState().signalTutorial(step.signal);
+    expect(useGameStore.getState().saveState.tutorialDone).toBe(true);
+  });
+
+  it('follows what the player does in the game', () => {
+    unbind = bindGameEvents();
+    EventBus.emit('run:stateChanged', { runState: makeRun(['u1']), synergies: [] });
+    EventBus.emit('exploration:telemetry', { ...useGameStore.getState().telemetry, commanderX: 720, commanderY: 1500 });
+    EventBus.emit('combat:started', { campId: 'c', isBoss: false });
+    EventBus.emit('quest:progress', { metric: 'skillsCast' });
+    EventBus.emit('shop:bought');
+    expect(useGameStore.getState().saveState.tutorialDone).toBe(false);
+    EventBus.emit('combat:started', { campId: 'b', isBoss: true });
+    expect(useGameStore.getState().saveState.tutorialDone).toBe(true);
+  });
+
+  it('can be skipped', () => {
+    useGameStore.getState().skipTutorial();
+    expect(useGameStore.getState().saveState.tutorialDone).toBe(true);
+  });
+});
+
+describe('settings', () => {
+  it('saves a switched setting and tells the running game', () => {
+    const seen: boolean[] = [];
+    unbind = EventBus.on('save:updated', ({ saveState }) => seen.push(saveState.settings.sound));
+    useGameStore.getState().toggleSetting('sound');
+    useGameStore.getState().toggleSetting('sound');
+    expect(seen).toEqual([false, true]);
+    expect(useGameStore.getState().saveState.settings.shake).toBe(true);
   });
 });
 

@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { recordItems, recordUnits } from '../../core/collection';
 import {
   createUniqueIdGenerator,
   enhanceItem,
@@ -6,22 +7,27 @@ import {
   findFusionTriplet,
   fuseItems,
   releaseOrphanedEquipment,
+  rollLootDrop,
   transferEquipmentOnMerge,
   unequipItem,
 } from '../../core/equipment';
 import { calculateIdleRewards, claimIdleRewards } from '../../core/idle';
 import { applyStageCompletion, isStageUnlocked, upgradePassiveTalent } from '../../core/progression';
 import { LocalStorageSaveAdapter } from '../../core/saveManager';
+import { claimQuest, getDailyQuests, getDayKey, isQuestDone, recordQuestProgress, refreshDaily } from '../../core/quests';
 import { getHighestSelectableTier, getIdleStageIndex } from '../../core/tiers';
+import { getTutorialStep } from '../../core/tutorial';
 import type {
   DraftOption,
   GameSettings,
   IdleRewardPreview,
   ItemInstance,
   MergeEvent,
+  QuestMetric,
   RunState,
   SaveState,
   SynergyStatus,
+  TutorialSignal,
 } from '../../core/types';
 import {
   ENHANCE_CONFIG,
@@ -32,16 +38,18 @@ import {
   ITEM_TEMPLATES,
   PASSIVE_TALENTS,
   PROGRESSION_CONFIG,
+  QUEST_CONFIG,
   STAGE_MAP,
   STAGES,
   TIER_CONFIG,
+  TUTORIAL_STEPS,
   WORLD_EVENT_MAP,
   t,
 } from '../../data';
 import { EventBus } from '../../game/EventBus';
 
 export type MobileDrawerTab = 'none' | 'synergy' | 'inventory';
-export type HubTab = 'equipment' | 'talents' | 'stages';
+export type HubTab = 'equipment' | 'talents' | 'stages' | 'quests' | 'collection';
 
 export interface ToastMessage {
   id: number;
@@ -91,6 +99,9 @@ export interface RunEndedSummary {
 const saveAdapter = new LocalStorageSaveAdapter();
 const nextIdleItemId = createUniqueIdGenerator('idle');
 const nextFusedItemId = createUniqueIdGenerator('fused');
+const nextQuestItemId = createUniqueIdGenerator('quest');
+/** How far the Commander walks before the movement hint counts as understood. */
+const TUTORIAL_MOVE_DISTANCE = 60;
 
 interface GameStoreState {
   saveState: SaveState;
@@ -110,6 +121,8 @@ interface GameStoreState {
   hubTab: HubTab | null;
   selectedItemId: string | null;
   idlePreview: IdleRewardPreview | null;
+  /** Tutorial actions the player already did since the app opened. */
+  tutorialSeen: TutorialSignal[];
   openHub: (tab: HubTab, itemId?: string) => void;
   closeHub: () => void;
   selectItem: (itemId: string | null) => void;
@@ -119,6 +132,12 @@ interface GameStoreState {
   fuseInventoryItem: (itemId: string) => void;
   upgradeTalent: (talentId: string) => void;
   toggleSetting: (key: keyof GameSettings) => void;
+  /** Switches to today's quests if the day changed. */
+  refreshQuests: () => void;
+  trackQuest: (metric: QuestMetric, amount?: number) => void;
+  claimQuestReward: (questId: string) => void;
+  signalTutorial: (signal: TutorialSignal) => void;
+  skipTutorial: () => void;
   /** Starts a run; without a tier it keeps the one of the current run. */
   startStage: (stageId: string, tier?: number) => void;
   checkIdleRewards: () => void;
@@ -183,6 +202,7 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
   hubTab: null,
   selectedItemId: null,
   idlePreview: null,
+  tutorialSeen: [],
 
   /**
    * Persists and announces a new save. While idle rewards wait to be claimed the last-active
@@ -191,6 +211,7 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
   commitSave: (next) => {
     const saveState: SaveState = {
       ...next,
+      collection: recordItems(next.collection, next.inventory),
       lastActiveTimestamp: get().idlePreview
         ? get().saveState.lastActiveTimestamp
         : Date.now(),
@@ -236,6 +257,7 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
         entry.instanceId === itemId ? result.item : entry,
       ),
     });
+    get().trackQuest('itemsEnhanced');
   },
 
   fuseInventoryItem: (itemId) => {
@@ -264,6 +286,72 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
     const { saveState, commitSave } = get();
     const settings = { ...saveState.settings, [key]: !saveState.settings[key] };
     commitSave({ ...saveState, settings });
+  },
+
+  refreshQuests: () => {
+    const { saveState, commitSave } = get();
+    const daily = refreshDaily(saveState.daily, getDayKey(Date.now()));
+    if (daily !== saveState.daily) commitSave({ ...saveState, daily });
+  },
+
+  trackQuest: (metric, amount = 1) => {
+    get().refreshQuests();
+    const { saveState, commitSave, pushToast } = get();
+    const daily = recordQuestProgress(saveState.daily, metric, amount, QUEST_CONFIG);
+    if (daily === saveState.daily) return;
+    commitSave({ ...saveState, daily });
+    const quest = getDailyQuests(daily.dayKey, QUEST_CONFIG).find((q) => q.metric === metric);
+    if (quest && isQuestDone(daily, quest)) {
+      pushToast(t('quest.doneToast', { name: t(quest.nameKey, { target: quest.target }) }), 'loot');
+    }
+  },
+
+  claimQuestReward: (questId) => {
+    get().refreshQuests();
+    const { saveState, commitSave, pushToast } = get();
+    const claimed = claimQuest(saveState.daily, questId, QUEST_CONFIG);
+    if (!claimed) return;
+    const { commander } = saveState;
+    const bonus = claimed.completedAll
+      ? rollLootDrop(
+          getIdleStageIndex(saveState, IDLE_CONFIG),
+          ITEM_TEMPLATES,
+          ITEM_RARITIES,
+          nextQuestItemId,
+          Math.random,
+          QUEST_CONFIG.allDoneMinRarity,
+        )
+      : null;
+    commitSave({
+      ...saveState,
+      daily: claimed.daily,
+      commander: { ...commander, gold: commander.gold + claimed.gold },
+      inventory: bonus ? [...saveState.inventory, bonus] : saveState.inventory,
+    });
+    EventBus.emit('sfx:play', { id: bonus ? 'rareDrop' : 'coin' });
+    if (bonus) {
+      const template = ITEM_TEMPLATE_MAP[bonus.templateId];
+      pushToast(
+        t('quest.allDone', {
+          rarity: t(ITEM_RARITIES[bonus.rarity].nameKey),
+          name: template ? t(template.nameKey) : bonus.templateId,
+        }),
+        'loot',
+      );
+    }
+  },
+
+  signalTutorial: (signal) => {
+    const { saveState, tutorialSeen, skipTutorial } = get();
+    if (saveState.tutorialDone || tutorialSeen.includes(signal)) return;
+    const seen = [...tutorialSeen, signal];
+    set({ tutorialSeen: seen });
+    if (!getTutorialStep(TUTORIAL_STEPS, seen)) skipTutorial();
+  },
+
+  skipTutorial: () => {
+    const { saveState, commitSave } = get();
+    if (!saveState.tutorialDone) commitSave({ ...saveState, tutorialDone: true });
   },
 
   startStage: (stageId, tier = get().runState?.tier ?? 0) => {
@@ -348,6 +436,7 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
   setAppActive: (active) => {
     if (active) get().checkIdleRewards();
     get().touchLastActive();
+    if (active) get().refreshQuests();
   },
 
   handleBack: () => {
@@ -392,6 +481,10 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
 export function bindGameEvents(): () => void {
   // Must run before any other save, which would move the last-active time to now.
   useGameStore.getState().checkIdleRewards();
+  useGameStore.getState().refreshQuests();
+
+  const track = (metric: QuestMetric) => useGameStore.getState().trackQuest(metric);
+  const teach = (signal: TutorialSignal) => useGameStore.getState().signalTutorial(signal);
 
   const isPaused = (state: GameStoreState) => state.hubTab !== null || state.idlePreview !== null;
 
@@ -421,16 +514,37 @@ export function bindGameEvents(): () => void {
         saveState.inventory,
         runState.roster.map((unit) => unit.instanceId),
       );
-      if (inventory !== saveState.inventory) commitSave({ ...saveState, inventory });
+      const collection = recordUnits(saveState.collection, runState.roster);
+      if (inventory !== saveState.inventory || collection !== saveState.collection) {
+        commitSave({ ...saveState, inventory, collection });
+      }
     }),
     EventBus.on('exploration:telemetry', (telemetry) => {
       useGameStore.setState({ telemetry });
+      const spawn = STAGE_MAP[useGameStore.getState().runState?.stageId ?? '']?.spawnPoint;
+      const walked = spawn
+        ? Math.hypot(telemetry.commanderX - spawn.x, telemetry.commanderY - spawn.y)
+        : 0;
+      if (walked > TUTORIAL_MOVE_DISTANCE) teach('moved');
     }),
     EventBus.on('combat:status', (combatStatus) => {
       useGameStore.setState({ combatStatus });
     }),
     EventBus.on('skill:buffUpdated', (activeBuffs) => {
       useGameStore.setState({ activeBuffs });
+    }),
+    EventBus.on('combat:started', ({ isBoss }) => {
+      teach(isBoss ? 'boss' : 'fought');
+    }),
+    EventBus.on('combat:ended', ({ victory, isBoss }) => {
+      if (victory) track(isBoss ? 'bossesBeaten' : 'campsCleared');
+    }),
+    EventBus.on('world:chestOpened', () => track('chestsOpened')),
+    EventBus.on('draft:selected', () => track('draftsPicked')),
+    EventBus.on('shop:bought', () => teach('bought')),
+    EventBus.on('quest:progress', ({ metric }) => {
+      track(metric);
+      if (metric === 'skillsCast') teach('cast');
     }),
     EventBus.on('run:ended', (summary) => {
       useGameStore.setState({ runEnded: summary, shopOpen: false, draftOptions: null });
@@ -458,6 +572,7 @@ export function bindGameEvents(): () => void {
         ...saveState,
         inventory: transferEquipmentOnMerge(saveState.inventory, event, ITEM_TEMPLATE_MAP),
       });
+      track('unitsMerged');
     }),
     EventBus.on('stage:completed', ({ stageId, tier, goldEarned, expEarned }) => {
       useGameStore.getState().recordStageCompletion(stageId, tier, goldEarned, expEarned);

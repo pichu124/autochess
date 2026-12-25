@@ -110,4 +110,37 @@ describe('saveManager & adapters', () => {
     adapter.clear();
     expect(adapter.load().commander.gold).toBe(0);
   });
+
+  it('keeps settings and turns them on for saves that have none', () => {
+    expect(migrateSaveState({}, 0).settings).toEqual({ sound: true, shake: true });
+    expect(migrateSaveState({ settings: { sound: false, shake: 'x' } }, 0).settings).toEqual({
+      sound: false,
+      shake: true,
+    });
+  });
+
+  it('skips the tutorial for players who already finished a run', () => {
+    expect(migrateSaveState({}, 0).tutorialDone).toBe(false);
+    expect(migrateSaveState({ totalRunsCompleted: 1 }, 0).tutorialDone).toBe(true);
+    expect(migrateSaveState({ tutorialDone: true }, 0).tutorialDone).toBe(true);
+  });
+
+  it('fills the collection book from gear the player already owns and drops bad data', () => {
+    const inventory = [{ instanceId: 'a', templateId: 'iron_blade', rarity: 'epic', enhanceLevel: 0 }];
+    const collection = { units: { forest_ranger: 2, bad: 9 }, items: { iron_blade: 'common', x: 'nope' } };
+    expect(migrateSaveState({ inventory, collection }, 0).collection).toEqual({
+      units: { forest_ranger: 2 },
+      items: { iron_blade: 'epic' },
+    });
+  });
+
+  it('sanitises daily quest progress', () => {
+    const daily = { dayKey: '2027-01-15', progress: { q: 2, bad: 'x' }, claimed: ['q', 5] };
+    expect(migrateSaveState({ daily }, 0).daily).toEqual({
+      dayKey: '2027-01-15',
+      progress: { q: 2 },
+      claimed: ['q'],
+    });
+    expect(migrateSaveState({}, 0).daily).toEqual({ dayKey: '', progress: {}, claimed: [] });
+  });
 });

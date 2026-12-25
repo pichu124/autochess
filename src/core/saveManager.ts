@@ -1,5 +1,6 @@
 import { RARITY_ORDER } from './equipment';
-import type { ItemInstance, Rarity, SaveAdapter, SaveState, StorageLike } from './types';
+import { recordItems } from './collection';
+import type { CollectionState, ItemInstance, Rarity, SaveAdapter, SaveState, StorageLike } from './types';
 
 export const SAVE_SCHEMA_VERSION = 2;
 export const DEFAULT_SAVE_STORAGE_KEY = 'autochess_explorer_save_v1';
@@ -28,6 +29,9 @@ export function createDefaultSaveState(nowTimestamp: number = Date.now()): SaveS
     inventory: [],
     totalRunsCompleted: 0,
     settings: { sound: true, shake: true },
+    daily: { dayKey: '', progress: {}, claimed: [] },
+    collection: { units: {}, items: {} },
+    tutorialDone: false,
   };
 }
 
@@ -86,6 +90,18 @@ function sanitizeInventory(raw: unknown): ItemInstance[] {
   return items;
 }
 
+function sanitizeCollection(raw: unknown): CollectionState {
+  const source = isRecord(raw) ? raw : {};
+  const units = Object.entries(sanitizeNumberMap(source['units'], {}, 1)).filter(
+    ([, star]) => star <= 3,
+  );
+  const items = Object.entries(isRecord(source['items']) ? source['items'] : {}).filter(
+    (entry): entry is [string, Rarity] =>
+      typeof entry[1] === 'string' && VALID_RARITIES.has(entry[1]),
+  );
+  return { units: Object.fromEntries(units), items: Object.fromEntries(items) };
+}
+
 /**
  * Validates and migrates any raw parsed JSON payload into a valid current SaveState.
  */
@@ -94,6 +110,10 @@ export function migrateSaveState(raw: unknown, nowTimestamp: number = Date.now()
   if (!isRecord(raw)) return defaults;
 
   const rawSettings = isRecord(raw['settings']) ? raw['settings'] : {};
+  const rawDaily = isRecord(raw['daily']) ? raw['daily'] : {};
+  const rawClaimed = Array.isArray(rawDaily['claimed']) ? rawDaily['claimed'] : [];
+  const inventory = sanitizeInventory(raw['inventory']);
+  const totalRunsCompleted = Math.floor(toFiniteNonNegative(raw['totalRunsCompleted'], 0));
   const rawCommander = isRecord(raw['commander']) ? raw['commander'] : {};
 
   return {
@@ -114,12 +134,19 @@ export function migrateSaveState(raw: unknown, nowTimestamp: number = Date.now()
       talentRanks: sanitizeNumberMap(rawCommander['talentRanks'], {}, 0),
       talentPoints: Math.floor(toFiniteNonNegative(rawCommander['talentPoints'], 0)),
     },
-    inventory: sanitizeInventory(raw['inventory']),
-    totalRunsCompleted: Math.floor(toFiniteNonNegative(raw['totalRunsCompleted'], 0)),
+    inventory,
+    totalRunsCompleted,
     settings: {
       sound: rawSettings['sound'] !== false,
       shake: rawSettings['shake'] !== false,
     },
+    daily: {
+      dayKey: typeof rawDaily['dayKey'] === 'string' ? rawDaily['dayKey'] : '',
+      progress: sanitizeNumberMap(rawDaily['progress'], {}),
+      claimed: rawClaimed.filter((id): id is string => typeof id === 'string'),
+    },
+    collection: recordItems(sanitizeCollection(raw['collection']), inventory),
+    tutorialDone: raw['tutorialDone'] === true || totalRunsCompleted > 0,
   };
 }
 

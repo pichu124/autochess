@@ -581,6 +581,56 @@ export interface CommanderSaveState {
   talentPoints: number;
 }
 
+export type QuestMetric =
+  | 'campsCleared'
+  | 'bossesBeaten'
+  | 'chestsOpened'
+  | 'unitsMerged'
+  | 'skillsCast'
+  | 'eventsResolved'
+  | 'itemsEnhanced'
+  | 'draftsPicked';
+
+export interface QuestDefinition {
+  id: string;
+  metric: QuestMetric;
+  target: number;
+  rewardGold: number;
+  nameKey: string;
+}
+
+export interface QuestConfig {
+  questsPerDay: number;
+  /** Lowest rarity of the bonus item for claiming every quest of the day. */
+  allDoneMinRarity: Rarity;
+  pool: QuestDefinition[];
+}
+
+export interface DailyState {
+  dayKey: string;
+  progress: Record<string, number>;
+  claimed: string[];
+}
+
+export interface CollectionState {
+  /** Highest star seen per unit. */
+  units: Record<string, number>;
+  /** Best rarity seen per item template. */
+  items: Record<string, Rarity>;
+}
+
+export type TutorialSignal = 'moved' | 'fought' | 'cast' | 'bought' | 'boss';
+
+export interface TutorialStep {
+  signal: TutorialSignal;
+  textKey: string;
+}
+
+export interface GoalsConfigFile {
+  quests: QuestConfig;
+  tutorial: TutorialStep[];
+}
+
 export interface GameSettings {
   sound: boolean;
   /** Screen shake and phone vibration. */
@@ -619,6 +669,9 @@ export interface SaveState {
   inventory: ItemInstance[];
   totalRunsCompleted: number;
   settings: GameSettings;
+  daily: DailyState;
+  collection: CollectionState;
+  tutorialDone: boolean;
 }
 
 export interface IdleRewardPreview {

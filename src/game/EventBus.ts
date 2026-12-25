@@ -2,6 +2,7 @@ import type {
   DraftOption,
   ItemInstance,
   MergeEvent,
+  QuestMetric,
   RunState,
   SaveState,
   ShakeStrength,
@@ -19,6 +20,7 @@ export interface GameEvents {
   'shop:rerollRequested': undefined;
   'shop:toggleDeployRequested': { unitId: string };
   'shop:sellRequested': { unitId: string };
+  'shop:bought': undefined;
   'shop:merged': { event: MergeEvent };
   'draft:opened': { options: DraftOption[] };
   'draft:selected': { option: DraftOption };
@@ -35,6 +37,8 @@ export interface GameEvents {
   'event:opened': { eventId: string };
   'event:choiceSelected': { choiceId: string };
   'event:closed': undefined;
+  /** Something a daily quest may count. */
+  'quest:progress': { metric: QuestMetric };
   'stage:completed': { stageId: string; tier: number; goldEarned: number; expEarned: number };
   'exploration:telemetry': {
     commanderX: number;

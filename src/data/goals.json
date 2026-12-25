@@ -1,0 +1,23 @@
+{
+  "quests": {
+    "questsPerDay": 3,
+    "allDoneMinRarity": "rare",
+    "pool": [
+      { "id": "camps", "metric": "campsCleared", "target": 8, "rewardGold": 80, "nameKey": "quest.camps" },
+      { "id": "boss", "metric": "bossesBeaten", "target": 1, "rewardGold": 120, "nameKey": "quest.boss" },
+      { "id": "chests", "metric": "chestsOpened", "target": 5, "rewardGold": 70, "nameKey": "quest.chests" },
+      { "id": "merges", "metric": "unitsMerged", "target": 3, "rewardGold": 90, "nameKey": "quest.merges" },
+      { "id": "skills", "metric": "skillsCast", "target": 15, "rewardGold": 60, "nameKey": "quest.skills" },
+      { "id": "events", "metric": "eventsResolved", "target": 3, "rewardGold": 80, "nameKey": "quest.events" },
+      { "id": "enhance", "metric": "itemsEnhanced", "target": 2, "rewardGold": 70, "nameKey": "quest.enhance" },
+      { "id": "drafts", "metric": "draftsPicked", "target": 6, "rewardGold": 70, "nameKey": "quest.drafts" }
+    ]
+  },
+  "tutorial": [
+    { "signal": "moved", "textKey": "tutorial.moved" },
+    { "signal": "fought", "textKey": "tutorial.fought" },
+    { "signal": "cast", "textKey": "tutorial.cast" },
+    { "signal": "bought", "textKey": "tutorial.bought" },
+    { "signal": "boss", "textKey": "tutorial.boss" }
+  ]
+}
