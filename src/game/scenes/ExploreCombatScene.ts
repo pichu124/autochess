@@ -1,9 +1,11 @@
 import Phaser from 'phaser';
-import { addRunExp } from '../../core/progression';
+import { computeCommanderSkillValue, computeMitigatedDamage } from '../../core/combat';
 import { rollLootDrop } from '../../core/equipment';
+import { addRunExp } from '../../core/progression';
 import { createInitialShop } from '../../core/shop';
 import { calculateSynergies, computeUnitEffectiveStats } from '../../core/synergy';
 import type {
+  ActiveSkillDefinition,
   CampDefinition,
   ChestDefinition,
   RunState,
@@ -12,12 +14,14 @@ import type {
   UnitInstance,
 } from '../../core/types';
 import {
+  ACTIVE_SKILLS,
   ENEMY_MAP,
   ITEM_RARITIES,
   ITEM_TEMPLATE_MAP,
   ITEM_TEMPLATES,
   PROGRESSION_CONFIG,
   SHOP_CONFIG,
+  SKILL_MAP,
   STAGE_MAP,
   STAR_SCALING,
   SYNERGIES,
@@ -28,7 +32,10 @@ import {
 import { EventBus } from '../EventBus';
 import { AutoUnit } from '../entities/AutoUnit';
 import { Commander } from '../entities/Commander';
+import { Enemy } from '../entities/Enemy';
 import { LootDrop } from '../entities/LootDrop';
+import { AoETelegraphSystem } from '../systems/AoETelegraphSystem';
+import { AutoChessCombatSystem } from '../systems/AutoChessCombatSystem';
 import { FogOfWarSystem } from '../systems/FogOfWarSystem';
 import { VirtualJoystick } from '../systems/VirtualJoystick';
 
@@ -36,12 +43,8 @@ interface CampRuntime {
   def: CampDefinition;
   ring: Phaser.GameObjects.Arc;
   label: Phaser.GameObjects.Text;
-  enemies: Array<{
-    sprite: Phaser.GameObjects.Image;
-    homeX: number;
-    homeY: number;
-    phase: number;
-  }>;
+  enemies: Enemy[];
+  cleared: boolean;
   inAggro: boolean;
 }
 
@@ -50,6 +53,7 @@ interface ChestRuntime {
   sprite: Phaser.GameObjects.Image;
   glow: Phaser.GameObjects.Arc;
   opened: boolean;
+  locked: boolean;
   lockedWarnCooldown: number;
 }
 
@@ -63,12 +67,13 @@ interface ShrineRuntime {
 }
 
 interface BossRuntime {
-  container: Phaser.GameObjects.Container;
+  enemy: Enemy;
   dangerRing: Phaser.GameObjects.Arc;
   x: number;
   y: number;
   aggroRadius: number;
   name: string;
+  defeated: boolean;
   inZone: boolean;
 }
 
@@ -83,6 +88,8 @@ export class ExploreCombatScene extends Phaser.Scene {
   private squad: AutoUnit[] = [];
   private fog!: FogOfWarSystem;
   private joystick!: VirtualJoystick;
+  private telegraphs!: AoETelegraphSystem;
+  private combat!: AutoChessCombatSystem;
   private camps: CampRuntime[] = [];
   private chests: ChestRuntime[] = [];
   private shrines: ShrineRuntime[] = [];
@@ -90,8 +97,19 @@ export class ExploreCombatScene extends Phaser.Scene {
   private lootDrops: LootDrop[] = [];
   private unsubscribers: Array<() => void> = [];
 
+  private skillCooldowns: Record<string, number> = {};
+  private hasteRemainingSec = 0;
+  private hastePct = 0;
+  private vortexRemainingSec = 0;
+  private vortexTickAccum = 0;
+  private vortexDamage = 0;
+  private vortexRadius = 240;
+  private vortexRing: Phaser.GameObjects.Arc | null = null;
+
+  private runEnded = false;
   private nextItemId = 1;
   private telemetryTimer = 0;
+  private cooldownEmitTimer = 0;
   private worldTime = 0;
 
   constructor() {
@@ -110,15 +128,34 @@ export class ExploreCombatScene extends Phaser.Scene {
     this.squad = [];
     this.lootDrops = [];
     this.unsubscribers = [];
+    this.skillCooldowns = {};
+    this.hasteRemainingSec = 0;
+    this.hastePct = 0;
+    this.vortexRemainingSec = 0;
+    this.vortexTickAccum = 0;
+    this.vortexRing = null;
+    this.runEnded = false;
     this.telemetryTimer = 0;
+    this.cooldownEmitTimer = 0;
     this.worldTime = 0;
+
+    for (const skill of ACTIVE_SKILLS) {
+      this.skillCooldowns[skill.id] = 0;
+    }
 
     this.cameras.main.setBounds(0, 0, this.stage.mapWidth, this.stage.mapHeight);
 
     this.drawBiomeTerrain();
     this.initRunState();
 
-    // Create entities
+    // Systems
+    this.telegraphs = new AoETelegraphSystem(this);
+    this.combat = new AutoChessCombatSystem(this, this.telegraphs, {
+      onEnemyKilled: (enemy) => this.handleEnemyKilled(enemy),
+      onCombatEnded: (campId, victory, isBoss) => this.handleCombatEnded(campId, victory, isBoss),
+    });
+
+    // Entities
     this.commander = new Commander(this, this.stage.spawnPoint.x, this.stage.spawnPoint.y);
     this.spawnStarterSquad();
     this.spawnCamps();
@@ -139,6 +176,8 @@ export class ExploreCombatScene extends Phaser.Scene {
 
     this.joystick = new VirtualJoystick(this);
 
+    // Slight upward offset so trailing squad unit stays clear of bottom HUD bar
+    this.cameras.main.setFollowOffset(0, -35);
     this.cameras.main.startFollow(this.commander.container, true, 0.12, 0.12);
 
     // EventBus bindings
@@ -146,13 +185,25 @@ export class ExploreCombatScene extends Phaser.Scene {
       EventBus.on('game:resetStage', ({ stageId }) => {
         this.scene.restart({ stageId });
       }),
+      EventBus.on('skill:castRequested', ({ skillId }) => {
+        this.tryCastSkill(skillId);
+      }),
     );
 
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.cleanup());
     this.events.once(Phaser.Scenes.Events.DESTROY, () => this.cleanup());
 
     this.emitRunState();
+    this.emitSkillCooldowns();
+    this.emitBuffState();
     this.emitTelemetry(null, false);
+    EventBus.emit('combat:status', {
+      active: false,
+      campId: null,
+      isBoss: false,
+      enemiesAlive: 0,
+      enemiesTotal: 0,
+    });
     EventBus.emit('game:ready', { stageId: this.stage.id });
   }
 
@@ -187,9 +238,9 @@ export class ExploreCombatScene extends Phaser.Scene {
 
   private spawnStarterSquad(): void {
     const offsets: Array<{ x: number; y: number }> = [
-      { x: -38, y: -38 }, // tank left-front
-      { x: 38, y: -38 },  // tank right-front
-      { x: 0, y: 46 },    // ranger rear
+      { x: -38, y: -32 },
+      { x: 38, y: -32 },
+      { x: 0, y: 32 },
     ];
 
     const synergies = calculateSynergies(this.runState.roster, UNIT_MAP, SYNERGIES);
@@ -197,7 +248,7 @@ export class ExploreCombatScene extends Phaser.Scene {
     this.runState.roster.forEach((inst, idx) => {
       const def = UNIT_MAP[inst.definitionId];
       if (!def) return;
-      const offset = offsets[idx] ?? { x: (idx - 1) * 40, y: 40 };
+      const offset = offsets[idx] ?? { x: (idx - 1) * 40, y: 32 };
       const stats = computeUnitEffectiveStats({
         unit: inst,
         unitDef: def,
@@ -211,11 +262,11 @@ export class ExploreCombatScene extends Phaser.Scene {
         this,
         inst,
         def,
+        stats,
         this.commander.x,
         this.commander.y,
         offset.x,
         offset.y,
-        stats.hp,
       );
       this.squad.push(unitEntity);
     });
@@ -225,22 +276,19 @@ export class ExploreCombatScene extends Phaser.Scene {
     const { mapWidth, mapHeight, tileSize, themeColor, spawnPoint, camps, shrines, boss } = this.stage;
     const g = this.add.graphics().setDepth(0);
 
-    // Base biome floor
     g.fillStyle(Phaser.Display.Color.HexStringToColor(themeColor).color, 1);
     g.fillRect(0, 0, mapWidth, mapHeight);
 
-    // Subtle tile checkerboard
     const altColor = this.stage.id === 'stage_1' ? 0x173427 : 0x2f2720;
     g.fillStyle(altColor, 0.55);
     for (let y = 0; y < mapHeight; y += tileSize) {
       for (let x = 0; x < mapWidth; x += tileSize) {
-        if (((x / tileSize) + (y / tileSize)) % 2 === 0) {
+        if ((x / tileSize + y / tileSize) % 2 === 0) {
           g.fillRect(x, y, tileSize, tileSize);
         }
       }
     }
 
-    // Winding dirt path connecting spawn -> camps -> shrines -> boss
     g.lineStyle(54, this.stage.id === 'stage_1' ? 0x3f3224 : 0x453a30, 0.45);
     g.beginPath();
     g.moveTo(spawnPoint.x, spawnPoint.y);
@@ -251,11 +299,9 @@ export class ExploreCombatScene extends Phaser.Scene {
     g.lineTo(boss.x, boss.y);
     g.strokePath();
 
-    // Inner brighter trail highlight
     g.lineStyle(22, this.stage.id === 'stage_1' ? 0x5c4732 : 0x5e4f41, 0.35);
     g.strokePath();
 
-    // Decorative edge canopy trees / stones
     const treeColor = this.stage.id === 'stage_1' ? 0x0d1f17 : 0x1d1712;
     const leafColor = this.stage.id === 'stage_1' ? 0x1b4332 : 0x3a2e25;
     for (let i = 0; i < 48; i += 1) {
@@ -268,16 +314,13 @@ export class ExploreCombatScene extends Phaser.Scene {
       g.fillCircle(px, py, 21);
     }
 
-    // Border frame
     g.lineStyle(8, 0x0a0f1a, 0.95);
     g.strokeRect(4, 4, mapWidth - 8, mapHeight - 8);
   }
 
   private spawnCamps(): void {
     this.stage.camps.forEach((def, index) => {
-      const ring = this.add
-        .circle(def.x, def.y, def.aggroRadius, 0xef4444, 0.05)
-        .setDepth(8);
+      const ring = this.add.circle(def.x, def.y, def.aggroRadius, 0xef4444, 0.05).setDepth(8);
       ring.setStrokeStyle(2, 0xf87171, 0.32);
 
       const label = this.add
@@ -291,7 +334,7 @@ export class ExploreCombatScene extends Phaser.Scene {
         .setOrigin(0.5)
         .setDepth(26);
 
-      const enemies: CampRuntime['enemies'] = [];
+      const enemies: Enemy[] = [];
       let spawnIdx = 0;
       for (const group of def.enemies) {
         const arch = ENEMY_MAP[group.archetypeId];
@@ -301,16 +344,8 @@ export class ExploreCombatScene extends Phaser.Scene {
           const dist = 28 + (spawnIdx % 2) * 18;
           const ex = def.x + Math.cos(angle) * dist;
           const ey = def.y + Math.sin(angle) * dist;
-          const sprite = this.add
-            .image(ex, ey, `enemy_${arch.id}`)
-            .setDisplaySize(arch.radius * 2, arch.radius * 2)
-            .setDepth(25);
-          enemies.push({
-            sprite,
-            homeX: ex,
-            homeY: ey,
-            phase: spawnIdx * 1.4,
-          });
+          const enemy = new Enemy(this, arch, ex, ey, this.stage.enemyStatScale, spawnIdx * 1.4, false);
+          enemies.push(enemy);
           spawnIdx += 1;
         }
       }
@@ -320,6 +355,7 @@ export class ExploreCombatScene extends Phaser.Scene {
         ring,
         label,
         enemies,
+        cleared: false,
         inAggro: false,
       });
     });
@@ -338,6 +374,7 @@ export class ExploreCombatScene extends Phaser.Scene {
         sprite,
         glow,
         opened: false,
+        locked: def.locked,
         lockedWarnCooldown: 0,
       });
     }
@@ -345,9 +382,7 @@ export class ExploreCombatScene extends Phaser.Scene {
 
   private spawnShrines(): void {
     for (const def of this.stage.shrines) {
-      const ring = this.add
-        .circle(def.x, def.y, 44, 0x10b981, 0.12)
-        .setDepth(10);
+      const ring = this.add.circle(def.x, def.y, 44, 0x10b981, 0.12).setDepth(10);
       ring.setStrokeStyle(2, 0x34d399, 0.65);
 
       const sprite = this.add.image(def.x, def.y, 'world_shrine').setDisplaySize(46, 46).setDepth(24);
@@ -366,49 +401,55 @@ export class ExploreCombatScene extends Phaser.Scene {
 
   private spawnBossZone(): void {
     const bossDef = this.stage.boss;
-    const arch = ENEMY_MAP[bossDef.archetypeId];
+    const arch = ENEMY_MAP[bossDef.archetypeId]!;
     const dangerRing = this.add
       .circle(bossDef.x, bossDef.y, bossDef.aggroRadius, 0xdc2626, 0.08)
       .setDepth(8);
     dangerRing.setStrokeStyle(3, 0xef4444, 0.6);
 
-    const sprite = this.add
-      .image(0, 0, `enemy_${bossDef.archetypeId}`)
-      .setDisplaySize((arch?.radius ?? 38) * 2.2, (arch?.radius ?? 38) * 2.2);
-
-    const badge = this.add
-      .text(0, -(arch?.radius ?? 38) - 24, `${t('world.boss.label')}: ${arch ? t(arch.nameKey) : bossDef.id}`, {
-        fontSize: '13px',
-        fontStyle: 'bold',
-        color: '#fef08a',
-        backgroundColor: '#7f1d1d',
-        padding: { x: 6, y: 2 },
-      })
-      .setOrigin(0.5);
-
-    const container = this.add.container(bossDef.x, bossDef.y, [sprite, badge]).setDepth(28);
+    const enemy = new Enemy(this, arch, bossDef.x, bossDef.y, this.stage.enemyStatScale, 0, true);
 
     this.bossZone = {
-      container,
+      enemy,
       dangerRing,
       x: bossDef.x,
       y: bossDef.y,
       aggroRadius: bossDef.aggroRadius,
-      name: arch ? t(arch.nameKey) : bossDef.id,
+      name: t(arch.nameKey),
+      defeated: false,
       inZone: false,
     };
   }
 
   update(_time: number, deltaMs: number): void {
+    if (this.runEnded) return;
+
     const dtSec = Math.min(0.05, deltaMs / 1000);
     this.worldTime += dtSec;
 
-    // Move commander & following squad
+    // Commander stays manually controllable even during combat (dodge AoE, scoop loot, cast skills)
     const inputDir = this.joystick.getDirection();
     this.commander.update(dtSec, inputDir, this.stage.mapWidth, this.stage.mapHeight);
 
-    for (const unit of this.squad) {
-      unit.updateFollow(dtSec, this.commander.x, this.commander.y, this.stage.mapWidth, this.stage.mapHeight);
+    // Tick skill cooldowns & active buffs
+    this.updateSkillsAndBuffs(dtSec);
+
+    // Telegraphs update (both enemy slams & Commander meteor)
+    this.telegraphs.update(dtSec);
+
+    if (this.combat.isActive) {
+      this.combat.update(dtSec, this.commander, this.hasteRemainingSec > 0 ? this.hastePct : 0);
+    } else {
+      for (const unit of this.squad) {
+        unit.updateFollow(
+          dtSec,
+          this.commander.x,
+          this.commander.y,
+          this.stage.mapWidth,
+          this.stage.mapHeight,
+        );
+        unit.setHasteAura(this.hasteRemainingSec > 0);
+      }
     }
 
     // Fog of War reveal
@@ -418,18 +459,24 @@ export class ExploreCombatScene extends Phaser.Scene {
       this.updatePropVisibility();
     }
 
-    // Patrol & aggro checks
+    // Patrol & trigger camp combat
     let nearbyCampId: string | null = null;
     for (const camp of this.camps) {
-      for (const e of camp.enemies) {
-        e.sprite.x = e.homeX + Math.cos(this.worldTime * 1.1 + e.phase) * 9;
-        e.sprite.y = e.homeY + Math.sin(this.worldTime * 0.9 + e.phase) * 6;
+      if (camp.cleared) continue;
+
+      if (this.combat.currentCampId !== camp.def.id) {
+        for (const enemy of camp.enemies) {
+          enemy.updatePatrol(this.worldTime);
+        }
       }
 
       const dist = Math.hypot(this.commander.x - camp.def.x, this.commander.y - camp.def.y);
       const inside = dist <= camp.def.aggroRadius;
       if (inside) {
         nearbyCampId = camp.def.id;
+        if (!this.combat.isActive) {
+          this.startCampCombat(camp);
+        }
       }
       if (inside !== camp.inAggro) {
         camp.inAggro = inside;
@@ -438,27 +485,351 @@ export class ExploreCombatScene extends Phaser.Scene {
       }
     }
 
-    // Boss zone pulse & proximity
+    // Boss aggro check
     const bossDist = Math.hypot(this.commander.x - this.bossZone.x, this.commander.y - this.bossZone.y);
-    const inBossZone = bossDist <= this.bossZone.aggroRadius;
+    const inBossZone = !this.bossZone.defeated && bossDist <= this.bossZone.aggroRadius;
     this.bossZone.inZone = inBossZone;
-    this.bossZone.dangerRing.setAlpha(0.65 + Math.sin(this.worldTime * 3) * 0.25);
+    if (!this.bossZone.defeated) {
+      this.bossZone.dangerRing.setAlpha(0.65 + Math.sin(this.worldTime * 3) * 0.25);
+      if (inBossZone && !this.combat.isActive) {
+        this.startBossCombat();
+      }
+    }
 
-    // Chests interaction
     this.updateChests(dtSec);
-
-    // Shrines interaction
     this.updateShrines(dtSec);
-
-    // Magnetic loot drops
     this.updateLootDrops(dtSec);
 
-    // Throttled telemetry to React HUD
     this.telemetryTimer += dtSec;
     if (this.telemetryTimer >= 0.12) {
       this.telemetryTimer = 0;
       this.emitTelemetry(nearbyCampId, inBossZone);
     }
+  }
+
+  private startCampCombat(camp: CampRuntime): void {
+    EventBus.emit('world:toast', { text: t('combat.startCamp'), tone: 'warning' });
+    this.combat.startCombat({
+      campId: camp.def.id,
+      isBoss: false,
+      arenaX: camp.def.x,
+      arenaY: camp.def.y,
+      mapWidth: this.stage.mapWidth,
+      mapHeight: this.stage.mapHeight,
+      squad: this.squad,
+      enemies: camp.enemies,
+    });
+  }
+
+  private startBossCombat(): void {
+    EventBus.emit('world:toast', {
+      text: t('combat.startBoss', { name: this.bossZone.name }),
+      tone: 'warning',
+    });
+    this.combat.startCombat({
+      campId: this.stage.boss.id,
+      isBoss: true,
+      arenaX: this.bossZone.x,
+      arenaY: this.bossZone.y,
+      mapWidth: this.stage.mapWidth,
+      mapHeight: this.stage.mapHeight,
+      squad: this.squad,
+      enemies: [this.bossZone.enemy],
+    });
+  }
+
+  private handleEnemyKilled(enemy: Enemy): void {
+    this.lootDrops.push(
+      new LootDrop(this, { kind: 'gold', x: enemy.x, y: enemy.y, amount: enemy.goldReward }),
+      new LootDrop(this, { kind: 'exp', x: enemy.x, y: enemy.y, amount: enemy.expReward }),
+    );
+  }
+
+  private handleCombatEnded(campId: string, victory: boolean, isBoss: boolean): void {
+    if (!victory) {
+      this.runEnded = true;
+      EventBus.emit('run:ended', {
+        victory: false,
+        stageId: this.stage.id,
+        gold: this.runState.gold,
+        campsCleared: this.runState.clearedCampIds.length,
+        totalCamps: this.stage.camps.length,
+      });
+      return;
+    }
+
+    // Revive knocked-out squad units to 50% HP after winning
+    for (const unit of this.squad) {
+      unit.reviveAfterCombat();
+    }
+
+    if (isBoss) {
+      this.bossZone.defeated = true;
+      this.bossZone.dangerRing.setVisible(false);
+      this.runState = { ...this.runState, bossDefeated: true };
+
+      const bossDef = this.stage.boss;
+      this.lootDrops.push(
+        new LootDrop(this, { kind: 'gold', x: this.bossZone.x, y: this.bossZone.y, amount: bossDef.goldReward }),
+        new LootDrop(this, { kind: 'exp', x: this.bossZone.x, y: this.bossZone.y, amount: bossDef.expReward }),
+      );
+
+      const guaranteedItem = rollLootDrop(
+        this.stage.index,
+        ITEM_TEMPLATES,
+        ITEM_RARITIES,
+        () => `item_${this.stage.id}_${this.nextItemId++}`,
+        Math.random,
+        bossDef.guaranteedRarityMin,
+      );
+      this.lootDrops.push(
+        new LootDrop(this, { kind: 'item', x: this.bossZone.x, y: this.bossZone.y, item: guaranteedItem }),
+      );
+      EventBus.emit('loot:pickedUp', { gold: 0, exp: 0, item: guaranteedItem });
+
+      this.runEnded = true;
+      EventBus.emit('stage:completed', {
+        stageId: this.stage.id,
+        goldEarned: this.runState.gold + bossDef.goldReward,
+        expEarned: bossDef.expReward,
+      });
+      EventBus.emit('run:ended', {
+        victory: true,
+        stageId: this.stage.id,
+        gold: this.runState.gold + bossDef.goldReward,
+        campsCleared: this.runState.clearedCampIds.length,
+        totalCamps: this.stage.camps.length,
+      });
+      this.emitRunState();
+      return;
+    }
+
+    const camp = this.camps.find((c) => c.def.id === campId);
+    if (camp) {
+      camp.cleared = true;
+      camp.ring.setVisible(false);
+      camp.label.setVisible(false);
+
+      this.runState = {
+        ...this.runState,
+        clearedCampIds: [...this.runState.clearedCampIds, campId],
+      };
+
+      if (Math.random() <= camp.def.lootChance) {
+        const dropItem = rollLootDrop(
+          this.stage.index,
+          ITEM_TEMPLATES,
+          ITEM_RARITIES,
+          () => `item_${this.stage.id}_${this.nextItemId++}`,
+        );
+        this.lootDrops.push(
+          new LootDrop(this, { kind: 'item', x: camp.def.x, y: camp.def.y, item: dropItem }),
+        );
+      }
+
+      // Unlock locked chest once >= 3 camps are cleared
+      if (this.runState.clearedCampIds.length >= 3) {
+        for (const chest of this.chests) {
+          if (chest.locked && !chest.opened) {
+            chest.locked = false;
+            chest.sprite.setTexture('world_chest_closed');
+            chest.glow.setFillStyle(0xfbbf24, 0.22);
+            EventBus.emit('world:toast', {
+              text: t('combat.chestUnlocked'),
+              tone: 'loot',
+            });
+          }
+        }
+      }
+
+      EventBus.emit('world:toast', { text: t('combat.victoryCamp'), tone: 'heal' });
+      this.emitRunState();
+    }
+  }
+
+  private tryCastSkill(skillId: string): void {
+    if (this.runEnded || !this.commander.alive) return;
+    const skill: ActiveSkillDefinition | undefined = SKILL_MAP[skillId];
+    if (!skill) return;
+
+    const remaining = this.skillCooldowns[skillId] ?? 0;
+    if (remaining > 0) {
+      EventBus.emit('world:toast', {
+        text: t('combat.skillCooling', { name: t(skill.nameKey), sec: Math.ceil(remaining) }),
+        tone: 'info',
+      });
+      return;
+    }
+
+    const level = this.runState.skillLevels[skillId] ?? 1;
+    const power = computeCommanderSkillValue(skill, level);
+    this.skillCooldowns[skillId] = skill.cooldownSec;
+
+    EventBus.emit('world:toast', {
+      text: t('combat.skillCast', { name: t(skill.nameKey) }),
+      tone: 'info',
+    });
+
+    if (skill.effect === 'aoe_heal') {
+      this.commander.heal(power);
+      for (const unit of this.squad) {
+        if (unit.alive && Math.hypot(unit.x - this.commander.x, unit.y - this.commander.y) <= skill.radius) {
+          unit.heal(power);
+        }
+      }
+      const pulse = this.add
+        .image(this.commander.x, this.commander.y, 'particle_ring')
+        .setTint(0x22c55e)
+        .setScale(0.6)
+        .setAlpha(0.95)
+        .setDepth(46);
+      this.tweens.add({
+        targets: pulse,
+        scale: skill.radius / 26,
+        alpha: 0,
+        duration: 480,
+        onComplete: () => pulse.destroy(),
+      });
+    } else if (skill.effect === 'squad_haste') {
+      this.hasteRemainingSec = skill.durationSec;
+      this.hastePct = power;
+      for (const unit of this.squad) {
+        unit.setHasteAura(true);
+      }
+      this.emitBuffState();
+    } else if (skill.effect === 'loot_magnet_aoe') {
+      this.vortexRemainingSec = skill.durationSec;
+      this.vortexTickAccum = 0;
+      this.vortexDamage = power;
+      this.vortexRadius = skill.radius;
+      this.commander.setMagnetBoost(skill.radius);
+      this.vortexRing?.destroy();
+      this.vortexRing = this.add
+        .circle(this.commander.x, this.commander.y, skill.radius, 0x38bdf8, 0.08)
+        .setDepth(13);
+      this.vortexRing.setStrokeStyle(2, 0x38bdf8, 0.65);
+      this.emitBuffState();
+    } else if (skill.effect === 'meteor_stun') {
+      const target = this.findNearestActiveEnemy(this.commander.x, this.commander.y);
+      const tx = target ? target.x : this.commander.x;
+      const ty = target ? target.y : this.commander.y - 120;
+
+      this.telegraphs.spawnMeteorTelegraph({
+        x: tx,
+        y: ty,
+        radius: skill.radius,
+        durationSec: 0.45,
+        onDetonate: () => {
+          const candidates = this.getAllAliveEnemies();
+          for (const enemy of candidates) {
+            if (Math.hypot(enemy.x - tx, enemy.y - ty) <= skill.radius) {
+              const dmg = computeMitigatedDamage(power, enemy.def);
+              const killed = enemy.takeDamage(dmg, true);
+              if (!killed) {
+                enemy.applyStun(skill.durationSec);
+              } else {
+                this.handleEnemyKilled(enemy);
+              }
+            }
+          }
+        },
+      });
+    }
+
+    this.emitSkillCooldowns();
+  }
+
+  private updateSkillsAndBuffs(dtSec: number): void {
+    let cdDirty = false;
+    for (const skill of ACTIVE_SKILLS) {
+      const prev = this.skillCooldowns[skill.id] ?? 0;
+      if (prev > 0) {
+        this.skillCooldowns[skill.id] = Math.max(0, prev - dtSec);
+        cdDirty = true;
+      }
+    }
+
+    this.cooldownEmitTimer += dtSec;
+    if (cdDirty && this.cooldownEmitTimer >= 0.1) {
+      this.cooldownEmitTimer = 0;
+      this.emitSkillCooldowns();
+    }
+
+    let buffDirty = false;
+    if (this.hasteRemainingSec > 0) {
+      this.hasteRemainingSec = Math.max(0, this.hasteRemainingSec - dtSec);
+      buffDirty = true;
+      if (this.hasteRemainingSec <= 0) {
+        this.hastePct = 0;
+        for (const unit of this.squad) {
+          unit.setHasteAura(false);
+        }
+      }
+    }
+
+    if (this.vortexRemainingSec > 0) {
+      this.vortexRemainingSec = Math.max(0, this.vortexRemainingSec - dtSec);
+      buffDirty = true;
+
+      if (this.vortexRing) {
+        this.vortexRing.setPosition(this.commander.x, this.commander.y);
+        this.vortexRing.setAlpha(0.55 + Math.sin(this.worldTime * 8) * 0.25);
+      }
+
+      // Periodic AoE damage around Commander while vortex is active
+      this.vortexTickAccum += dtSec;
+      if (this.vortexTickAccum >= 0.65) {
+        this.vortexTickAccum = 0;
+        const dmgTick = Math.round(this.vortexDamage * 0.35);
+        for (const enemy of this.getAllAliveEnemies()) {
+          if (Math.hypot(enemy.x - this.commander.x, enemy.y - this.commander.y) <= this.vortexRadius) {
+            const dealt = computeMitigatedDamage(dmgTick, enemy.def);
+            const killed = enemy.takeDamage(dealt, false);
+            if (killed) this.handleEnemyKilled(enemy);
+          }
+        }
+      }
+
+      if (this.vortexRemainingSec <= 0) {
+        this.commander.setMagnetBoost(null);
+        this.vortexRing?.destroy();
+        this.vortexRing = null;
+      }
+    }
+
+    if (buffDirty) {
+      this.emitBuffState();
+    }
+  }
+
+  private getAllAliveEnemies(): Enemy[] {
+    if (this.combat.isActive) {
+      return this.combat.getAliveEnemies();
+    }
+    const list: Enemy[] = [];
+    for (const camp of this.camps) {
+      if (camp.cleared) continue;
+      for (const e of camp.enemies) {
+        if (e.alive) list.push(e);
+      }
+    }
+    if (!this.bossZone.defeated && this.bossZone.enemy.alive) {
+      list.push(this.bossZone.enemy);
+    }
+    return list;
+  }
+
+  private findNearestActiveEnemy(x: number, y: number): Enemy | null {
+    let best: Enemy | null = null;
+    let bestDist = Infinity;
+    for (const enemy of this.getAllAliveEnemies()) {
+      const dist = Math.hypot(enemy.x - x, enemy.y - y);
+      if (dist < bestDist) {
+        bestDist = dist;
+        best = enemy;
+      }
+    }
+    return best;
   }
 
   private updateChests(dtSec: number): void {
@@ -470,7 +841,7 @@ export class ExploreCombatScene extends Phaser.Scene {
       const dist = Math.hypot(this.commander.x - chest.def.x, this.commander.y - chest.def.y);
       if (dist > 44) continue;
 
-      if (chest.def.locked) {
+      if (chest.locked) {
         if (chest.lockedWarnCooldown <= 0) {
           chest.lockedWarnCooldown = 3.5;
           EventBus.emit('world:toast', {
@@ -490,7 +861,6 @@ export class ExploreCombatScene extends Phaser.Scene {
         openedChestIds: [...this.runState.openedChestIds, chest.def.id],
       };
 
-      // Particle burst
       const burst = this.add.particles(chest.def.x, chest.def.y, 'particle_dot', {
         speed: { min: 40, max: 130 },
         lifespan: 450,
@@ -503,7 +873,6 @@ export class ExploreCombatScene extends Phaser.Scene {
       burst.explode(14);
       this.time.delayedCall(500, () => burst.destroy());
 
-      // Spawn physical ground loot drops for magnetic pickup
       this.lootDrops.push(
         new LootDrop(this, { kind: 'gold', x: chest.def.x, y: chest.def.y, amount: chest.def.gold }),
         new LootDrop(this, { kind: 'exp', x: chest.def.x, y: chest.def.y, amount: chest.def.exp }),
@@ -589,7 +958,6 @@ export class ExploreCombatScene extends Phaser.Scene {
         unit.heal((unit.maxHp * shrine.def.healPct) / 100);
       }
 
-      // Expanding green pulse VFX
       const pulse = this.add
         .image(shrine.def.x, shrine.def.y, 'particle_ring')
         .setTint(0x34d399)
@@ -672,13 +1040,14 @@ export class ExploreCombatScene extends Phaser.Scene {
 
   private updatePropVisibility(): void {
     for (const camp of this.camps) {
+      if (camp.cleared) continue;
       const explored = this.fog.isExplored(camp.def.x, camp.def.y);
       const visible = this.fog.isVisible(camp.def.x, camp.def.y);
       camp.ring.setVisible(explored);
       camp.label.setVisible(explored);
       for (const e of camp.enemies) {
-        e.sprite.setVisible(explored);
-        e.sprite.setAlpha(visible ? 1 : 0.45);
+        e.setVisible(explored);
+        e.setAlpha(visible ? 1 : 0.45);
       }
     }
 
@@ -693,9 +1062,29 @@ export class ExploreCombatScene extends Phaser.Scene {
       shrine.ring.setVisible(explored);
     }
 
-    const bossExplored = this.fog.isExplored(this.bossZone.x, this.bossZone.y);
-    this.bossZone.container.setVisible(bossExplored);
-    this.bossZone.dangerRing.setVisible(bossExplored);
+    if (!this.bossZone.defeated) {
+      const bossExplored = this.fog.isExplored(this.bossZone.x, this.bossZone.y);
+      this.bossZone.enemy.setVisible(bossExplored);
+      this.bossZone.dangerRing.setVisible(bossExplored);
+    }
+  }
+
+  private emitSkillCooldowns(): void {
+    for (const skill of ACTIVE_SKILLS) {
+      EventBus.emit('skill:cooldownUpdated', {
+        skillId: skill.id,
+        remainingSec: this.skillCooldowns[skill.id] ?? 0,
+        totalSec: skill.cooldownSec,
+      });
+    }
+  }
+
+  private emitBuffState(): void {
+    EventBus.emit('skill:buffUpdated', {
+      hasteRemainingSec: this.hasteRemainingSec,
+      hastePct: this.hastePct,
+      vortexRemainingSec: this.vortexRemainingSec,
+    });
   }
 
   private emitRunState(): void {
@@ -724,6 +1113,10 @@ export class ExploreCombatScene extends Phaser.Scene {
     }
     this.unsubscribers = [];
 
+    this.vortexRing?.destroy();
+    this.vortexRing = null;
+    this.combat?.destroy();
+    this.telegraphs?.destroy();
     this.joystick?.destroy();
     this.fog?.destroy();
     this.commander?.destroy();
@@ -731,6 +1124,12 @@ export class ExploreCombatScene extends Phaser.Scene {
       unit.destroy();
     }
     this.squad = [];
+    for (const camp of this.camps) {
+      for (const e of camp.enemies) {
+        e.destroy();
+      }
+    }
+    this.bossZone?.enemy?.destroy();
     for (const drop of this.lootDrops) {
       drop.destroy();
     }

@@ -17,9 +17,15 @@ export function QuickInventoryPanel(): React.ReactElement {
   const inventory = useGameStore((s) => s.saveState.inventory);
   const runState = useGameStore((s) => s.runState);
   const telemetry = useGameStore((s) => s.telemetry);
+  const combatStatus = useGameStore((s) => s.combatStatus);
 
   const stageId = runState?.stageId ?? 'stage_1';
   const stage = STAGE_MAP[stageId] ?? STAGE_MAP['stage_1']!;
+  const bossLabel = runState?.bossDefeated
+    ? t('panel.inventory.bossDefeated')
+    : combatStatus.active && combatStatus.isBoss
+      ? t('panel.inventory.bossActive')
+      : t('panel.inventory.bossWaiting');
 
   return (
     <div className="flex h-full flex-col gap-3 overflow-y-auto">
@@ -50,7 +56,17 @@ export function QuickInventoryPanel(): React.ReactElement {
         </div>
         <div className="flex justify-between text-slate-300">
           <span>{t('panel.inventory.boss')}</span>
-          <span className="font-semibold text-amber-200">{t('panel.inventory.bossWaiting')}</span>
+          <span
+            className={`font-semibold ${
+              runState?.bossDefeated
+                ? 'text-emerald-300'
+                : combatStatus.active && combatStatus.isBoss
+                  ? 'text-red-300'
+                  : 'text-amber-200'
+            }`}
+          >
+            {bossLabel}
+          </span>
         </div>
       </div>
 
@@ -58,7 +74,7 @@ export function QuickInventoryPanel(): React.ReactElement {
       <div className="rounded-xl border border-[#24324f] bg-[#162038]/80 p-3 text-xs">
         <p className="font-semibold text-emerald-300">{t('panel.inventory.controls')}</p>
         <p className="mt-1 text-[11px] leading-relaxed text-slate-300">
-          {t('panel.inventory.controlsHint')}
+          {t('panel.inventory.controlsHintM3')}
         </p>
       </div>
 

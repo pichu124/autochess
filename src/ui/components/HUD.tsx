@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { getRunExpForNextLevel } from '../../core/progression';
 import { ACTIVE_SKILLS, ENEMY_MAP, PROGRESSION_CONFIG, STAGE_MAP, t } from '../../data';
 import { EventBus } from '../../game/EventBus';
@@ -7,15 +7,19 @@ import { useGameStore } from '../store/useGameStore';
 export function HUD(): React.ReactElement {
   const runState = useGameStore((s) => s.runState);
   const telemetry = useGameStore((s) => s.telemetry);
+  const combatStatus = useGameStore((s) => s.combatStatus);
+  const activeBuffs = useGameStore((s) => s.activeBuffs);
+  const runEnded = useGameStore((s) => s.runEnded);
   const skillCooldowns = useGameStore((s) => s.skillCooldowns);
   const toasts = useGameStore((s) => s.toasts);
   const activeMobileDrawer = useGameStore((s) => s.activeMobileDrawer);
   const setActiveMobileDrawer = useGameStore((s) => s.setActiveMobileDrawer);
-  const pushToast = useGameStore((s) => s.pushToast);
+  const clearRunEnded = useGameStore((s) => s.clearRunEnded);
 
   const stageId = runState?.stageId ?? 'stage_1';
   const stage = STAGE_MAP[stageId] ?? STAGE_MAP['stage_1']!;
   const bossArch = ENEMY_MAP[stage.boss.archetypeId];
+  const bossName = bossArch ? t(bossArch.nameKey) : stage.boss.id;
   const runLevel = runState?.runLevel ?? 1;
   const runExp = runState?.runExp ?? 0;
   const expNeeded = Math.max(1, getRunExpForNextLevel(runLevel, PROGRESSION_CONFIG));
@@ -26,13 +30,38 @@ export function HUD(): React.ReactElement {
     100,
     Math.round((telemetry.commanderHp / Math.max(1, telemetry.commanderMaxHp)) * 100),
   );
+  const bossHpPct =
+    combatStatus.bossMaxHp && combatStatus.bossHp !== undefined
+      ? Math.max(0, Math.min(100, Math.round((combatStatus.bossHp / combatStatus.bossMaxHp) * 100)))
+      : 0;
+
+  // Bind keyboard hotkeys 1-4 to cast Commander active skills
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.repeat) return;
+      const targetTag = (event.target as HTMLElement | null)?.tagName;
+      if (targetTag === 'INPUT' || targetTag === 'TEXTAREA') return;
+
+      const idx = Number(event.key) - 1;
+      if (idx >= 0 && idx < ACTIVE_SKILLS.length) {
+        const skill = ACTIVE_SKILLS[idx];
+        if (skill) {
+          EventBus.emit('skill:castRequested', { skillId: skill.id });
+        }
+      }
+    };
+
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
 
   const handleReset = () => {
+    clearRunEnded();
     EventBus.emit('game:resetStage', { stageId });
   };
 
-  const handleSkillClick = (skillNameKey: string) => {
-    pushToast(t('world.skill.lockedToast', { name: t(skillNameKey) }), 'info');
+  const handleCastSkill = (skillId: string) => {
+    EventBus.emit('skill:castRequested', { skillId });
   };
 
   return (
@@ -78,18 +107,55 @@ export function HUD(): React.ReactElement {
           />
         </div>
 
-        {/* Zone Alerts & Toasts */}
+        {/* Combat Banner, Active Buff Pills & Toasts */}
         <div className="flex flex-col items-center gap-1">
-          {telemetry.nearbyIsBoss && (
-            <div className="rounded-full border border-red-400/50 bg-red-950/90 px-3 py-1 text-[11px] font-bold text-red-200 shadow">
-              {t('hud.zone.boss', { name: bossArch ? t(bossArch.nameKey) : stage.boss.id })}
+          {combatStatus.active && combatStatus.isBoss && (
+            <div className="w-full max-w-[310px] rounded-xl border border-red-400/60 bg-red-950/90 px-3 py-1.5 shadow-lg">
+              <div className="flex items-center justify-between text-[10px] font-bold text-red-100">
+                <span>{t('hud.combat.boss', { name: bossName })}</span>
+                <span>
+                  {combatStatus.bossHp ?? 0}/{combatStatus.bossMaxHp ?? 0}
+                </span>
+              </div>
+              <div className="mt-1 h-2 w-full overflow-hidden rounded-full bg-red-950">
+                <div
+                  className="h-full bg-gradient-to-r from-red-500 to-orange-400 transition-all duration-100"
+                  style={{ width: `${bossHpPct}%` }}
+                />
+              </div>
             </div>
           )}
-          {!telemetry.nearbyIsBoss && telemetry.nearbyCampId && (
-            <div className="rounded-full border border-amber-400/40 bg-[#1e1b18]/90 px-3 py-1 text-[10px] font-semibold text-amber-200 shadow">
-              {t('hud.zone.camp', { id: telemetry.nearbyCampId })}
+
+          {combatStatus.active && !combatStatus.isBoss && (
+            <div className="rounded-full border border-rose-400/50 bg-[#2a1219]/90 px-3 py-1 text-[10px] font-bold text-rose-200 shadow">
+              {t('hud.combat.camp', {
+                id: combatStatus.campId ?? '',
+                alive: combatStatus.enemiesAlive,
+                total: combatStatus.enemiesTotal,
+              })}
             </div>
           )}
+
+          {(activeBuffs.hasteRemainingSec > 0 || activeBuffs.vortexRemainingSec > 0) && (
+            <div className="flex flex-wrap justify-center gap-1">
+              {activeBuffs.hasteRemainingSec > 0 && (
+                <span className="rounded-full border border-amber-400/50 bg-amber-950/85 px-2 py-0.5 text-[10px] font-semibold text-amber-200">
+                  {t('hud.buff.haste', {
+                    pct: activeBuffs.hastePct,
+                    sec: Math.ceil(activeBuffs.hasteRemainingSec),
+                  })}
+                </span>
+              )}
+              {activeBuffs.vortexRemainingSec > 0 && (
+                <span className="rounded-full border border-sky-400/50 bg-sky-950/85 px-2 py-0.5 text-[10px] font-semibold text-sky-200">
+                  {t('hud.buff.vortex', {
+                    sec: Math.ceil(activeBuffs.vortexRemainingSec),
+                  })}
+                </span>
+              )}
+            </div>
+          )}
+
           {toasts.map((toast) => (
             <div
               key={toast.id}
@@ -143,9 +209,9 @@ export function HUD(): React.ReactElement {
           </button>
         </div>
 
-        {/* Commander HP + 4 Skill Preview Buttons */}
+        {/* Commander HP + 4 Active Skill Buttons */}
         <div className="pointer-events-auto rounded-xl border border-[#24324f]/90 bg-[#0b101d]/88 p-2 backdrop-blur-sm">
-          <div className="mb-1.5 flex items-center justify-between text-[10px]">
+          <div className="mb-1 flex items-center justify-between text-[10px]">
             <span className="font-semibold text-emerald-300">{t('hud.commanderHp')}</span>
             <span className="text-slate-200">
               {telemetry.commanderHp}/{telemetry.commanderMaxHp}
@@ -159,26 +225,45 @@ export function HUD(): React.ReactElement {
           </div>
 
           <div className="grid grid-cols-4 gap-1.5">
-            {ACTIVE_SKILLS.map((skill) => {
+            {ACTIVE_SKILLS.map((skill, idx) => {
               const cd = skillCooldowns[skill.id];
               const remaining = cd?.remainingSec ?? 0;
+              const cooling = remaining > 0;
+              const total = cd?.totalSec ?? skill.cooldownSec;
+              const cdPct = cooling ? Math.min(100, Math.round((remaining / Math.max(1, total)) * 100)) : 0;
+
               return (
                 <button
                   key={skill.id}
+                  id={`btn-skill-${skill.id}`}
                   type="button"
-                  title={`${t(skill.nameKey)} — ${t('hud.skillSoon')}`}
-                  onClick={() => handleSkillClick(skill.nameKey)}
-                  className="flex flex-col items-center rounded-lg border border-[#24324f] bg-[#162038]/90 px-1 py-1.5 text-center transition hover:bg-[#1d2a49]"
+                  disabled={cooling}
+                  title={`${t(skill.nameKey)} — ${t(skill.descriptionKey)}`}
+                  onClick={() => handleCastSkill(skill.id)}
+                  className={`relative flex flex-col items-center overflow-hidden rounded-lg border px-1 py-1.5 text-center transition ${
+                    cooling
+                      ? 'border-[#1e293b] bg-[#0f172a]/90 opacity-75 cursor-not-allowed'
+                      : 'border-[#334155] bg-[#162038]/95 hover:border-amber-300/60 hover:bg-[#1f2d4f]'
+                  }`}
                 >
+                  {cooling && (
+                    <div
+                      className="pointer-events-none absolute inset-x-0 bottom-0 bg-slate-950/75"
+                      style={{ height: `${cdPct}%` }}
+                    />
+                  )}
+                  <span className="absolute left-1 top-0.5 text-[8px] font-bold text-slate-400">
+                    {idx + 1}
+                  </span>
                   <span
-                    className="h-2.5 w-2.5 rounded-full"
+                    className="relative z-10 h-2.5 w-2.5 rounded-full"
                     style={{ backgroundColor: skill.color }}
                   />
-                  <span className="mt-1 line-clamp-1 text-[9px] font-semibold text-slate-100">
-                    {t(skill.nameKey)}
+                  <span className="relative z-10 mt-1 whitespace-nowrap text-[10px] font-semibold text-slate-100">
+                    {t(`skill.${skill.id}.short`)}
                   </span>
-                  <span className="text-[9px] text-slate-400">
-                    {remaining > 0 ? `${Math.ceil(remaining)}s` : `${skill.cooldownSec}s`}
+                  <span className="relative z-10 text-[9px] text-slate-300">
+                    {cooling ? `${remaining.toFixed(1)}s` : `${skill.cooldownSec}s`}
                   </span>
                 </button>
               );
@@ -186,6 +271,46 @@ export function HUD(): React.ReactElement {
           </div>
         </div>
       </div>
+
+      {/* Victory / Defeat Overlay */}
+      {runEnded && (
+        <div className="pointer-events-auto absolute inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm">
+          <div className="w-full max-w-[300px] space-y-3 rounded-2xl border border-[#334155] bg-[#121a2d] p-5 text-center shadow-2xl">
+            <h2
+              className={`text-xl font-extrabold tracking-tight ${
+                runEnded.victory ? 'text-amber-300' : 'text-rose-400'
+              }`}
+            >
+              {runEnded.victory ? t('run.victory.title') : t('run.defeat.title')}
+            </h2>
+            <p className="text-xs leading-relaxed text-slate-300">
+              {runEnded.victory
+                ? t('run.victory.desc', { boss: bossName, stage: t(stage.nameKey) })
+                : t('run.defeat.desc', { stage: t(stage.nameKey) })}
+            </p>
+            <div className="grid grid-cols-2 gap-2 rounded-xl border border-[#24324f] bg-[#162038] p-3 text-xs">
+              <div>
+                <div className="text-[10px] text-slate-400">{t('run.summary.gold')}</div>
+                <div className="mt-0.5 text-sm font-bold text-amber-300">{runEnded.gold}</div>
+              </div>
+              <div>
+                <div className="text-[10px] text-slate-400">{t('run.summary.camps')}</div>
+                <div className="mt-0.5 text-sm font-bold text-emerald-300">
+                  {runEnded.campsCleared}/{runEnded.totalCamps}
+                </div>
+              </div>
+            </div>
+            <button
+              type="button"
+              id="btn-run-retry"
+              onClick={handleReset}
+              className="w-full rounded-xl bg-amber-400 py-2 text-sm font-bold text-slate-950 transition hover:bg-amber-300"
+            >
+              {t('run.retry')}
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

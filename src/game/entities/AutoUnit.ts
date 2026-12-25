@@ -1,38 +1,55 @@
 import Phaser from 'phaser';
-import type { UnitDefinition, UnitInstance } from '../../core/types';
+import { computeManaGainOnHit } from '../../core/combat';
+import type { UnitDefinition, UnitEffectiveStats, UnitInstance } from '../../core/types';
 
 export class AutoUnit {
   readonly instance: UnitInstance;
   readonly definition: UnitDefinition;
+  readonly effectiveStats: UnitEffectiveStats;
   readonly container: Phaser.GameObjects.Container;
+  private readonly scene: Phaser.Scene;
   private readonly sprite: Phaser.GameObjects.Image;
   private readonly hpFill: Phaser.GameObjects.Rectangle;
+  private readonly manaFill: Phaser.GameObjects.Rectangle;
+  private readonly hasteRing: Phaser.GameObjects.Arc;
   private readonly offsetX: number;
   private readonly offsetY: number;
 
   hp: number;
   maxHp: number;
+  mana: number;
+  readonly maxMana: number;
+  alive = true;
+  attackTimer = 0.25;
+  private regenAccum = 0;
   private bobSeed: number;
 
   constructor(
     scene: Phaser.Scene,
     instance: UnitInstance,
     definition: UnitDefinition,
+    effectiveStats: UnitEffectiveStats,
     startX: number,
     startY: number,
     offsetX: number,
     offsetY: number,
-    maxHp: number,
   ) {
+    this.scene = scene;
     this.instance = instance;
     this.definition = definition;
+    this.effectiveStats = effectiveStats;
     this.offsetX = offsetX;
     this.offsetY = offsetY;
-    this.maxHp = maxHp;
-    this.hp = maxHp;
+    this.maxHp = effectiveStats.hp;
+    this.hp = effectiveStats.hp;
+    this.maxMana = effectiveStats.maxMana;
+    this.mana = definition.baseStats.startingMana;
     this.bobSeed = Math.random() * Math.PI * 2;
 
     const shadow = scene.add.ellipse(0, 16, 28, 11, 0x000000, 0.32);
+    this.hasteRing = scene.add.circle(0, 0, 24, 0xfbbf24, 0.14).setVisible(false);
+    this.hasteRing.setStrokeStyle(2, 0xfde047, 0.85);
+
     this.sprite = scene.add.image(0, 0, definition.visual.textureKey).setDisplaySize(38, 38);
 
     const starLabel = scene.add
@@ -47,23 +64,34 @@ export class AutoUnit {
     const hpBg = scene.add.rectangle(0, -24, 34, 5, 0x0f172a, 0.9);
     this.hpFill = scene.add.rectangle(-16, -24, 32, 3, 0x38bdf8, 1).setOrigin(0, 0.5);
     const manaBg = scene.add.rectangle(0, -19, 34, 3, 0x0f172a, 0.85);
-    const manaFill = scene.add.rectangle(-16, -19, 10, 2, 0xc084fc, 1).setOrigin(0, 0.5);
+    this.manaFill = scene.add.rectangle(-16, -19, 32, 2, 0xc084fc, 1).setOrigin(0, 0.5);
 
     this.container = scene.add
       .container(startX + offsetX, startY + offsetY, [
         shadow,
+        this.hasteRing,
         this.sprite,
         starLabel,
         hpBg,
         this.hpFill,
         manaBg,
-        manaFill,
+        this.manaFill,
       ])
       .setDepth(30);
     this.updateHpBar();
+    this.updateManaBar();
+  }
+
+  get x(): number {
+    return this.container.x;
+  }
+
+  get y(): number {
+    return this.container.y;
   }
 
   updateFollow(dtSec: number, leaderX: number, leaderY: number, worldWidth: number, worldHeight: number): void {
+    if (!this.alive) return;
     const targetX = Phaser.Math.Clamp(leaderX + this.offsetX, 24, worldWidth - 24);
     const targetY = Phaser.Math.Clamp(leaderY + this.offsetY, 24, worldHeight - 24);
     const dx = targetX - this.container.x;
@@ -81,14 +109,155 @@ export class AutoUnit {
     }
   }
 
-  heal(amount: number): void {
-    this.hp = Math.min(this.maxHp, this.hp + Math.round(amount));
+  snapTo(x: number, y: number): void {
+    if (!this.alive) return;
+    this.scene.tweens.add({
+      targets: this.container,
+      x,
+      y,
+      duration: 240,
+      ease: 'Cubic.easeOut',
+    });
+  }
+
+  moveToward(tx: number, ty: number, dtSec: number): void {
+    if (!this.alive) return;
+    const dx = tx - this.container.x;
+    const dy = ty - this.container.y;
+    const dist = Math.hypot(dx, dy);
+    if (dist < 1) return;
+    const step = Math.min(dist, this.effectiveStats.moveSpeed * dtSec);
+    this.container.x += (dx / dist) * step;
+    this.container.y += (dy / dist) * step;
+  }
+
+  lungeToward(tx: number, ty: number): void {
+    const dx = tx - this.container.x;
+    const dy = ty - this.container.y;
+    const dist = Math.max(1, Math.hypot(dx, dy));
+    this.scene.tweens.add({
+      targets: this.sprite,
+      x: (dx / dist) * 7,
+      y: (dy / dist) * 7,
+      duration: 80,
+      yoyo: true,
+    });
+  }
+
+  tickRegen(dtSec: number): void {
+    if (!this.alive || this.effectiveStats.hpRegenPctPerSec <= 0 || this.hp >= this.maxHp) return;
+    this.regenAccum += dtSec;
+    if (this.regenAccum >= 1) {
+      this.regenAccum -= 1;
+      const healAmt = (this.maxHp * this.effectiveStats.hpRegenPctPerSec) / 100;
+      this.hp = Math.min(this.maxHp, this.hp + Math.max(1, Math.round(healAmt)));
+      this.updateHpBar();
+    }
+  }
+
+  gainMana(amount: number): void {
+    if (!this.alive) return;
+    this.mana = Math.min(this.maxMana, this.mana + amount);
+    this.updateManaBar();
+  }
+
+  consumeMana(): void {
+    this.mana = 0;
+    this.updateManaBar();
+  }
+
+  takeDamage(amount: number, isCrit = false): void {
+    if (!this.alive) return;
+    const dealt = Math.max(1, Math.round(amount));
+    this.hp = Math.max(0, this.hp - dealt);
     this.updateHpBar();
+    this.gainMana(computeManaGainOnHit(dealt, this.maxHp, this.effectiveStats.manaRegenPct));
+    this.spawnFloatingText(isCrit ? `-${dealt}!` : `-${dealt}`, isCrit ? '#fb7185' : '#fda4af', isCrit ? 13 : 11);
+
+    this.sprite.setTint(0xfca5a5);
+    this.scene.time.delayedCall(75, () => {
+      if (this.alive) this.sprite.clearTint();
+    });
+
+    if (this.hp <= 0) {
+      this.alive = false;
+      this.hasteRing.setVisible(false);
+      this.container.setAlpha(0.25);
+    }
+  }
+
+  heal(amount: number): void {
+    if (!this.alive) return;
+    const actual = Math.max(0, Math.min(this.maxHp - this.hp, Math.round(amount)));
+    this.hp += actual;
+    this.updateHpBar();
+    if (actual > 0) {
+      this.spawnFloatingText(`+${actual}`, '#4ade80', 11);
+    }
+  }
+
+  reviveAfterCombat(): void {
+    if (this.alive) return;
+    this.alive = true;
+    this.hp = Math.max(1, Math.round(this.maxHp * 0.5));
+    this.mana = this.definition.baseStats.startingMana;
+    this.container.setAlpha(1);
+    this.sprite.clearTint();
+    this.updateHpBar();
+    this.updateManaBar();
+  }
+
+  setHasteAura(active: boolean): void {
+    this.hasteRing.setVisible(active && this.alive);
+  }
+
+  showUltimateCallout(text: string): void {
+    this.spawnFloatingText(text, '#e879f9', 12);
+    const ring = this.scene.add
+      .image(this.container.x, this.container.y, 'particle_ring')
+      .setTint(0xc084fc)
+      .setScale(0.35)
+      .setAlpha(0.9)
+      .setDepth(44);
+    this.scene.tweens.add({
+      targets: ring,
+      scale: 1.9,
+      alpha: 0,
+      duration: 380,
+      onComplete: () => ring.destroy(),
+    });
+  }
+
+  private spawnFloatingText(text: string, color: string, sizePx: number): void {
+    const label = this.scene.add
+      .text(this.container.x, this.container.y - 30, text, {
+        fontSize: `${sizePx}px`,
+        fontStyle: 'bold',
+        color,
+        stroke: '#090d16',
+        strokeThickness: 2.5,
+      })
+      .setOrigin(0.5)
+      .setDepth(86);
+
+    this.scene.tweens.add({
+      targets: label,
+      y: label.y - 24,
+      alpha: 0,
+      duration: 600,
+      ease: 'Cubic.easeOut',
+      onComplete: () => label.destroy(),
+    });
   }
 
   private updateHpBar(): void {
     const pct = Phaser.Math.Clamp(this.hp / Math.max(1, this.maxHp), 0, 1);
     this.hpFill.width = 32 * pct;
+  }
+
+  private updateManaBar(): void {
+    const pct = Phaser.Math.Clamp(this.mana / Math.max(1, this.maxMana), 0, 1);
+    this.manaFill.width = 32 * pct;
   }
 
   destroy(): void {

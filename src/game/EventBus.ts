@@ -41,6 +41,27 @@ export interface GameEvents {
   'world:shrineUsed': { shrineId: string; healAmount: number };
   'world:toast': { text: string; tone: 'info' | 'loot' | 'heal' | 'warning' };
   'game:resetStage': { stageId: string };
+  'combat:status': {
+    active: boolean;
+    campId: string | null;
+    isBoss: boolean;
+    enemiesAlive: number;
+    enemiesTotal: number;
+    bossHp?: number;
+    bossMaxHp?: number;
+  };
+  'skill:buffUpdated': {
+    hasteRemainingSec: number;
+    hastePct: number;
+    vortexRemainingSec: number;
+  };
+  'run:ended': {
+    victory: boolean;
+    stageId: string;
+    gold: number;
+    campsCleared: number;
+    totalCamps: number;
+  };
 }
 
 export type GameEventKey = keyof GameEvents;

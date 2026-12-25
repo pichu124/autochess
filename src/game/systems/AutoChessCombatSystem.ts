@@ -1,0 +1,562 @@
+import Phaser from 'phaser';
+import {
+  COMBAT_GRID_COLS,
+  COMBAT_GRID_ROWS,
+  DEFAULT_CELL_H,
+  DEFAULT_CELL_W,
+  clampArenaCenter,
+  computeAttackDamage,
+  computeGridSlotPosition,
+  computeManaGainOnAttack,
+  computeMitigatedDamage,
+} from '../../core/combat';
+import { STAR_SCALING, t } from '../../data';
+import { EventBus } from '../EventBus';
+import type { AutoUnit } from '../entities/AutoUnit';
+import type { Commander } from '../entities/Commander';
+import type { Enemy } from '../entities/Enemy';
+import { Projectile } from '../entities/Projectile';
+import type { AoETelegraphSystem } from './AoETelegraphSystem';
+
+export interface StartCombatParams {
+  campId: string;
+  isBoss: boolean;
+  arenaX: number;
+  arenaY: number;
+  mapWidth: number;
+  mapHeight: number;
+  squad: AutoUnit[];
+  enemies: Enemy[];
+}
+
+export interface CombatCallbacks {
+  onEnemyKilled: (enemy: Enemy) => void;
+  onCombatEnded: (campId: string, victory: boolean, isBoss: boolean) => void;
+}
+
+export class AutoChessCombatSystem {
+  private readonly scene: Phaser.Scene;
+  private readonly telegraphs: AoETelegraphSystem;
+  private readonly callbacks: CombatCallbacks;
+
+  private gridGraphics: Phaser.GameObjects.Graphics | null = null;
+  private projectiles: Projectile[] = [];
+  private activeCampId: string | null = null;
+  private activeIsBoss = false;
+  private squad: AutoUnit[] = [];
+  private enemies: Enemy[] = [];
+  private statusTimer = 0;
+
+  constructor(
+    scene: Phaser.Scene,
+    telegraphs: AoETelegraphSystem,
+    callbacks: CombatCallbacks,
+  ) {
+    this.scene = scene;
+    this.telegraphs = telegraphs;
+    this.callbacks = callbacks;
+  }
+
+  get isActive(): boolean {
+    return this.activeCampId !== null;
+  }
+
+  get currentCampId(): string | null {
+    return this.activeCampId;
+  }
+
+  get isBossFight(): boolean {
+    return this.activeIsBoss;
+  }
+
+  getAliveEnemies(): Enemy[] {
+    return this.enemies.filter((e) => e.alive);
+  }
+
+  startCombat(params: StartCombatParams): void {
+    this.clearVisuals();
+    this.activeCampId = params.campId;
+    this.activeIsBoss = params.isBoss;
+    this.squad = params.squad;
+    this.enemies = params.enemies;
+    this.statusTimer = 0;
+
+    const center = clampArenaCenter(
+      params.arenaX,
+      params.arenaY,
+      params.mapWidth,
+      params.mapHeight,
+    );
+
+    this.drawTacticalGrid(center.x, center.y);
+    this.snapSquadToGrid(center.x, center.y);
+    this.snapEnemiesToGrid(center.x, center.y);
+
+    EventBus.emit('combat:started', {
+      campId: params.campId,
+      isBoss: params.isBoss,
+    });
+    this.emitStatus();
+  }
+
+  private drawTacticalGrid(centerX: number, centerY: number): void {
+    const g = this.scene.add.graphics().setDepth(9);
+    const cellW = DEFAULT_CELL_W;
+    const cellH = DEFAULT_CELL_H;
+
+    // Enemy 3x4 side (top, crimson)
+    for (let row = 0; row < COMBAT_GRID_ROWS; row += 1) {
+      for (let col = 0; col < COMBAT_GRID_COLS; col += 1) {
+        const pos = computeGridSlotPosition(centerX, centerY, 'enemy', col, row, cellW, cellH);
+        g.fillStyle(0xef4444, (row + col) % 2 === 0 ? 0.1 : 0.05);
+        g.lineStyle(1, 0xf87171, 0.28);
+        g.fillRect(pos.x - cellW / 2 + 2, pos.y - cellH / 2 + 2, cellW - 4, cellH - 4);
+        g.strokeRect(pos.x - cellW / 2 + 2, pos.y - cellH / 2 + 2, cellW - 4, cellH - 4);
+      }
+    }
+
+    // Player 3x4 side (bottom, cyan)
+    for (let row = 0; row < COMBAT_GRID_ROWS; row += 1) {
+      for (let col = 0; col < COMBAT_GRID_COLS; col += 1) {
+        const pos = computeGridSlotPosition(centerX, centerY, 'player', col, row, cellW, cellH);
+        g.fillStyle(0x38bdf8, (row + col) % 2 === 0 ? 0.1 : 0.05);
+        g.lineStyle(1, 0x38bdf8, 0.28);
+        g.fillRect(pos.x - cellW / 2 + 2, pos.y - cellH / 2 + 2, cellW - 4, cellH - 4);
+        g.strokeRect(pos.x - cellW / 2 + 2, pos.y - cellH / 2 + 2, cellW - 4, cellH - 4);
+      }
+    }
+
+    // Center divider line
+    const totalW = COMBAT_GRID_COLS * cellW;
+    g.lineStyle(2, 0xfbbf24, 0.55);
+    g.beginPath();
+    g.moveTo(centerX - totalW / 2, centerY);
+    g.lineTo(centerX + totalW / 2, centerY);
+    g.strokePath();
+
+    this.gridGraphics = g;
+  }
+
+  private snapSquadToGrid(centerX: number, centerY: number): void {
+    const front = this.squad.filter((u) => u.alive && u.definition.baseStats.range <= 100);
+    const back = this.squad.filter((u) => u.alive && u.definition.baseStats.range > 100);
+
+    front.forEach((unit, idx) => {
+      const col = Math.min(COMBAT_GRID_COLS - 1, (idx === 0 ? 1 : idx === 1 ? 2 : idx) % COMBAT_GRID_COLS);
+      const row = Math.floor(idx / COMBAT_GRID_COLS);
+      const pos = computeGridSlotPosition(centerX, centerY, 'player', col, row);
+      unit.snapTo(pos.x, pos.y);
+      unit.attackTimer = 0.2 + idx * 0.08;
+    });
+
+    back.forEach((unit, idx) => {
+      const col = Math.min(COMBAT_GRID_COLS - 1, (idx === 0 ? 1 : idx === 1 ? 2 : idx) % COMBAT_GRID_COLS);
+      const row = Math.min(COMBAT_GRID_ROWS - 1, 2 - Math.floor(idx / COMBAT_GRID_COLS));
+      const pos = computeGridSlotPosition(centerX, centerY, 'player', col, row);
+      unit.snapTo(pos.x, pos.y);
+      unit.attackTimer = 0.25 + idx * 0.08;
+    });
+  }
+
+  private snapEnemiesToGrid(centerX: number, centerY: number): void {
+    const alive = this.enemies.filter((e) => e.alive);
+    alive.forEach((enemy, idx) => {
+      if (enemy.isBoss) {
+        const pos = computeGridSlotPosition(centerX, centerY, 'enemy', 1, 1);
+        enemy.snapTo(centerX, pos.y);
+        enemy.attackTimer = 0.6;
+        return;
+      }
+
+      const isRanged = enemy.range > 100;
+      const colOrder = [1, 2, 0, 3];
+      const col = colOrder[idx % colOrder.length] ?? 1;
+      const row = isRanged ? 2 : Math.min(1, Math.floor(idx / COMBAT_GRID_COLS));
+      const pos = computeGridSlotPosition(centerX, centerY, 'enemy', col, row);
+      enemy.snapTo(pos.x, pos.y);
+      enemy.attackTimer = 0.45 + idx * 0.1;
+    });
+  }
+
+  update(dtSec: number, commander: Commander, squadHastePct: number): void {
+    if (!this.activeCampId) return;
+
+    // Projectiles continue flying during combat
+    const remainingProj: Projectile[] = [];
+    for (const proj of this.projectiles) {
+      if (proj.update(dtSec)) {
+        proj.destroy();
+      } else {
+        remainingProj.push(proj);
+      }
+    }
+    this.projectiles = remainingProj;
+
+    // Squad AI
+    const hasteMult = 1 + Math.max(0, squadHastePct) / 100;
+    for (const unit of this.squad) {
+      if (!unit.alive) continue;
+      unit.setHasteAura(squadHastePct > 0);
+      unit.tickRegen(dtSec);
+
+      const target = this.findNearestEnemy(unit.x, unit.y);
+      if (!target) continue;
+
+      const dist = Math.hypot(target.x - unit.x, target.y - unit.y);
+      if (dist > unit.effectiveStats.range) {
+        unit.moveToward(target.x, target.y, dtSec);
+        continue;
+      }
+
+      unit.attackTimer -= dtSec;
+      if (unit.attackTimer <= 0) {
+        const atkSpeed = Math.max(0.25, unit.effectiveStats.attackSpeed * hasteMult);
+        unit.attackTimer = 1 / atkSpeed;
+
+        if (unit.mana >= unit.maxMana) {
+          this.castUnitUltimate(unit, target, commander);
+        } else {
+          this.performUnitBasicAttack(unit, target);
+        }
+      }
+    }
+
+    // Enemy AI
+    for (const enemy of this.enemies) {
+      if (!enemy.alive) continue;
+      if (enemy.tickStun(dtSec)) continue;
+
+      // Telegraphed AoE slam (Bosses & stone_golem)
+      if (enemy.bossConfig) {
+        enemy.slamTimer -= dtSec;
+        if (enemy.slamTimer <= 0) {
+          enemy.slamTimer = enemy.bossConfig.slamCooldownSec;
+          this.triggerEnemySlam(enemy, commander);
+        }
+      }
+
+      const targetUnit = this.findNearestAliveUnit(enemy.x, enemy.y);
+      const targetX = targetUnit ? targetUnit.x : commander.x;
+      const targetY = targetUnit ? targetUnit.y : commander.y;
+      const dist = Math.hypot(targetX - enemy.x, targetY - enemy.y);
+
+      if (dist > enemy.range) {
+        enemy.moveToward(targetX, targetY, dtSec);
+        continue;
+      }
+
+      enemy.attackTimer -= dtSec;
+      if (enemy.attackTimer <= 0) {
+        enemy.attackTimer = 1 / Math.max(0.25, enemy.attackSpeed);
+        this.performEnemyAttack(enemy, targetUnit, commander);
+      }
+    }
+
+    // Periodic HUD status update
+    this.statusTimer += dtSec;
+    if (this.statusTimer >= 0.15) {
+      this.statusTimer = 0;
+      this.emitStatus();
+    }
+
+    // Victory / Defeat checks
+    if (!commander.alive) {
+      const campId = this.activeCampId;
+      const isBoss = this.activeIsBoss;
+      this.finishCombat(campId, false, isBoss);
+      return;
+    }
+
+    const enemiesLeft = this.getAliveEnemies().length;
+    if (enemiesLeft === 0) {
+      const campId = this.activeCampId;
+      const isBoss = this.activeIsBoss;
+      this.finishCombat(campId, true, isBoss);
+    }
+  }
+
+  private performUnitBasicAttack(unit: AutoUnit, target: Enemy): void {
+    const dealHit = () => {
+      if (!target.alive) return;
+      const { damage, isCrit } = computeAttackDamage({
+        atk: unit.effectiveStats.atk,
+        critChancePct: unit.effectiveStats.critChancePct,
+        critDamagePct: unit.effectiveStats.critDamagePct,
+        targetDef: target.def,
+      });
+      const killed = target.takeDamage(damage, isCrit);
+      if (killed) {
+        this.callbacks.onEnemyKilled(target);
+      }
+    };
+
+    unit.gainMana(computeManaGainOnAttack(unit.effectiveStats.manaRegenPct));
+
+    if (unit.effectiveStats.range > 100) {
+      const color = Phaser.Display.Color.HexStringToColor(unit.definition.visual.accentColor).color;
+      this.projectiles.push(
+        new Projectile(this.scene, {
+          startX: unit.x,
+          startY: unit.y,
+          target,
+          color,
+          speed: 480,
+          onHit: dealHit,
+        }),
+      );
+    } else {
+      unit.lungeToward(target.x, target.y);
+      dealHit();
+    }
+  }
+
+  private castUnitUltimate(unit: AutoUnit, primaryTarget: Enemy, commander: Commander): void {
+    unit.consumeMana();
+    const ult = unit.definition.ultimate;
+    const starKey = String(unit.instance.star) as '1' | '2' | '3';
+    const starMult = STAR_SCALING[starKey].skillMult;
+    const skillPowerMult = 1 + unit.effectiveStats.skillPowerPct / 100;
+    const basePower = unit.effectiveStats.atk * ult.powerMultiplier * starMult * skillPowerMult;
+
+    unit.showUltimateCallout(t(ult.nameKey));
+
+    if (ult.effect === 'aoe_heal') {
+      const healAmount = Math.round(basePower * 1.4);
+      for (const ally of this.squad) {
+        if (ally.alive && Math.hypot(ally.x - unit.x, ally.y - unit.y) <= ult.radius + 60) {
+          ally.heal(healAmount);
+        }
+      }
+      if (Math.hypot(commander.x - unit.x, commander.y - unit.y) <= ult.radius + 60) {
+        commander.heal(healAmount * 0.65);
+      }
+      return;
+    }
+
+    if (ult.effect === 'shield_bash') {
+      const hitRadius = ult.radius;
+      const shock = this.scene.add
+        .image(primaryTarget.x, primaryTarget.y, 'particle_ring')
+        .setTint(0x38bdf8)
+        .setScale(0.4)
+        .setAlpha(0.9)
+        .setDepth(50);
+      this.scene.tweens.add({
+        targets: shock,
+        scale: hitRadius / 30,
+        alpha: 0,
+        duration: 280,
+        onComplete: () => shock.destroy(),
+      });
+
+      for (const enemy of this.getAliveEnemies()) {
+        if (Math.hypot(enemy.x - primaryTarget.x, enemy.y - primaryTarget.y) <= hitRadius) {
+          const dmg = computeMitigatedDamage(basePower, enemy.def);
+          const killed = enemy.takeDamage(dmg, true);
+          if (!killed && ult.durationSec) {
+            enemy.applyStun(ult.durationSec);
+          }
+          if (killed) this.callbacks.onEnemyKilled(enemy);
+        }
+      }
+      return;
+    }
+
+    if (ult.effect === 'pierce_volley') {
+      const targets = this.getAliveEnemies().slice(0, 3);
+      for (const tgt of targets) {
+        this.projectiles.push(
+          new Projectile(this.scene, {
+            startX: unit.x,
+            startY: unit.y,
+            target: tgt,
+            color: 0xfacc15,
+            speed: 560,
+            radius: 6,
+            onHit: () => {
+              if (!tgt.alive) return;
+              const dmg = computeMitigatedDamage(basePower * 0.78, tgt.def);
+              const killed = tgt.takeDamage(dmg, true);
+              if (killed) this.callbacks.onEnemyKilled(tgt);
+            },
+          }),
+        );
+      }
+      return;
+    }
+
+    // void_burst
+    const blast = this.scene.add
+      .circle(primaryTarget.x, primaryTarget.y, ult.radius, 0xa855f7, 0.35)
+      .setDepth(45);
+    this.scene.tweens.add({
+      targets: blast,
+      scale: 1.15,
+      alpha: 0,
+      duration: 320,
+      onComplete: () => blast.destroy(),
+    });
+
+    for (const enemy of this.getAliveEnemies()) {
+      if (Math.hypot(enemy.x - primaryTarget.x, enemy.y - primaryTarget.y) <= ult.radius) {
+        const dmg = computeMitigatedDamage(basePower, enemy.def);
+        const killed = enemy.takeDamage(dmg, true);
+        if (killed) this.callbacks.onEnemyKilled(enemy);
+      }
+    }
+  }
+
+  private performEnemyAttack(enemy: Enemy, targetUnit: AutoUnit | null, commander: Commander): void {
+    const dealHit = () => {
+      if (targetUnit && targetUnit.alive) {
+        const dmg = computeMitigatedDamage(
+          enemy.atk,
+          targetUnit.effectiveStats.def,
+          targetUnit.effectiveStats.damageReductionPct,
+        );
+        targetUnit.takeDamage(dmg, false);
+      } else if (commander.alive) {
+        commander.takeDamage(enemy.atk, false);
+      }
+    };
+
+    if (enemy.range > 100) {
+      const targetPos = targetUnit ?? commander;
+      this.projectiles.push(
+        new Projectile(this.scene, {
+          startX: enemy.x,
+          startY: enemy.y,
+          target: targetPos,
+          color: 0xc084fc,
+          speed: 380,
+          radius: 5,
+          onHit: dealHit,
+        }),
+      );
+    } else {
+      const targetPos = targetUnit ?? commander;
+      enemy.lungeToward(targetPos.x, targetPos.y);
+      dealHit();
+    }
+  }
+
+  private triggerEnemySlam(enemy: Enemy, commander: Commander): void {
+    const cfg = enemy.bossConfig;
+    if (!cfg) return;
+    const slamX = commander.x;
+    const slamY = commander.y;
+    const rawDamage = Math.round(enemy.atk * cfg.slamDamageMult);
+
+    this.telegraphs.spawnEnemyTelegraph({
+      x: slamX,
+      y: slamY,
+      radius: cfg.slamRadius,
+      durationSec: cfg.slamTelegraphSec,
+      onDetonate: () => {
+        if (!this.activeCampId) return;
+        const cmdDist = Math.hypot(commander.x - slamX, commander.y - slamY);
+        if (cmdDist <= cfg.slamRadius) {
+          commander.takeDamage(rawDamage, true);
+        } else if (cmdDist <= cfg.slamRadius + 55) {
+          commander.showDodgeText();
+        }
+
+        for (const unit of this.squad) {
+          if (!unit.alive) continue;
+          if (Math.hypot(unit.x - slamX, unit.y - slamY) <= cfg.slamRadius) {
+            const dmg = computeMitigatedDamage(
+              rawDamage,
+              unit.effectiveStats.def,
+              unit.effectiveStats.damageReductionPct,
+            );
+            unit.takeDamage(dmg, true);
+          }
+        }
+      },
+    });
+  }
+
+  private findNearestEnemy(x: number, y: number): Enemy | null {
+    let best: Enemy | null = null;
+    let bestDist = Infinity;
+    for (const enemy of this.enemies) {
+      if (!enemy.alive) continue;
+      const dist = Math.hypot(enemy.x - x, enemy.y - y);
+      if (dist < bestDist) {
+        bestDist = dist;
+        best = enemy;
+      }
+    }
+    return best;
+  }
+
+  private findNearestAliveUnit(x: number, y: number): AutoUnit | null {
+    let best: AutoUnit | null = null;
+    let bestDist = Infinity;
+    for (const unit of this.squad) {
+      if (!unit.alive) continue;
+      const dist = Math.hypot(unit.x - x, unit.y - y);
+      if (dist < bestDist) {
+        bestDist = dist;
+        best = unit;
+      }
+    }
+    return best;
+  }
+
+  private finishCombat(campId: string, victory: boolean, isBoss: boolean): void {
+    this.clearVisuals();
+    for (const unit of this.squad) {
+      unit.setHasteAura(false);
+    }
+    this.activeCampId = null;
+    this.activeIsBoss = false;
+    this.squad = [];
+    this.enemies = [];
+
+    EventBus.emit('combat:status', {
+      active: false,
+      campId: null,
+      isBoss: false,
+      enemiesAlive: 0,
+      enemiesTotal: 0,
+    });
+    EventBus.emit('combat:ended', { campId, victory, isBoss });
+    this.callbacks.onCombatEnded(campId, victory, isBoss);
+  }
+
+  private emitStatus(): void {
+    const boss = this.enemies.find((e) => e.isBoss);
+    EventBus.emit('combat:status', {
+      active: this.activeCampId !== null,
+      campId: this.activeCampId,
+      isBoss: this.activeIsBoss,
+      enemiesAlive: this.getAliveEnemies().length,
+      enemiesTotal: this.enemies.length,
+      bossHp: boss ? boss.hp : undefined,
+      bossMaxHp: boss ? boss.maxHp : undefined,
+    });
+  }
+
+  private clearVisuals(): void {
+    this.gridGraphics?.destroy();
+    this.gridGraphics = null;
+    for (const proj of this.projectiles) {
+      proj.destroy();
+    }
+    this.projectiles = [];
+    this.telegraphs.clear();
+  }
+
+  clear(): void {
+    this.clearVisuals();
+    this.activeCampId = null;
+    this.activeIsBoss = false;
+    this.squad = [];
+    this.enemies = [];
+  }
+
+  destroy(): void {
+    this.clear();
+  }
+}

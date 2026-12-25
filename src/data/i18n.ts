@@ -240,6 +240,38 @@ export const vi = {
   'world.skill.lockedToast': '{name}: Kích hoạt chiến đấu ở Cột mốc 3',
   'world.boss.label': 'BOSS',
   'world.camp.label': 'Trại {num}',
+
+  // Milestone 3 Combat, AoE & Commander Active Skills
+  'skill.rally_heal.short': 'Hồi Máu',
+  'skill.attack_order.short': 'Tấn Công',
+  'skill.loot_vortex.short': 'Hút Đồ',
+  'skill.meteor_strike.short': 'Thiên Thạch',
+  'hud.combat.camp': 'Đang giao tranh: {id} · Còn {alive}/{total} quái',
+  'hud.combat.boss': 'ĐẠI CHIẾN BOSS: {name}',
+  'hud.buff.haste': 'Tốc đánh +{pct}% ({sec}s)',
+  'hud.buff.vortex': 'Xoáy hút đồ ({sec}s)',
+  'hud.hotkeysHint': 'Phím 1–4 để tung kỹ năng Chỉ huy',
+  'combat.dodge': 'NÉ ĐÒN!',
+  'combat.stun': 'CHOÁNG!',
+  'combat.crit': 'CHÍ MẠNG!',
+  'combat.startCamp': 'Bước vào giao tranh Auto-Chess 3×4!',
+  'combat.startBoss': 'CẢNH BÁO! Đối đầu {name}!',
+  'combat.victoryCamp': 'Đã dọn sạch trại quái! Hồi sức đội hình.',
+  'combat.chestUnlocked': 'Rương khóa phía Tây Bắc đã mở khóa!',
+  'combat.skillCooling': '{name} đang hồi chiêu ({sec}s)',
+  'combat.skillCast': 'Kích hoạt: {name}!',
+  'combat.skillNoMana': 'Chưa đủ năng lượng',
+  'panel.inventory.bossActive': 'Đang giao chiến!',
+  'panel.inventory.bossDefeated': 'Đã hạ gục!',
+  'panel.inventory.controlsHintM3':
+    'WASD / Phím mũi tên / Kéo chuột di chuyển né AoE & nhặt đồ. Bấm phím 1–4 hoặc nút kỹ năng để hỗ trợ đội hình.',
+  'run.victory.title': 'CHIẾN THẮNG!',
+  'run.victory.desc': 'Bạn đã đánh bại {boss} và hoàn thành {stage}.',
+  'run.defeat.title': 'THẤT BẠI',
+  'run.defeat.desc': 'Chỉ huy đã ngã xuống tại {stage}. Hãy né đòn AoE và thử lại!',
+  'run.summary.gold': 'Vàng thu được',
+  'run.summary.camps': 'Trại đã dọn',
+  'run.retry': 'Chơi lại màn',
 } as const;
 
 export type I18nKey = keyof typeof vi;
