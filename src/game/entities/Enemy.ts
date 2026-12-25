@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { createBossPhaseState } from '../../core/bossPhase';
 import type { EnemyArchetype, EnemyBossConfig } from '../../core/types';
 import { t } from '../../data';
 
@@ -40,6 +41,12 @@ export class Enemy {
   attackTimer = 0.4;
   slamTimer: number;
   stunRemainingSec = 0;
+  readonly phaseState = createBossPhaseState();
+  /** Time left in a charge; the enemy does nothing else meanwhile. */
+  dashRemainingSec = 0;
+  /** Time left standing still while a special move is announced. */
+  castRemainingSec = 0;
+  private enraged = false;
 
   constructor(
     scene: Phaser.Scene,
@@ -160,9 +167,7 @@ export class Enemy {
     if (this.stunRemainingSec <= 0) return false;
     this.stunRemainingSec = Math.max(0, this.stunRemainingSec - dtSec);
     this.stunBadge.setVisible(this.stunRemainingSec > 0);
-    if (this.stunRemainingSec <= 0) {
-      this.sprite.clearTint();
-    }
+    if (this.stunRemainingSec <= 0) this.resetTint();
     return this.stunRemainingSec > 0;
   }
 
@@ -171,6 +176,27 @@ export class Enemy {
     this.stunRemainingSec = Math.max(this.stunRemainingSec, durationSec);
     this.stunBadge.setVisible(true);
     this.sprite.setTint(0xfde047);
+  }
+
+  enrage(): void {
+    this.enraged = true;
+    this.resetTint();
+  }
+
+  private resetTint(): void {
+    if (this.enraged) this.sprite.setTint(0xff9a8a);
+    else this.sprite.clearTint();
+  }
+
+  dashTo(x: number, y: number, durationSec: number): void {
+    this.dashRemainingSec = durationSec;
+    this.scene.tweens.add({
+      targets: this.container,
+      x,
+      y,
+      duration: durationSec * 1000,
+      ease: 'Cubic.easeIn',
+    });
   }
 
   lungeToward(tx: number, ty: number): void {
@@ -197,7 +223,7 @@ export class Enemy {
     this.scene.time.delayedCall(70, () => {
       if (this.alive) {
         if (this.stunRemainingSec > 0) this.sprite.setTint(0xfde047);
-        else this.sprite.clearTint();
+        else this.resetTint();
       }
     });
 

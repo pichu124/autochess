@@ -167,6 +167,7 @@ export class ExploreCombatScene extends Phaser.Scene {
   private worldEvents: EventRuntime[] = [];
   private openEvent: EventRuntime | null = null;
   private bossZone!: BossRuntime;
+  private minions: Enemy[] = [];
   private lootDrops: LootDrop[] = [];
   private unsubscribers: Array<() => void> = [];
 
@@ -214,6 +215,7 @@ export class ExploreCombatScene extends Phaser.Scene {
 
   create(): void {
     this.camps = [];
+    this.minions = [];
     this.chests = [];
     this.shrines = [];
     this.worldEvents = [];
@@ -261,6 +263,7 @@ export class ExploreCombatScene extends Phaser.Scene {
     this.combat = new AutoChessCombatSystem(this, this.telegraphs, {
       getEffects: () => this.runEffects,
       onBlast: (x, y, radius, rawDamage, color) => this.blast(x, y, radius, rawDamage, color),
+      spawnMinion: (archetypeId, x, y) => this.spawnMinion(archetypeId, x, y),
       onEnemyKilled: (enemy) => this.handleEnemyKilled(enemy),
       onCombatEnded: (campId, victory, isBoss) => this.handleCombatEnded(campId, victory, isBoss),
     });
@@ -1110,11 +1113,22 @@ export class ExploreCombatScene extends Phaser.Scene {
     });
   }
 
+  private spawnMinion(archetypeId: string, x: number, y: number): Enemy | null {
+    const archetype = ENEMY_MAP[archetypeId];
+    if (!archetype) return null;
+    const minion = new Enemy(this, archetype, x, y, this.enemyScaling, 0, false);
+    this.minions.push(minion);
+    return minion;
+  }
+
   private handleEnemyKilled(enemy: Enemy): void {
-    this.lootDrops.push(
-      new LootDrop(this, { kind: 'gold', x: enemy.x, y: enemy.y, amount: enemy.goldReward }),
-      new LootDrop(this, { kind: 'exp', x: enemy.x, y: enemy.y, amount: enemy.expReward }),
-    );
+    // Summoned minions pay nothing, so a long boss fight cannot be farmed.
+    if (!this.minions.includes(enemy)) {
+      this.lootDrops.push(
+        new LootDrop(this, { kind: 'gold', x: enemy.x, y: enemy.y, amount: enemy.goldReward }),
+        new LootDrop(this, { kind: 'exp', x: enemy.x, y: enemy.y, amount: enemy.expReward }),
+      );
+    }
     if (this.runEffects.corpseBlastPct > 0) {
       this.blast(
         enemy.x,
@@ -1800,6 +1814,8 @@ export class ExploreCombatScene extends Phaser.Scene {
       }
     }
     this.bossZone?.enemy?.destroy();
+    for (const minion of this.minions) minion.destroy();
+    this.minions = [];
     for (const drop of this.lootDrops) {
       drop.destroy();
     }

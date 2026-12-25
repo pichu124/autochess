@@ -10,7 +10,8 @@ import {
   computeManaGainOnAttack,
   computeMitigatedDamage,
 } from '../../core/combat';
-import type { RunEffects } from '../../core/types';
+import { type Lane, isInsideLane, ringAngles, tickBossPhase } from '../../core/bossPhase';
+import type { BossAbility, RunEffects } from '../../core/types';
 import { PROGRESSION_CONFIG, STAR_SCALING, t } from '../../data';
 import { EventBus } from '../EventBus';
 import type { AutoUnit } from '../entities/AutoUnit';
@@ -30,12 +31,26 @@ export interface StartCombatParams {
   enemies: Enemy[];
 }
 
+interface EnemyBullet {
+  sprite: Phaser.GameObjects.Arc;
+  vx: number;
+  vy: number;
+  radius: number;
+  damage: number;
+  lifeSec: number;
+}
+
+/** Commander body size used for bullets. */
+const COMMANDER_HIT_RADIUS = 15;
+const CHARGE_DASH_SEC = 0.22;
+
 const FX = PROGRESSION_CONFIG.runEffectTuning;
 
 export interface CombatCallbacks {
   getEffects: () => RunEffects;
   /** Explosion that hurts every enemy in range. */
   onBlast: (x: number, y: number, radius: number, rawDamage: number, color: number) => void;
+  spawnMinion: (archetypeId: string, x: number, y: number) => Enemy | null;
   onEnemyKilled: (enemy: Enemy) => void;
   onCombatEnded: (campId: string, victory: boolean, isBoss: boolean) => void;
 }
@@ -47,6 +62,10 @@ export class AutoChessCombatSystem {
 
   private gridGraphics: Phaser.GameObjects.Graphics | null = null;
   private projectiles: Projectile[] = [];
+  private bullets: EnemyBullet[] = [];
+  private pendingRings: Array<{ delaySec: number; fire: () => void }> = [];
+  private mapWidth = 0;
+  private mapHeight = 0;
   private activeCampId: string | null = null;
   private activeIsBoss = false;
   private squad: AutoUnit[] = [];
@@ -109,6 +128,8 @@ export class AutoChessCombatSystem {
     this.activeIsBoss = params.isBoss;
     this.squad = params.squad;
     this.enemies = params.enemies;
+    this.mapWidth = params.mapWidth;
+    this.mapHeight = params.mapHeight;
     this.statusTimer = 0;
     this.secondWindUsed.clear();
 
@@ -224,6 +245,7 @@ export class AutoChessCombatSystem {
       }
     }
     this.projectiles = remainingProj;
+    this.updateBullets(dtSec, commander);
 
     // Squad AI
     const hasteMult = 1 + Math.max(0, squadHastePct) / 100;
@@ -257,7 +279,27 @@ export class AutoChessCombatSystem {
     // Enemy AI
     for (const enemy of this.enemies) {
       if (!enemy.alive) continue;
+      if (enemy.dashRemainingSec > 0) {
+        enemy.dashRemainingSec -= dtSec;
+        continue;
+      }
       if (enemy.tickStun(dtSec)) continue;
+      if (enemy.castRemainingSec > 0) {
+        enemy.castRemainingSec -= dtSec;
+        continue;
+      }
+
+      const phase = enemy.bossConfig?.phase;
+      if (phase) {
+        const hpPct = (enemy.hp / enemy.maxHp) * 100;
+        const step = tickBossPhase(enemy.phaseState, phase, dtSec, hpPct, enemy.cooldownMult);
+        if (step.enraged) this.announceEnrage(enemy);
+        if (step.ability) {
+          this.startBossMove(enemy, step.ability, commander);
+          enemy.castRemainingSec = step.ability.telegraphSec;
+          continue;
+        }
+      }
 
       // Telegraphed AoE slam (Bosses & stone_golem)
       if (enemy.bossConfig) {
@@ -298,6 +340,12 @@ export class AutoChessCombatSystem {
       const isBoss = this.activeIsBoss;
       this.finishCombat(campId, false, isBoss);
       return;
+    }
+
+    const boss = this.enemies.find((enemy) => enemy.isBoss);
+    if (boss && !boss.alive) {
+      // Minions fall with their boss.
+      for (const minion of this.getAliveEnemies()) minion.takeDamage(minion.hp);
     }
 
     const enemiesLeft = this.getAliveEnemies().length;
@@ -516,6 +564,150 @@ export class AutoChessCombatSystem {
     }
   }
 
+  private announceEnrage(boss: Enemy): void {
+    boss.enrage();
+    this.scene.cameras.main.shake(260, 0.007);
+    EventBus.emit('world:toast', {
+      text: t('combat.bossEnraged', { name: t(boss.archetype.nameKey) }),
+      tone: 'warning',
+    });
+  }
+
+  /** Every move is announced first; stunning the boss before it lands cancels it. */
+  private startBossMove(boss: Enemy, ability: BossAbility, commander: Commander): void {
+    const canAct = () => this.activeCampId !== null && boss.alive && boss.stunRemainingSec <= 0;
+
+    if (ability.kind === 'charge') {
+      const lane = this.buildChargeLane(boss, commander, ability.length, ability.width);
+      this.warn(t('combat.bossCharge'));
+      this.telegraphs.spawnLaneTelegraph(lane, ability.telegraphSec, () => {
+        if (!canAct()) return;
+        boss.dashTo(
+          lane.x + Math.cos(lane.angle) * lane.length,
+          lane.y + Math.sin(lane.angle) * lane.length,
+          CHARGE_DASH_SEC,
+        );
+        const damage = Math.round(boss.atk * ability.damageMult);
+        if (isInsideLane(commander, lane)) commander.takeDamage(damage, true);
+        else commander.showDodgeText();
+        for (const unit of this.squad) {
+          if (unit.alive && isInsideLane(unit, lane)) this.hitUnit(unit, damage);
+        }
+      });
+      return;
+    }
+
+    if (ability.kind === 'bullet_ring') this.warn(t('combat.bossRing'));
+    this.telegraphs.spawnEnemyTelegraph({
+      x: boss.x,
+      y: boss.y,
+      radius: boss.archetype.radius + 14,
+      durationSec: ability.telegraphSec,
+      onDetonate: () => {
+        if (!canAct()) return;
+        if (ability.kind === 'summon') this.summonMinions(boss, ability);
+        else {
+          for (let wave = 0; wave < ability.waves; wave += 1) {
+            this.pendingRings.push({
+              delaySec: wave * ability.waveGapSec,
+              fire: () => {
+                if (boss.alive) this.fireBulletRing(boss, ability, wave);
+              },
+            });
+          }
+        }
+      },
+    });
+  }
+
+  private warn(text: string): void {
+    EventBus.emit('world:toast', { text, tone: 'warning' });
+  }
+
+  private buildChargeLane(
+    boss: Enemy,
+    commander: Commander,
+    maxLength: number,
+    width: number,
+  ): Lane {
+    const angle = Math.atan2(commander.y - boss.y, commander.x - boss.x);
+    const margin = boss.archetype.radius + 10;
+    const room = (from: number, dir: number, size: number) =>
+      Math.abs(dir) < 0.001
+        ? maxLength
+        : ((dir > 0 ? size - margin : margin) - from) / dir;
+    const length = Math.min(
+      maxLength,
+      room(boss.x, Math.cos(angle), this.mapWidth),
+      room(boss.y, Math.sin(angle), this.mapHeight),
+    );
+    return { x: boss.x, y: boss.y, angle, length: Math.max(0, length), width };
+  }
+
+  private summonMinions(boss: Enemy, ability: Extract<BossAbility, { kind: 'summon' }>): void {
+    const alive = this.getAliveEnemies().filter((enemy) => !enemy.isBoss).length;
+    const count = Math.min(ability.count, ability.maxAlive - alive);
+    if (count <= 0) return;
+    this.warn(t('combat.bossSummon', { name: t(boss.archetype.nameKey) }));
+    for (let i = 0; i < count; i += 1) {
+      const side = i % 2 === 0 ? 1 : -1;
+      const x = Phaser.Math.Clamp(boss.x + side * (70 + i * 14), 40, this.mapWidth - 40);
+      const minion = this.callbacks.spawnMinion(ability.archetypeId, x, boss.y + 20);
+      if (minion) this.enemies.push(minion);
+    }
+  }
+
+  private fireBulletRing(
+    boss: Enemy,
+    ability: Extract<BossAbility, { kind: 'bullet_ring' }>,
+    wave: number,
+  ): void {
+    for (const angle of ringAngles(ability.bullets, wave)) {
+      const sprite = this.scene.add
+        .circle(boss.x, boss.y, ability.bulletRadius, 0xfb7185, 1)
+        .setDepth(60);
+      sprite.setStrokeStyle(2, 0xfff1f2, 0.95);
+      this.bullets.push({
+        sprite,
+        vx: Math.cos(angle) * ability.speed,
+        vy: Math.sin(angle) * ability.speed,
+        radius: ability.bulletRadius,
+        damage: Math.round(boss.atk * ability.damageMult),
+        lifeSec: ability.range / ability.speed,
+      });
+    }
+  }
+
+  /** Ring bullets fly through units and only threaten the Commander. */
+  private updateBullets(dtSec: number, commander: Commander): void {
+    for (const ring of this.pendingRings) {
+      ring.delaySec -= dtSec;
+      if (ring.delaySec <= 0) ring.fire();
+    }
+    this.pendingRings = this.pendingRings.filter((ring) => ring.delaySec > 0);
+
+    this.bullets = this.bullets.filter((bullet) => {
+      bullet.sprite.x += bullet.vx * dtSec;
+      bullet.sprite.y += bullet.vy * dtSec;
+      bullet.lifeSec -= dtSec;
+      const distance = Math.hypot(commander.x - bullet.sprite.x, commander.y - bullet.sprite.y);
+      const hit = commander.alive && distance <= bullet.radius + COMMANDER_HIT_RADIUS;
+      if (hit) commander.takeDamage(bullet.damage, false);
+      if (!hit && bullet.lifeSec > 0) return true;
+      bullet.sprite.destroy();
+      return false;
+    });
+  }
+
+  private hitUnit(unit: AutoUnit, rawDamage: number): void {
+    const damage = computeMitigatedDamage(
+      rawDamage,
+      unit.effectiveStats.def,
+      unit.effectiveStats.damageReductionPct,
+    );
+    this.damageUnit(unit, damage, true);
+  }
+
   private triggerEnemySlam(enemy: Enemy, commander: Commander): void {
     const cfg = enemy.bossConfig;
     if (!cfg) return;
@@ -540,12 +732,7 @@ export class AutoChessCombatSystem {
         for (const unit of this.squad) {
           if (!unit.alive) continue;
           if (Math.hypot(unit.x - slamX, unit.y - slamY) <= cfg.slamRadius) {
-            const dmg = computeMitigatedDamage(
-              rawDamage,
-              unit.effectiveStats.def,
-              unit.effectiveStats.damageReductionPct,
-            );
-            this.damageUnit(unit, dmg, true);
+            this.hitUnit(unit, rawDamage);
           }
         }
       },
@@ -621,6 +808,11 @@ export class AutoChessCombatSystem {
       proj.destroy();
     }
     this.projectiles = [];
+    for (const bullet of this.bullets) {
+      bullet.sprite.destroy();
+    }
+    this.bullets = [];
+    this.pendingRings = [];
     this.telegraphs.clear();
   }
 

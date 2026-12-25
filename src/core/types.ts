@@ -238,11 +238,35 @@ export interface ItemsConfigFile {
   fusionConfig: FusionConfig;
 }
 
+export type BossAbility =
+  | { kind: 'summon'; telegraphSec: number; archetypeId: string; count: number; maxAlive: number }
+  | { kind: 'charge'; telegraphSec: number; width: number; length: number; damageMult: number }
+  | {
+      kind: 'bullet_ring';
+      telegraphSec: number;
+      bullets: number;
+      waves: number;
+      waveGapSec: number;
+      speed: number;
+      range: number;
+      bulletRadius: number;
+      damageMult: number;
+    };
+
+/** Extra moves a boss gains once its HP falls to `hpPct`. */
+export interface BossPhaseConfig {
+  hpPct: number;
+  firstDelaySec: number;
+  intervalSec: number;
+  abilities: BossAbility[];
+}
+
 export interface EnemyBossConfig {
   slamCooldownSec: number;
   slamTelegraphSec: number;
   slamRadius: number;
   slamDamageMult: number;
+  phase?: BossPhaseConfig;
 }
 
 export interface EnemyArchetype {

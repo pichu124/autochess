@@ -84,7 +84,19 @@
         "slamCooldownSec": 6.5,
         "slamTelegraphSec": 1.6,
         "slamRadius": 120,
-        "slamDamageMult": 1.8
+        "slamDamageMult": 1.8,
+        "phase": {
+          "hpPct": 50,
+          "firstDelaySec": 1.2,
+          "intervalSec": 5.5,
+          "abilities": [
+            { "kind": "summon", "telegraphSec": 0.8, "archetypeId": "mist_slime", "count": 2, "maxAlive": 4 },
+            {
+              "kind": "bullet_ring", "telegraphSec": 1.1, "bullets": 10, "waves": 1, "waveGapSec": 0.6,
+              "speed": 150, "range": 420, "bulletRadius": 9, "damageMult": 0.7
+            }
+          ]
+        }
       }
     },
     {
@@ -105,7 +117,20 @@
         "slamCooldownSec": 4.8,
         "slamTelegraphSec": 1.35,
         "slamRadius": 150,
-        "slamDamageMult": 2.3
+        "slamDamageMult": 2.3,
+        "phase": {
+          "hpPct": 50,
+          "firstDelaySec": 1.2,
+          "intervalSec": 4.6,
+          "abilities": [
+            { "kind": "charge", "telegraphSec": 1.1, "width": 90, "length": 420, "damageMult": 1.6 },
+            {
+              "kind": "bullet_ring", "telegraphSec": 1.0, "bullets": 12, "waves": 2, "waveGapSec": 0.6,
+              "speed": 175, "range": 480, "bulletRadius": 9, "damageMult": 0.7
+            },
+            { "kind": "summon", "telegraphSec": 0.8, "archetypeId": "void_wraith", "count": 1, "maxAlive": 2 }
+          ]
+        }
       }
     }
   ],

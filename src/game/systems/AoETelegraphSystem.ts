@@ -1,14 +1,15 @@
 import Phaser from 'phaser';
+import type { Lane } from '../../core/bossPhase';
 
 interface ActiveTelegraph {
-  kind: 'enemy' | 'meteor';
+  kind: 'enemy' | 'meteor' | 'lane';
   x: number;
   y: number;
   radius: number;
   durationSec: number;
   elapsedSec: number;
-  outerRing: Phaser.GameObjects.Arc;
-  innerFill: Phaser.GameObjects.Arc;
+  outerRing: Phaser.GameObjects.Shape;
+  innerFill: Phaser.GameObjects.Shape;
   meteorSprite?: Phaser.GameObjects.Arc;
   onDetonate: () => void;
 }
@@ -91,13 +92,38 @@ export class AoETelegraphSystem {
     });
   }
 
+  /** Red strip that fills up from its start, for charges. */
+  spawnLaneTelegraph(lane: Lane, durationSec: number, onDetonate: () => void): void {
+    const strip = (alpha: number, depth: number) =>
+      this.scene.add
+        .rectangle(lane.x, lane.y, lane.length, lane.width, 0xef4444, alpha)
+        .setOrigin(0, 0.5)
+        .setRotation(lane.angle)
+        .setDepth(depth);
+    const outerRing = strip(0.1, 14);
+    outerRing.setStrokeStyle(3, 0xef4444, 0.85);
+
+    this.telegraphs.push({
+      kind: 'lane',
+      x: lane.x,
+      y: lane.y,
+      radius: lane.width / 2,
+      durationSec: Math.max(0.2, durationSec),
+      elapsedSec: 0,
+      outerRing,
+      innerFill: strip(0.32, 15).setScale(0.05, 1),
+      onDetonate,
+    });
+  }
+
   update(dtSec: number): void {
     const remaining: ActiveTelegraph[] = [];
 
     for (const entry of this.telegraphs) {
       entry.elapsedSec += dtSec;
       const progress = Math.min(1, entry.elapsedSec / entry.durationSec);
-      entry.innerFill.setScale(Math.max(0.05, progress));
+      const scale = Math.max(0.05, progress);
+      entry.innerFill.setScale(scale, entry.kind === 'lane' ? 1 : scale);
 
       if (entry.meteorSprite) {
         entry.meteorSprite.x = Phaser.Math.Linear(entry.x + 60, entry.x, progress);
@@ -105,7 +131,11 @@ export class AoETelegraphSystem {
       }
 
       if (progress >= 1) {
-        this.spawnImpactVfx(entry.x, entry.y, entry.radius, entry.kind === 'meteor' ? 0xf97316 : 0xef4444);
+        if (entry.kind === 'lane') this.scene.cameras.main.shake(160, 0.006);
+        else {
+          const color = entry.kind === 'meteor' ? 0xf97316 : 0xef4444;
+          this.spawnImpactVfx(entry.x, entry.y, entry.radius, color);
+        }
         entry.outerRing.destroy();
         entry.innerFill.destroy();
         entry.meteorSprite?.destroy();
