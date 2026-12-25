@@ -17,5 +17,7 @@ export default defineConfig({
   },
   build: {
     outDir: 'dist',
+    // Phaser alone is about 1.2 MB; it sits in its own lazily loaded chunk.
+    chunkSizeWarningLimit: 1400,
   },
 });

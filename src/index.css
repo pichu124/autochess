@@ -27,3 +27,23 @@ body,
 * {
   box-sizing: border-box;
 }
+
+/*
+ * Keeps the game clear of the status bar, camera cutout and gesture bar.
+ * Capacitor sets the --safe-area-inset-* variables on Android; browsers use env().
+ */
+.app-shell {
+  height: 100dvh;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+@media (max-width: 639px) {
+  .app-shell {
+    padding: var(--safe-area-inset-top, env(safe-area-inset-top, 0px))
+      var(--safe-area-inset-right, env(safe-area-inset-right, 0px))
+      var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px))
+      var(--safe-area-inset-left, env(safe-area-inset-left, 0px));
+  }
+}

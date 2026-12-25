@@ -1,0 +1,17 @@
+import { describe, expect, it } from 'vitest';
+import { ENEMY_ARCHETYPES } from '../data';
+
+describe('enemy slam data', () => {
+  it('gives the stone golem and both bosses a slam from data', () => {
+    const slammers = ENEMY_ARCHETYPES.filter((enemy) => enemy.bossConfig).map((enemy) => enemy.id);
+    expect(slammers).toEqual(['stone_golem', 'boss_mist_treant', 'boss_ruin_warden']);
+  });
+
+  it('gives every slam a warning the player can react to', () => {
+    for (const { bossConfig } of ENEMY_ARCHETYPES) {
+      if (!bossConfig) continue;
+      expect(bossConfig.slamTelegraphSec).toBeGreaterThanOrEqual(1);
+      expect(bossConfig.slamCooldownSec).toBeGreaterThan(bossConfig.slamTelegraphSec);
+    }
+  });
+});

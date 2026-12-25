@@ -122,6 +122,10 @@ interface GameStoreState {
   addInventoryItem: (item: ItemInstance) => void;
   recordStageCompletion: (stageId: string, goldEarned: number, expEarned: number) => void;
   touchLastActive: () => void;
+  /** Tracks the app going to background and coming back, for idle rewards. */
+  setAppActive: (active: boolean) => void;
+  /** Closes the topmost panel. Returns false when there is nothing to close. */
+  handleBack: () => boolean;
 }
 
 let nextToastId = 1;
@@ -311,6 +315,30 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
     }
   },
 
+  setAppActive: (active) => {
+    if (active) get().checkIdleRewards();
+    get().touchLastActive();
+  },
+
+  handleBack: () => {
+    const state = get();
+    // Idle rewards and level-up choices must be answered, so Back does nothing there.
+    if (state.idlePreview || state.draftOptions) return true;
+    if (state.hubTab) {
+      state.closeHub();
+      return true;
+    }
+    if (state.shopOpen) {
+      set({ shopOpen: false });
+      return true;
+    }
+    if (state.activeMobileDrawer !== 'none') {
+      set({ activeMobileDrawer: 'none' });
+      return true;
+    }
+    return false;
+  },
+
   touchLastActive: () => {
     if (get().idlePreview) return;
     const updated: SaveState = {
@@ -402,10 +430,7 @@ export function bindGameEvents(): () => void {
   ];
 
   const onVisibilityChange = () => {
-    if (document.visibilityState === 'visible') {
-      useGameStore.getState().checkIdleRewards();
-    }
-    useGameStore.getState().touchLastActive();
+    useGameStore.getState().setAppActive(document.visibilityState === 'visible');
   };
 
   if (typeof document !== 'undefined') {

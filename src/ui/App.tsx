@@ -8,6 +8,7 @@ import { PhaserGameHost } from './components/PhaserGameHost';
 import { QuickInventoryPanel } from './components/QuickInventoryPanel';
 import { ShopDrawer } from './components/ShopDrawer';
 import { SynergyPanel } from './components/SynergyPanel';
+import { bindNativeApp } from './nativeApp';
 import { bindGameEvents, useGameStore } from './store/useGameStore';
 
 export function App(): React.ReactElement {
@@ -15,12 +16,16 @@ export function App(): React.ReactElement {
   const setActiveMobileDrawer = useGameStore((s) => s.setActiveMobileDrawer);
 
   useEffect(() => {
-    const cleanup = bindGameEvents();
-    return cleanup;
+    const unbindGame = bindGameEvents();
+    const unbindNative = bindNativeApp();
+    return () => {
+      unbindNative();
+      unbindGame();
+    };
   }, []);
 
   return (
-    <div className="h-screen w-full overflow-hidden bg-[#0b101d] text-slate-100 flex items-center justify-center p-0 sm:p-3 lg:gap-5 lg:px-6">
+    <div className="app-shell h-screen w-full overflow-hidden bg-[#0b101d] text-slate-100 flex items-center justify-center sm:p-3 lg:gap-5 lg:px-6">
       {/* Left Desktop Side Panel: Live SynergyPanel */}
       <aside className="hidden lg:flex h-[calc(100vh-24px)] max-h-[960px] w-72 flex-col rounded-2xl border border-[#24324f] bg-[#121a2d] p-4 shadow-lg">
         <SynergyPanel />

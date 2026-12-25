@@ -48,17 +48,7 @@ export class Enemy {
     this.homeY = y;
     this.patrolPhase = patrolPhase;
 
-    // Boss uses dedicated archetype config; stone_golem also gets a periodic slam telegraph
-    this.bossConfig =
-      archetype.bossConfig ??
-      (archetype.id === 'stone_golem'
-        ? {
-            slamCooldownSec: 6.5,
-            slamTelegraphSec: 1.5,
-            slamRadius: 88,
-            slamDamageMult: 1.55,
-          }
-        : null);
+    this.bossConfig = archetype.bossConfig ?? null;
 
     this.maxHp = Math.max(1, Math.round(archetype.hp * statScale));
     this.hp = this.maxHp;

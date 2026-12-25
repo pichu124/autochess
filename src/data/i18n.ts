@@ -190,6 +190,9 @@ export const vi = {
   // Milestone 2 HUD & Exploration UI
   'hud.milestoneBadge': 'Cột mốc 2 · Thám hiểm & Fog of War',
   'hud.gold': 'Vàng',
+  'game.loading': 'Đang tải trò chơi…',
+  'game.loadFailed': 'Không tải được trò chơi. Hãy kiểm tra mạng rồi thử lại.',
+  'game.reload': 'Tải lại',
   'hud.level': 'Cấp {level}',
   'hud.fog': 'Khám phá {pct}%',
   'hud.squad': 'Đội hình {used}/{max}',

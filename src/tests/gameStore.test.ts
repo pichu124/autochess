@@ -195,3 +195,46 @@ describe('stage selection', () => {
     expect(started).toEqual(['stage_2']);
   });
 });
+
+describe('Android back button', () => {
+  it('closes the topmost panel one press at a time, then lets the app go to background', () => {
+    const { openHub, setShopOpen, handleBack } = useGameStore.getState();
+    openHub('equipment');
+    setShopOpen(true);
+    expect(handleBack()).toBe(true);
+    expect(useGameStore.getState().hubTab).toBeNull();
+    expect(useGameStore.getState().shopOpen).toBe(true);
+    expect(handleBack()).toBe(true);
+    expect(useGameStore.getState().shopOpen).toBe(false);
+    expect(handleBack()).toBe(false);
+  });
+
+  it('closes an open side drawer', () => {
+    useGameStore.getState().setActiveMobileDrawer('synergy');
+    expect(useGameStore.getState().handleBack()).toBe(true);
+    expect(useGameStore.getState().activeMobileDrawer).toBe('none');
+  });
+
+  it('never skips an unclaimed idle reward', () => {
+    seed({ lastActiveTimestamp: NOW - HOUR });
+    useGameStore.getState().checkIdleRewards();
+    expect(useGameStore.getState().handleBack()).toBe(true);
+    expect(useGameStore.getState().idlePreview).not.toBeNull();
+  });
+});
+
+describe('app presence', () => {
+  it('records when the app goes to background and offers rewards on return', () => {
+    useGameStore.getState().setAppActive(false);
+    vi.setSystemTime(NOW + HOUR);
+    useGameStore.getState().setAppActive(true);
+    expect(useGameStore.getState().idlePreview?.clampedMinutes).toBe(60);
+  });
+
+  it('restarts the away clock when the player returns within a minute', () => {
+    useGameStore.getState().setAppActive(false);
+    vi.setSystemTime(NOW + 30_000);
+    useGameStore.getState().setAppActive(true);
+    expect(useGameStore.getState().saveState.lastActiveTimestamp).toBe(NOW + 30_000);
+  });
+});
