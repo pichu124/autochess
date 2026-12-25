@@ -23,6 +23,7 @@ import {
   sellUnit,
   toggleUnitDeployment,
 } from '../../core/shop';
+import { NO_RUN_EFFECTS, collectRunEffects } from '../../core/runEffects';
 import { generateRunStage } from '../../core/stageGen';
 import {
   calculateSynergies,
@@ -36,6 +37,7 @@ import type {
   ChestDefinition,
   CommanderEffectiveStats,
   DraftOption,
+  RunEffects,
   RunState,
   SaveState,
   ShrineDefinition,
@@ -130,6 +132,16 @@ interface EventRuntime {
   waitForExit: boolean;
 }
 
+interface BurnZone {
+  x: number;
+  y: number;
+  radius: number;
+  damagePerSec: number;
+  remainingSec: number;
+  tickAccum: number;
+  ground: Phaser.GameObjects.Arc;
+}
+
 interface SceneInitData {
   stageId?: string;
   tier?: number;
@@ -166,6 +178,8 @@ export class ExploreCombatScene extends Phaser.Scene {
   private vortexDamage = 0;
   private vortexRadius = 240;
   private vortexRing: Phaser.GameObjects.Arc | null = null;
+  private burnZones: BurnZone[] = [];
+  private runEffects: RunEffects = NO_RUN_EFFECTS;
 
   private runEnded = false;
   private isDraftPaused = false;
@@ -213,6 +227,8 @@ export class ExploreCombatScene extends Phaser.Scene {
     this.vortexRemainingSec = 0;
     this.vortexTickAccum = 0;
     this.vortexRing = null;
+    this.burnZones = [];
+    this.runEffects = NO_RUN_EFFECTS;
     this.runEnded = false;
     this.isDraftPaused = false;
     this.isMenuPaused = false;
@@ -243,6 +259,8 @@ export class ExploreCombatScene extends Phaser.Scene {
     // Systems
     this.telegraphs = new AoETelegraphSystem(this);
     this.combat = new AutoChessCombatSystem(this, this.telegraphs, {
+      getEffects: () => this.runEffects,
+      onBlast: (x, y, radius, rawDamage, color) => this.blast(x, y, radius, rawDamage, color),
       onEnemyKilled: (enemy) => this.handleEnemyKilled(enemy),
       onCombatEnded: (campId, victory, isBoss) => this.handleCombatEnded(campId, victory, isBoss),
     });
@@ -414,6 +432,12 @@ export class ExploreCombatScene extends Phaser.Scene {
     const deployed = this.runState.roster.filter((u) => u.deployed);
     const deployedIds = new Set(deployed.map((u) => u.instanceId));
     const synergies = calculateSynergies(this.runState.roster, UNIT_MAP, SYNERGIES);
+    this.runEffects = collectRunEffects(
+      this.runState.draftPickCounts,
+      PROGRESSION_CONFIG.draftUpgrades,
+      synergies,
+      SYNERGIES,
+    );
     const offsets = this.computeFormationOffsets(deployed);
 
     const existingById = new Map(this.squad.map((u) => [u.instance.instanceId, u]));
@@ -982,6 +1006,7 @@ export class ExploreCombatScene extends Phaser.Scene {
 
     // Telegraphs update (both enemy slams & Commander meteor)
     this.telegraphs.update(dtSec);
+    this.updateBurnZones(dtSec);
 
     if (this.combat.isActive) {
       this.combat.update(dtSec, this.commander, this.hasteRemainingSec > 0 ? this.hastePct : 0);
@@ -1090,6 +1115,67 @@ export class ExploreCombatScene extends Phaser.Scene {
       new LootDrop(this, { kind: 'gold', x: enemy.x, y: enemy.y, amount: enemy.goldReward }),
       new LootDrop(this, { kind: 'exp', x: enemy.x, y: enemy.y, amount: enemy.expReward }),
     );
+    if (this.runEffects.corpseBlastPct > 0) {
+      this.blast(
+        enemy.x,
+        enemy.y,
+        PROGRESSION_CONFIG.runEffectTuning.corpseBlastRadius,
+        (enemy.maxHp * this.runEffects.corpseBlastPct) / 100,
+        0xa3e635,
+      );
+    }
+  }
+
+  /** Hurts every living enemy in range. */
+  private damageEnemiesAround(x: number, y: number, radius: number, rawDamage: number): void {
+    for (const enemy of this.getAllAliveEnemies()) {
+      if (Math.hypot(enemy.x - x, enemy.y - y) > radius) continue;
+      if (enemy.takeDamage(computeMitigatedDamage(rawDamage, enemy.def))) {
+        this.handleEnemyKilled(enemy);
+      }
+    }
+  }
+
+  private blast(x: number, y: number, radius: number, rawDamage: number, color: number): void {
+    const flash = this.add.circle(x, y, radius, color, 0.4).setScale(0.3).setDepth(45);
+    this.tweens.add({
+      targets: flash,
+      scale: 1,
+      alpha: 0,
+      duration: 280,
+      ease: 'Cubic.easeOut',
+      onComplete: () => flash.destroy(),
+    });
+    this.damageEnemiesAround(x, y, radius, rawDamage);
+  }
+
+  private spawnBurnZone(x: number, y: number, radius: number, damagePerSec: number): void {
+    const ground = this.add.circle(x, y, radius, 0xea580c, 0.28).setDepth(11);
+    ground.setStrokeStyle(2, 0xfb923c, 0.7);
+    this.burnZones.push({
+      x,
+      y,
+      radius,
+      damagePerSec,
+      remainingSec: PROGRESSION_CONFIG.runEffectTuning.burnDurationSec,
+      tickAccum: 0,
+      ground,
+    });
+  }
+
+  private updateBurnZones(dtSec: number): void {
+    const { burnTickSec } = PROGRESSION_CONFIG.runEffectTuning;
+    for (const zone of this.burnZones) {
+      zone.remainingSec -= dtSec;
+      zone.tickAccum += dtSec;
+      zone.ground.setAlpha(0.75 + Math.sin(this.worldTime * 14) * 0.2);
+      if (zone.tickAccum >= burnTickSec) {
+        zone.tickAccum -= burnTickSec;
+        this.damageEnemiesAround(zone.x, zone.y, zone.radius, zone.damagePerSec * burnTickSec);
+      }
+      if (zone.remainingSec <= 0) zone.ground.destroy();
+    }
+    this.burnZones = this.burnZones.filter((zone) => zone.remainingSec > 0);
   }
 
   private handleCombatEnded(campId: string, victory: boolean, isBoss: boolean): void {
@@ -1235,6 +1321,10 @@ export class ExploreCombatScene extends Phaser.Scene {
           unit.heal(power);
         }
       }
+      if (this.runEffects.holyFirePct > 0) {
+        const fire = (power * this.runEffects.holyFirePct) / 100;
+        this.blast(this.commander.x, this.commander.y, skill.radius, fire, 0xfde047);
+      }
       const pulse = this.add
         .image(this.commander.x, this.commander.y, 'particle_ring')
         .setTint(0x22c55e)
@@ -1253,6 +1343,9 @@ export class ExploreCombatScene extends Phaser.Scene {
       this.hastePct = power;
       for (const unit of this.squad) {
         unit.setHasteAura(true);
+        if (this.runEffects.orderManaPct > 0) {
+          unit.gainMana((unit.maxMana * this.runEffects.orderManaPct) / 100);
+        }
       }
       this.emitBuffState();
     } else if (skill.effect === 'loot_magnet_aoe') {
@@ -1278,6 +1371,9 @@ export class ExploreCombatScene extends Phaser.Scene {
         radius: skill.radius,
         durationSec: 0.45,
         onDetonate: () => {
+          if (this.runEffects.meteorBurnPct > 0) {
+            this.spawnBurnZone(tx, ty, skill.radius, (power * this.runEffects.meteorBurnPct) / 100);
+          }
           const candidates = this.getAllAliveEnemies();
           for (const enemy of candidates) {
             if (Math.hypot(enemy.x - tx, enemy.y - ty) <= skill.radius) {
@@ -1339,13 +1435,7 @@ export class ExploreCombatScene extends Phaser.Scene {
       if (this.vortexTickAccum >= 0.65) {
         this.vortexTickAccum = 0;
         const dmgTick = Math.round(this.vortexDamage * 0.35);
-        for (const enemy of this.getAllAliveEnemies()) {
-          if (Math.hypot(enemy.x - this.commander.x, enemy.y - this.commander.y) <= this.vortexRadius) {
-            const dealt = computeMitigatedDamage(dmgTick, enemy.def);
-            const killed = enemy.takeDamage(dealt, false);
-            if (killed) this.handleEnemyKilled(enemy);
-          }
-        }
+        this.damageEnemiesAround(this.commander.x, this.commander.y, this.vortexRadius, dmgTick);
       }
 
       if (this.vortexRemainingSec <= 0) {

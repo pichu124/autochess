@@ -122,6 +122,7 @@ export interface SynergyThreshold {
   count: number;
   labelKey: string;
   modifiers: StatModifier;
+  effects?: Partial<RunEffects>;
 }
 
 export interface SynergyDefinition {
@@ -419,7 +420,34 @@ export interface TierModifiers {
   affixes: TierAffix[];
 }
 
-export type DraftUpgradeKind = 'skill_upgrade' | 'squad_buff' | 'max_slots';
+export type DraftUpgradeKind = 'skill_upgrade' | 'squad_buff' | 'max_slots' | 'run_effect';
+
+/** Effects that change how a run plays instead of raising a stat. All are percentages. */
+export interface RunEffects {
+  /** Meteor leaves burning ground: share of its damage dealt every second. */
+  meteorBurnPct: number;
+  /** A fallen unit explodes for this share of its max HP. */
+  deathBlastPct: number;
+  /** A killed enemy explodes for this share of its max HP. */
+  corpseBlastPct: number;
+  /** Crits of basic attacks jump to another enemy for this share of the hit. */
+  critBouncePct: number;
+  /** The heal skill also burns enemies around the Commander for this share of the heal. */
+  holyFirePct: number;
+  /** The attack order fills this share of every unit's mana. */
+  orderManaPct: number;
+  /** Once per fight a fallen unit stands up with this share of its HP. */
+  secondWindPct: number;
+}
+
+/** Sizes and timings shared by the run effects. */
+export interface RunEffectTuning {
+  burnDurationSec: number;
+  burnTickSec: number;
+  deathBlastRadius: number;
+  corpseBlastRadius: number;
+  critBounceRange: number;
+}
 
 export interface DraftUpgradeDefinition {
   id: string;
@@ -429,6 +457,7 @@ export interface DraftUpgradeDefinition {
   skillId?: string;
   buffModifiers?: StatModifier;
   slotDelta?: number;
+  effects?: Partial<RunEffects>;
   maxPicks: number;
   weight: number;
 }
@@ -456,6 +485,7 @@ export interface ProgressionConfig {
   commanderExpOverflowStep: number;
   draftOptionsCount: number;
   lockedChestCampsRequired: number;
+  runEffectTuning: RunEffectTuning;
   draftUpgrades: DraftUpgradeDefinition[];
 }
 

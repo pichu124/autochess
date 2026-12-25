@@ -136,6 +136,8 @@ function isUpgradeEligible(
     return upgrade.skillId !== undefined && skillIds.has(upgrade.skillId);
   }
 
+  if (upgrade.kind === 'run_effect') return upgrade.effects !== undefined;
+
   return upgrade.buffModifiers !== undefined;
 }
 

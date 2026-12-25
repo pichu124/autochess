@@ -76,7 +76,8 @@
             "atkPct": 38,
             "critChancePct": 22,
             "critDamagePct": 35
-          }
+          },
+          "effects": { "critBouncePct": 50 }
         }
       ]
     },

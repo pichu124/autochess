@@ -10,7 +10,8 @@ import {
   computeManaGainOnAttack,
   computeMitigatedDamage,
 } from '../../core/combat';
-import { STAR_SCALING, t } from '../../data';
+import type { RunEffects } from '../../core/types';
+import { PROGRESSION_CONFIG, STAR_SCALING, t } from '../../data';
 import { EventBus } from '../EventBus';
 import type { AutoUnit } from '../entities/AutoUnit';
 import type { Commander } from '../entities/Commander';
@@ -29,7 +30,12 @@ export interface StartCombatParams {
   enemies: Enemy[];
 }
 
+const FX = PROGRESSION_CONFIG.runEffectTuning;
+
 export interface CombatCallbacks {
+  getEffects: () => RunEffects;
+  /** Explosion that hurts every enemy in range. */
+  onBlast: (x: number, y: number, radius: number, rawDamage: number, color: number) => void;
   onEnemyKilled: (enemy: Enemy) => void;
   onCombatEnded: (campId: string, victory: boolean, isBoss: boolean) => void;
 }
@@ -48,6 +54,8 @@ export class AutoChessCombatSystem {
   private arenaCenterX = 0;
   private arenaCenterY = 0;
   private statusTimer = 0;
+  /** Units that already used their second wind in this fight. */
+  private readonly secondWindUsed = new Set<string>();
 
   constructor(
     scene: Phaser.Scene,
@@ -102,6 +110,7 @@ export class AutoChessCombatSystem {
     this.squad = params.squad;
     this.enemies = params.enemies;
     this.statusTimer = 0;
+    this.secondWindUsed.clear();
 
     const center = clampArenaCenter(
       params.arenaX,
@@ -309,6 +318,7 @@ export class AutoChessCombatSystem {
         targetDef: target.def,
       });
       const killed = target.takeDamage(damage, isCrit);
+      if (isCrit) this.bounceCrit(target, damage);
       if (killed) {
         this.callbacks.onEnemyKilled(target);
       }
@@ -331,6 +341,48 @@ export class AutoChessCombatSystem {
     } else {
       unit.lungeToward(target.x, target.y);
       dealHit();
+    }
+  }
+
+  private bounceCrit(from: Enemy, damage: number): void {
+    const { critBouncePct } = this.callbacks.getEffects();
+    if (critBouncePct <= 0) return;
+    const next = this.getAliveEnemies()
+      .filter((enemy) => enemy !== from)
+      .map((enemy) => ({ enemy, dist: Math.hypot(enemy.x - from.x, enemy.y - from.y) }))
+      .filter(({ dist }) => dist <= FX.critBounceRange)
+      .sort((a, b) => a.dist - b.dist)[0]?.enemy;
+    if (!next) return;
+
+    this.projectiles.push(
+      new Projectile(this.scene, {
+        startX: from.x,
+        startY: from.y,
+        target: next,
+        color: 0xa78bfa,
+        speed: 620,
+        radius: 5,
+        onHit: () => {
+          if (next.takeDamage((damage * critBouncePct) / 100)) this.callbacks.onEnemyKilled(next);
+        },
+      }),
+    );
+  }
+
+  private damageUnit(unit: AutoUnit, damage: number, isCrit: boolean): void {
+    if (!unit.alive) return;
+    unit.takeDamage(damage, isCrit);
+    if (unit.alive) return;
+
+    const effects = this.callbacks.getEffects();
+    if (effects.deathBlastPct > 0) {
+      const rawDamage = (unit.maxHp * effects.deathBlastPct) / 100;
+      this.callbacks.onBlast(unit.x, unit.y, FX.deathBlastRadius, rawDamage, 0xf97316);
+    }
+    const id = unit.instance.instanceId;
+    if (effects.secondWindPct > 0 && !this.secondWindUsed.has(id)) {
+      this.secondWindUsed.add(id);
+      unit.secondWind(effects.secondWindPct);
     }
   }
 
@@ -438,7 +490,7 @@ export class AutoChessCombatSystem {
           targetUnit.effectiveStats.def,
           targetUnit.effectiveStats.damageReductionPct,
         );
-        targetUnit.takeDamage(dmg, false);
+        this.damageUnit(targetUnit, dmg, false);
       } else if (commander.alive) {
         commander.takeDamage(enemy.atk, false);
       }
@@ -493,7 +545,7 @@ export class AutoChessCombatSystem {
               unit.effectiveStats.def,
               unit.effectiveStats.damageReductionPct,
             );
-            unit.takeDamage(dmg, true);
+            this.damageUnit(unit, dmg, true);
           }
         }
       },

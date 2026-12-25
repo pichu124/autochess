@@ -35,7 +35,9 @@ export function LevelUpModal(): React.ReactElement | null {
                 ? 'bg-emerald-500/20 text-emerald-300 border-emerald-400/40'
                 : option.kind === 'skill_upgrade'
                   ? 'bg-sky-500/20 text-sky-300 border-sky-400/40'
-                  : 'bg-amber-500/20 text-amber-200 border-amber-400/40';
+                  : option.kind === 'run_effect'
+                    ? 'bg-fuchsia-500/20 text-fuchsia-200 border-fuchsia-400/40'
+                    : 'bg-amber-500/20 text-amber-200 border-amber-400/40';
 
             return (
               <button

@@ -371,6 +371,13 @@
     "commanderExpOverflowStep": 300,
     "draftOptionsCount": 3,
     "lockedChestCampsRequired": 3,
+    "runEffectTuning": {
+      "burnDurationSec": 5,
+      "burnTickSec": 0.5,
+      "deathBlastRadius": 130,
+      "corpseBlastRadius": 110,
+      "critBounceRange": 220
+    },
     "draftUpgrades": [
       {
         "id": "draft_slot_plus_1",
@@ -443,6 +450,69 @@
         "buffModifiers": { "attackSpeedPct": 18, "manaRegenPct": 15 },
         "maxPicks": 4,
         "weight": 13
+      },
+      {
+        "id": "draft_fx_meteor_burn",
+        "kind": "run_effect",
+        "nameKey": "draft.fx_meteor_burn.name",
+        "descriptionKey": "draft.fx_meteor_burn.desc",
+        "effects": { "meteorBurnPct": 30 },
+        "maxPicks": 2,
+        "weight": 10
+      },
+      {
+        "id": "draft_fx_death_blast",
+        "kind": "run_effect",
+        "nameKey": "draft.fx_death_blast.name",
+        "descriptionKey": "draft.fx_death_blast.desc",
+        "effects": { "deathBlastPct": 60 },
+        "maxPicks": 2,
+        "weight": 9
+      },
+      {
+        "id": "draft_fx_corpse_blast",
+        "kind": "run_effect",
+        "nameKey": "draft.fx_corpse_blast.name",
+        "descriptionKey": "draft.fx_corpse_blast.desc",
+        "effects": { "corpseBlastPct": 25 },
+        "maxPicks": 2,
+        "weight": 10
+      },
+      {
+        "id": "draft_fx_crit_bounce",
+        "kind": "run_effect",
+        "nameKey": "draft.fx_crit_bounce.name",
+        "descriptionKey": "draft.fx_crit_bounce.desc",
+        "effects": { "critBouncePct": 50 },
+        "maxPicks": 2,
+        "weight": 10
+      },
+      {
+        "id": "draft_fx_holy_fire",
+        "kind": "run_effect",
+        "nameKey": "draft.fx_holy_fire.name",
+        "descriptionKey": "draft.fx_holy_fire.desc",
+        "effects": { "holyFirePct": 80 },
+        "maxPicks": 2,
+        "weight": 9
+      },
+      {
+        "id": "draft_fx_order_mana",
+        "kind": "run_effect",
+        "nameKey": "draft.fx_order_mana.name",
+        "descriptionKey": "draft.fx_order_mana.desc",
+        "effects": { "orderManaPct": 50 },
+        "maxPicks": 2,
+        "weight": 9
+      },
+      {
+        "id": "draft_fx_second_wind",
+        "kind": "run_effect",
+        "nameKey": "draft.fx_second_wind.name",
+        "descriptionKey": "draft.fx_second_wind.desc",
+        "effects": { "secondWindPct": 35 },
+        "maxPicks": 2,
+        "weight": 9
       }
     ]
   },

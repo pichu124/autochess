@@ -185,7 +185,9 @@ export function HUD(): React.ReactElement {
           {combatStatus.active && !combatStatus.isBoss && (
             <div className="rounded-full border border-rose-400/50 bg-[#2a1219]/90 px-3 py-1 text-[10px] font-bold text-rose-200 shadow">
               {t('hud.combat.camp', {
-                id: combatStatus.campId ?? '',
+                camp: t('world.camp.label', {
+                  num: stage.camps.findIndex((camp) => camp.id === combatStatus.campId) + 1,
+                }),
                 alive: combatStatus.enemiesAlive,
                 total: combatStatus.enemiesTotal,
               })}

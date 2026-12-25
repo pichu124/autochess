@@ -289,6 +289,16 @@ export class AutoUnit {
     this.updateManaBar();
   }
 
+  /** Stands back up in the middle of a fight. */
+  secondWind(hpPct: number): void {
+    this.alive = true;
+    this.hp = Math.max(1, Math.round((this.maxHp * Math.min(100, hpPct)) / 100));
+    this.container.setAlpha(1);
+    this.sprite.clearTint();
+    this.updateHpBar();
+    this.spawnFloatingText(t('combat.secondWind'), '#fde047', 13);
+  }
+
   setHasteAura(active: boolean): void {
     this.hasteRing.setVisible(active && this.alive);
   }

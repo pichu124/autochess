@@ -1,5 +1,5 @@
 import React from 'react';
-import { SHOP_CONFIG, SYNERGIES, UNIT_MAP, t } from '../../data';
+import { PROGRESSION_CONFIG, SHOP_CONFIG, SYNERGIES, UNIT_MAP, t } from '../../data';
 import { formatStatBadges } from '../formatStats';
 import { useGameStore } from '../store/useGameStore';
 
@@ -10,7 +10,16 @@ export function SynergyPanel(): React.ReactElement {
   const statusById = new Map(synergies.map((s) => [s.id, s]));
   const deployedUnits = runState ? runState.roster.filter((u) => u.deployed) : [];
   const benchCount = runState ? runState.roster.filter((u) => !u.deployed).length : 0;
-  const buffBadges = formatStatBadges(runState?.squadBuffs ?? {});
+  const pickCounts = runState?.draftPickCounts ?? {};
+  const buffBadges = [
+    ...PROGRESSION_CONFIG.draftUpgrades
+      .filter((upgrade) => upgrade.kind === 'run_effect' && pickCounts[upgrade.id])
+      .map((upgrade) => {
+        const picks = pickCounts[upgrade.id] ?? 0;
+        return picks > 1 ? `${t(upgrade.nameKey)} ×${picks}` : t(upgrade.nameKey);
+      }),
+    ...formatStatBadges(runState?.squadBuffs ?? {}),
+  ];
 
   const sortedSynergies = [...SYNERGIES].sort((a, b) => {
     const sa = statusById.get(a.id);
