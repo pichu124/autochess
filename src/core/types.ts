@@ -635,6 +635,8 @@ export interface GameSettings {
   sound: boolean;
   /** Screen shake and phone vibration. */
   shake: boolean;
+  /** Draw at the screen's full resolution. Off saves battery. */
+  sharp: boolean;
 }
 
 export interface SoundLayer {
@@ -684,7 +686,102 @@ export interface UltimateLook extends SkillLook {
   style: UltimateStyle;
 }
 
+/** Parts a character drawing can be split into. B = nearer the back, F = nearer the front. */
+export type BoneName =
+  | 'cloak'
+  | 'tail'
+  | 'wingB'
+  | 'wingF'
+  | 'legB'
+  | 'legF'
+  | 'body'
+  | 'head'
+  | 'jaw'
+  | 'armB'
+  | 'armF'
+  | 'orb';
+
+export interface BonePose {
+  rot?: number;
+  x?: number;
+  y?: number;
+}
+
+export interface RootPose extends BonePose {
+  /** Added to a scale of 1. */
+  sx?: number;
+  sy?: number;
+}
+
+/** One moment of a clip. Anything left out is at rest. */
+export interface RigClipKey {
+  at: number;
+  root?: RootPose;
+  bones?: Partial<Record<BoneName, BonePose>>;
+}
+
+export type AttackMotion =
+  | 'swing'
+  | 'bash'
+  | 'bow'
+  | 'recoil'
+  | 'cast'
+  | 'smash'
+  | 'hammer'
+  | 'claws'
+  | 'bite'
+  | 'pounce';
+export type RigClipId = 'hurt' | 'ultimate' | 'command' | 'cheer' | 'roar' | 'fall';
+
+export interface RigProfile {
+  gait: 'walk' | 'hover' | 'hop';
+  attack: AttackMotion;
+}
+
+export interface RigConfig {
+  windupSec: number;
+  strikeSec: number;
+  /** How quickly parts catch up with their target pose, per second. */
+  smoothing: number;
+  /** By texture key. */
+  profiles: Record<string, RigProfile>;
+  attacks: Record<AttackMotion, { windup: RigClipKey[]; strike: RigClipKey[] }>;
+  clips: Record<RigClipId, { durationSec: number; keys: RigClipKey[] }>;
+}
+
+export interface SceneryKind {
+  key: string;
+  count: number;
+  size: [number, number];
+  /** Solid props keep clear of fights, the path and each other. */
+  solid?: boolean;
+  /** Tall props cover characters standing behind them. */
+  tall?: boolean;
+  pathGap: number;
+  gap: number;
+  /** Degrees it bends in the wind. */
+  sway?: number;
+  glow?: string;
+}
+
+export interface StageScenery {
+  ground: { base: string; patches: string[]; path: string[]; pebble: string };
+  motes: { count: number; color: string; size: [number, number]; speed: number; rise: number };
+  mist: { count: number; color: string; alpha: number };
+  props: SceneryKind[];
+}
+
+/** Camera work around a boss. */
+export interface CinematicConfig {
+  introSec: number;
+  roarAtSec: number;
+  zoom: number;
+  killSlowmoSec: number;
+  killSlowmoScale: number;
+}
+
 export interface VfxConfig {
+  cinematic: CinematicConfig;
   sprites: {
     commander: number;
     unitByStar: Record<'1' | '2' | '3', number>;

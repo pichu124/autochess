@@ -3,6 +3,7 @@ import {
   createFogGrid,
   getFogExploredPercent,
   getFogTileStateAtWorldPos,
+  lightFogArea,
   revealFogAtWorldPos,
 } from '../core/fog';
 
@@ -47,5 +48,28 @@ describe('pure Fog of War grid', () => {
     expect(() => revealFogAtWorldPos(grid, -999, 9999, 2)).not.toThrow();
     expect(getFogTileStateAtWorldPos(grid, -10, 9999)).toBe(2);
     expect(getFogExploredPercent(grid)).toBeLessThanOrEqual(100);
+  });
+});
+
+describe('lit areas', () => {
+  it('stay visible after the viewer walks away, and survive later reveals', () => {
+    const grid = createFogGrid(960, 960, 48);
+    revealFogAtWorldPos(grid, 900, 900, 3);
+    lightFogArea(grid, 200, 200, 130);
+    expect(getFogTileStateAtWorldPos(grid, 200, 200)).toBe(2);
+    expect(getFogTileStateAtWorldPos(grid, 200, 500)).toBe(0);
+    revealFogAtWorldPos(grid, 300, 300, 3);
+    revealFogAtWorldPos(grid, 900, 900, 3);
+    expect(getFogTileStateAtWorldPos(grid, 200, 200)).toBe(2);
+    expect(getFogTileStateAtWorldPos(grid, 380, 380)).toBe(1);
+  });
+
+  it('count as explored only once', () => {
+    const grid = createFogGrid(960, 960, 48);
+    lightFogArea(grid, 200, 200, 130);
+    const count = grid.exploredCount;
+    expect(count).toBeGreaterThan(0);
+    lightFogArea(grid, 200, 200, 130);
+    expect(grid.exploredCount).toBe(count);
   });
 });

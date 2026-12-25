@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { ITEM_RARITIES, ITEM_TEMPLATES, SYNERGY_MAP, UNITS, UNIT_MAP, t } from '../../data';
 import { useGameStore } from '../store/useGameStore';
+import type { StarLevel } from '../../core/types';
 import { SpriteArt } from './SpriteArt';
 
 const CELL = 'min-h-[62px] rounded-lg border px-1.5 py-2 text-center text-[11px]';
@@ -43,6 +44,7 @@ export function CollectionTab(): React.ReactElement {
               <SpriteArt
                 artKey={unit.visual.textureKey}
                 color={unit.visual.primaryColor}
+                star={Math.min(star, 3) as StarLevel}
                 className="mx-auto mb-1 block h-12 w-12"
               />
               <span className="block leading-tight">{t(unit.nameKey)}</span>

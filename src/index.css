@@ -47,3 +47,30 @@ body,
       var(--safe-area-inset-left, env(safe-area-inset-left, 0px));
   }
 }
+
+/* Boss introduction */
+@keyframes cinema-down {
+  from { transform: translateY(-100%); }
+}
+@keyframes cinema-up {
+  from { transform: translateY(100%); }
+}
+@keyframes cinema-title {
+  from { opacity: 0; transform: scaleX(1.25); }
+}
+.cinema-bar-top {
+  animation: cinema-down 260ms ease-out;
+}
+.cinema-bar-bottom {
+  animation: cinema-up 260ms ease-out;
+}
+.cinema-title {
+  animation: cinema-title 380ms 420ms ease-out backwards;
+}
+@media (prefers-reduced-motion: reduce) {
+  .cinema-bar-top,
+  .cinema-bar-bottom,
+  .cinema-title {
+    animation: none;
+  }
+}

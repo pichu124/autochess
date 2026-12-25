@@ -114,6 +114,8 @@ interface GameStoreState {
   shopOpen: boolean;
   draftOptions: DraftOption[] | null;
   activeEventId: string | null;
+  /** Name of the boss being introduced. */
+  bossIntro: string | null;
   recentMerge: MergeEvent | null;
   skillCooldowns: Record<string, { remainingSec: number; totalSec: number }>;
   toasts: ToastMessage[];
@@ -195,6 +197,7 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
   shopOpen: false,
   draftOptions: null,
   activeEventId: null,
+  bossIntro: null,
   recentMerge: null,
   skillCooldowns: {},
   toasts: [],
@@ -495,6 +498,7 @@ export function bindGameEvents(): () => void {
         shopOpen: false,
         draftOptions: null,
         activeEventId: null,
+        bossIntro: null,
         recentMerge: null,
       });
       EventBus.emit('game:pauseChanged', { paused: isPaused(useGameStore.getState()) });
@@ -561,6 +565,9 @@ export function bindGameEvents(): () => void {
         shopOpen: false,
         activeMobileDrawer: 'none',
       });
+    }),
+    EventBus.on('cinematic:bossIntro', ({ bossName }) => {
+      useGameStore.setState(bossName ? { bossIntro: bossName, shopOpen: false, activeMobileDrawer: 'none' } : { bossIntro: null });
     }),
     EventBus.on('event:closed', () => {
       useGameStore.setState({ activeEventId: null });

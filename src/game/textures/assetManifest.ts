@@ -3,6 +3,7 @@ import {
   ENEMY_ARCHETYPES,
   ITEM_TEMPLATES,
   RARITY_LIST,
+  SCENERY_CONFIG,
   UNITS,
 } from '../../data';
 
@@ -14,6 +15,7 @@ export type AssetCategory =
   | 'particle'
   | 'beam'
   | 'effect'
+  | 'prop'
   | 'skill_icon'
   | 'item_icon';
 
@@ -171,12 +173,17 @@ const effectEntries: AssetManifestEntry[] = (
   ] as const
 ).map(([key, width, height]) => ({ key, category: 'effect', width, height, fallbackColor: '#ffffff' }));
 
+const propEntries: AssetManifestEntry[] = [
+  ...new Set(Object.values(SCENERY_CONFIG).flatMap((scenery) => scenery.props.map((kind) => kind.key))),
+].map((key) => ({ key, category: 'prop', width: 128, height: 128, fallbackColor: '#334155' }));
+
 export const ASSET_MANIFEST: readonly AssetManifestEntry[] = [
   ...staticEntries,
   ...unitEntries,
   ...enemyEntries,
   ...beamEntries,
   ...effectEntries,
+  ...propEntries,
   ...skillIconEntries,
   ...itemIconEntries,
 ];

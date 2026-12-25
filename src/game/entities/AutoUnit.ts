@@ -2,8 +2,12 @@ import Phaser from 'phaser';
 import { computeManaGainOnHit } from '../../core/combat';
 import { type Facing, turnToward } from '../../core/facing';
 import type { StarLevel, UnitDefinition, UnitEffectiveStats, UnitInstance } from '../../core/types';
-import { VFX_CONFIG, t } from '../../data';
+import { RIG_CONFIG, VFX_CONFIG, t } from '../../data';
 import { EventBus } from '../EventBus';
+import { TEXT_RESOLUTION } from '../renderScale';
+import { CharacterRig } from './CharacterRig';
+
+const FALLEN_ALPHA = 0.5;
 
 function getStarSpriteSize(star: StarLevel): number {
   return VFX_CONFIG.sprites.unitByStar[star];
@@ -19,7 +23,9 @@ export class AutoUnit {
   effectiveStats: UnitEffectiveStats;
   readonly container: Phaser.GameObjects.Container;
   private readonly scene: Phaser.Scene;
-  private readonly sprite: Phaser.GameObjects.Image;
+  private readonly rig: CharacterRig;
+  private readonly starGlow: Phaser.GameObjects.Image;
+  private readonly starCircle: Phaser.GameObjects.Image;
   private readonly starLabel: Phaser.GameObjects.Text;
   private readonly hpFill: Phaser.GameObjects.Rectangle;
   private readonly manaFill: Phaser.GameObjects.Rectangle;
@@ -34,7 +40,6 @@ export class AutoUnit {
   alive = true;
   attackTimer = 0.25;
   private regenAccum = 0;
-  private bobSeed: number;
   private facing: Facing = 1;
 
   constructor(
@@ -57,7 +62,6 @@ export class AutoUnit {
     this.hp = effectiveStats.hp;
     this.maxMana = effectiveStats.maxMana;
     this.mana = definition.baseStats.startingMana;
-    this.bobSeed = Math.random() * Math.PI * 2;
 
     const shadow = scene.add.ellipse(0, 20, 32, 12, 0x000000, 0.32);
     this.hasteRing = scene.add
@@ -68,10 +72,15 @@ export class AutoUnit {
       .setVisible(false);
 
     const size = getStarSpriteSize(instance.star);
-    this.sprite = scene.add.image(0, 0, definition.visual.textureKey).setDisplaySize(size, size);
+    this.rig = new CharacterRig(scene, definition.visual.textureKey, size, instance.star);
+    this.starGlow = scene.add.image(0, 0, 'fx_glow').setBlendMode(Phaser.BlendModes.ADD);
+    this.starCircle = scene.add.image(0, 18, 'fx_circle').setBlendMode(Phaser.BlendModes.ADD).setAlpha(0.5);
+    scene.tweens.add({ targets: this.starCircle, angle: 360, duration: 9000, repeat: -1 });
+    this.updateStarLook();
 
     this.starLabel = scene.add
       .text(0, 26, '★'.repeat(instance.star), {
+        resolution: TEXT_RESOLUTION,
         fontSize: instance.star >= 2 ? '11px' : '10px',
         color: getStarColor(instance.star),
         stroke: '#090d16',
@@ -87,8 +96,10 @@ export class AutoUnit {
     this.container = scene.add
       .container(startX + offsetX, startY + offsetY, [
         shadow,
+        this.starCircle,
         this.hasteRing,
-        this.sprite,
+        this.starGlow,
+        this.rig.view,
         this.starLabel,
         hpBg,
         this.hpFill,
@@ -126,13 +137,13 @@ export class AutoUnit {
     if (starredUp) {
       this.hp = this.maxHp;
       this.alive = true;
-      this.container.setAlpha(1);
+      this.standUp();
     } else if (this.alive) {
       this.hp = Math.max(1, Math.min(this.maxHp, Math.round(this.maxHp * prevRatio)));
     }
 
-    const size = getStarSpriteSize(instance.star);
-    this.sprite.setDisplaySize(size, size);
+    this.rig.setLook(getStarSpriteSize(instance.star), instance.star);
+    this.updateStarLook();
     this.starLabel.setText('★'.repeat(instance.star));
     this.starLabel.setColor(getStarColor(instance.star));
     this.starLabel.setFontSize(instance.star >= 2 ? '11px' : '10px');
@@ -213,29 +224,19 @@ export class AutoUnit {
       const followFactor = 1 - Math.exp(-6.5 * dtSec);
       this.container.x += dx * followFactor;
       this.container.y += dy * followFactor;
-      this.bobSeed += dtSec * 10;
-      this.walkPose(dx);
-    } else {
-      this.sprite.angle = Phaser.Math.Linear(this.sprite.angle, 0, 0.2);
-      this.sprite.y = Phaser.Math.Linear(this.sprite.y, 0, 0.2);
+      this.faceBy(dx);
     }
-  }
-
-  private walkPose(dx: number): void {
-    this.sprite.y = -Math.abs(Math.sin(this.bobSeed)) * 3;
-    this.sprite.angle = Math.sin(this.bobSeed) * 5;
-    this.faceBy(dx);
   }
 
   private faceBy(dx: number): void {
     this.facing = turnToward(this.facing, dx, VFX_CONFIG.sprites.turnDeadZone);
-    this.sprite.setFlipX(this.facing < 0);
+    this.rig.face(this.facing);
   }
 
-  /** Turns to the target and settles into a fighting stance. */
+  /** Turns to the target, and pulls back once the next blow is close. */
   aimAt(tx: number): void {
     this.faceBy(tx - this.container.x);
-    this.sprite.angle = 0;
+    if (this.attackTimer <= RIG_CONFIG.windupSec) this.rig.windUp();
   }
 
   snapTo(x: number, y: number): void {
@@ -258,8 +259,7 @@ export class AutoUnit {
     const step = Math.min(dist, this.effectiveStats.moveSpeed * dtSec);
     this.container.x += (dx / dist) * step;
     this.container.y += (dy / dist) * step;
-    this.bobSeed += dtSec * 10;
-    this.walkPose(dx);
+    this.faceBy(dx);
   }
 
   lungeToward(tx: number, ty: number): void {
@@ -267,7 +267,7 @@ export class AutoUnit {
     const dy = ty - this.container.y;
     const dist = Math.max(1, Math.hypot(dx, dy));
     this.scene.tweens.add({
-      targets: this.sprite,
+      targets: this.rig.offset,
       x: (dx / dist) * 7,
       y: (dy / dist) * 7,
       duration: 80,
@@ -305,15 +305,18 @@ export class AutoUnit {
     this.gainMana(computeManaGainOnHit(dealt, this.maxHp, this.effectiveStats.manaRegenPct));
     this.spawnFloatingText(isCrit ? `-${dealt}!` : `-${dealt}`, isCrit ? '#fb7185' : '#fda4af', isCrit ? 13 : 11);
 
-    this.sprite.setTint(0xfca5a5);
+    this.rig.flinch();
+    this.rig.setTint(0xfca5a5);
     this.scene.time.delayedCall(75, () => {
-      if (this.alive) this.sprite.clearTint();
+      if (this.alive) this.rig.clearTint();
     });
 
     if (this.hp <= 0) {
       this.alive = false;
       this.hasteRing.setVisible(false);
-      this.container.setAlpha(0.25);
+      this.rig.play('fall');
+      this.rig.setTint(0x8b93a7);
+      this.container.setAlpha(FALLEN_ALPHA);
     }
   }
 
@@ -332,8 +335,7 @@ export class AutoUnit {
     this.alive = true;
     this.hp = Math.max(1, Math.round(this.maxHp * 0.5));
     this.mana = this.definition.baseStats.startingMana;
-    this.container.setAlpha(1);
-    this.sprite.clearTint();
+    this.standUp();
     this.updateHpBar();
     this.updateManaBar();
   }
@@ -342,8 +344,7 @@ export class AutoUnit {
   secondWind(hpPct: number): void {
     this.alive = true;
     this.hp = Math.max(1, Math.round((this.maxHp * Math.min(100, hpPct)) / 100));
-    this.container.setAlpha(1);
-    this.sprite.clearTint();
+    this.standUp();
     this.updateHpBar();
     this.spawnFloatingText(t('combat.secondWind'), '#fde047', 13);
   }
@@ -355,18 +356,35 @@ export class AutoUnit {
 
   showUltimateCallout(text: string): void {
     this.spawnFloatingText(text, '#e879f9', 12);
-    this.scene.tweens.add({
-      targets: this.sprite,
-      y: -9,
-      duration: 110,
-      yoyo: true,
-      ease: 'Cubic.easeOut',
-    });
+    this.rig.play('ultimate');
+  }
+
+  playAttack(): void {
+    this.rig.strike();
+  }
+
+  cheer(loop: boolean): void {
+    if (this.alive) this.rig.play('cheer', loop);
+  }
+
+  private standUp(): void {
+    this.container.setAlpha(1);
+    this.rig.relax();
+    this.rig.clearTint();
+  }
+
+  private updateStarLook(): void {
+    const { star } = this.instance;
+    const size = getStarSpriteSize(star);
+    const color = Phaser.Display.Color.HexStringToColor(getStarColor(star)).color;
+    this.starGlow.setVisible(star > 1).setTint(color).setAlpha(star === 3 ? 0.42 : 0.26).setDisplaySize(size * 1.7, size * 1.7);
+    this.starCircle.setVisible(star === 3).setTint(color).setDisplaySize(size * 1.15, size * 1.15);
   }
 
   private spawnFloatingText(text: string, color: string, sizePx: number): void {
     const label = this.scene.add
       .text(this.container.x, this.container.y - 40, text, {
+        resolution: TEXT_RESOLUTION,
         fontSize: `${sizePx}px`,
         fontStyle: 'bold',
         color,
@@ -397,6 +415,7 @@ export class AutoUnit {
   }
 
   destroy(): void {
+    this.scene.tweens.killTweensOf([this.starCircle, this.rig.offset]);
     this.container.destroy();
   }
 }

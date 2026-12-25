@@ -3,6 +3,7 @@ import {
   createFogGrid,
   getFogExploredPercent,
   getFogTileStateAtWorldPos,
+  lightFogArea,
   revealFogAtWorldPos,
   type FogGrid,
 } from '../../core/fog';
@@ -74,6 +75,12 @@ export class FogOfWarSystem {
       this.redraw();
     }
     return getFogExploredPercent(this.grid);
+  }
+
+  /** Keeps a battlefield in sight, even where the Commander does not stand. */
+  lightArea(worldX: number, worldY: number, radius: number): void {
+    lightFogArea(this.grid, worldX, worldY, radius);
+    this.redraw();
   }
 
   isVisible(worldX: number, worldY: number): boolean {

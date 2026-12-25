@@ -25,6 +25,7 @@ export function HUD(): React.ReactElement {
   const runEnded = useGameStore((s) => s.runEnded);
   const draftOptions = useGameStore((s) => s.draftOptions);
   const activeEventId = useGameStore((s) => s.activeEventId);
+  const bossIntro = useGameStore((s) => s.bossIntro);
   const shopOpen = useGameStore((s) => s.shopOpen);
   const setShopOpen = useGameStore((s) => s.setShopOpen);
   const skillCooldowns = useGameStore((s) => s.skillCooldowns);
@@ -106,7 +107,11 @@ export function HUD(): React.ReactElement {
   };
 
   return (
-    <div className="pointer-events-none absolute inset-0 flex flex-col justify-between p-2.5 text-slate-100">
+    <div
+      className={`pointer-events-none absolute inset-0 flex flex-col justify-between p-2.5 text-slate-100 transition-opacity duration-200 ${
+        bossIntro ? 'opacity-0' : ''
+      }`}
+    >
       {/* Top Bar */}
       <div className="space-y-1.5">
         <div className="pointer-events-auto flex items-center justify-between gap-2 rounded-xl border border-[#24324f]/90 bg-[#0b101d]/85 px-2.5 py-2 backdrop-blur-sm">

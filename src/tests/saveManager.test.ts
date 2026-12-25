@@ -112,11 +112,13 @@ describe('saveManager & adapters', () => {
   });
 
   it('keeps settings and turns them on for saves that have none', () => {
-    expect(migrateSaveState({}, 0).settings).toEqual({ sound: true, shake: true });
+    expect(migrateSaveState({}, 0).settings).toEqual({ sound: true, shake: true, sharp: true });
     expect(migrateSaveState({ settings: { sound: false, shake: 'x' } }, 0).settings).toEqual({
       sound: false,
       shake: true,
+      sharp: true,
     });
+    expect(migrateSaveState({ settings: { sharp: false } }, 0).settings.sharp).toBe(false);
   });
 
   it('skips the tutorial for players who already finished a run', () => {

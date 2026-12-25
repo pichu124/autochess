@@ -10,7 +10,7 @@ import { QuestTab } from './QuestTab';
 import { StageTab } from './StageTab';
 import { TalentTab } from './TalentTab';
 
-const SETTINGS: ReadonlyArray<keyof GameSettings> = ['sound', 'shake'];
+const SETTINGS: ReadonlyArray<keyof GameSettings> = ['sound', 'shake', 'sharp'];
 
 const TABS: readonly HubTab[] = ['equipment', 'talents', 'stages', 'quests', 'collection'];
 

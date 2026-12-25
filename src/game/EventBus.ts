@@ -39,6 +39,9 @@ export interface GameEvents {
   'event:closed': undefined;
   /** Something a daily quest may count. */
   'quest:progress': { metric: QuestMetric };
+  /** The camera is showing a boss (its name), or is done (null). */
+  'cinematic:bossIntro': { bossName: string | null };
+  'cinematic:skip': undefined;
   'stage:completed': { stageId: string; tier: number; goldEarned: number; expEarned: number };
   'exploration:telemetry': {
     commanderX: number;

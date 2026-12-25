@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import type { SkillLook, UltimateLook } from '../../core/types';
+import type { CharacterRig } from '../entities/CharacterRig';
 
 interface Point {
   readonly x: number;
@@ -241,14 +242,8 @@ export class VfxSystem {
   }
 
   /** Fading copy of a sprite, left behind by a charge. */
-  afterimage(source: Phaser.GameObjects.Image, x: number, y: number, color: number): void {
-    const ghost = this.scene.add
-      .image(x, y, source.texture.key)
-      .setScale(source.scaleX, source.scaleY)
-      .setFlipX(source.flipX)
-      .setTintFill(color)
-      .setAlpha(0.45)
-      .setDepth(25);
+  afterimage(source: CharacterRig, x: number, y: number, color: number): void {
+    const ghost = source.ghost(x, y, color).setAlpha(0.45).setDepth(25);
     this.scene.tweens.add({
       targets: ghost,
       alpha: 0,

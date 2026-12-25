@@ -242,6 +242,8 @@ export const vi = {
   'world.loot.item': 'Nhặt được {rarity} {name}',
   'world.skill.lockedToast': '{name}: Kích hoạt chiến đấu ở Cột mốc 3',
   'world.boss.label': 'BOSS',
+  'boss.intro': 'TRÙM XUẤT HIỆN',
+  'boss.introSkip': 'Chạm để bỏ qua',
   'world.camp.label': 'Trại {num}',
 
   // Milestone 3 Combat, AoE & Commander Active Skills
@@ -407,6 +409,7 @@ export const vi = {
   'hub.tab.collection': 'Sổ Tay',
   'settings.sound': 'Âm thanh',
   'settings.shake': 'Rung',
+  'settings.sharp': 'Nét cao',
   'event.leave': 'Bỏ đi',
   'event.cost.gold': '-{gold} vàng',
   'event.cost.hp': '-{pct}% máu',

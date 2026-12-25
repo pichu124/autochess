@@ -5,6 +5,8 @@ export interface FogGrid {
   rows: number;
   tileSize: number;
   tiles: Uint8Array;
+  /** Tiles that stay visible wherever the viewer goes (1), such as a battlefield. */
+  lit: Uint8Array;
   exploredCount: number;
   lastCenterCol: number;
   lastCenterRow: number;
@@ -19,6 +21,7 @@ export function createFogGrid(mapWidth: number, mapHeight: number, tileSize: num
     rows,
     tileSize: safeTileSize,
     tiles: new Uint8Array(cols * rows),
+    lit: new Uint8Array(cols * rows),
     exploredCount: 0,
     lastCenterCol: -1,
     lastCenterRow: -1,
@@ -50,7 +53,7 @@ export function revealFogAtWorldPos(
   }
 
   for (let i = 0; i < grid.tiles.length; i += 1) {
-    if (grid.tiles[i] === 2) {
+    if (grid.tiles[i] === 2 && !grid.lit[i]) {
       grid.tiles[i] = 1;
     }
   }
@@ -81,6 +84,21 @@ export function revealFogAtWorldPos(
   grid.lastCenterCol = centerCol;
   grid.lastCenterRow = centerRow;
   return true;
+}
+
+/** Lights a circle for the rest of the run. */
+export function lightFogArea(grid: FogGrid, worldX: number, worldY: number, radius: number): void {
+  for (let row = 0; row < grid.rows; row += 1) {
+    const dy = (row + 0.5) * grid.tileSize - worldY;
+    for (let col = 0; col < grid.cols; col += 1) {
+      const dx = (col + 0.5) * grid.tileSize - worldX;
+      if (dx * dx + dy * dy > radius * radius) continue;
+      const idx = row * grid.cols + col;
+      if (grid.tiles[idx] === 0) grid.exploredCount += 1;
+      grid.tiles[idx] = 2;
+      grid.lit[idx] = 1;
+    }
+  }
 }
 
 export function getFogTileStateAtWorldPos(

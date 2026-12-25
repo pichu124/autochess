@@ -4,11 +4,13 @@ import type { CommanderEffectiveStats } from '../../core/types';
 import { type Facing, turnToward } from '../../core/facing';
 import { VFX_CONFIG, t } from '../../data';
 import { EventBus } from '../EventBus';
+import { TEXT_RESOLUTION } from '../renderScale';
 import type { InputVector } from '../systems/VirtualJoystick';
+import { CharacterRig } from './CharacterRig';
 
 export class Commander {
   readonly container: Phaser.GameObjects.Container;
-  private readonly sprite: Phaser.GameObjects.Image;
+  private readonly rig: CharacterRig;
   private readonly hpFill: Phaser.GameObjects.Rectangle;
   private readonly magnetRing: Phaser.GameObjects.Arc;
   private readonly scene: Phaser.Scene;
@@ -18,7 +20,6 @@ export class Commander {
   readonly baseMagnetRadius: number;
   magnetRadius: number;
   alive = true;
-  private walkTimer = 0;
   private facing: Facing = 1;
   private regenAccum = 0;
 
@@ -33,15 +34,14 @@ export class Commander {
     this.magnetRing = scene.add.circle(0, 0, this.magnetRadius, 0xfacc15, 0.03);
     this.magnetRing.setStrokeStyle(1, 0xfacc15, 0.16);
 
-    const size = VFX_CONFIG.sprites.commander;
-    this.sprite = scene.add.image(0, 0, 'commander').setDisplaySize(size, size);
+    this.rig = new CharacterRig(scene, 'commander', VFX_CONFIG.sprites.commander);
 
     const hpBg = scene.add.rectangle(0, -38, 46, 6, 0x0f172a, 0.9);
     hpBg.setStrokeStyle(1, 0x334155, 1);
     this.hpFill = scene.add.rectangle(-22, -38, 44, 4, 0x22c55e, 1).setOrigin(0, 0.5);
 
     this.container = scene.add
-      .container(x, y, [shadow, this.magnetRing, this.sprite, hpBg, this.hpFill])
+      .container(x, y, [shadow, this.magnetRing, this.rig.view, hpBg, this.hpFill])
       .setDepth(35);
     this.updateHpBar();
   }
@@ -94,16 +94,18 @@ export class Commander {
         margin,
         worldHeight - margin,
       );
-      this.walkTimer += dtSec * 12;
-      // Hop from foot to foot, leaning with each step.
-      this.sprite.y = -Math.abs(Math.sin(this.walkTimer)) * 4;
-      this.sprite.angle = Math.sin(this.walkTimer) * 5;
       this.facing = turnToward(this.facing, input.x, 0.15);
-      this.sprite.setFlipX(this.facing < 0);
-    } else {
-      this.sprite.angle = Phaser.Math.Linear(this.sprite.angle, 0, 0.2);
-      this.sprite.y = Phaser.Math.Linear(this.sprite.y, 0, 0.2);
+      this.rig.face(this.facing);
     }
+  }
+
+  /** Raises the sword to give an order. */
+  playCommand(): void {
+    if (this.alive) this.rig.play('command');
+  }
+
+  cheer(loop: boolean): void {
+    if (this.alive) this.rig.play('cheer', loop);
   }
 
   setMagnetBoost(radiusOverride: number | null): void {
@@ -132,14 +134,16 @@ export class Commander {
 
     EventBus.emit('sfx:play', { id: 'hurt' });
     EventBus.emit('fx:shake', { strength: 'medium' });
-    this.sprite.setTint(0xf87171);
+    this.rig.flinch();
+    this.rig.setTint(0xf87171);
     this.scene.time.delayedCall(90, () => {
-      if (this.alive) this.sprite.clearTint();
+      if (this.alive) this.rig.clearTint();
     });
 
     if (this.hp <= 0) {
       this.alive = false;
-      this.container.setAlpha(0.45);
+      this.rig.play('fall');
+      this.container.setAlpha(0.6);
     }
     return dealt;
   }
@@ -170,6 +174,7 @@ export class Commander {
   private spawnFloatingText(text: string, color: string, sizePx: number): void {
     const label = this.scene.add
       .text(this.container.x, this.container.y - 44, text, {
+        resolution: TEXT_RESOLUTION,
         fontSize: `${sizePx}px`,
         fontStyle: 'bold',
         color,

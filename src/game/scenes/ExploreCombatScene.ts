@@ -58,6 +58,7 @@ import {
   COMMANDER_BASE_STATS,
   ENEMY_MAP,
   FEEL_CONFIG,
+  SCENERY_CONFIG,
   VFX_CONFIG,
   ENHANCE_CONFIG,
   ITEM_RARITIES,
@@ -78,7 +79,11 @@ import {
   WORLD_EVENTS,
   t,
 } from '../../data';
-import { EventBus } from '../EventBus';
+import { EventBus, type GameEvents } from '../EventBus';
+import { TEXT_RESOLUTION, applyRenderScale, getRenderScale, giveUpSharpness } from '../renderScale';
+import { FrameGuard } from '../../core/display';
+import { RIG_TICK } from '../entities/CharacterRig';
+import { WorldScenery } from '../systems/WorldScenery';
 import { AutoUnit } from '../entities/AutoUnit';
 import { Commander } from '../entities/Commander';
 import { Enemy, type EnemyScaling } from '../entities/Enemy';
@@ -154,6 +159,24 @@ interface SceneInitData {
   tier?: number;
 }
 
+/** Below this the sharp picture is dropped, once per visit. */
+const MIN_SHARP_FPS = 38;
+/** Keeps the Commander clear of the buttons at the bottom. */
+const CAMERA_OFFSET_Y = -35;
+/** Lets the camera go past the map, so the HUD does not hide what stands at its edges. */
+const HUD_ROOM = { top: 130, bottom: 170 };
+/** Fights are lit this far around the middle of the arena. */
+const ARENA_LIGHT_RADIUS = 240;
+const DEFEAT_FINALE_SEC = 0.9;
+const CHEER_SEC = 1.1;
+
+/** The last moments of a run, before the result is shown. */
+interface Finale {
+  slowSec: number;
+  cheerSec: number;
+  summary: GameEvents['run:ended'];
+}
+
 export class ExploreCombatScene extends Phaser.Scene {
   private stage!: StageDefinition;
   private eventPoints: WorldEventPoint[] = [];
@@ -200,6 +223,14 @@ export class ExploreCombatScene extends Phaser.Scene {
   private telemetryTimer = 0;
   private cooldownEmitTimer = 0;
   private worldTime = 0;
+  private scenery!: WorldScenery;
+  private frameGuard = new FrameGuard(MIN_SHARP_FPS, 4000);
+  private sharp = true;
+  private zoom = 1;
+  private zoomTarget = 1;
+  private bossIntro: { elapsedSec: number; roared: boolean } | null = null;
+  private bossIntroSeen = false;
+  private finale: Finale | null = null;
 
   constructor() {
     super('ExploreCombatScene');
@@ -248,19 +279,42 @@ export class ExploreCombatScene extends Phaser.Scene {
     this.telemetryTimer = 0;
     this.cooldownEmitTimer = 0;
     this.worldTime = 0;
+    this.zoom = 1;
+    this.zoomTarget = 1;
+    this.bossIntro = null;
+    this.bossIntroSeen = false;
+    this.finale = null;
+    this.setTimeScale(1);
 
     for (const skill of ACTIVE_SKILLS) {
       this.skillCooldowns[skill.id] = 0;
     }
 
-    this.cameras.main.setBounds(0, 0, this.stage.mapWidth, this.stage.mapHeight);
+    this.cameras.main.setBounds(
+      0,
+      -HUD_ROOM.top,
+      this.stage.mapWidth,
+      this.stage.mapHeight + HUD_ROOM.top + HUD_ROOM.bottom,
+    );
 
-    this.drawBiomeTerrain();
+    this.applyZoom();
+    this.scale.on(Phaser.Scale.Events.RESIZE, this.applyZoom, this);
+    this.scenery = new WorldScenery(
+      this,
+      this.stage,
+      SCENERY_CONFIG[this.stage.id] ?? SCENERY_CONFIG['stage_1']!,
+      this.layoutSeed,
+      this.eventPoints,
+    );
 
     this.unsubscribers.push(
       EventBus.on('save:updated', ({ saveState }) => {
         this.saveState = saveState;
         this.applyMetaStats();
+        if (saveState.settings.sharp !== this.sharp) {
+          this.sharp = saveState.settings.sharp;
+          applyRenderScale(this.game, this.sharp);
+        }
       }),
     );
     EventBus.emit('meta:syncRequested');
@@ -300,8 +354,8 @@ export class ExploreCombatScene extends Phaser.Scene {
     this.joystick = new VirtualJoystick(this);
 
     // Slight upward offset so trailing squad unit stays clear of bottom HUD bar
-    this.cameras.main.setFollowOffset(0, -35);
-    this.cameras.main.startFollow(this.commander.container, true, 0.12, 0.12);
+    this.cameras.main.startFollow(this.commander.container, false, 0.12, 0.12, 0, CAMERA_OFFSET_Y);
+    this.cameras.main.centerOn(this.commander.x, this.commander.y - CAMERA_OFFSET_Y);
 
     // EventBus bindings
     this.unsubscribers.push(
@@ -331,6 +385,9 @@ export class ExploreCombatScene extends Phaser.Scene {
       }),
       EventBus.on('event:choiceSelected', ({ choiceId }) => {
         this.handleEventChoice(choiceId);
+      }),
+      EventBus.on('cinematic:skip', () => {
+        if (this.bossIntro) this.endBossIntro();
       }),
       EventBus.on('game:pauseChanged', ({ paused }) => {
         this.isMenuPaused = paused;
@@ -733,52 +790,6 @@ export class ExploreCombatScene extends Phaser.Scene {
     }
   }
 
-  private drawBiomeTerrain(): void {
-    const { mapWidth, mapHeight, tileSize, themeColor, spawnPoint, camps, shrines, boss } = this.stage;
-    const g = this.add.graphics().setDepth(0);
-
-    g.fillStyle(Phaser.Display.Color.HexStringToColor(themeColor).color, 1);
-    g.fillRect(0, 0, mapWidth, mapHeight);
-
-    const altColor = this.stage.id === 'stage_1' ? 0x173427 : 0x2f2720;
-    g.fillStyle(altColor, 0.55);
-    for (let y = 0; y < mapHeight; y += tileSize) {
-      for (let x = 0; x < mapWidth; x += tileSize) {
-        if ((x / tileSize + y / tileSize) % 2 === 0) {
-          g.fillRect(x, y, tileSize, tileSize);
-        }
-      }
-    }
-
-    g.lineStyle(54, this.stage.id === 'stage_1' ? 0x3f3224 : 0x453a30, 0.45);
-    g.beginPath();
-    g.moveTo(spawnPoint.x, spawnPoint.y);
-    const orderedStops = [...camps, ...shrines].sort((a, b) => b.y - a.y);
-    for (const stop of orderedStops) {
-      g.lineTo(stop.x, stop.y);
-    }
-    g.lineTo(boss.x, boss.y);
-    g.strokePath();
-
-    g.lineStyle(22, this.stage.id === 'stage_1' ? 0x5c4732 : 0x5e4f41, 0.35);
-    g.strokePath();
-
-    const treeColor = this.stage.id === 'stage_1' ? 0x0d1f17 : 0x1d1712;
-    const leafColor = this.stage.id === 'stage_1' ? 0x1b4332 : 0x3a2e25;
-    for (let i = 0; i < 48; i += 1) {
-      const side = i % 2 === 0 ? 1 : -1;
-      const px = side === 1 ? 36 + ((i * 37) % 120) : mapWidth - 36 - ((i * 41) % 120);
-      const py = 60 + ((i * 97) % (mapHeight - 120));
-      g.fillStyle(treeColor, 0.9);
-      g.fillCircle(px, py + 6, 26);
-      g.fillStyle(leafColor, 0.85);
-      g.fillCircle(px, py, 21);
-    }
-
-    g.lineStyle(8, 0x0a0f1a, 0.95);
-    g.strokeRect(4, 4, mapWidth - 8, mapHeight - 8);
-  }
-
   private get enemyScaling(): EnemyScaling {
     return {
       stat: this.stage.enemyStatScale * this.tierMods.enemyStatMult,
@@ -799,6 +810,7 @@ export class ExploreCombatScene extends Phaser.Scene {
 
       const label = this.add
         .text(def.x, def.y - def.aggroRadius + 18, t('world.camp.label', { num: index + 1 }), {
+          resolution: TEXT_RESOLUTION,
           fontSize: '12px',
           fontStyle: 'bold',
           color: '#fca5a5',
@@ -887,6 +899,7 @@ export class ExploreCombatScene extends Phaser.Scene {
         .setDepth(24);
       const label = this.add
         .text(point.x, point.y - 44, t(def.nameKey), {
+          resolution: TEXT_RESOLUTION,
           fontSize: '11px',
           fontStyle: 'bold',
           color: def.color,
@@ -1007,9 +1020,17 @@ export class ExploreCombatScene extends Phaser.Scene {
   }
 
   update(_time: number, deltaMs: number): void {
-    if (this.runEnded || this.isPaused) return;
+    if (this.isPaused) return;
+    // Phaser smooths deltaMs, which hides a slow device; rawDelta is the real frame time.
+    if (getRenderScale() > 1 && this.frameGuard.push(this.game.loop.rawDelta)) giveUpSharpness(this.game);
 
-    const dtSec = Math.min(0.05, deltaMs / 1000);
+    const realSec = Math.min(0.05, deltaMs / 1000);
+    const dtSec = realSec * this.time.timeScale;
+    this.updateCinematics(realSec);
+    this.events.emit(RIG_TICK, dtSec);
+    this.scenery.update(dtSec, this.commander);
+    if (this.runEnded || this.bossIntro) return;
+
     this.worldTime += dtSec;
 
     // Commander stays manually controllable even during combat (dodge AoE, scoop loot, cast skills)
@@ -1078,6 +1099,10 @@ export class ExploreCombatScene extends Phaser.Scene {
     if (!this.bossZone.defeated) {
       this.bossZone.dangerRing.setAlpha(0.65 + Math.sin(this.worldTime * 3) * 0.25);
       if (inBossZone && !this.combat.isActive) {
+        if (!this.bossIntroSeen) {
+          this.startBossIntro();
+          return;
+        }
         this.startBossCombat();
       }
     }
@@ -1095,6 +1120,7 @@ export class ExploreCombatScene extends Phaser.Scene {
   }
 
   private startCampCombat(camp: CampRuntime): void {
+    this.fog.lightArea(camp.def.x, camp.def.y, ARENA_LIGHT_RADIUS);
     EventBus.emit('world:toast', { text: t('combat.startCamp'), tone: 'warning' });
     this.combat.startCombat({
       campId: camp.def.id,
@@ -1106,6 +1132,95 @@ export class ExploreCombatScene extends Phaser.Scene {
       squad: this.squad,
       enemies: camp.enemies,
     });
+  }
+
+  private applyZoom(): void {
+    this.cameras.main.setZoom(getRenderScale() * this.zoom);
+  }
+
+  private setTimeScale(scale: number): void {
+    this.time.timeScale = scale;
+    this.tweens.timeScale = scale;
+  }
+
+  private startBossIntro(): void {
+    this.bossIntroSeen = true;
+    this.fog.lightArea(this.bossZone.x, this.bossZone.y, ARENA_LIGHT_RADIUS);
+    this.bossIntro = { elapsedSec: 0, roared: false };
+    this.zoomTarget = VFX_CONFIG.cinematic.zoom;
+    this.cameras.main.startFollow(this.bossZone.enemy.container, false, 0.09, 0.09);
+    this.bossZone.enemy.aimAt(this.commander.x);
+    EventBus.emit('cinematic:bossIntro', { bossName: this.bossZone.name });
+  }
+
+  private endBossIntro(): void {
+    this.bossIntro = null;
+    this.followCommander();
+    EventBus.emit('cinematic:bossIntro', { bossName: null });
+    this.startBossCombat();
+  }
+
+  private followCommander(): void {
+    this.zoomTarget = 1;
+    this.cameras.main.startFollow(this.commander.container, false, 0.12, 0.12, 0, CAMERA_OFFSET_Y);
+  }
+
+  /** Runs on real time, so slow motion does not slow the camera down as well. */
+  private updateCinematics(realSec: number): void {
+    if (Math.abs(this.zoomTarget - this.zoom) > 0.001) {
+      this.zoom += (this.zoomTarget - this.zoom) * (1 - Math.exp(-5 * realSec));
+      this.applyZoom();
+    }
+
+    if (this.bossIntro) {
+      const { cinematic } = VFX_CONFIG;
+      this.bossIntro.elapsedSec += realSec;
+      if (!this.bossIntro.roared && this.bossIntro.elapsedSec >= cinematic.roarAtSec) {
+        this.bossIntro.roared = true;
+        const { enemy } = this.bossZone;
+        enemy.playRoar();
+        this.vfx.ring(enemy.x, enemy.y, enemy.archetype.radius * 4, 0xfca5a5, 620, 260);
+        EventBus.emit('sfx:play', { id: 'enrage' });
+        EventBus.emit('fx:shake', { strength: 'heavy' });
+      }
+      if (this.bossIntro.elapsedSec >= cinematic.introSec) this.endBossIntro();
+    }
+
+    if (this.finale) this.updateFinale(this.finale, realSec);
+  }
+
+  /** Lets the last blow be seen before the result covers the screen. */
+  private startFinale(summary: GameEvents['run:ended']): void {
+    this.runEnded = true;
+    const { killSlowmoSec, killSlowmoScale, zoom } = VFX_CONFIG.cinematic;
+    if (summary.victory) {
+      this.finale = { slowSec: killSlowmoSec, cheerSec: CHEER_SEC, summary };
+      this.setTimeScale(killSlowmoScale);
+      this.zoomTarget = zoom;
+      this.cameras.main.startFollow(this.bossZone.enemy.container, false, 0.12, 0.12);
+    } else {
+      this.finale = { slowSec: 0, cheerSec: DEFEAT_FINALE_SEC, summary };
+    }
+  }
+
+  private updateFinale(finale: Finale, realSec: number): void {
+    if (finale.slowSec > 0) {
+      finale.slowSec -= realSec;
+      if (finale.slowSec > 0) return;
+      this.setTimeScale(1);
+      this.followCommander();
+      this.cheer();
+      return;
+    }
+    finale.cheerSec -= realSec;
+    if (finale.cheerSec > 0) return;
+    this.finale = null;
+    EventBus.emit('run:ended', finale.summary);
+  }
+
+  private cheer(): void {
+    this.commander.cheer(this.runEnded);
+    for (const unit of this.squad) unit.cheer(this.runEnded);
   }
 
   private startBossCombat(): void {
@@ -1164,7 +1279,8 @@ export class ExploreCombatScene extends Phaser.Scene {
   private playShake(strength: ShakeStrength): void {
     if (!this.saveState.settings.shake) return;
     const { ms, intensity, vibrateMs } = FEEL_CONFIG.shake[strength];
-    this.cameras.main.shake(ms, intensity);
+    // Phaser scales the shake by both canvas size and zoom.
+    this.cameras.main.shake(ms, intensity / getRenderScale());
     if (vibrateMs > 0) navigator.vibrate?.(vibrateMs);
   }
 
@@ -1256,8 +1372,7 @@ export class ExploreCombatScene extends Phaser.Scene {
 
   private handleCombatEnded(campId: string, victory: boolean, isBoss: boolean): void {
     if (!victory) {
-      this.runEnded = true;
-      EventBus.emit('run:ended', {
+      this.startFinale({
         victory: false,
         stageId: this.stage.id,
         tier: this.tier,
@@ -1296,7 +1411,6 @@ export class ExploreCombatScene extends Phaser.Scene {
       this.dropItem(guaranteedItem, this.bossZone.x, this.bossZone.y);
       EventBus.emit('loot:pickedUp', { gold: 0, exp: 0, item: guaranteedItem });
 
-      this.runEnded = true;
       const goldEarned = Math.round(
         (this.runState.gold + bossDef.goldReward) * this.tierMods.rewardMult,
       );
@@ -1307,7 +1421,7 @@ export class ExploreCombatScene extends Phaser.Scene {
         goldEarned,
         expEarned,
       });
-      EventBus.emit('run:ended', {
+      this.startFinale({
         victory: true,
         stageId: this.stage.id,
         tier: this.tier,
@@ -1353,13 +1467,14 @@ export class ExploreCombatScene extends Phaser.Scene {
         }
       }
 
+      this.cheer();
       EventBus.emit('world:toast', { text: t('combat.victoryCamp'), tone: 'heal' });
       this.emitRunState();
     }
   }
 
   private tryCastSkill(skillId: string): void {
-    if (this.runEnded || this.isPaused || !this.commander.alive) return;
+    if (this.runEnded || this.isPaused || this.bossIntro || !this.commander.alive) return;
     const skill: ActiveSkillDefinition | undefined = SKILL_MAP[skillId];
     if (!skill) return;
 
@@ -1380,6 +1495,7 @@ export class ExploreCombatScene extends Phaser.Scene {
       COMMANDER_BASE_STATS,
     );
     this.skillCooldowns[skillId] = skill.cooldownSec;
+    this.commander.playCommand();
     const look = VFX_CONFIG.skills[skillId];
     EventBus.emit('quest:progress', { metric: 'skillsCast' });
 
@@ -1848,6 +1964,7 @@ export class ExploreCombatScene extends Phaser.Scene {
 
   private cleanup(): void {
     this.sceneReady = false;
+    this.scale.off(Phaser.Scale.Events.RESIZE, this.applyZoom, this);
     this.tweens?.resumeAll();
     for (const unsub of this.unsubscribers) {
       unsub();

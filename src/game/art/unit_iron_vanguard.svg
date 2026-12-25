@@ -1,80 +1,99 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" stroke-linejoin="round" stroke-linecap="round">
   <defs>
     <linearGradient id="vanguard_visor_glow" x1="0" y1="0" x2="1" y2="0">
-      <stop offset="0%" stop-color="#0284c7"/>
-      <stop offset="50%" stop-color="#38bdf8"/>
-      <stop offset="100%" stop-color="#e0f2fe"/>
+      <stop offset="0%" stop-color="#0284c7" />
+      <stop offset="50%" stop-color="#38bdf8" />
+      <stop offset="100%" stop-color="#e0f2fe" />
     </linearGradient>
     <radialGradient id="vanguard_emblem_glow" cx="50%" cy="50%" r="50%">
-      <stop offset="0%" stop-color="#e0f2fe" stop-opacity="0.95"/>
-      <stop offset="45%" stop-color="#38bdf8" stop-opacity="0.65"/>
-      <stop offset="100%" stop-color="#38bdf8" stop-opacity="0"/>
+      <stop offset="0%" stop-color="#e0f2fe" stop-opacity="0.95" />
+      <stop offset="45%" stop-color="#38bdf8" stop-opacity="0.65" />
+      <stop offset="100%" stop-color="#38bdf8" stop-opacity="0" />
     </radialGradient>
   </defs>
-
-  <g stroke-linejoin="round" stroke-linecap="round">
-    <!-- Left Arm & Short Mace -->
+  <g data-bone="legB" data-pivot="50,96">
+    <path d="M 42 96 L 60 96 L 60 116 C 60 119 38 119 38 115 L 40 104 Z" fill="#475569" stroke="#0b1020" stroke-width="4" />
+    <path d="M 41 106 L 56 106 L 56 116 L 40 116 Z" fill="#334155" />
+  </g>
+  <g data-bone="armB" data-pivot="38,72">
     <g>
-      <path d="M 32 82 L 20 50 L 26 48 L 38 80 Z" fill="#475569" stroke="#0b1020" stroke-width="4"/>
-      <path d="M 22 49 L 25 48 L 37 79 L 34 80 Z" fill="#94a3b8"/>
-      <polygon points="10,42 16,36 16,28 24,32 32,28 30,36 36,42 28,46 26,54 18,50 12,52 14,46" fill="#94a3b8" stroke="#0b1020" stroke-width="4"/>
-      <polygon points="12,44 18,50 26,52 24,42 14,40" fill="#475569"/>
-      <polygon points="22,34 30,30 34,40 26,38" fill="#e2e8f0"/>
-      <circle cx="32" cy="82" r="9" fill="#94a3b8" stroke="#0b1020" stroke-width="4"/>
-      <path d="M 25 84 A 8 8 0 0 0 36 89 L 30 81 Z" fill="#475569"/>
-      <path d="M 30 75 A 7 7 0 0 1 38 80 L 33 80 Z" fill="#e2e8f0"/>
+      <path d="M 32 82 L 20 50 L 26 48 L 38 80 Z" fill="#475569" stroke="#0b1020" stroke-width="4" />
+      <path d="M 22 49 L 25 48 L 37 79 L 34 80 Z" fill="#94a3b8" />
+      <polygon points="10,42 16,36 16,28 24,32 32,28 30,36 36,42 28,46 26,54 18,50 12,52 14,46" fill="#94a3b8" stroke="#0b1020" stroke-width="4" />
+      <polygon points="12,44 18,50 26,52 24,42 14,40" fill="#475569" />
+      <polygon points="22,34 30,30 34,40 26,38" fill="#e2e8f0" />
+      <circle cx="32" cy="82" r="9" fill="#94a3b8" stroke="#0b1020" stroke-width="4" />
+      <path d="M 25 84 A 8 8 0 0 0 36 89 L 30 81 Z" fill="#475569" />
+      <path d="M 30 75 A 7 7 0 0 1 38 80 L 33 80 Z" fill="#e2e8f0" />
     </g>
-
-    <!-- Back Leg -->
-    <path d="M 42 96 L 60 96 L 60 116 C 60 119 38 119 38 115 L 40 104 Z" fill="#475569" stroke="#0b1020" stroke-width="4"/>
-    <path d="M 41 106 L 56 106 L 56 116 L 40 116 Z" fill="#334155"/>
-
-    <!-- Left Pauldron -->
-    <path d="M 24 78 C 22 62 38 56 50 64 L 46 84 C 36 86 26 84 24 78 Z" fill="#94a3b8" stroke="#0b1020" stroke-width="4"/>
-    <path d="M 25 77 C 27 83 36 84 45 82 L 40 70 C 32 72 26 73 25 77 Z" fill="#475569"/>
-    <path d="M 30 64 C 36 60 44 61 48 65 L 42 69 C 37 66 32 66 30 64 Z" fill="#e2e8f0"/>
-
-    <!-- Compact Cuirass -->
-    <path d="M 42 66 L 84 66 L 82 100 L 42 100 Z" fill="#94a3b8" stroke="#0b1020" stroke-width="4"/>
-    <path d="M 44 68 L 58 68 L 56 98 L 44 98 Z" fill="#475569"/>
-    <path d="M 66 68 L 82 68 L 81 82 L 68 78 Z" fill="#e2e8f0"/>
-    <rect x="42" y="88" width="40" height="8" fill="#1e293b" stroke="#0b1020" stroke-width="2.5"/>
-    <rect x="58" y="87" width="10" height="10" rx="2" fill="#38bdf8" stroke="#0b1020" stroke-width="2"/>
-
-    <!-- Front Leg -->
-    <path d="M 60 96 L 80 96 L 86 117 C 86 120 58 120 58 117 Z" fill="#94a3b8" stroke="#0b1020" stroke-width="4"/>
-    <path d="M 60 100 L 68 100 L 68 118 L 60 118 Z" fill="#475569"/>
-    <path d="M 72 99 L 79 99 L 83 115 L 75 113 Z" fill="#e2e8f0"/>
-
-    <!-- Tall Blue Plume -->
-    <path d="M 42 28 C 32 14 48 6 70 10 C 60 16 60 22 68 28 Z" fill="#2563eb" stroke="#0b1020" stroke-width="4"/>
-    <path d="M 44 26 C 40 20 42 15 48 13 C 46 18 48 23 54 26 Z" fill="#1e3a8a"/>
-    <path d="M 52 11 C 58 9 64 10 68 11 C 62 14 58 17 56 20 C 55 16 54 13 52 11 Z" fill="#60a5fa"/>
-
-    <!-- Closed Steel Helmet (45% height) -->
-    <path d="M 40 46 C 40 26 84 24 88 46 L 86 68 L 66 74 L 42 68 Z" fill="#94a3b8" stroke="#0b1020" stroke-width="4"/>
-    <path d="M 42 46 C 42 60 44 66 44 66 L 64 72 L 60 54 C 50 54 44 50 42 46 Z" fill="#475569"/>
-    <path d="M 56 29 C 70 28 82 34 85 44 L 74 44 C 70 36 62 32 56 29 Z" fill="#e2e8f0"/>
-    <!-- Helmet Visor Slit & Cheek Ridge -->
-    <polygon points="56,46 86,44 85,54 58,54" fill="#0b1020" stroke="#0b1020" stroke-width="2"/>
-    <polygon points="60,48 84,47 83,52 61,52" fill="url(#vanguard_visor_glow)"/>
-    <line x1="66" y1="54" x2="66" y2="72" stroke="#0b1020" stroke-width="2.5"/>
-
-    <!-- Right Pauldron -->
-    <path d="M 60 66 C 64 56 84 56 90 70 L 82 86 L 62 82 Z" fill="#94a3b8" stroke="#0b1020" stroke-width="4"/>
-    <path d="M 63 80 L 81 84 L 78 74 L 64 74 Z" fill="#475569"/>
-    <path d="M 68 60 C 76 59 84 62 87 68 L 76 68 Z" fill="#e2e8f0"/>
-
-    <!-- HUGE Steel Tower Shield (Right Side) -->
-    <path d="M 74 52 C 90 46 106 46 118 52 L 116 96 L 96 114 L 76 96 Z" fill="#94a3b8" stroke="#0b1020" stroke-width="4"/>
-    <path d="M 76 54 L 84 52 L 84 95 L 96 111 L 78 95 Z" fill="#475569"/>
-    <path d="M 98 49 L 116 54 L 115 74 L 106 62 L 96 52 Z" fill="#e2e8f0"/>
-    <!-- Shield Inner Plate -->
-    <path d="M 82 58 C 92 54 102 54 110 58 L 109 92 L 96 104 L 83 92 Z" fill="#64748b" stroke="#0b1020" stroke-width="2.5"/>
-    <path d="M 84 60 L 94 57 L 94 100 L 85 91 Z" fill="#475569"/>
-    <!-- Glowing Cyan Emblem -->
-    <circle cx="96" cy="78" r="18" fill="url(#vanguard_emblem_glow)"/>
-    <polygon points="96,62 106,76 96,94 86,76" fill="#38bdf8" stroke="#0b1020" stroke-width="2.5"/>
-    <polygon points="96,66 102,76 96,88 92,76" fill="#e0f2fe"/>
+    <path d="M 24 78 C 22 62 38 56 50 64 L 46 84 C 36 86 26 84 24 78 Z" fill="#94a3b8" stroke="#0b1020" stroke-width="4" />
+    <path d="M 25 77 C 27 83 36 84 45 82 L 40 70 C 32 72 26 73 25 77 Z" fill="#475569" />
+    <path d="M 30 64 C 36 60 44 61 48 65 L 42 69 C 37 66 32 66 30 64 Z" fill="#e2e8f0" />
+  </g>
+  <g data-bone="body" data-pivot="62,98">
+    <path d="M 42 66 L 84 66 L 82 100 L 42 100 Z" fill="#94a3b8" stroke="#0b1020" stroke-width="4" />
+    <path d="M 44 68 L 58 68 L 56 98 L 44 98 Z" fill="#475569" />
+    <path d="M 66 68 L 82 68 L 81 82 L 68 78 Z" fill="#e2e8f0" />
+    <rect x="42" y="88" width="40" height="8" fill="#1e293b" stroke="#0b1020" stroke-width="2.5" />
+    <rect x="58" y="87" width="10" height="10" rx="2" fill="#38bdf8" stroke="#0b1020" stroke-width="2" />
+  </g>
+  <g data-bone="legF" data-pivot="70,96">
+    <path d="M 60 96 L 80 96 L 86 117 C 86 120 58 120 58 117 Z" fill="#94a3b8" stroke="#0b1020" stroke-width="4" />
+    <path d="M 60 100 L 68 100 L 68 118 L 60 118 Z" fill="#475569" />
+    <path d="M 72 99 L 79 99 L 83 115 L 75 113 Z" fill="#e2e8f0" />
+  </g>
+  <g data-bone="head" data-pivot="64,68">
+    <path d="M 42 28 C 32 14 48 6 70 10 C 60 16 60 22 68 28 Z" fill="#2563eb" stroke="#0b1020" stroke-width="4" />
+    <path d="M 44 26 C 40 20 42 15 48 13 C 46 18 48 23 54 26 Z" fill="#1e3a8a" />
+    <path d="M 52 11 C 58 9 64 10 68 11 C 62 14 58 17 56 20 C 55 16 54 13 52 11 Z" fill="#60a5fa" />
+    <path d="M 40 46 C 40 26 84 24 88 46 L 86 68 L 66 74 L 42 68 Z" fill="#94a3b8" stroke="#0b1020" stroke-width="4" />
+    <path d="M 42 46 C 42 60 44 66 44 66 L 64 72 L 60 54 C 50 54 44 50 42 46 Z" fill="#475569" />
+    <path d="M 56 29 C 70 28 82 34 85 44 L 74 44 C 70 36 62 32 56 29 Z" fill="#e2e8f0" />
+    <polygon points="56,46 86,44 85,54 58,54" fill="#0b1020" stroke="#0b1020" stroke-width="2" />
+    <polygon points="60,48 84,47 83,52 61,52" fill="url(#vanguard_visor_glow)" />
+    <line x1="66" y1="54" x2="66" y2="72" stroke="#0b1020" stroke-width="2.5" />
+    <g data-star="2">
+      <path d="M 44 37 Q 66 33 87 38 L 86 42 Q 66 38 45 41 Z" fill="#facc15" stroke="#0b1020" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" />
+      <path d="M 66 35 Q 76 35 85 38 L 85 40 Q 76 38 66 37 Z" fill="#fef08a" stroke="none" />
+      <path d="M 46 38 Q 55 37 64 37 L 64 39 Q 55 39 46 40 Z" fill="#b45309" stroke="none" />
+      <polygon points="74,34 78,38 74,42 70,38" fill="#facc15" stroke="#0b1020" stroke-width="2" stroke-linejoin="round" />
+    </g>
+    <g data-star="3">
+      <path d="M 56 30 Q 52 16 66 8 Q 74 14 70 22 Q 82 10 94 6 Q 90 22 76 29 Z" fill="#facc15" stroke="#0b1020" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" />
+      <path d="M 57 29 Q 55 18 66 11 L 68 23 Z" fill="#b45309" stroke="none" />
+      <path d="M 72 24 Q 82 13 92 8 Q 88 18 76 25 Z" fill="#fef08a" stroke="none" />
+      <polygon points="72,33 75,22 83,19 89,26 86,33" fill="#facc15" stroke="#0b1020" stroke-width="2" stroke-linejoin="round" />
+      <polygon points="81,21 85,26 81,31 77,26" fill="#38bdf8" stroke="#0b1020" stroke-width="2" stroke-linejoin="round" />
+      <circle cx="82" cy="24" r="1.5" fill="#fef08a" stroke="none" />
+    </g>
+  </g>
+  <g data-bone="armF" data-pivot="78,70">
+    <path d="M 60 66 C 64 56 84 56 90 70 L 82 86 L 62 82 Z" fill="#94a3b8" stroke="#0b1020" stroke-width="4" />
+    <path d="M 63 80 L 81 84 L 78 74 L 64 74 Z" fill="#475569" />
+    <path d="M 68 60 C 76 59 84 62 87 68 L 76 68 Z" fill="#e2e8f0" />
+    <path d="M 74 52 C 90 46 106 46 118 52 L 116 96 L 96 114 L 76 96 Z" fill="#94a3b8" stroke="#0b1020" stroke-width="4" />
+    <path d="M 76 54 L 84 52 L 84 95 L 96 111 L 78 95 Z" fill="#475569" />
+    <path d="M 98 49 L 116 54 L 115 74 L 106 62 L 96 52 Z" fill="#e2e8f0" />
+    <path d="M 82 58 C 92 54 102 54 110 58 L 109 92 L 96 104 L 83 92 Z" fill="#64748b" stroke="#0b1020" stroke-width="2.5" />
+    <path d="M 84 60 L 94 57 L 94 100 L 85 91 Z" fill="#475569" />
+    <circle cx="96" cy="78" r="18" fill="url(#vanguard_emblem_glow)" />
+    <polygon points="96,62 106,76 96,94 86,76" fill="#38bdf8" stroke="#0b1020" stroke-width="2.5" />
+    <polygon points="96,66 102,76 96,88 92,76" fill="#e0f2fe" />
+    <g data-star="2">
+      <polygon points="76,52 96,47 116,52 114,57 96,52 78,57" fill="#facc15" stroke="#0b1020" stroke-width="2" stroke-linejoin="round" />
+      <polygon points="96,48 115,52 113,56 96,51" fill="#fef08a" stroke="none" />
+      <circle cx="80" cy="59" r="3" fill="#facc15" stroke="#0b1020" stroke-width="2" />
+      <circle cx="112" cy="59" r="3" fill="#fef08a" stroke="#0b1020" stroke-width="2" />
+      <circle cx="84" cy="91" r="3" fill="#b45309" stroke="#0b1020" stroke-width="2" />
+      <circle cx="108" cy="91" r="3" fill="#facc15" stroke="#0b1020" stroke-width="2" />
+    </g>
+    <g data-star="3">
+      <polygon points="116,64 123,61 117,74" fill="#fef08a" stroke="#0b1020" stroke-width="2" stroke-linejoin="round" />
+      <polygon points="76,64 67,61 75,74" fill="#b45309" stroke="#0b1020" stroke-width="2" stroke-linejoin="round" />
+      <polygon points="106,95 117,102 103,103" fill="#facc15" stroke="#0b1020" stroke-width="2" stroke-linejoin="round" />
+      <polygon points="86,95 75,102 89,103" fill="#b45309" stroke="#0b1020" stroke-width="2" stroke-linejoin="round" />
+      <polygon points="90,108 96,122 102,108" fill="#facc15" stroke="#0b1020" stroke-width="2" stroke-linejoin="round" />
+      <polygon points="93,110 96,118 99,110" fill="#38bdf8" stroke="none" />
+    </g>
   </g>
 </svg>

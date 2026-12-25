@@ -18,3 +18,6 @@ export * from './tiers';
 export * from './tutorial';
 export * from './worldEvents';
 export * from './facing';
+export * from './display';
+export * from './rigPose';
+export * from './scenery';

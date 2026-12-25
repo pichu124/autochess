@@ -2,8 +2,10 @@ import Phaser from 'phaser';
 import { createBossPhaseState } from '../../core/bossPhase';
 import { type Facing, turnToward } from '../../core/facing';
 import type { EnemyArchetype, EnemyBossConfig } from '../../core/types';
-import { VFX_CONFIG, t } from '../../data';
+import { RIG_CONFIG, VFX_CONFIG, t } from '../../data';
+import { TEXT_RESOLUTION } from '../renderScale';
 import type { VfxSystem } from '../systems/VfxSystem';
+import { CharacterRig } from './CharacterRig';
 
 export interface EnemyScaling {
   stat: number;
@@ -20,8 +22,9 @@ export class Enemy {
   readonly bossConfig: EnemyBossConfig | null;
   readonly container: Phaser.GameObjects.Container;
   private readonly scene: Phaser.Scene;
-  private readonly sprite: Phaser.GameObjects.Image;
+  private readonly rig: CharacterRig;
   private readonly hpFill: Phaser.GameObjects.Rectangle;
+  private readonly hpBack: Phaser.GameObjects.Rectangle;
   private readonly stunBadge: Phaser.GameObjects.Text;
   private readonly barWidth: number;
 
@@ -89,32 +92,24 @@ export class Enemy {
     const displayScale = isBoss ? VFX_CONFIG.sprites.bossScale : VFX_CONFIG.sprites.enemyScale;
     const size = archetype.radius * displayScale;
     const shadow = scene.add.ellipse(0, size * 0.43, size * 0.75, size * 0.22, 0x000000, 0.35);
-    this.sprite = scene.add.image(0, 0, `enemy_${archetype.id}`).setDisplaySize(size, size).setFlipX(true);
+    this.rig = new CharacterRig(scene, `enemy_${archetype.id}`, size);
+    this.rig.face(this.facing);
     this.aura = scene.add
       .image(0, 0, 'fx_glow')
       .setDisplaySize(size * 1.7, size * 1.7)
       .setTint(0xff3b1f)
       .setBlendMode(Phaser.BlendModes.ADD)
       .setVisible(false);
-    // Slow breathing, so nobody stands frozen.
-    scene.tweens.add({
-      targets: this.sprite,
-      scaleY: this.sprite.scaleY * 1.045,
-      duration: 700 + Math.random() * 300,
-      yoyo: true,
-      repeat: -1,
-      ease: 'Sine.easeInOut',
-    });
-
     this.barWidth = isBoss ? 76 : 36;
     const barY = -size * 0.55 - 8;
-    const hpBg = scene.add.rectangle(0, barY, this.barWidth + 2, isBoss ? 8 : 5, 0x0f172a, 0.92);
+    this.hpBack = scene.add.rectangle(0, barY, this.barWidth + 2, isBoss ? 8 : 5, 0x0f172a, 0.92);
     this.hpFill = scene.add
       .rectangle(-this.barWidth / 2, barY, this.barWidth, isBoss ? 6 : 3, isBoss ? 0xdc2626 : 0xf87171, 1)
       .setOrigin(0, 0.5);
 
     this.stunBadge = scene.add
       .text(0, barY - 12, t('combat.stun'), {
+        resolution: TEXT_RESOLUTION,
         fontSize: '9px',
         fontStyle: 'bold',
         color: '#fef08a',
@@ -124,11 +119,12 @@ export class Enemy {
       .setOrigin(0.5)
       .setVisible(false);
 
-    const children: Phaser.GameObjects.GameObject[] = [shadow, this.aura, this.sprite, hpBg, this.hpFill, this.stunBadge];
+    const children: Phaser.GameObjects.GameObject[] = [shadow, this.aura, this.rig.view, this.hpBack, this.hpFill, this.stunBadge];
 
     if (isBoss) {
       const badge = scene.add
         .text(0, barY - 22, `${t('world.boss.label')}: ${t(archetype.nameKey)}`, {
+          resolution: TEXT_RESOLUTION,
           fontSize: '12px',
           fontStyle: 'bold',
           color: '#fef08a',
@@ -169,11 +165,13 @@ export class Enemy {
 
   private faceBy(dx: number): void {
     this.facing = turnToward(this.facing, dx, VFX_CONFIG.sprites.turnDeadZone);
-    this.sprite.setFlipX(this.facing < 0);
+    this.rig.face(this.facing);
   }
 
+  /** Turns to the target, and pulls back once the next blow is close. */
   aimAt(tx: number): void {
     this.faceBy(tx - this.container.x);
+    if (this.attackTimer <= RIG_CONFIG.windupSec) this.rig.windUp();
   }
 
   snapTo(x: number, y: number): void {
@@ -209,11 +207,12 @@ export class Enemy {
     if (!this.alive || durationSec <= 0) return;
     this.stunRemainingSec = Math.max(this.stunRemainingSec, durationSec);
     this.stunBadge.setVisible(true);
-    this.sprite.setTint(0xfde047);
+    this.rig.setTint(0xfde047);
   }
 
   enrage(): void {
     this.enraged = true;
+    this.rig.play('roar');
     this.aura.setVisible(true);
     this.resetTint();
   }
@@ -225,7 +224,7 @@ export class Enemy {
     if (this.dashRemainingSec > 0) {
       if (this.emberTimer > 0) return;
       this.emberTimer = 0.035;
-      vfx.afterimage(this.sprite, this.x, this.y, 0xff5a3c);
+      vfx.afterimage(this.rig, this.x, this.y, 0xff5a3c);
     } else if (this.enraged) {
       this.aura.setAlpha(0.55 + Math.sin(this.scene.time.now / 160) * 0.2);
       if (this.emberTimer > 0) return;
@@ -235,8 +234,8 @@ export class Enemy {
   }
 
   private resetTint(): void {
-    if (this.enraged) this.sprite.setTint(0xff9a8a);
-    else this.sprite.clearTint();
+    if (this.enraged) this.rig.setTint(0xff9a8a);
+    else this.rig.clearTint();
   }
 
   dashTo(x: number, y: number, durationSec: number): void {
@@ -250,12 +249,21 @@ export class Enemy {
     });
   }
 
+  playAttack(): void {
+    this.rig.strike();
+  }
+
+  /** Rears back while a special move is announced. */
+  playRoar(): void {
+    this.rig.play('roar');
+  }
+
   lungeToward(tx: number, ty: number): void {
     const dx = tx - this.container.x;
     const dy = ty - this.container.y;
     const dist = Math.max(1, Math.hypot(dx, dy));
     this.scene.tweens.add({
-      targets: this.sprite,
+      targets: this.rig.offset,
       x: (dx / dist) * 7,
       y: (dy / dist) * 7,
       duration: 80,
@@ -274,16 +282,13 @@ export class Enemy {
     const now = this.scene.time.now;
     if (isCrit && !this.isBoss && now - this.lastFlashAt >= MIN_FLASH_GAP_MS) {
       this.lastFlashAt = now;
-      this.sprite.setTintFill(0xffffff);
-    } else this.sprite.setTint(0xffb4a8);
-    this.scene.tweens.add({
-      targets: this.sprite,
-      angle: { from: isCrit ? 10 : 4, to: 0 },
-      duration: isCrit ? 160 : 90,
-    });
+      this.rig.setTintFill(0xffffff);
+    } else this.rig.setTint(0xffb4a8);
+    // Bosses only flinch at heavy blows, or they would never stand still.
+    if (isCrit || !this.isBoss) this.rig.flinch();
     this.scene.time.delayedCall(70, () => {
       if (this.alive) {
-        if (this.stunRemainingSec > 0) this.sprite.setTint(0xfde047);
+        if (this.stunRemainingSec > 0) this.rig.setTint(0xfde047);
         else this.resetTint();
       }
     });
@@ -291,11 +296,14 @@ export class Enemy {
     if (this.hp <= 0) {
       this.alive = false;
       this.stunBadge.setVisible(false);
+      this.aura.setVisible(false);
+      this.hpBack.setVisible(false);
+      this.rig.play('fall');
       this.scene.tweens.add({
         targets: this.container,
-        scale: 0.2,
         alpha: 0,
-        duration: 220,
+        delay: RIG_CONFIG.clips.fall.durationSec * 1000,
+        duration: 260,
         onComplete: () => this.container.setVisible(false),
       });
       return true;
@@ -306,7 +314,8 @@ export class Enemy {
 
   private spawnFloatingText(text: string, color: string, sizePx: number): void {
     const label = this.scene.add
-      .text(this.container.x + (Math.random() - 0.5) * 16, this.container.y - this.sprite.displayHeight / 2 - 8, text, {
+      .text(this.container.x + (Math.random() - 0.5) * 16, this.container.y - this.rig.size / 2 - 8, text, {
+        resolution: TEXT_RESOLUTION,
         fontSize: `${sizePx}px`,
         fontStyle: 'bold',
         color,
@@ -332,7 +341,7 @@ export class Enemy {
   }
 
   destroy(): void {
-    this.scene.tweens.killTweensOf(this.sprite);
+    this.scene.tweens.killTweensOf(this.rig.offset);
     this.container.destroy();
   }
 }

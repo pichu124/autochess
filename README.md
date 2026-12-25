@@ -22,9 +22,13 @@ Bật một lần: Settings > Pages > Build and deployment > Source: **GitHub Ac
 - **Trùm:** còn nửa máu thì nổi giận, gọi quái, lao thẳng hoặc bắn đạn vòng tròn.
 - **Doanh trại (nút Chỉ Huy):** trang bị, thiên phú, chọn màn và bậc, 3 nhiệm vụ mỗi ngày, sổ tay tướng và trang bị, nút tắt âm thanh và rung.
 
-Muốn chỉnh cân bằng, sửa các file trong `src/data/`: `stages.json` (màn, trùm, bậc khó, thẻ), `events.json` (sự kiện), `goals.json` (nhiệm vụ, hướng dẫn), `feel.json` (âm thanh, rung), `vfx.json` (cỡ hình, màu và kiểu hiệu ứng kỹ năng).
+Muốn chỉnh cân bằng, sửa các file trong `src/data/`: `stages.json` (màn, trùm, bậc khó, thẻ), `events.json` (sự kiện), `goals.json` (nhiệm vụ, hướng dẫn), `feel.json` (âm thanh, rung), `vfx.json` (cỡ hình, màu và kiểu hiệu ứng kỹ năng, cảnh trùm ra mắt), `rigs.json` (tư thế và nhịp cử động của nhân vật), `scenery.json` (nền đất, cây cối, sương và đom đóm của từng màn).
 
 Hình nhân vật, quái, trùm và hiệu ứng là các file SVG trong `src/game/art/`, tên file trùng với mã hình trong game. Muốn đổi hình, ghi đè file đó (nhân vật vẽ quay mặt sang phải). Nếu một hình bị lỗi, game tự vẽ hình đơn giản thay thế.
+
+Mỗi nhân vật gồm nhiều bộ phận: `<g data-bone="armF" data-pivot="x,y">`, với `data-pivot` là khớp xoay. Phần chỉ hiện từ 2★ hoặc 3★ nằm trong `<g data-star="2">` hoặc `<g data-star="3">`. Tên bộ phận dùng được: `cloak`, `tail`, `wingB`, `wingF`, `legB`, `legF`, `body`, `head`, `jaw`, `armB`, `armF`, `orb`.
+
+Game tự chọn độ nét theo màn hình và tự hạ xuống nếu máy yếu. Người chơi tắt được bằng "Nét cao" trong Doanh Trại.
 
 ## Build APK Android
 

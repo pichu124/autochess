@@ -1,38 +1,48 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
-<defs>
-<radialGradient id="wraith_orb" cx="45%" cy="40%" r="55%">
-<stop offset="0%" stop-color="#fdf4ff"/>
-<stop offset="45%" stop-color="#f0abfc"/>
-<stop offset="80%" stop-color="#d946ef"/>
-<stop offset="100%" stop-color="#86198f"/>
-</radialGradient>
-<linearGradient id="wraith_eye" x1="0%" y1="0%" x2="100%" y2="100%">
-<stop offset="0%" stop-color="#fef08a"/>
-<stop offset="60%" stop-color="#f472b6"/>
-<stop offset="100%" stop-color="#ec4899"/>
-</linearGradient>
-</defs>
-<g stroke-linecap="round" stroke-linejoin="round">
-<path d="M22 50 C12 46 8 36 14 28 C18 34 24 38 30 42 Z" fill="#d946ef" stroke="#0b1020" stroke-width="3"/>
-<path d="M18 76 C8 74 6 64 12 58 C16 64 20 66 26 68 Z" fill="#a855f7" stroke="#0b1020" stroke-width="3"/>
-<path d="M20 98 C10 102 8 92 14 86 C18 90 22 92 26 92 Z" fill="#e879f9" stroke="#0b1020" stroke-width="3"/>
-<path d="M56 8 C40 12 30 26 28 46 C26 64 16 74 14 86 C20 88 26 84 30 90 C24 102 18 112 22 120 C34 114 44 104 48 92 C54 98 62 96 66 86 C74 88 82 78 82 64 C84 48 84 30 78 20 C72 12 64 8 56 8 Z" fill="#a855f7" stroke="#0b1020" stroke-width="4"/>
-<path d="M36 28 C28 44 26 64 14 86 C20 88 26 84 30 90 C24 102 18 112 22 120 C34 114 44 104 48 92 C54 98 62 96 66 86 C54 88 42 78 38 62 C36 48 38 36 44 24 Z" fill="#581c87"/>
-<path d="M56 10 C64 10 72 14 76 22 C72 18 62 16 54 18 C64 24 72 34 74 48 C80 42 82 32 78 20 C72 12 64 8 56 10 Z" fill="#c084fc"/>
-<path d="M46 66 C44 80 40 94 30 108" fill="none" stroke="#0b1020" stroke-width="2.5"/>
-<path d="M62 68 C62 78 60 86 54 92" fill="none" stroke="#0b1020" stroke-width="2.5"/>
-<path d="M58 20 C46 22 40 34 42 48 C44 58 54 62 66 58 C76 54 80 42 78 30 C76 22 68 18 58 20 Z" fill="#0b1020" stroke="#0b1020" stroke-width="2"/>
-<path d="M50 32 L63 36 L58 41 L48 36 Z" fill="url(#wraith_eye)" stroke="#fef08a" stroke-width="1"/>
-<path d="M76 31 L65 36 L70 41 L78 35 Z" fill="url(#wraith_eye)" stroke="#fef08a" stroke-width="1"/>
-<path d="M74 46 L94 38 L106 34 L114 40 L104 42 L112 48 L102 48 L106 54 L96 48 L76 54 Z" fill="#d8b4fe" stroke="#0b1020" stroke-width="4"/>
-<path d="M76 50 L96 45 L102 48 L96 48 L76 54 Z" fill="#7e22ce"/>
-<line x1="92" y1="40" x2="96" y2="46" stroke="#0b1020" stroke-width="2"/>
-<circle cx="104" cy="62" r="16" fill="#f0abfc" opacity="0.35"/>
-<circle cx="102" cy="62" r="12" fill="url(#wraith_orb)" stroke="#0b1020" stroke-width="2.5"/>
-<path d="M94 60 C98 52 108 54 110 62" fill="none" stroke="#fdf4ff" stroke-width="2.5"/>
-<path d="M108 66 C104 72 94 70 94 63" fill="none" stroke="#fdf4ff" stroke-width="2"/>
-<path d="M68 68 L94 76 L112 68 L119 74 L106 78 L115 84 L102 84 L104 92 L92 84 L66 78 Z" fill="#e9d5ff" stroke="#0b1020" stroke-width="4"/>
-<path d="M66 74 L92 81 L102 84 L92 84 L66 78 Z" fill="#7e22ce"/>
-<line x1="90" y1="77" x2="92" y2="83" stroke="#0b1020" stroke-width="2"/>
-</g>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" stroke-linecap="round" stroke-linejoin="round">
+  <defs>
+    <radialGradient id="wraith_orb" cx="45%" cy="40%" r="55%">
+      <stop offset="0%" stop-color="#fdf4ff" />
+      <stop offset="45%" stop-color="#f0abfc" />
+      <stop offset="80%" stop-color="#d946ef" />
+      <stop offset="100%" stop-color="#86198f" />
+    </radialGradient>
+    <linearGradient id="wraith_eye" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#fef08a" />
+      <stop offset="60%" stop-color="#f472b6" />
+      <stop offset="100%" stop-color="#ec4899" />
+    </linearGradient>
+  </defs>
+  <g data-bone="tail" data-pivot="30,68">
+    <path d="M22 50 C12 46 8 36 14 28 C18 34 24 38 30 42 Z" fill="#d946ef" stroke="#0b1020" stroke-width="3" />
+    <path d="M18 76 C8 74 6 64 12 58 C16 64 20 66 26 68 Z" fill="#a855f7" stroke="#0b1020" stroke-width="3" />
+    <path d="M20 98 C10 102 8 92 14 86 C18 90 22 92 26 92 Z" fill="#e879f9" stroke="#0b1020" stroke-width="3" />
+  </g>
+  <g data-bone="body" data-pivot="58,74">
+    <path d="M56 8 C40 12 30 26 28 46 C26 64 16 74 14 86 C20 88 26 84 30 90 C24 102 18 112 22 120 C34 114 44 104 48 92 C54 98 62 96 66 86 C74 88 82 78 82 64 C84 48 84 30 78 20 C72 12 64 8 56 8 Z" fill="#a855f7" stroke="#0b1020" stroke-width="4" />
+    <path d="M36 28 C28 44 26 64 14 86 C20 88 26 84 30 90 C24 102 18 112 22 120 C34 114 44 104 48 92 C54 98 62 96 66 86 C54 88 42 78 38 62 C36 48 38 36 44 24 Z" fill="#581c87" />
+    <path d="M56 10 C64 10 72 14 76 22 C72 18 62 16 54 18 C64 24 72 34 74 48 C80 42 82 32 78 20 C72 12 64 8 56 10 Z" fill="#c084fc" />
+    <path d="M46 66 C44 80 40 94 30 108" fill="none" stroke="#0b1020" stroke-width="2.5" />
+    <path d="M62 68 C62 78 60 86 54 92" fill="none" stroke="#0b1020" stroke-width="2.5" />
+  </g>
+  <g data-bone="head" data-pivot="62,58">
+    <path d="M58 20 C46 22 40 34 42 48 C44 58 54 62 66 58 C76 54 80 42 78 30 C76 22 68 18 58 20 Z" fill="#0b1020" stroke="#0b1020" stroke-width="2" />
+    <path d="M50 32 L63 36 L58 41 L48 36 Z" fill="url(#wraith_eye)" stroke="#fef08a" stroke-width="1" />
+    <path d="M76 31 L65 36 L70 41 L78 35 Z" fill="url(#wraith_eye)" stroke="#fef08a" stroke-width="1" />
+  </g>
+  <g data-bone="armB" data-pivot="74,50">
+    <path d="M74 46 L94 38 L106 34 L114 40 L104 42 L112 48 L102 48 L106 54 L96 48 L76 54 Z" fill="#d8b4fe" stroke="#0b1020" stroke-width="4" />
+    <path d="M76 50 L96 45 L102 48 L96 48 L76 54 Z" fill="#7e22ce" />
+    <line x1="92" y1="40" x2="96" y2="46" stroke="#0b1020" stroke-width="2" />
+  </g>
+  <g data-bone="orb" data-pivot="103,62">
+    <circle cx="104" cy="62" r="16" fill="#f0abfc" opacity="0.35" />
+    <circle cx="102" cy="62" r="12" fill="url(#wraith_orb)" stroke="#0b1020" stroke-width="2.5" />
+    <path d="M94 60 C98 52 108 54 110 62" fill="none" stroke="#fdf4ff" stroke-width="2.5" />
+    <path d="M108 66 C104 72 94 70 94 63" fill="none" stroke="#fdf4ff" stroke-width="2" />
+  </g>
+  <g data-bone="armF" data-pivot="70,74">
+    <path d="M68 68 L94 76 L112 68 L119 74 L106 78 L115 84 L102 84 L104 92 L92 84 L66 78 Z" fill="#e9d5ff" stroke="#0b1020" stroke-width="4" />
+    <path d="M66 74 L92 81 L102 84 L92 84 L66 78 Z" fill="#7e22ce" />
+    <line x1="90" y1="77" x2="92" y2="83" stroke="#0b1020" stroke-width="2" />
+  </g>
 </svg>

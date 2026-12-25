@@ -1,52 +1,92 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
-<defs>
-<radialGradient id="acolyte_orb" cx="40%" cy="35%" r="65%">
-<stop offset="0%" stop-color="#fdf2f8"/>
-<stop offset="45%" stop-color="#f472b6"/>
-<stop offset="80%" stop-color="#9333ea"/>
-<stop offset="100%" stop-color="#4c1d95"/>
-</radialGradient>
-<radialGradient id="acolyte_eye" cx="50%" cy="40%" r="60%">
-<stop offset="0%" stop-color="#fbcfe8"/>
-<stop offset="55%" stop-color="#f472b6"/>
-<stop offset="100%" stop-color="#be185d"/>
-</radialGradient>
-</defs>
-<g stroke="#0b1020" stroke-linecap="round" stroke-linejoin="round">
-<path d="M98 34 L94 116 L102 116 L106 34 Z" fill="#4c1d95" stroke-width="4"/>
-<path d="M101 35 L98 115 L102 115 L105 35 Z" fill="#7e22ce" stroke="none"/>
-<path d="M104 12 C90 12 84 26 92 36 C96 40 106 40 112 34 C102 36 96 28 98 20 C100 15 106 14 112 18 C110 14 107 12 104 12 Z" fill="#f472b6" stroke-width="4"/>
-<path d="M104 14 C94 15 90 24 94 32 C91 25 95 16 105 15 Z" fill="#fdf2f8" stroke="none"/>
-<circle cx="96" cy="72" r="7" fill="#e9d5ff" stroke-width="4"/>
-<path d="M40 108 L36 120 L54 120 L54 108 Z" fill="#1e1b4b" stroke-width="4"/>
-<path d="M68 108 L68 120 L86 120 L82 108 Z" fill="#1e1b4b" stroke-width="4"/>
-<path d="M40 116 L52 116 L52 112 L42 112 Z" fill="#4c1d95" stroke="none"/>
-<path d="M70 116 L83 116 L80 112 L70 112 Z" fill="#4c1d95" stroke="none"/>
-<path d="M42 62 C36 78 30 96 28 110 C46 115 74 115 90 108 C88 92 84 76 78 62 Z" fill="#5b21b6" stroke-width="4"/>
-<path d="M43 64 C37 80 32 96 30 109 C40 112 48 112 52 112 C46 96 48 78 50 64 Z" fill="#3b0764" stroke="none"/>
-<path d="M68 64 C74 78 78 92 80 109 L88 107 C86 92 82 76 76 64 Z" fill="#8b5cf6" stroke="none"/>
-<path d="M56 76 L54 108 M70 74 L74 106" fill="none" stroke-width="2"/>
-<path d="M38 60 L62 76 L86 60 L78 54 L44 54 Z" fill="#7c3aed" stroke-width="3"/>
-<path d="M64 62 L78 62 L84 59 L76 55 L64 55 Z" fill="#a78bfa" stroke="none"/>
-<polygon points="65,61 67,67 73,67 68,71 70,77 65,73 60,77 62,71 57,67 63,67" fill="#f472b6" stroke-width="2.5"/>
-<path d="M44 8 C34 18 28 32 26 52 C26 60 36 64 46 64 L82 62 C90 58 94 46 88 32 C82 20 66 16 54 14 C48 12 46 10 44 8 Z" fill="#8b5cf6" stroke-width="4"/>
-<path d="M44 10 C36 20 30 34 28 52 C28 58 36 62 44 62 L46 34 C44 24 44 16 44 10 Z" fill="#5b21b6" stroke="none"/>
-<path d="M54 16 C66 18 80 22 86 34 C89 40 89 48 86 54 C84 42 78 30 62 22 Z" fill="#a78bfa" stroke="none"/>
-<path d="M44 28 C38 36 36 48 40 58 C46 62 76 62 84 56 C88 48 86 34 78 28 C68 22 52 22 44 28 Z" fill="#2e1065" stroke-width="2.5"/>
-<path d="M48 30 C44 38 44 50 48 56 C56 60 76 60 82 54 C86 48 85 36 78 30 C70 25 56 25 48 30 Z" fill="#e9d5ff" stroke-width="2.5"/>
-<path d="M48 34 C45 42 46 52 50 56 C55 58 60 58 62 58 C53 54 50 44 52 34 Z" fill="#c4b5fd" stroke="none"/>
-<path d="M68 28 C76 30 82 36 83 44 C82 38 76 32 66 30 Z" fill="#ffffff" stroke="none"/>
-<path d="M46 34 C54 26 70 26 80 34 C72 32 64 34 60 38 C56 34 50 34 46 34 Z" fill="#8b5cf6" stroke-width="2"/>
-<ellipse cx="59" cy="45" rx="6" ry="8" fill="url(#acolyte_eye)" stroke-width="2.5"/>
-<ellipse cx="77" cy="45" rx="5" ry="8" fill="url(#acolyte_eye)" stroke-width="2.5"/>
-<circle cx="61" cy="42" r="2.5" fill="#ffffff" stroke="none"/>
-<circle cx="79" cy="42" r="2" fill="#ffffff" stroke="none"/>
-<circle cx="57" cy="48" r="1.2" fill="#ffffff" stroke="none"/>
-<circle cx="75" cy="48" r="1" fill="#ffffff" stroke="none"/>
-<path d="M68 54 C70 55 72 55 74 54" fill="none" stroke-width="2"/>
-<path d="M42 62 C34 66 26 66 22 58 L30 54 C34 58 38 58 44 58 Z" fill="#5b21b6" stroke-width="4"/>
-<circle cx="25" cy="56" r="6" fill="#e9d5ff" stroke-width="4"/>
-<circle cx="24" cy="36" r="14" fill="url(#acolyte_orb)" stroke-width="4"/>
-<path d="M16 32 C20 26 30 28 32 36 M18 42 C24 46 32 42 32 34" fill="none" stroke="#fdf2f8" stroke-width="2.5"/>
-</g>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" stroke="#0b1020" stroke-linecap="round" stroke-linejoin="round">
+  <defs>
+    <radialGradient id="acolyte_orb" cx="40%" cy="35%" r="65%">
+      <stop offset="0%" stop-color="#fdf2f8" />
+      <stop offset="45%" stop-color="#f472b6" />
+      <stop offset="80%" stop-color="#9333ea" />
+      <stop offset="100%" stop-color="#4c1d95" />
+    </radialGradient>
+    <radialGradient id="acolyte_eye" cx="50%" cy="40%" r="60%">
+      <stop offset="0%" stop-color="#fbcfe8" />
+      <stop offset="55%" stop-color="#f472b6" />
+      <stop offset="100%" stop-color="#be185d" />
+    </radialGradient>
+  </defs>
+  <g data-bone="armF" data-pivot="92,72">
+    <path d="M98 34 L94 116 L102 116 L106 34 Z" fill="#4c1d95" stroke-width="4" />
+    <path d="M101 35 L98 115 L102 115 L105 35 Z" fill="#7e22ce" stroke="none" />
+    <path d="M104 12 C90 12 84 26 92 36 C96 40 106 40 112 34 C102 36 96 28 98 20 C100 15 106 14 112 18 C110 14 107 12 104 12 Z" fill="#f472b6" stroke-width="4" />
+    <path d="M104 14 C94 15 90 24 94 32 C91 25 95 16 105 15 Z" fill="#fdf2f8" stroke="none" />
+    <circle cx="96" cy="72" r="7" fill="#e9d5ff" stroke-width="4" />
+    <g data-star="2">
+      <polygon points="92,38 108,38 107,44 93,44" fill="#facc15" stroke="#0b1020" stroke-width="2" stroke-linejoin="round" />
+      <polygon points="101,39 107,39 106,43 101,43" fill="#fef08a" stroke="none" />
+      <polygon points="93,70 107,70 107,76 93,76" fill="#b45309" stroke="#0b1020" stroke-width="2" stroke-linejoin="round" />
+      <polygon points="100,71 106,71 106,75 100,75" fill="#facc15" stroke="none" />
+      <polygon points="93,106 107,106 107,113 93,113" fill="#facc15" stroke="#0b1020" stroke-width="2" stroke-linejoin="round" />
+      <polygon points="94,107 99,107 99,112 94,112" fill="#b45309" stroke="none" />
+    </g>
+    <g data-star="3">
+      <polygon points="102,5 105,11 99,11" fill="#fef08a" stroke="#0b1020" stroke-width="2" stroke-linejoin="round" />
+      <polygon points="117,9 114,16 110,12" fill="#fef08a" stroke="#0b1020" stroke-width="2" stroke-linejoin="round" />
+      <polygon points="122,24 115,27 115,21" fill="#facc15" stroke="#0b1020" stroke-width="2" stroke-linejoin="round" />
+      <polygon points="117,39 110,36 114,32" fill="#facc15" stroke="#0b1020" stroke-width="2" stroke-linejoin="round" />
+      <polygon points="87,9 94,12 90,16" fill="#facc15" stroke="#0b1020" stroke-width="2" stroke-linejoin="round" />
+      <polygon points="82,24 89,21 89,27" fill="#b45309" stroke="#0b1020" stroke-width="2" stroke-linejoin="round" />
+    </g>
+  </g>
+  <g data-bone="legB" data-pivot="47,108">
+    <path d="M40 108 L36 120 L54 120 L54 108 Z" fill="#1e1b4b" stroke-width="4" />
+    <path d="M40 116 L52 116 L52 112 L42 112 Z" fill="#4c1d95" stroke="none" />
+  </g>
+  <g data-bone="legF" data-pivot="76,108">
+    <path d="M68 108 L68 120 L86 120 L82 108 Z" fill="#1e1b4b" stroke-width="4" />
+    <path d="M70 116 L83 116 L80 112 L70 112 Z" fill="#4c1d95" stroke="none" />
+  </g>
+  <g data-bone="body" data-pivot="60,110">
+    <path d="M42 62 C36 78 30 96 28 110 C46 115 74 115 90 108 C88 92 84 76 78 62 Z" fill="#5b21b6" stroke-width="4" />
+    <path d="M43 64 C37 80 32 96 30 109 C40 112 48 112 52 112 C46 96 48 78 50 64 Z" fill="#3b0764" stroke="none" />
+    <path d="M68 64 C74 78 78 92 80 109 L88 107 C86 92 82 76 76 64 Z" fill="#8b5cf6" stroke="none" />
+    <path d="M56 76 L54 108 M70 74 L74 106" fill="none" stroke-width="2" />
+    <path d="M38 60 L62 76 L86 60 L78 54 L44 54 Z" fill="#7c3aed" stroke-width="3" />
+    <path d="M64 62 L78 62 L84 59 L76 55 L64 55 Z" fill="#a78bfa" stroke="none" />
+    <polygon points="65,61 67,67 73,67 68,71 70,77 65,73 60,77 62,71 57,67 63,67" fill="#f472b6" stroke-width="2.5" />
+  </g>
+  <g data-bone="head" data-pivot="62,60">
+    <path d="M44 8 C34 18 28 32 26 52 C26 60 36 64 46 64 L82 62 C90 58 94 46 88 32 C82 20 66 16 54 14 C48 12 46 10 44 8 Z" fill="#8b5cf6" stroke-width="4" />
+    <path d="M44 10 C36 20 30 34 28 52 C28 58 36 62 44 62 L46 34 C44 24 44 16 44 10 Z" fill="#5b21b6" stroke="none" />
+    <path d="M54 16 C66 18 80 22 86 34 C89 40 89 48 86 54 C84 42 78 30 62 22 Z" fill="#a78bfa" stroke="none" />
+    <path d="M44 28 C38 36 36 48 40 58 C46 62 76 62 84 56 C88 48 86 34 78 28 C68 22 52 22 44 28 Z" fill="#2e1065" stroke-width="2.5" />
+    <path d="M48 30 C44 38 44 50 48 56 C56 60 76 60 82 54 C86 48 85 36 78 30 C70 25 56 25 48 30 Z" fill="#e9d5ff" stroke-width="2.5" />
+    <path d="M48 34 C45 42 46 52 50 56 C55 58 60 58 62 58 C53 54 50 44 52 34 Z" fill="#c4b5fd" stroke="none" />
+    <path d="M68 28 C76 30 82 36 83 44 C82 38 76 32 66 30 Z" fill="#ffffff" stroke="none" />
+    <path d="M46 34 C54 26 70 26 80 34 C72 32 64 34 60 38 C56 34 50 34 46 34 Z" fill="#8b5cf6" stroke-width="2" />
+    <ellipse cx="59" cy="45" rx="6" ry="8" fill="url(#acolyte_eye)" stroke-width="2.5" />
+    <ellipse cx="77" cy="45" rx="5" ry="8" fill="url(#acolyte_eye)" stroke-width="2.5" />
+    <circle cx="61" cy="42" r="2.5" fill="#ffffff" stroke="none" />
+    <circle cx="79" cy="42" r="2" fill="#ffffff" stroke="none" />
+    <circle cx="57" cy="48" r="1.2" fill="#ffffff" stroke="none" />
+    <circle cx="75" cy="48" r="1" fill="#ffffff" stroke="none" />
+    <path d="M68 54 C70 55 72 55 74 54" fill="none" stroke-width="2" />
+    <g data-star="2">
+      <path d="M52,24 Q68,20 84,24 Q68,26 52,24 Z" fill="#facc15" stroke="#0b1020" stroke-width="2" stroke-linejoin="round" />
+      <line x1="69" y1="21.5" x2="81" y2="23.5" stroke="#fef08a" stroke-width="2" stroke-linecap="round" />
+      <polygon points="68,18 73,23 68,28 63,23" fill="#b45309" stroke="#0b1020" stroke-width="2" stroke-linejoin="round" />
+      <circle cx="68" cy="23" r="2.5" fill="#f472b6" stroke="#0b1020" stroke-width="2" />
+      <circle cx="69" cy="22" r="0.9" fill="#fef08a" stroke="none" />
+    </g>
+    <g data-star="3">
+      <polygon points="54,15 57,8 63,11 67,5 71,11 77,8 80,15" fill="#facc15" stroke="#0b1020" stroke-width="2" stroke-linejoin="round" />
+      <polygon points="55,14 58,9 63,12 63,14" fill="#b45309" stroke="none" />
+      <polygon points="67,6 71,12 76,9 79,14 67,14" fill="#fef08a" stroke="none" />
+      <circle cx="67" cy="11.5" r="2.5" fill="#f472b6" stroke="#0b1020" stroke-width="2" />
+      <polygon points="84,5 85.5,7.5 88,8 85.5,8.5 84,11 82.5,8.5 80,8 82.5,7.5" fill="#fef08a" stroke="#0b1020" stroke-width="2" stroke-linejoin="round" />
+    </g>
+  </g>
+  <g data-bone="armB" data-pivot="42,62">
+    <path d="M42 62 C34 66 26 66 22 58 L30 54 C34 58 38 58 44 58 Z" fill="#5b21b6" stroke-width="4" />
+    <circle cx="25" cy="56" r="6" fill="#e9d5ff" stroke-width="4" />
+    <circle cx="24" cy="36" r="14" fill="url(#acolyte_orb)" stroke-width="4" />
+    <path d="M16 32 C20 26 30 28 32 36 M18 42 C24 46 32 42 32 34" fill="none" stroke="#fdf2f8" stroke-width="2.5" />
+  </g>
 </svg>

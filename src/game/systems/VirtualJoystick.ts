@@ -67,26 +67,34 @@ export class VirtualJoystick {
     }
   }
 
+  /** The stick does not scroll but does zoom with the camera, so touches are converted to match. */
+  private toStick(pointer: Phaser.Input.Pointer): InputVector {
+    const { centerX, centerY, zoom } = this.scene.cameras.main;
+    return { x: (pointer.x - centerX) / zoom + centerX, y: (pointer.y - centerY) / zoom + centerY };
+  }
+
   private handlePointerDown(pointer: Phaser.Input.Pointer): void {
     if (this.activePointerId !== null) return;
+    const at = this.toStick(pointer);
     this.activePointerId = pointer.id;
-    this.originX = pointer.x;
-    this.originY = pointer.y;
-    this.thumbX = pointer.x;
-    this.thumbY = pointer.y;
+    this.originX = at.x;
+    this.originY = at.y;
+    this.thumbX = at.x;
+    this.thumbY = at.y;
     this.pointerDir = { x: 0, y: 0 };
     this.draw();
   }
 
   private handlePointerMove(pointer: Phaser.Input.Pointer): void {
     if (this.activePointerId !== pointer.id) return;
-    const dx = pointer.x - this.originX;
-    const dy = pointer.y - this.originY;
+    const at = this.toStick(pointer);
+    const dx = at.x - this.originX;
+    const dy = at.y - this.originY;
     const dist = Math.hypot(dx, dy);
 
     if (dist < DEADZONE_PX) {
-      this.thumbX = pointer.x;
-      this.thumbY = pointer.y;
+      this.thumbX = at.x;
+      this.thumbY = at.y;
       this.pointerDir = { x: 0, y: 0 };
     } else {
       const clamped = Math.min(dist, OUTER_RADIUS);

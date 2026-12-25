@@ -380,6 +380,7 @@ export class AutoChessCombatSystem {
       }
     };
 
+    unit.playAttack();
     unit.gainMana(computeManaGainOnAttack(unit.effectiveStats.manaRegenPct));
 
     const color = hexColor(unit.definition.visual.accentColor);
@@ -542,6 +543,7 @@ export class AutoChessCombatSystem {
       }
     };
 
+    enemy.playAttack();
     if (enemy.range > 100) {
       const targetPos = targetUnit ?? commander;
       this.projectiles.push(
@@ -587,6 +589,7 @@ export class AutoChessCombatSystem {
   /** Every move is announced first; stunning the boss before it lands cancels it. */
   private startBossMove(boss: Enemy, ability: BossAbility, commander: Commander): void {
     const canAct = () => this.activeCampId !== null && boss.alive && boss.stunRemainingSec <= 0;
+    boss.playRoar();
 
     if (ability.kind === 'charge') {
       const lane = this.buildChargeLane(boss, commander, ability.length, ability.width);
@@ -747,6 +750,7 @@ export class AutoChessCombatSystem {
       durationSec: cfg.slamTelegraphSec,
       onDetonate: () => {
         if (!this.activeCampId) return;
+        if (enemy.alive) enemy.playAttack();
         const cmdDist = Math.hypot(commander.x - slamX, commander.y - slamY);
         if (cmdDist <= cfg.slamRadius) {
           commander.takeDamage(rawDamage, true);

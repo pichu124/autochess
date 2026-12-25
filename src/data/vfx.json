@@ -6,6 +6,7 @@
     "bossScale": 2.9,
     "turnDeadZone": 2
   },
+  "cinematic": { "introSec": 2, "roarAtSec": 0.55, "zoom": 1.22, "killSlowmoSec": 1.1, "killSlowmoScale": 0.25 },
   "warCryRadius": 130,
   "projectiles": {
     "forest_ranger": "arrow",

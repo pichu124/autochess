@@ -130,6 +130,7 @@ export function SynergyPanel(): React.ReactElement {
                   <SpriteArt
                     artKey={def.visual.textureKey}
                     color={def.visual.primaryColor}
+                    star={unit.star}
                     className="h-8 w-8 shrink-0"
                   />
                   <span className="truncate font-medium text-slate-100">{t(def.nameKey)}</span>

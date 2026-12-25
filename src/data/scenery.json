@@ -1,0 +1,26 @@
+{
+  "stage_1": {
+    "ground": { "base": "#17352a", "patches": ["#1c3f31", "#13291f", "#214a37"], "path": ["#33291c", "#4a3b28", "#5a4a33"], "pebble": "#6b5a42" },
+    "motes": { "count": 16, "color": "#d9f99d", "size": [5, 11], "speed": 14, "rise": 0 },
+    "mist": { "count": 5, "color": "#8fd3c0", "alpha": 0.07 },
+    "props": [
+      { "key": "prop_forest_tree", "count": 46, "size": [84, 122], "solid": true, "tall": true, "pathGap": 78, "gap": 62, "sway": 1.6 },
+      { "key": "prop_forest_bush", "count": 34, "size": [32, 46], "solid": true, "pathGap": 46, "gap": 40, "sway": 2.2 },
+      { "key": "prop_forest_rock", "count": 20, "size": [26, 42], "solid": true, "pathGap": 42, "gap": 40 },
+      { "key": "prop_forest_mushroom", "count": 20, "size": [22, 32], "solid": true, "pathGap": 38, "gap": 30, "glow": "#22d3ee" },
+      { "key": "prop_forest_grass", "count": 170, "size": [16, 26], "pathGap": 0, "gap": 0, "sway": 7 }
+    ]
+  },
+  "stage_2": {
+    "ground": { "base": "#2b241e", "patches": ["#332a22", "#231d18", "#3a3027"], "path": ["#3a3129", "#4d4137", "#5e5145"], "pebble": "#75675a" },
+    "motes": { "count": 18, "color": "#fdba74", "size": [4, 9], "speed": 10, "rise": 22 },
+    "mist": { "count": 4, "color": "#d6a878", "alpha": 0.05 },
+    "props": [
+      { "key": "prop_ruin_pillar", "count": 30, "size": [78, 112], "solid": true, "tall": true, "pathGap": 78, "gap": 84 },
+      { "key": "prop_ruin_rubble", "count": 38, "size": [30, 50], "solid": true, "pathGap": 46, "gap": 42 },
+      { "key": "prop_ruin_brazier", "count": 16, "size": [30, 38], "solid": true, "pathGap": 44, "gap": 90, "glow": "#f59e0b" },
+      { "key": "prop_ruin_urn", "count": 20, "size": [24, 34], "solid": true, "pathGap": 40, "gap": 34 },
+      { "key": "prop_ruin_grass", "count": 130, "size": [16, 26], "pathGap": 0, "gap": 0, "sway": 6 }
+    ]
+  }
+}

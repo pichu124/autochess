@@ -1,6 +1,7 @@
 import type Phaser from 'phaser';
 import React, { useEffect, useRef, useState } from 'react';
 import { t } from '../../data';
+import { useGameStore } from '../store/useGameStore';
 
 type LoadState = 'loading' | 'ready' | 'failed';
 
@@ -19,7 +20,7 @@ export function PhaserGameHost(): React.ReactElement {
     import('../../game/PhaserConfig')
       .then(({ createPhaserGame }) => {
         if (disposed) return;
-        game = createPhaserGame(el);
+        game = createPhaserGame(el, useGameStore.getState().saveState.settings.sharp);
         setLoadState('ready');
       })
       .catch((error: unknown) => {
