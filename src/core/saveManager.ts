@@ -27,6 +27,7 @@ export function createDefaultSaveState(nowTimestamp: number = Date.now()): SaveS
     },
     inventory: [],
     totalRunsCompleted: 0,
+    settings: { sound: true, shake: true },
   };
 }
 
@@ -92,6 +93,7 @@ export function migrateSaveState(raw: unknown, nowTimestamp: number = Date.now()
   const defaults = createDefaultSaveState(nowTimestamp);
   if (!isRecord(raw)) return defaults;
 
+  const rawSettings = isRecord(raw['settings']) ? raw['settings'] : {};
   const rawCommander = isRecord(raw['commander']) ? raw['commander'] : {};
 
   return {
@@ -114,6 +116,10 @@ export function migrateSaveState(raw: unknown, nowTimestamp: number = Date.now()
     },
     inventory: sanitizeInventory(raw['inventory']),
     totalRunsCompleted: Math.floor(toFiniteNonNegative(raw['totalRunsCompleted'], 0)),
+    settings: {
+      sound: rawSettings['sound'] !== false,
+      shake: rawSettings['shake'] !== false,
+    },
   };
 }
 

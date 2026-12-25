@@ -377,6 +377,8 @@ export const vi = {
   'run.summary.exp': 'EXP Chỉ huy',
   'run.nextStage': 'Sang {stage}',
   // Milestone 7 Run variety: world events & difficulty tiers
+  'settings.sound': 'Âm thanh',
+  'settings.shake': 'Rung',
   'event.leave': 'Bỏ đi',
   'event.cost.gold': '-{gold} vàng',
   'event.cost.hp': '-{pct}% máu',

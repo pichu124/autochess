@@ -1,0 +1,136 @@
+{
+  "shake": {
+    "light": { "ms": 90, "intensity": 0.0025, "vibrateMs": 0 },
+    "medium": { "ms": 150, "intensity": 0.005, "vibrateMs": 25 },
+    "heavy": { "ms": 280, "intensity": 0.009, "vibrateMs": 60 }
+  },
+  "rareDropMinRarity": "rare",
+  "sounds": {
+    "tap": { "throttleMs": 40, "layers": [{ "wave": "sine", "from": 620, "to": 480, "durationSec": 0.05, "gain": 0.08 }] },
+    "hit": { "throttleMs": 70, "layers": [{ "wave": "noise", "from": 2200, "to": 600, "durationSec": 0.07, "gain": 0.25 }] },
+    "crit": {
+      "throttleMs": 90,
+      "layers": [
+        { "wave": "noise", "from": 2600, "to": 700, "durationSec": 0.09, "gain": 0.14 },
+        { "wave": "square", "from": 740, "to": 320, "durationSec": 0.08, "gain": 0.06 }
+      ]
+    },
+    "kill": { "throttleMs": 60, "layers": [{ "wave": "triangle", "from": 420, "to": 90, "durationSec": 0.16, "gain": 0.16 }] },
+    "unitDown": { "throttleMs": 150, "layers": [{ "wave": "sawtooth", "from": 300, "to": 80, "durationSec": 0.3, "gain": 0.1 }] },
+    "hurt": {
+      "throttleMs": 120,
+      "layers": [
+        { "wave": "square", "from": 190, "to": 70, "durationSec": 0.16, "gain": 0.12 },
+        { "wave": "noise", "from": 700, "to": 200, "durationSec": 0.12, "gain": 0.12 }
+      ]
+    },
+    "boom": {
+      "throttleMs": 80,
+      "layers": [
+        { "wave": "noise", "from": 900, "to": 60, "durationSec": 0.45, "gain": 0.28 },
+        { "wave": "sine", "from": 130, "to": 35, "durationSec": 0.4, "gain": 0.3 }
+      ]
+    },
+    "heal": {
+      "throttleMs": 200,
+      "layers": [
+        { "wave": "sine", "from": 523, "to": 660, "durationSec": 0.22, "gain": 0.13 },
+        { "wave": "sine", "from": 784, "to": 988, "durationSec": 0.3, "gain": 0.1, "delaySec": 0.1 }
+      ]
+    },
+    "order": {
+      "throttleMs": 200,
+      "layers": [
+        { "wave": "sawtooth", "from": 294, "to": 294, "durationSec": 0.12, "gain": 0.09 },
+        { "wave": "sawtooth", "from": 440, "to": 440, "durationSec": 0.24, "gain": 0.09, "delaySec": 0.12 }
+      ]
+    },
+    "vortex": { "throttleMs": 200, "layers": [{ "wave": "noise", "from": 600, "to": 3500, "durationSec": 0.5, "gain": 0.32 }] },
+    "coin": {
+      "throttleMs": 60,
+      "layers": [
+        { "wave": "square", "from": 988, "to": 988, "durationSec": 0.05, "gain": 0.045 },
+        { "wave": "square", "from": 1319, "to": 1319, "durationSec": 0.12, "gain": 0.045, "delaySec": 0.05 }
+      ]
+    },
+    "exp": { "throttleMs": 60, "layers": [{ "wave": "sine", "from": 880, "to": 1320, "durationSec": 0.08, "gain": 0.06 }] },
+    "chest": {
+      "throttleMs": 200,
+      "layers": [
+        { "wave": "noise", "from": 500, "to": 1500, "durationSec": 0.15, "gain": 0.12 },
+        { "wave": "triangle", "from": 523, "to": 523, "durationSec": 0.14, "gain": 0.15, "delaySec": 0.1 },
+        { "wave": "triangle", "from": 784, "to": 784, "durationSec": 0.28, "gain": 0.15, "delaySec": 0.2 }
+      ]
+    },
+    "levelUp": {
+      "throttleMs": 300,
+      "layers": [
+        { "wave": "triangle", "from": 523, "to": 523, "durationSec": 0.12, "gain": 0.17 },
+        { "wave": "triangle", "from": 659, "to": 659, "durationSec": 0.12, "gain": 0.17, "delaySec": 0.1 },
+        { "wave": "triangle", "from": 784, "to": 784, "durationSec": 0.34, "gain": 0.17, "delaySec": 0.2 }
+      ]
+    },
+    "merge": {
+      "throttleMs": 200,
+      "layers": [
+        { "wave": "sine", "from": 392, "to": 1175, "durationSec": 0.3, "gain": 0.16 },
+        { "wave": "triangle", "from": 1175, "to": 1175, "durationSec": 0.4, "gain": 0.13, "delaySec": 0.28 },
+        { "wave": "triangle", "from": 1568, "to": 1568, "durationSec": 0.5, "gain": 0.1, "delaySec": 0.36 }
+      ]
+    },
+    "rareDrop": {
+      "throttleMs": 300,
+      "layers": [
+        { "wave": "sine", "from": 659, "to": 659, "durationSec": 0.2, "gain": 0.13 },
+        { "wave": "sine", "from": 880, "to": 880, "durationSec": 0.2, "gain": 0.13, "delaySec": 0.12 },
+        { "wave": "sine", "from": 1319, "to": 1319, "durationSec": 0.6, "gain": 0.14, "delaySec": 0.24 },
+        { "wave": "sine", "from": 1976, "to": 1976, "durationSec": 0.6, "gain": 0.06, "delaySec": 0.3 }
+      ]
+    },
+    "mystery": {
+      "throttleMs": 300,
+      "layers": [
+        { "wave": "sine", "from": 330, "to": 311, "durationSec": 0.4, "gain": 0.12 },
+        { "wave": "sine", "from": 494, "to": 466, "durationSec": 0.5, "gain": 0.1, "delaySec": 0.15 }
+      ]
+    },
+    "battle": {
+      "throttleMs": 300,
+      "layers": [
+        { "wave": "sine", "from": 160, "to": 60, "durationSec": 0.18, "gain": 0.28 },
+        { "wave": "sine", "from": 160, "to": 60, "durationSec": 0.22, "gain": 0.28, "delaySec": 0.18 }
+      ]
+    },
+    "enrage": {
+      "throttleMs": 400,
+      "layers": [
+        { "wave": "sawtooth", "from": 70, "to": 150, "durationSec": 0.5, "gain": 0.2 },
+        { "wave": "sawtooth", "from": 150, "to": 45, "durationSec": 0.6, "gain": 0.2, "delaySec": 0.45 }
+      ]
+    },
+    "warn": {
+      "throttleMs": 250,
+      "layers": [
+        { "wave": "square", "from": 440, "to": 440, "durationSec": 0.08, "gain": 0.07 },
+        { "wave": "square", "from": 440, "to": 440, "durationSec": 0.1, "gain": 0.07, "delaySec": 0.14 }
+      ]
+    },
+    "victory": {
+      "throttleMs": 1000,
+      "layers": [
+        { "wave": "triangle", "from": 523, "to": 523, "durationSec": 0.18, "gain": 0.18 },
+        { "wave": "triangle", "from": 659, "to": 659, "durationSec": 0.18, "gain": 0.18, "delaySec": 0.16 },
+        { "wave": "triangle", "from": 784, "to": 784, "durationSec": 0.18, "gain": 0.18, "delaySec": 0.32 },
+        { "wave": "triangle", "from": 1047, "to": 1047, "durationSec": 0.8, "gain": 0.2, "delaySec": 0.48 }
+      ]
+    },
+    "defeat": {
+      "throttleMs": 1000,
+      "layers": [
+        { "wave": "triangle", "from": 392, "to": 370, "durationSec": 0.3, "gain": 0.17 },
+        { "wave": "triangle", "from": 311, "to": 294, "durationSec": 0.3, "gain": 0.17, "delaySec": 0.28 },
+        { "wave": "triangle", "from": 233, "to": 147, "durationSec": 0.8, "gain": 0.19, "delaySec": 0.56 }
+      ]
+    }
+  }
+}

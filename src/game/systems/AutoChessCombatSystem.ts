@@ -366,6 +366,7 @@ export class AutoChessCombatSystem {
         targetDef: target.def,
       });
       const killed = target.takeDamage(damage, isCrit);
+      EventBus.emit('sfx:play', { id: isCrit ? 'crit' : 'hit' });
       if (isCrit) this.bounceCrit(target, damage);
       if (killed) {
         this.callbacks.onEnemyKilled(target);
@@ -421,6 +422,7 @@ export class AutoChessCombatSystem {
     if (!unit.alive) return;
     unit.takeDamage(damage, isCrit);
     if (unit.alive) return;
+    EventBus.emit('sfx:play', { id: 'unitDown' });
 
     const effects = this.callbacks.getEffects();
     if (effects.deathBlastPct > 0) {
@@ -566,7 +568,8 @@ export class AutoChessCombatSystem {
 
   private announceEnrage(boss: Enemy): void {
     boss.enrage();
-    this.scene.cameras.main.shake(260, 0.007);
+    EventBus.emit('fx:shake', { strength: 'heavy' });
+    EventBus.emit('sfx:play', { id: 'enrage' });
     EventBus.emit('world:toast', {
       text: t('combat.bossEnraged', { name: t(boss.archetype.nameKey) }),
       tone: 'warning',
@@ -621,6 +624,7 @@ export class AutoChessCombatSystem {
   }
 
   private warn(text: string): void {
+    EventBus.emit('sfx:play', { id: 'warn' });
     EventBus.emit('world:toast', { text, tone: 'warning' });
   }
 

@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import type { Lane } from '../../core/bossPhase';
+import { EventBus } from '../EventBus';
 
 interface ActiveTelegraph {
   kind: 'enemy' | 'meteor' | 'lane';
@@ -131,11 +132,12 @@ export class AoETelegraphSystem {
       }
 
       if (progress >= 1) {
-        if (entry.kind === 'lane') this.scene.cameras.main.shake(160, 0.006);
+        if (entry.kind === 'lane') EventBus.emit('fx:shake', { strength: 'medium' });
         else {
           const color = entry.kind === 'meteor' ? 0xf97316 : 0xef4444;
           this.spawnImpactVfx(entry.x, entry.y, entry.radius, color);
         }
+        EventBus.emit('sfx:play', { id: 'boom' });
         entry.outerRing.destroy();
         entry.innerFill.destroy();
         entry.meteorSprite?.destroy();
@@ -173,7 +175,7 @@ export class AoETelegraphSystem {
       onComplete: () => flash.destroy(),
     });
 
-    this.scene.cameras.main.shake(120, 0.004);
+    EventBus.emit('fx:shake', { strength: 'light' });
   }
 
   clear(): void {

@@ -1,5 +1,6 @@
 import React, { useEffect } from 'react';
 import { t } from '../data';
+import { bindSound } from '../game/systems/SoundSystem';
 import { HubModal } from './components/HubModal';
 import { HUD } from './components/HUD';
 import { IdleModal } from './components/IdleModal';
@@ -19,7 +20,9 @@ export function App(): React.ReactElement {
   useEffect(() => {
     const unbindGame = bindGameEvents();
     const unbindNative = bindNativeApp();
+    const unbindSound = bindSound(useGameStore.getState().saveState.settings.sound);
     return () => {
+      unbindSound();
       unbindNative();
       unbindGame();
     };

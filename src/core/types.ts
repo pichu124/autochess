@@ -581,6 +581,35 @@ export interface CommanderSaveState {
   talentPoints: number;
 }
 
+export interface GameSettings {
+  sound: boolean;
+  /** Screen shake and phone vibration. */
+  shake: boolean;
+}
+
+export interface SoundLayer {
+  wave: 'sine' | 'square' | 'sawtooth' | 'triangle' | 'noise';
+  /** Pitch in Hz; for noise, the cut-off of its low-pass filter. */
+  from: number;
+  to: number;
+  durationSec: number;
+  gain: number;
+  delaySec?: number;
+}
+
+export interface SoundDefinition {
+  /** Repeats within this time are dropped. */
+  throttleMs: number;
+  layers: SoundLayer[];
+}
+
+export type ShakeStrength = 'light' | 'medium' | 'heavy';
+
+export interface FeelConfig {
+  shake: Record<ShakeStrength, { ms: number; intensity: number; vibrateMs: number }>;
+  rareDropMinRarity: Rarity;
+}
+
 export interface SaveState {
   schemaVersion: number;
   lastActiveTimestamp: number;
@@ -589,6 +618,7 @@ export interface SaveState {
   commander: CommanderSaveState;
   inventory: ItemInstance[];
   totalRunsCompleted: number;
+  settings: GameSettings;
 }
 
 export interface IdleRewardPreview {

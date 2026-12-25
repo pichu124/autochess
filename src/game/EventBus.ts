@@ -4,8 +4,10 @@ import type {
   MergeEvent,
   RunState,
   SaveState,
+  ShakeStrength,
   SynergyStatus,
 } from '../core/types';
+import type { SoundId } from '../data';
 
 export interface GameEvents {
   /** `seed` rebuilds the same map layout, which helps when chasing a bug report. */
@@ -27,6 +29,8 @@ export interface GameEvents {
   'save:updated': { saveState: SaveState };
   /** Asks the store to re-emit the current save, e.g. when a scene starts. */
   'meta:syncRequested': undefined;
+  'sfx:play': { id: SoundId };
+  'fx:shake': { strength: ShakeStrength };
   'game:pauseChanged': { paused: boolean };
   'event:opened': { eventId: string };
   'event:choiceSelected': { choiceId: string };

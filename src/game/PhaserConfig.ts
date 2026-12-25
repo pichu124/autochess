@@ -18,6 +18,8 @@ export function createPhaserGame(parent: HTMLElement): Phaser.Game {
       width: GAME_WIDTH,
       height: GAME_HEIGHT,
     },
+    // All sound comes from SoundSystem.
+    audio: { noAudio: true },
     input: {
       activePointers: 2,
     },

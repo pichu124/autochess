@@ -4,15 +4,18 @@ import skillsJson from './skills.json';
 import itemsJson from './items.json';
 import stagesJson from './stages.json';
 import eventsJson from './events.json';
+import feelJson from './feel.json';
 import type {
   ActiveSkillDefinition,
   EnemyArchetype,
   EventsConfigFile,
+  FeelConfig,
   ItemTemplate,
   ItemsConfigFile,
   PassiveTalentDefinition,
   Rarity,
   SkillsConfigFile,
+  SoundDefinition,
   StageDefinition,
   StagesConfigFile,
   SynergiesConfigFile,
@@ -29,6 +32,10 @@ export const SKILLS_CONFIG = skillsJson as unknown as SkillsConfigFile;
 export const ITEMS_CONFIG = itemsJson as unknown as ItemsConfigFile;
 export const STAGES_CONFIG = stagesJson as unknown as StagesConfigFile;
 export const EVENTS_CONFIG = eventsJson as unknown as EventsConfigFile;
+
+export type SoundId = keyof typeof feelJson.sounds;
+export const FEEL_CONFIG = feelJson as unknown as FeelConfig;
+export const SOUNDS = feelJson.sounds as Record<SoundId, SoundDefinition>;
 
 export const UNITS: UnitDefinition[] = UNITS_CONFIG.units;
 export const STAR_SCALING = UNITS_CONFIG.starScaling;

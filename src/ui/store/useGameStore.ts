@@ -15,6 +15,7 @@ import { LocalStorageSaveAdapter } from '../../core/saveManager';
 import { getHighestSelectableTier, getIdleStageIndex } from '../../core/tiers';
 import type {
   DraftOption,
+  GameSettings,
   IdleRewardPreview,
   ItemInstance,
   MergeEvent,
@@ -117,6 +118,7 @@ interface GameStoreState {
   enhanceInventoryItem: (itemId: string) => void;
   fuseInventoryItem: (itemId: string) => void;
   upgradeTalent: (talentId: string) => void;
+  toggleSetting: (key: keyof GameSettings) => void;
   /** Starts a run; without a tier it keeps the one of the current run. */
   startStage: (stageId: string, tier?: number) => void;
   checkIdleRewards: () => void;
@@ -256,6 +258,12 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
     const { saveState, commitSave } = get();
     const result = upgradePassiveTalent(saveState, talentId, PASSIVE_TALENTS);
     if (result.ok) commitSave(result.saveState);
+  },
+
+  toggleSetting: (key) => {
+    const { saveState, commitSave } = get();
+    const settings = { ...saveState.settings, [key]: !saveState.settings[key] };
+    commitSave({ ...saveState, settings });
   },
 
   startStage: (stageId, tier = get().runState?.tier ?? 0) => {

@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import { computeManaGainOnHit } from '../../core/combat';
 import type { StarLevel, UnitDefinition, UnitEffectiveStats, UnitInstance } from '../../core/types';
 import { t } from '../../data';
+import { EventBus } from '../EventBus';
 
 function getStarSpriteSize(star: StarLevel): number {
   return star === 3 ? 50 : star === 2 ? 44 : 38;
@@ -168,6 +169,28 @@ export class AutoUnit {
       yoyo: true,
       ease: 'Back.easeOut',
     });
+
+    // Rays of light behind the unit; a 3-star merge also lights up the screen.
+    for (let i = 0; i < 6; i += 1) {
+      const ray = this.scene.add
+        .rectangle(this.container.x, this.container.y, newStar === 3 ? 130 : 90, 7, tint, 0.65)
+        .setOrigin(0, 0.5)
+        .setRotation((Math.PI / 3) * i)
+        .setScale(0.1, 1)
+        .setBlendMode(Phaser.BlendModes.ADD)
+        .setDepth(29);
+      this.scene.tweens.add({
+        targets: ray,
+        scaleX: 1,
+        rotation: ray.rotation + 0.7,
+        alpha: 0,
+        duration: 620,
+        ease: 'Cubic.easeOut',
+        onComplete: () => ray.destroy(),
+      });
+    }
+    if (newStar === 3) this.scene.cameras.main.flash(260, 244, 114, 182);
+    EventBus.emit('fx:shake', { strength: newStar === 3 ? 'heavy' : 'light' });
 
     this.spawnFloatingText(t('shop.mergeCallout', { star: newStar }), getStarColor(newStar), 14);
   }

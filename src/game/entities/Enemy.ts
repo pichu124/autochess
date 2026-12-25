@@ -220,6 +220,11 @@ export class Enemy {
     this.spawnFloatingText(isCrit ? `${dealt}!` : `${dealt}`, isCrit ? '#fde047' : '#f8fafc', isCrit ? 15 : 12);
 
     this.sprite.setTint(0xffffff);
+    this.scene.tweens.add({
+      targets: this.sprite,
+      angle: { from: isCrit ? 10 : 4, to: 0 },
+      duration: isCrit ? 160 : 90,
+    });
     this.scene.time.delayedCall(70, () => {
       if (this.alive) {
         if (this.stunRemainingSec > 0) this.sprite.setTint(0xfde047);

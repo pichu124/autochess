@@ -1,10 +1,13 @@
 import React from 'react';
+import type { GameSettings } from '../../core/types';
 import { getCommanderExpForNextLevel } from '../../core/progression';
 import { PROGRESSION_CONFIG, t } from '../../data';
 import { type HubTab, useGameStore } from '../store/useGameStore';
 import { EquipmentTab } from './EquipmentTab';
 import { StageTab } from './StageTab';
 import { TalentTab } from './TalentTab';
+
+const SETTINGS: ReadonlyArray<keyof GameSettings> = ['sound', 'shake'];
 
 const TABS: readonly HubTab[] = ['equipment', 'talents', 'stages'];
 
@@ -13,6 +16,8 @@ export function HubModal(): React.ReactElement | null {
   const openHub = useGameStore((s) => s.openHub);
   const closeHub = useGameStore((s) => s.closeHub);
   const commander = useGameStore((s) => s.saveState.commander);
+  const settings = useGameStore((s) => s.saveState.settings);
+  const toggleSetting = useGameStore((s) => s.toggleSetting);
 
   if (!hubTab) return null;
 
@@ -30,6 +35,24 @@ export function HubModal(): React.ReactElement | null {
         <h2 id="hub-title" className="text-base font-extrabold text-violet-200">
           {t('hub.title')}
         </h2>
+        <div className="ml-auto flex gap-1.5">
+          {SETTINGS.map((key) => (
+            <button
+              key={key}
+              type="button"
+              id={`btn-setting-${key}`}
+              aria-pressed={settings[key]}
+              onClick={() => toggleSetting(key)}
+              className={`rounded-lg border px-2 py-1.5 text-[11px] font-semibold transition ${
+                settings[key]
+                  ? 'border-emerald-400/60 bg-emerald-500/15 text-emerald-200'
+                  : 'border-[#334155] bg-[#121a2d] text-slate-400 line-through'
+              }`}
+            >
+              {t(`settings.${key}`)}
+            </button>
+          ))}
+        </div>
         <button
           type="button"
           id="btn-hub-close"

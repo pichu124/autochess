@@ -37,9 +37,12 @@ import type {
   ChestDefinition,
   CommanderEffectiveStats,
   DraftOption,
+  ItemInstance,
+  Rarity,
   RunEffects,
   RunState,
   SaveState,
+  ShakeStrength,
   ShrineDefinition,
   StageDefinition,
   StarLevel,
@@ -54,6 +57,7 @@ import {
   ACTIVE_SKILLS,
   COMMANDER_BASE_STATS,
   ENEMY_MAP,
+  FEEL_CONFIG,
   ENHANCE_CONFIG,
   ITEM_RARITIES,
   ITEM_TEMPLATE_MAP,
@@ -79,6 +83,7 @@ import { Commander } from '../entities/Commander';
 import { Enemy, type EnemyScaling } from '../entities/Enemy';
 import { LootDrop } from '../entities/LootDrop';
 import { AoETelegraphSystem } from '../systems/AoETelegraphSystem';
+import { isRareDrop } from '../systems/SoundSystem';
 import { AutoChessCombatSystem } from '../systems/AutoChessCombatSystem';
 import { FogOfWarSystem } from '../systems/FogOfWarSystem';
 import { VirtualJoystick } from '../systems/VirtualJoystick';
@@ -316,6 +321,9 @@ export class ExploreCombatScene extends Phaser.Scene {
       }),
       EventBus.on('draft:selected', ({ option }) => {
         this.handleDraftSelected(option);
+      }),
+      EventBus.on('fx:shake', ({ strength }) => {
+        this.playShake(strength);
       }),
       EventBus.on('event:choiceSelected', ({ choiceId }) => {
         this.handleEventChoice(choiceId);
@@ -951,9 +959,7 @@ export class ExploreCombatScene extends Phaser.Scene {
         Math.random,
         reward.itemMinRarity,
       );
-      this.lootDrops.push(
-        new LootDrop(this, { kind: 'item', x: event.point.x, y: event.point.y, item }),
-      );
+      this.dropItem(item, event.point.x, event.point.y);
     }
 
     EventBus.emit('world:toast', {
@@ -1113,6 +1119,49 @@ export class ExploreCombatScene extends Phaser.Scene {
     });
   }
 
+  private dropItem(item: ItemInstance, x: number, y: number): void {
+    this.lootDrops.push(new LootDrop(this, { kind: 'item', x, y, item }));
+    if (isRareDrop(item.rarity)) this.playRareDropVfx(item.rarity, x, y);
+  }
+
+  private playRareDropVfx(rarity: Rarity, x: number, y: number): void {
+    const color = Phaser.Display.Color.HexStringToColor(ITEM_RARITIES[rarity].color).color;
+    const beam = this.add.rectangle(x, y, 26, 420, color, 0.55).setOrigin(0.5, 1).setDepth(27);
+    beam.setBlendMode(Phaser.BlendModes.ADD).setScale(0.2, 1);
+    this.tweens.add({
+      targets: beam,
+      scaleX: 1.6,
+      alpha: 0,
+      duration: 1100,
+      ease: 'Cubic.easeOut',
+      onComplete: () => beam.destroy(),
+    });
+    this.playStarBurst(x, y, color, 22);
+    EventBus.emit('sfx:play', { id: 'rareDrop' });
+    EventBus.emit('fx:shake', { strength: 'light' });
+  }
+
+  private playStarBurst(x: number, y: number, color: number, count: number): void {
+    const burst = this.add.particles(x, y, 'particle_dot', {
+      speed: { min: 70, max: 210 },
+      lifespan: 700,
+      scale: { start: 1.1, end: 0 },
+      tint: [color, 0xffffff],
+      quantity: count,
+      emitting: false,
+    });
+    burst.setDepth(66);
+    burst.explode(count);
+    this.time.delayedCall(760, () => burst.destroy());
+  }
+
+  private playShake(strength: ShakeStrength): void {
+    if (!this.saveState.settings.shake) return;
+    const { ms, intensity, vibrateMs } = FEEL_CONFIG.shake[strength];
+    this.cameras.main.shake(ms, intensity);
+    if (vibrateMs > 0) navigator.vibrate?.(vibrateMs);
+  }
+
   private spawnMinion(archetypeId: string, x: number, y: number): Enemy | null {
     const archetype = ENEMY_MAP[archetypeId];
     if (!archetype) return null;
@@ -1122,6 +1171,11 @@ export class ExploreCombatScene extends Phaser.Scene {
   }
 
   private handleEnemyKilled(enemy: Enemy): void {
+    EventBus.emit('sfx:play', { id: 'kill' });
+    if (enemy.isBoss) {
+      EventBus.emit('fx:shake', { strength: 'heavy' });
+      this.playStarBurst(enemy.x, enemy.y, 0xfbbf24, 40);
+    }
     // Summoned minions pay nothing, so a long boss fight cannot be farmed.
     if (!this.minions.includes(enemy)) {
       this.lootDrops.push(
@@ -1231,9 +1285,7 @@ export class ExploreCombatScene extends Phaser.Scene {
         Math.random,
         bossDef.guaranteedRarityMin,
       );
-      this.lootDrops.push(
-        new LootDrop(this, { kind: 'item', x: this.bossZone.x, y: this.bossZone.y, item: guaranteedItem }),
-      );
+      this.dropItem(guaranteedItem, this.bossZone.x, this.bossZone.y);
       EventBus.emit('loot:pickedUp', { gold: 0, exp: 0, item: guaranteedItem });
 
       this.runEnded = true;
@@ -1278,9 +1330,7 @@ export class ExploreCombatScene extends Phaser.Scene {
           ITEM_RARITIES,
           this.nextItemId,
         );
-        this.lootDrops.push(
-          new LootDrop(this, { kind: 'item', x: camp.def.x, y: camp.def.y, item: dropItem }),
-        );
+        this.dropItem(dropItem, camp.def.x, camp.def.y);
       }
 
       if (this.runState.clearedCampIds.length >= PROGRESSION_CONFIG.lockedChestCampsRequired) {
@@ -1327,6 +1377,12 @@ export class ExploreCombatScene extends Phaser.Scene {
       text: t('combat.skillCast', { name: t(skill.nameKey) }),
       tone: 'info',
     });
+
+    if (skill.effect !== 'meteor_stun') {
+      const id =
+        skill.effect === 'aoe_heal' ? 'heal' : skill.effect === 'squad_haste' ? 'order' : 'vortex';
+      EventBus.emit('sfx:play', { id });
+    }
 
     if (skill.effect === 'aoe_heal') {
       this.commander.heal(power);
@@ -1550,14 +1606,7 @@ export class ExploreCombatScene extends Phaser.Scene {
           ITEM_RARITIES,
           this.nextItemId,
         );
-        this.lootDrops.push(
-          new LootDrop(this, {
-            kind: 'item',
-            x: chest.def.x,
-            y: chest.def.y,
-            item: rolledItem,
-          }),
-        );
+        this.dropItem(rolledItem, chest.def.x, chest.def.y);
       }
 
       EventBus.emit('world:chestOpened', {

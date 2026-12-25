@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import { computeMitigatedDamage } from '../../core/combat';
 import type { CommanderEffectiveStats } from '../../core/types';
 import { t } from '../../data';
+import { EventBus } from '../EventBus';
 import type { InputVector } from '../systems/VirtualJoystick';
 
 export class Commander {
@@ -122,6 +123,8 @@ export class Commander {
     this.updateHpBar();
     this.spawnFloatingText(isCrit ? `-${dealt}!` : `-${dealt}`, '#f87171', isCrit ? 16 : 13);
 
+    EventBus.emit('sfx:play', { id: 'hurt' });
+    EventBus.emit('fx:shake', { strength: 'medium' });
     this.sprite.setTint(0xf87171);
     this.scene.time.delayedCall(90, () => {
       if (this.alive) this.sprite.clearTint();
