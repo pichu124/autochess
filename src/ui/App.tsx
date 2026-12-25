@@ -1,6 +1,8 @@
 import React, { useEffect } from 'react';
 import { t } from '../data';
+import { HubModal } from './components/HubModal';
 import { HUD } from './components/HUD';
+import { IdleModal } from './components/IdleModal';
 import { LevelUpModal } from './components/LevelUpModal';
 import { PhaserGameHost } from './components/PhaserGameHost';
 import { QuickInventoryPanel } from './components/QuickInventoryPanel';
@@ -33,6 +35,8 @@ export function App(): React.ReactElement {
         <HUD />
         <ShopDrawer />
         <LevelUpModal />
+        <HubModal />
+        <IdleModal />
 
         {/* Mobile Slide-Over Drawers (< lg only) */}
         {activeMobileDrawer !== 'none' && (

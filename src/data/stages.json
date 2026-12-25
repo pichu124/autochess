@@ -364,6 +364,7 @@
     "commanderExpOverflowBase": 1750,
     "commanderExpOverflowStep": 300,
     "draftOptionsCount": 3,
+    "lockedChestCampsRequired": 3,
     "draftUpgrades": [
       {
         "id": "draft_slot_plus_1",

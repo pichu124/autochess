@@ -1,6 +1,6 @@
 import React, { useEffect } from 'react';
 import { getRunExpForNextLevel } from '../../core/progression';
-import { ACTIVE_SKILLS, ENEMY_MAP, PROGRESSION_CONFIG, STAGE_MAP, t } from '../../data';
+import { ACTIVE_SKILLS, ENEMY_MAP, PROGRESSION_CONFIG, STAGE_MAP, STAGES, t } from '../../data';
 import { EventBus } from '../../game/EventBus';
 import { useGameStore } from '../store/useGameStore';
 
@@ -17,10 +17,13 @@ export function HUD(): React.ReactElement {
   const toasts = useGameStore((s) => s.toasts);
   const activeMobileDrawer = useGameStore((s) => s.activeMobileDrawer);
   const setActiveMobileDrawer = useGameStore((s) => s.setActiveMobileDrawer);
-  const clearRunEnded = useGameStore((s) => s.clearRunEnded);
+  const startStage = useGameStore((s) => s.startStage);
+  const openHub = useGameStore((s) => s.openHub);
+  const talentPoints = useGameStore((s) => s.saveState.commander.talentPoints);
 
   const stageId = runState?.stageId ?? 'stage_1';
   const stage = STAGE_MAP[stageId] ?? STAGE_MAP['stage_1']!;
+  const nextStage = STAGES.find((entry) => entry.index === stage.index + 1);
   const bossArch = ENEMY_MAP[stage.boss.archetypeId];
   const bossName = bossArch ? t(bossArch.nameKey) : stage.boss.id;
   const runLevel = runState?.runLevel ?? 1;
@@ -74,8 +77,7 @@ export function HUD(): React.ReactElement {
   }, [draftOptions, runEnded]);
 
   const handleReset = () => {
-    clearRunEnded();
-    EventBus.emit('game:resetStage', { stageId });
+    startStage(stageId);
   };
 
   const handleCastSkill = (skillId: string) => {
@@ -94,7 +96,7 @@ export function HUD(): React.ReactElement {
                 {t('hud.level', { level: runLevel })}
               </span>
             </div>
-            <div className="mt-1 flex items-center gap-2 text-[10px] text-slate-300">
+            <div className="mt-1 flex flex-wrap items-center gap-x-2 whitespace-nowrap text-[10px] text-slate-300">
               <span className="font-semibold text-amber-300">
                 {runState?.gold ?? 0} {t('hud.gold')}
               </span>
@@ -107,14 +109,29 @@ export function HUD(): React.ReactElement {
             </div>
           </div>
 
-          <button
-            type="button"
-            id="btn-reset-stage"
-            onClick={handleReset}
-            className="shrink-0 rounded-lg border border-[#334155] bg-[#162038] px-2 py-1 text-[10px] font-semibold text-slate-200 transition hover:bg-[#1e2c4d]"
-          >
-            {t('hud.resetStage')}
-          </button>
+          <div className="flex shrink-0 gap-1.5">
+            <button
+              type="button"
+              id="btn-open-hub"
+              onClick={() => openHub('equipment')}
+              className="flex items-center gap-1 rounded-lg border border-violet-400/60 bg-violet-500/20 px-2 py-1.5 text-[10px] font-bold text-violet-100 transition hover:bg-violet-500/30"
+            >
+              <span>{t('hub.open')}</span>
+              {talentPoints > 0 && (
+                <span className="rounded bg-violet-300 px-1 text-[10px] text-slate-950">
+                  {talentPoints}
+                </span>
+              )}
+            </button>
+            <button
+              type="button"
+              id="btn-reset-stage"
+              onClick={handleReset}
+              className="shrink-0 rounded-lg border border-[#334155] bg-[#162038] px-2 py-1.5 text-[10px] font-semibold text-slate-200 transition hover:bg-[#1e2c4d]"
+            >
+              {t('hud.resetStage')}
+            </button>
+          </div>
         </div>
 
         {/* Thin EXP Progress Bar */}
@@ -331,10 +348,16 @@ export function HUD(): React.ReactElement {
                 ? t('run.victory.desc', { boss: bossName, stage: t(stage.nameKey) })
                 : t('run.defeat.desc', { stage: t(stage.nameKey) })}
             </p>
-            <div className="grid grid-cols-2 gap-2 rounded-xl border border-[#24324f] bg-[#162038] p-3 text-xs">
+            <div className="grid grid-cols-3 gap-2 rounded-xl border border-[#24324f] bg-[#162038] p-3 text-xs">
               <div>
-                <div className="text-[10px] text-slate-400">{t('run.summary.gold')}</div>
+                <div className="text-[10px] text-slate-400">
+                  {runEnded.victory ? t('run.summary.gold') : t('run.summary.goldLost')}
+                </div>
                 <div className="mt-0.5 text-sm font-bold text-amber-300">{runEnded.gold}</div>
+              </div>
+              <div>
+                <div className="text-[10px] text-slate-400">{t('run.summary.exp')}</div>
+                <div className="mt-0.5 text-sm font-bold text-sky-300">{runEnded.commanderExp}</div>
               </div>
               <div>
                 <div className="text-[10px] text-slate-400">{t('run.summary.camps')}</div>
@@ -343,13 +366,35 @@ export function HUD(): React.ReactElement {
                 </div>
               </div>
             </div>
+            {runEnded.victory && nextStage && (
+              <button
+                type="button"
+                id="btn-run-next"
+                onClick={() => startStage(nextStage.id)}
+                className="w-full rounded-xl bg-amber-400 py-2 text-sm font-bold text-slate-950 transition hover:bg-amber-300"
+              >
+                {t('run.nextStage', { stage: t(nextStage.nameKey) })}
+              </button>
+            )}
             <button
               type="button"
               id="btn-run-retry"
               onClick={handleReset}
-              className="w-full rounded-xl bg-amber-400 py-2 text-sm font-bold text-slate-950 transition hover:bg-amber-300"
+              className={`w-full rounded-xl py-2 text-sm font-bold transition ${
+                runEnded.victory && nextStage
+                  ? 'border border-[#334155] bg-[#162038] text-slate-100 hover:bg-[#1e2c4d]'
+                  : 'bg-amber-400 text-slate-950 hover:bg-amber-300'
+              }`}
             >
               {t('run.retry')}
+            </button>
+            <button
+              type="button"
+              id="btn-run-hub"
+              onClick={() => openHub('equipment')}
+              className="w-full rounded-xl border border-violet-400/50 bg-violet-500/15 py-2 text-sm font-bold text-violet-100 transition hover:bg-violet-500/25"
+            >
+              {t('hub.title')}
             </button>
           </div>
         </div>

@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { computeMitigatedDamage } from '../../core/combat';
-import { COMMANDER_BASE_STATS, t } from '../../data';
+import type { CommanderEffectiveStats } from '../../core/types';
+import { t } from '../../data';
 import type { InputVector } from '../systems/VirtualJoystick';
 
 export class Commander {
@@ -11,22 +12,19 @@ export class Commander {
   private readonly scene: Phaser.Scene;
 
   hp: number;
-  readonly maxHp: number;
-  readonly def: number;
-  readonly moveSpeed: number;
+  private stats: CommanderEffectiveStats;
   readonly baseMagnetRadius: number;
   magnetRadius: number;
   alive = true;
   private walkTimer = 0;
+  private regenAccum = 0;
 
-  constructor(scene: Phaser.Scene, x: number, y: number) {
+  constructor(scene: Phaser.Scene, x: number, y: number, stats: CommanderEffectiveStats) {
     this.scene = scene;
-    this.maxHp = COMMANDER_BASE_STATS.hp;
-    this.hp = COMMANDER_BASE_STATS.hp;
-    this.def = COMMANDER_BASE_STATS.def;
-    this.moveSpeed = COMMANDER_BASE_STATS.moveSpeed;
-    this.baseMagnetRadius = COMMANDER_BASE_STATS.magnetRadius;
-    this.magnetRadius = COMMANDER_BASE_STATS.magnetRadius;
+    this.stats = stats;
+    this.hp = stats.hp;
+    this.baseMagnetRadius = stats.magnetRadius;
+    this.magnetRadius = stats.magnetRadius;
 
     const shadow = scene.add.ellipse(0, 18, 34, 14, 0x000000, 0.35);
     this.magnetRing = scene.add.circle(0, 0, this.magnetRadius, 0xfacc15, 0.03);
@@ -52,18 +50,43 @@ export class Commander {
     return this.container.y;
   }
 
+  get maxHp(): number {
+    return this.stats.hp;
+  }
+
+  /** Applies new gear or talent stats, keeping the current HP percentage. */
+  applyStats(stats: CommanderEffectiveStats): void {
+    const ratio = this.hp / Math.max(1, this.maxHp);
+    this.stats = stats;
+    if (this.alive) {
+      this.hp = Math.max(1, Math.min(stats.hp, Math.round(stats.hp * ratio)));
+    }
+    this.updateHpBar();
+  }
+
+  private tickRegen(dtSec: number): void {
+    if (this.stats.hpRegenPctPerSec <= 0 || this.hp >= this.maxHp) return;
+    this.regenAccum += dtSec;
+    if (this.regenAccum < 1) return;
+    this.regenAccum -= 1;
+    const amount = Math.max(1, Math.round((this.maxHp * this.stats.hpRegenPctPerSec) / 100));
+    this.hp = Math.min(this.maxHp, this.hp + amount);
+    this.updateHpBar();
+  }
+
   update(dtSec: number, input: InputVector, worldWidth: number, worldHeight: number): void {
     if (!this.alive) return;
+    this.tickRegen(dtSec);
     const moving = Math.hypot(input.x, input.y) > 0.05;
     if (moving) {
       const margin = 28;
       this.container.x = Phaser.Math.Clamp(
-        this.container.x + input.x * this.moveSpeed * dtSec,
+        this.container.x + input.x * this.stats.moveSpeed * dtSec,
         margin,
         worldWidth - margin,
       );
       this.container.y = Phaser.Math.Clamp(
-        this.container.y + input.y * this.moveSpeed * dtSec,
+        this.container.y + input.y * this.stats.moveSpeed * dtSec,
         margin,
         worldHeight - margin,
       );
@@ -90,7 +113,11 @@ export class Commander {
 
   takeDamage(rawAmount: number, isCrit = false): number {
     if (!this.alive) return 0;
-    const dealt = computeMitigatedDamage(rawAmount, this.def, 0);
+    const dealt = computeMitigatedDamage(
+      rawAmount,
+      this.stats.def,
+      this.stats.damageReductionPct,
+    );
     this.hp = Math.max(0, this.hp - dealt);
     this.updateHpBar();
     this.spawnFloatingText(isCrit ? `-${dealt}!` : `-${dealt}`, '#f87171', isCrit ? 16 : 13);

@@ -1,0 +1,197 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { COMMANDER_TARGET_ID } from '../core/equipment';
+import { createDefaultSaveState } from '../core/saveManager';
+import type { ItemInstance, RunState, SaveState } from '../core/types';
+import { EventBus } from '../game/EventBus';
+import { bindGameEvents, useGameStore } from '../ui/store/useGameStore';
+
+const NOW = 1_800_000_000_000;
+const HOUR = 60 * 60_000;
+
+function item(instanceId: string, overrides: Partial<ItemInstance> = {}): ItemInstance {
+  return {
+    instanceId,
+    templateId: 'iron_blade',
+    rarity: 'common',
+    enhanceLevel: 0,
+    equippedBy: null,
+    ...overrides,
+  };
+}
+
+function seed(overrides: Partial<SaveState> = {}, commander: Partial<SaveState['commander']> = {}): void {
+  const base = createDefaultSaveState(NOW);
+  useGameStore.setState({
+    saveState: { ...base, ...overrides, commander: { ...base.commander, ...commander } },
+    idlePreview: null,
+    hubTab: null,
+    toasts: [],
+  });
+}
+
+function makeRun(unitIds: string[]): RunState {
+  return {
+    stageId: 'stage_1',
+    gold: 0,
+    runLevel: 1,
+    runExp: 0,
+    maxSquadSlots: 3,
+    roster: unitIds.map((instanceId) => ({
+      instanceId,
+      definitionId: 'forest_ranger',
+      star: 1,
+      deployed: true,
+    })),
+    shop: { slots: [], rerollCost: 2 },
+    skillLevels: {},
+    squadBuffs: {},
+    draftPickCounts: {},
+    clearedCampIds: [],
+    openedChestIds: [],
+    bossDefeated: false,
+  };
+}
+
+let unbind: () => void = () => undefined;
+
+beforeEach(() => {
+  vi.useFakeTimers();
+  vi.setSystemTime(NOW);
+  seed();
+});
+
+afterEach(() => {
+  unbind();
+  unbind = () => undefined;
+  vi.useRealTimers();
+});
+
+describe('idle rewards flow', () => {
+  it('offers rewards after an hour away and pays them once', () => {
+    seed({ lastActiveTimestamp: NOW - HOUR });
+    useGameStore.getState().checkIdleRewards();
+    expect(useGameStore.getState().idlePreview?.gold).toBe(240);
+
+    useGameStore.getState().claimIdle();
+    useGameStore.getState().claimIdle();
+    const state = useGameStore.getState();
+    expect(state.idlePreview).toBeNull();
+    expect(state.saveState.commander.gold).toBe(240);
+    expect(state.saveState.lastActiveTimestamp).toBe(NOW);
+  });
+
+  it('does not offer rewards for less than a minute away', () => {
+    seed({ lastActiveTimestamp: NOW - 30_000 });
+    useGameStore.getState().checkIdleRewards();
+    expect(useGameStore.getState().idlePreview).toBeNull();
+  });
+
+  it('keeps the away time when the player leaves again without claiming', () => {
+    seed({ lastActiveTimestamp: NOW - HOUR });
+    useGameStore.getState().checkIdleRewards();
+    useGameStore.getState().touchLastActive();
+    useGameStore.getState().addInventoryItem(item('loot'));
+    expect(useGameStore.getState().saveState.lastActiveTimestamp).toBe(NOW - HOUR);
+  });
+});
+
+describe('equipment actions', () => {
+  it('spends Commander gold to enhance an item', () => {
+    seed({ inventory: [item('a')] }, { gold: 30 });
+    useGameStore.getState().enhanceInventoryItem('a');
+    const { saveState } = useGameStore.getState();
+    expect(saveState.inventory[0]?.enhanceLevel).toBe(1);
+    expect(saveState.commander.gold).toBe(5);
+  });
+
+  it('leaves the item and gold alone when gold is short', () => {
+    seed({ inventory: [item('a')] }, { gold: 10 });
+    useGameStore.getState().enhanceInventoryItem('a');
+    const { saveState } = useGameStore.getState();
+    expect(saveState.inventory[0]?.enhanceLevel).toBe(0);
+    expect(saveState.commander.gold).toBe(10);
+  });
+
+  it('fuses three copies and selects the new item', () => {
+    seed({ inventory: [item('a'), item('b'), item('c')] });
+    useGameStore.getState().fuseInventoryItem('a');
+    const { saveState, selectedItemId } = useGameStore.getState();
+    expect(saveState.inventory).toHaveLength(1);
+    expect(saveState.inventory[0]?.rarity).toBe('uncommon');
+    expect(selectedItemId).toBe(saveState.inventory[0]?.instanceId);
+  });
+
+  it('announces equipment changes so the running scene can apply them', () => {
+    seed({ inventory: [item('a')] });
+    const seen: Array<string | null | undefined> = [];
+    const off = EventBus.on('save:updated', ({ saveState }) => seen.push(saveState.inventory[0]?.equippedBy));
+    useGameStore.getState().equipInventoryItem('a', COMMANDER_TARGET_ID);
+    useGameStore.getState().unequipInventoryItem('a');
+    off();
+    expect(seen).toEqual([COMMANDER_TARGET_ID, null]);
+  });
+});
+
+describe('game event wiring', () => {
+  it('banks commander EXP and gold when a stage is completed', () => {
+    unbind = bindGameEvents();
+    EventBus.emit('stage:completed', { stageId: 'stage_1', goldEarned: 50, expEarned: 160 });
+    expect(useGameStore.getState().saveState.commander).toMatchObject({ gold: 50, level: 2, talentPoints: 1 });
+  });
+
+  it('hands gear to the merged unit and returns gear of missing units to the bag', () => {
+    seed({
+      inventory: [
+        item('kept', { equippedBy: 'u2' }),
+        item('lost', { templateId: 'steel_plate', equippedBy: 'sold' }),
+      ],
+    });
+    unbind = bindGameEvents();
+    EventBus.emit('shop:merged', {
+      event: {
+        definitionId: 'forest_ranger',
+        fromStar: 1,
+        toStar: 2,
+        consumedInstanceIds: ['u1', 'u2', 'u3'],
+        resultInstanceId: 'u1',
+      },
+    });
+    EventBus.emit('run:stateChanged', { runState: makeRun(['u1']), synergies: [] });
+    expect(useGameStore.getState().saveState.inventory.map((entry) => entry.equippedBy)).toEqual(['u1', null]);
+  });
+
+  it('pauses the game while a hub tab or idle reward is on screen', () => {
+    unbind = bindGameEvents();
+    const seen: boolean[] = [];
+    const off = EventBus.on('game:pauseChanged', ({ paused }) => seen.push(paused));
+    useGameStore.getState().openHub('equipment');
+    useGameStore.getState().openHub('talents');
+    useGameStore.getState().closeHub();
+    off();
+    expect(seen).toEqual([true, false]);
+  });
+
+  it('answers a scene that asks for the current save', () => {
+    seed({}, { gold: 77 });
+    unbind = bindGameEvents();
+    let gold = -1;
+    const off = EventBus.on('save:updated', ({ saveState }) => {
+      gold = saveState.commander.gold;
+    });
+    EventBus.emit('meta:syncRequested');
+    off();
+    expect(gold).toBe(77);
+  });
+});
+
+describe('stage selection', () => {
+  it('starts an unlocked stage and refuses a locked one', () => {
+    const started: string[] = [];
+    const off = EventBus.on('game:resetStage', ({ stageId }) => started.push(stageId));
+    useGameStore.getState().startStage('stage_2');
+    seed({ highestStageCleared: 1 });
+    useGameStore.getState().startStage('stage_2');
+    off();
+    expect(started).toEqual(['stage_2']);
+  });
+});

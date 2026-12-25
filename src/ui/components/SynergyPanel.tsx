@@ -1,17 +1,7 @@
 import React from 'react';
-import type { StatModifier } from '../../core/types';
 import { SHOP_CONFIG, SYNERGIES, UNIT_MAP, t } from '../../data';
+import { formatStatBadges } from '../formatStats';
 import { useGameStore } from '../store/useGameStore';
-
-function formatRunBuffs(buffs: StatModifier | undefined): string[] {
-  if (!buffs) return [];
-  const list: string[] = [];
-  for (const [k, v] of Object.entries(buffs)) {
-    if (v === undefined || v === 0) continue;
-    list.push(t(`panel.inventory.stat.${k}`, { val: v }));
-  }
-  return list;
-}
 
 export function SynergyPanel(): React.ReactElement {
   const synergies = useGameStore((s) => s.synergies);
@@ -20,7 +10,7 @@ export function SynergyPanel(): React.ReactElement {
   const statusById = new Map(synergies.map((s) => [s.id, s]));
   const deployedUnits = runState ? runState.roster.filter((u) => u.deployed) : [];
   const benchCount = runState ? runState.roster.filter((u) => !u.deployed).length : 0;
-  const buffBadges = formatRunBuffs(runState?.squadBuffs);
+  const buffBadges = formatStatBadges(runState?.squadBuffs ?? {});
 
   const sortedSynergies = [...SYNERGIES].sort((a, b) => {
     const sa = statusById.get(a.id);

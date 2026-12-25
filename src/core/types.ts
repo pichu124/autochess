@@ -181,6 +181,12 @@ export interface CommanderBaseStats {
   magnetRadius: number;
 }
 
+export interface CommanderEffectiveStats extends CommanderBaseStats {
+  skillPowerPct: number;
+  hpRegenPctPerSec: number;
+  damageReductionPct: number;
+}
+
 export interface SkillsConfigFile {
   commanderBaseStats: CommanderBaseStats;
   activeSkills: ActiveSkillDefinition[];
@@ -353,6 +359,7 @@ export interface ProgressionConfig {
   commanderExpOverflowBase: number;
   commanderExpOverflowStep: number;
   draftOptionsCount: number;
+  lockedChestCampsRequired: number;
   draftUpgrades: DraftUpgradeDefinition[];
 }
 

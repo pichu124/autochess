@@ -1,23 +1,15 @@
 import React from 'react';
 import { computeItemStats } from '../../core/equipment';
-import type { StatModifier } from '../../core/types';
 import { ENHANCE_CONFIG, ITEM_RARITIES, ITEM_TEMPLATE_MAP, STAGE_MAP, t } from '../../data';
+import { formatStatBadges } from '../formatStats';
 import { useGameStore } from '../store/useGameStore';
-
-function formatStatBadges(stats: StatModifier): string[] {
-  const badges: string[] = [];
-  for (const [key, value] of Object.entries(stats)) {
-    if (value === undefined || value === 0) continue;
-    badges.push(t(`panel.inventory.stat.${key}`, { val: value }));
-  }
-  return badges;
-}
 
 export function QuickInventoryPanel(): React.ReactElement {
   const inventory = useGameStore((s) => s.saveState.inventory);
   const runState = useGameStore((s) => s.runState);
   const telemetry = useGameStore((s) => s.telemetry);
   const combatStatus = useGameStore((s) => s.combatStatus);
+  const openHub = useGameStore((s) => s.openHub);
 
   const stageId = runState?.stageId ?? 'stage_1';
   const stage = STAGE_MAP[stageId] ?? STAGE_MAP['stage_1']!;
@@ -96,9 +88,11 @@ export function QuickInventoryPanel(): React.ReactElement {
               const stats = tpl ? computeItemStats(item, tpl, ITEM_RARITIES, ENHANCE_CONFIG) : {};
               const badges = formatStatBadges(stats);
               return (
-                <div
+                <button
                   key={item.instanceId}
-                  className="rounded-xl border border-[#24324f] bg-[#162038] p-2.5 text-xs"
+                  type="button"
+                  onClick={() => openHub('equipment', item.instanceId)}
+                  className="block w-full rounded-xl border border-[#24324f] bg-[#162038] p-2.5 text-left text-xs transition hover:border-sky-400/50"
                 >
                   <div className="flex items-center justify-between gap-2">
                     <span className="truncate font-semibold" style={{ color: rarity.color }}>
@@ -125,7 +119,7 @@ export function QuickInventoryPanel(): React.ReactElement {
                       </span>
                     ))}
                   </div>
-                </div>
+                </button>
               );
             })}
           </div>

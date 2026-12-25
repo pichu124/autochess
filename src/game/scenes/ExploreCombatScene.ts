@@ -1,7 +1,19 @@
 import Phaser from 'phaser';
-import { computeCommanderSkillValue, computeMitigatedDamage } from '../../core/combat';
-import { rollLootDrop } from '../../core/equipment';
-import { addRunExp, applyDraftOption, generateDraftOptions } from '../../core/progression';
+import { computeMitigatedDamage } from '../../core/combat';
+import { computeCommanderEffectiveStats, computeCommanderSkillPower } from '../../core/commander';
+import {
+  COMMANDER_TARGET_ID,
+  createUniqueIdGenerator,
+  getEquipmentModifiers,
+  rollLootDrop,
+} from '../../core/equipment';
+import {
+  addRunExp,
+  aggregateTalentModifiers,
+  applyDraftOption,
+  generateDraftOptions,
+} from '../../core/progression';
+import { createDefaultSaveState } from '../../core/saveManager';
 import {
   autoDeployUpToLimit,
   buyShopUnit,
@@ -15,19 +27,25 @@ import type {
   ActiveSkillDefinition,
   CampDefinition,
   ChestDefinition,
+  CommanderEffectiveStats,
   DraftOption,
   RunState,
+  SaveState,
   ShrineDefinition,
   StageDefinition,
   StarLevel,
+  StatModifier,
   UnitInstance,
 } from '../../core/types';
 import {
   ACTIVE_SKILLS,
+  COMMANDER_BASE_STATS,
   ENEMY_MAP,
+  ENHANCE_CONFIG,
   ITEM_RARITIES,
   ITEM_TEMPLATE_MAP,
   ITEM_TEMPLATES,
+  PASSIVE_TALENTS,
   PROGRESSION_CONFIG,
   SHOP_CONFIG,
   SKILL_MAP,
@@ -93,6 +111,7 @@ interface SceneInitData {
 export class ExploreCombatScene extends Phaser.Scene {
   private stage!: StageDefinition;
   private runState!: RunState;
+  private saveState: SaveState = createDefaultSaveState();
   private commander!: Commander;
   private squad: AutoUnit[] = [];
   private fog!: FogOfWarSystem;
@@ -117,9 +136,11 @@ export class ExploreCombatScene extends Phaser.Scene {
 
   private runEnded = false;
   private isDraftPaused = false;
+  private isMenuPaused = false;
+  private sceneReady = false;
   private pendingDraftLevels = 0;
   private nextUnitSeq = 1;
-  private nextItemId = 1;
+  private readonly nextItemId = createUniqueIdGenerator('item');
   private telemetryTimer = 0;
   private cooldownEmitTimer = 0;
   private worldTime = 0;
@@ -148,6 +169,8 @@ export class ExploreCombatScene extends Phaser.Scene {
     this.vortexRing = null;
     this.runEnded = false;
     this.isDraftPaused = false;
+    this.isMenuPaused = false;
+    this.sceneReady = false;
     this.pendingDraftLevels = 0;
     this.nextUnitSeq = 1;
     this.telemetryTimer = 0;
@@ -161,6 +184,14 @@ export class ExploreCombatScene extends Phaser.Scene {
     this.cameras.main.setBounds(0, 0, this.stage.mapWidth, this.stage.mapHeight);
 
     this.drawBiomeTerrain();
+
+    this.unsubscribers.push(
+      EventBus.on('save:updated', ({ saveState }) => {
+        this.saveState = saveState;
+        this.applyMetaStats();
+      }),
+    );
+    EventBus.emit('meta:syncRequested');
     this.initRunState();
 
     // Systems
@@ -171,7 +202,7 @@ export class ExploreCombatScene extends Phaser.Scene {
     });
 
     // Entities
-    this.commander = new Commander(this, this.stage.spawnPoint.x, this.stage.spawnPoint.y);
+    this.commander = new Commander(this, this.stage.spawnPoint.x, this.stage.spawnPoint.y, this.computeCommanderStats());
     this.syncSquadVisuals();
     this.spawnCamps();
     this.spawnChests();
@@ -218,11 +249,16 @@ export class ExploreCombatScene extends Phaser.Scene {
       EventBus.on('draft:selected', ({ option }) => {
         this.handleDraftSelected(option);
       }),
+      EventBus.on('game:pauseChanged', ({ paused }) => {
+        this.isMenuPaused = paused;
+        this.syncTweenPause();
+      }),
     );
 
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.cleanup());
     this.events.once(Phaser.Scenes.Events.DESTROY, () => this.cleanup());
 
+    this.sceneReady = true;
     this.emitRunState();
     this.emitSkillCooldowns();
     this.emitBuffState();
@@ -252,18 +288,50 @@ export class ExploreCombatScene extends Phaser.Scene {
       maxSquadSlots: PROGRESSION_CONFIG.startingMaxSquadSlots,
       roster: starterRoster,
       shop: createInitialShop(1, UNITS, SHOP_CONFIG),
-      skillLevels: {
-        rally_heal: 1,
-        attack_order: 1,
-        loot_vortex: 1,
-        meteor_strike: 1,
-      },
+      skillLevels: { ...this.saveState.commander.skillLevels },
       squadBuffs: {},
       draftPickCounts: {},
       clearedCampIds: [],
       openedChestIds: [],
       bossDefeated: false,
     };
+  }
+
+  private getMetaModifiers(targetId: string): StatModifier[] {
+    return [
+      ...getEquipmentModifiers(
+        this.saveState.inventory,
+        targetId,
+        ITEM_TEMPLATE_MAP,
+        ITEM_RARITIES,
+        ENHANCE_CONFIG,
+      ),
+      aggregateTalentModifiers(this.saveState.commander.talentRanks, PASSIVE_TALENTS),
+    ];
+  }
+
+  private computeCommanderStats(): CommanderEffectiveStats {
+    return computeCommanderEffectiveStats(
+      COMMANDER_BASE_STATS,
+      this.getMetaModifiers(COMMANDER_TARGET_ID),
+    );
+  }
+
+  /** Re-applies gear and talents after the save changed; a no-op until the scene is built. */
+  private applyMetaStats(): void {
+    if (!this.sceneReady || this.runEnded) return;
+    this.commander.applyStats(this.computeCommanderStats());
+    this.syncSquadVisuals();
+    this.emitTelemetry(null, false);
+  }
+
+  private get isPaused(): boolean {
+    return this.isDraftPaused || this.isMenuPaused;
+  }
+
+  private syncTweenPause(): void {
+    if (this.isPaused) this.tweens.pauseAll();
+    else this.tweens.resumeAll();
   }
 
   private computeFormationOffsets(deployed: readonly UnitInstance[]): Map<string, { x: number; y: number }> {
@@ -314,6 +382,7 @@ export class ExploreCombatScene extends Phaser.Scene {
         starScaling: STAR_SCALING,
         synergyStatuses: synergies,
         synergyDefs: SYNERGIES,
+        equipmentModifiers: this.getMetaModifiers(inst.instanceId),
         runBuffModifiers: this.runState.squadBuffs,
       });
 
@@ -522,7 +591,7 @@ export class ExploreCombatScene extends Phaser.Scene {
   private openNextDraft(): void {
     if (this.pendingDraftLevels <= 0 || this.runEnded) {
       this.isDraftPaused = false;
-      this.tweens.resumeAll();
+      this.syncTweenPause();
       EventBus.emit('draft:closed');
       return;
     }
@@ -531,13 +600,13 @@ export class ExploreCombatScene extends Phaser.Scene {
     if (options.length === 0) {
       this.pendingDraftLevels = 0;
       this.isDraftPaused = false;
-      this.tweens.resumeAll();
+      this.syncTweenPause();
       EventBus.emit('draft:closed');
       return;
     }
 
     this.isDraftPaused = true;
-    this.tweens.pauseAll();
+    this.syncTweenPause();
     EventBus.emit('draft:opened', { options });
   }
 
@@ -563,7 +632,7 @@ export class ExploreCombatScene extends Phaser.Scene {
       this.openNextDraft();
     } else {
       this.isDraftPaused = false;
-      this.tweens.resumeAll();
+      this.syncTweenPause();
       EventBus.emit('draft:closed');
     }
   }
@@ -718,7 +787,7 @@ export class ExploreCombatScene extends Phaser.Scene {
   }
 
   update(_time: number, deltaMs: number): void {
-    if (this.runEnded || this.isDraftPaused) return;
+    if (this.runEnded || this.isPaused) return;
 
     const dtSec = Math.min(0.05, deltaMs / 1000);
     this.worldTime += dtSec;
@@ -848,6 +917,7 @@ export class ExploreCombatScene extends Phaser.Scene {
         victory: false,
         stageId: this.stage.id,
         gold: this.runState.gold,
+        commanderExp: 0,
         campsCleared: this.runState.clearedCampIds.length,
         totalCamps: this.stage.camps.length,
       });
@@ -874,7 +944,7 @@ export class ExploreCombatScene extends Phaser.Scene {
         this.stage.index,
         ITEM_TEMPLATES,
         ITEM_RARITIES,
-        () => `item_${this.stage.id}_${this.nextItemId++}`,
+        this.nextItemId,
         Math.random,
         bossDef.guaranteedRarityMin,
       );
@@ -893,6 +963,7 @@ export class ExploreCombatScene extends Phaser.Scene {
         victory: true,
         stageId: this.stage.id,
         gold: this.runState.gold + bossDef.goldReward,
+        commanderExp: bossDef.expReward,
         campsCleared: this.runState.clearedCampIds.length,
         totalCamps: this.stage.camps.length,
       });
@@ -916,25 +987,22 @@ export class ExploreCombatScene extends Phaser.Scene {
           this.stage.index,
           ITEM_TEMPLATES,
           ITEM_RARITIES,
-          () => `item_${this.stage.id}_${this.nextItemId++}`,
+          this.nextItemId,
         );
         this.lootDrops.push(
           new LootDrop(this, { kind: 'item', x: camp.def.x, y: camp.def.y, item: dropItem }),
         );
       }
 
-      // Unlock locked chest once >= 3 camps are cleared
-      if (this.runState.clearedCampIds.length >= 3) {
-        for (const chest of this.chests) {
-          if (chest.locked && !chest.opened) {
-            chest.locked = false;
-            chest.sprite.setTexture('world_chest_closed');
-            chest.glow.setFillStyle(0xfbbf24, 0.22);
-            EventBus.emit('world:toast', {
-              text: t('combat.chestUnlocked'),
-              tone: 'loot',
-            });
-          }
+      if (this.runState.clearedCampIds.length >= PROGRESSION_CONFIG.lockedChestCampsRequired) {
+        const lockedChests = this.chests.filter((chest) => chest.locked && !chest.opened);
+        for (const chest of lockedChests) {
+          chest.locked = false;
+          chest.sprite.setTexture('world_chest_closed');
+          chest.glow.setFillStyle(0xfbbf24, 0.22);
+        }
+        if (lockedChests.length > 0) {
+          EventBus.emit('world:toast', { text: t('combat.chestUnlocked'), tone: 'loot' });
         }
       }
 
@@ -944,7 +1012,7 @@ export class ExploreCombatScene extends Phaser.Scene {
   }
 
   private tryCastSkill(skillId: string): void {
-    if (this.runEnded || this.isDraftPaused || !this.commander.alive) return;
+    if (this.runEnded || this.isPaused || !this.commander.alive) return;
     const skill: ActiveSkillDefinition | undefined = SKILL_MAP[skillId];
     if (!skill) return;
 
@@ -958,7 +1026,12 @@ export class ExploreCombatScene extends Phaser.Scene {
     }
 
     const level = this.runState.skillLevels[skillId] ?? 1;
-    const power = computeCommanderSkillValue(skill, level);
+    const power = computeCommanderSkillPower(
+      skill,
+      level,
+      this.computeCommanderStats(),
+      COMMANDER_BASE_STATS,
+    );
     this.skillCooldowns[skillId] = skill.cooldownSec;
 
     EventBus.emit('world:toast', {
@@ -1141,7 +1214,9 @@ export class ExploreCombatScene extends Phaser.Scene {
         if (chest.lockedWarnCooldown <= 0) {
           chest.lockedWarnCooldown = 3.5;
           EventBus.emit('world:toast', {
-            text: t('world.chest.locked'),
+            text: t('world.chest.locked', {
+              count: PROGRESSION_CONFIG.lockedChestCampsRequired,
+            }),
             tone: 'warning',
           });
         }
@@ -1180,7 +1255,7 @@ export class ExploreCombatScene extends Phaser.Scene {
           this.stage.index,
           ITEM_TEMPLATES,
           ITEM_RARITIES,
-          () => `item_${this.stage.id}_${this.nextItemId++}`,
+          this.nextItemId,
         );
         this.lootDrops.push(
           new LootDrop(this, {
@@ -1414,6 +1489,7 @@ export class ExploreCombatScene extends Phaser.Scene {
   }
 
   private cleanup(): void {
+    this.sceneReady = false;
     this.tweens?.resumeAll();
     for (const unsub of this.unsubscribers) {
       unsub();

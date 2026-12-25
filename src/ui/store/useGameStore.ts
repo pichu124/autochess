@@ -1,17 +1,42 @@
 import { create } from 'zustand';
+import {
+  createUniqueIdGenerator,
+  enhanceItem,
+  equipItem,
+  findFusionTriplet,
+  fuseItems,
+  releaseOrphanedEquipment,
+  transferEquipmentOnMerge,
+  unequipItem,
+} from '../../core/equipment';
+import { calculateIdleRewards, claimIdleRewards } from '../../core/idle';
+import { applyStageCompletion, isStageUnlocked, upgradePassiveTalent } from '../../core/progression';
 import { LocalStorageSaveAdapter } from '../../core/saveManager';
 import type {
   DraftOption,
+  IdleRewardPreview,
   ItemInstance,
   MergeEvent,
   RunState,
   SaveState,
   SynergyStatus,
 } from '../../core/types';
-import { STAGE_MAP } from '../../data';
+import {
+  ENHANCE_CONFIG,
+  FUSION_CONFIG,
+  IDLE_CONFIG,
+  ITEM_RARITIES,
+  ITEM_TEMPLATE_MAP,
+  ITEM_TEMPLATES,
+  PASSIVE_TALENTS,
+  PROGRESSION_CONFIG,
+  STAGE_MAP,
+  t,
+} from '../../data';
 import { EventBus } from '../../game/EventBus';
 
 export type MobileDrawerTab = 'none' | 'synergy' | 'inventory';
+export type HubTab = 'equipment' | 'talents' | 'stages';
 
 export interface ToastMessage {
   id: number;
@@ -52,11 +77,14 @@ export interface RunEndedSummary {
   victory: boolean;
   stageId: string;
   gold: number;
+  commanderExp: number;
   campsCleared: number;
   totalCamps: number;
 }
 
 const saveAdapter = new LocalStorageSaveAdapter();
+const nextIdleItemId = createUniqueIdGenerator('idle');
+const nextFusedItemId = createUniqueIdGenerator('fused');
 
 interface GameStoreState {
   saveState: SaveState;
@@ -72,13 +100,27 @@ interface GameStoreState {
   skillCooldowns: Record<string, { remainingSec: number; totalSec: number }>;
   toasts: ToastMessage[];
   activeMobileDrawer: MobileDrawerTab;
+  hubTab: HubTab | null;
+  selectedItemId: string | null;
+  idlePreview: IdleRewardPreview | null;
+  openHub: (tab: HubTab, itemId?: string) => void;
+  closeHub: () => void;
+  selectItem: (itemId: string | null) => void;
+  equipInventoryItem: (itemId: string, targetId: string) => void;
+  unequipInventoryItem: (itemId: string) => void;
+  enhanceInventoryItem: (itemId: string) => void;
+  fuseInventoryItem: (itemId: string) => void;
+  upgradeTalent: (talentId: string) => void;
+  startStage: (stageId: string) => void;
+  checkIdleRewards: () => void;
+  claimIdle: () => void;
+  commitSave: (next: SaveState) => void;
   setActiveMobileDrawer: (tab: MobileDrawerTab) => void;
   setShopOpen: (open: boolean) => void;
   pushToast: (text: string, tone: ToastMessage['tone']) => void;
   dismissToast: (id: number) => void;
   addInventoryItem: (item: ItemInstance) => void;
-  recordStageCompletion: (stageId: string, goldEarned: number) => void;
-  clearRunEnded: () => void;
+  recordStageCompletion: (stageId: string, goldEarned: number, expEarned: number) => void;
   touchLastActive: () => void;
 }
 
@@ -119,6 +161,113 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
   skillCooldowns: {},
   toasts: [],
   activeMobileDrawer: 'none',
+  hubTab: null,
+  selectedItemId: null,
+  idlePreview: null,
+
+  /**
+   * Persists and announces a new save. While idle rewards wait to be claimed the last-active
+   * time stays frozen, so closing the app before claiming does not lose them.
+   */
+  commitSave: (next) => {
+    const saveState: SaveState = {
+      ...next,
+      lastActiveTimestamp: get().idlePreview
+        ? get().saveState.lastActiveTimestamp
+        : Date.now(),
+    };
+    saveAdapter.save(saveState);
+    set({ saveState });
+    EventBus.emit('save:updated', { saveState });
+  },
+
+  openHub: (tab, itemId) =>
+    set((state) => ({
+      hubTab: tab,
+      selectedItemId: itemId ?? state.selectedItemId,
+      shopOpen: false,
+      activeMobileDrawer: 'none',
+    })),
+
+  closeHub: () => set({ hubTab: null, selectedItemId: null }),
+
+  selectItem: (itemId) => set({ selectedItemId: itemId }),
+
+  equipInventoryItem: (itemId, targetId) => {
+    const { saveState, commitSave } = get();
+    const result = equipItem(saveState.inventory, itemId, targetId, ITEM_TEMPLATE_MAP);
+    if (result.ok) commitSave({ ...saveState, inventory: result.inventory });
+  },
+
+  unequipInventoryItem: (itemId) => {
+    const { saveState, commitSave } = get();
+    commitSave({ ...saveState, inventory: unequipItem(saveState.inventory, itemId) });
+  },
+
+  enhanceInventoryItem: (itemId) => {
+    const { saveState, commitSave } = get();
+    const target = saveState.inventory.find((entry) => entry.instanceId === itemId);
+    if (!target) return;
+    const result = enhanceItem(target, saveState.commander.gold, ENHANCE_CONFIG);
+    if (!result.ok) return;
+    commitSave({
+      ...saveState,
+      commander: { ...saveState.commander, gold: result.gold },
+      inventory: saveState.inventory.map((entry) =>
+        entry.instanceId === itemId ? result.item : entry,
+      ),
+    });
+  },
+
+  fuseInventoryItem: (itemId) => {
+    const { saveState, commitSave } = get();
+    const triplet = findFusionTriplet(saveState.inventory, itemId);
+    if (!triplet) return;
+    const result = fuseItems(
+      saveState.inventory,
+      triplet,
+      ENHANCE_CONFIG,
+      nextFusedItemId,
+      FUSION_CONFIG.keepHighestEnhance,
+    );
+    if (!result.ok || !result.fusedItem) return;
+    commitSave({ ...saveState, inventory: result.inventory });
+    set({ selectedItemId: result.fusedItem.instanceId });
+  },
+
+  upgradeTalent: (talentId) => {
+    const { saveState, commitSave } = get();
+    const result = upgradePassiveTalent(saveState, talentId, PASSIVE_TALENTS);
+    if (result.ok) commitSave(result.saveState);
+  },
+
+  startStage: (stageId) => {
+    const stage = STAGE_MAP[stageId];
+    if (!stage || !isStageUnlocked(stage.index, get().saveState.highestStageCleared)) return;
+    set({ hubTab: null, selectedItemId: null, runEnded: null });
+    EventBus.emit('game:resetStage', { stageId });
+  },
+
+  checkIdleRewards: () => {
+    const { saveState } = get();
+    const preview = calculateIdleRewards(
+      saveState.lastActiveTimestamp,
+      Date.now(),
+      saveState.highestStageCleared,
+      IDLE_CONFIG,
+      ITEM_TEMPLATES,
+      ITEM_RARITIES,
+      nextIdleItemId,
+    );
+    set({ idlePreview: preview.eligible ? preview : null });
+  },
+
+  claimIdle: () => {
+    const { idlePreview, saveState, commitSave } = get();
+    if (!idlePreview) return;
+    set({ idlePreview: null });
+    commitSave(claimIdleRewards(saveState, idlePreview, PROGRESSION_CONFIG, Date.now()));
+  },
 
   setActiveMobileDrawer: (tab) => set({ activeMobileDrawer: tab }),
 
@@ -146,38 +295,24 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
     if (current.inventory.some((entry) => entry.instanceId === item.instanceId)) {
       return;
     }
-    const updated: SaveState = {
-      ...current,
-      lastActiveTimestamp: Date.now(),
-      inventory: [...current.inventory, item],
-    };
-    saveAdapter.save(updated);
-    set({ saveState: updated });
-    EventBus.emit('save:updated', { saveState: updated });
-    EventBus.emit('inventory:changed', { inventory: updated.inventory });
+    get().commitSave({ ...current, inventory: [...current.inventory, item] });
   },
 
-  recordStageCompletion: (stageId, goldEarned) => {
-    const current = get().saveState;
-    const stageIndex = STAGE_MAP[stageId]?.index ?? 1;
-    const updated: SaveState = {
-      ...current,
-      lastActiveTimestamp: Date.now(),
-      highestStageCleared: Math.max(current.highestStageCleared, stageIndex),
-      totalRunsCompleted: current.totalRunsCompleted + 1,
-      commander: {
-        ...current.commander,
-        gold: current.commander.gold + Math.max(0, goldEarned),
-      },
-    };
-    saveAdapter.save(updated);
-    set({ saveState: updated });
-    EventBus.emit('save:updated', { saveState: updated });
+  recordStageCompletion: (stageId, goldEarned, expEarned) => {
+    const { saveState, commitSave, pushToast } = get();
+    const next = applyStageCompletion(
+      saveState,
+      { stageIndex: STAGE_MAP[stageId]?.index ?? 1, gold: goldEarned, exp: expEarned },
+      PROGRESSION_CONFIG,
+    );
+    commitSave(next);
+    if (next.commander.level > saveState.commander.level) {
+      pushToast(t('commander.levelUpToast', { level: next.commander.level }), 'loot');
+    }
   },
-
-  clearRunEnded: () => set({ runEnded: null }),
 
   touchLastActive: () => {
+    if (get().idlePreview) return;
     const updated: SaveState = {
       ...get().saveState,
       lastActiveTimestamp: Date.now(),
@@ -192,12 +327,32 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
  * Returns a cleanup callback safe for React 19 StrictMode double-mounts.
  */
 export function bindGameEvents(): () => void {
+  // Must run before any other save, which would move the last-active time to now.
+  useGameStore.getState().checkIdleRewards();
+
+  const isPaused = (state: GameStoreState) => state.hubTab !== null || state.idlePreview !== null;
+
   const unsubscribers: Array<() => void> = [
     EventBus.on('game:ready', () => {
       useGameStore.setState({ runEnded: null, shopOpen: false, draftOptions: null, recentMerge: null });
+      EventBus.emit('game:pauseChanged', { paused: isPaused(useGameStore.getState()) });
+    }),
+    useGameStore.subscribe((state, previous) => {
+      if (isPaused(state) !== isPaused(previous)) {
+        EventBus.emit('game:pauseChanged', { paused: isPaused(state) });
+      }
+    }),
+    EventBus.on('meta:syncRequested', () => {
+      EventBus.emit('save:updated', { saveState: useGameStore.getState().saveState });
     }),
     EventBus.on('run:stateChanged', ({ runState, synergies }) => {
       useGameStore.setState({ runState, synergies });
+      const { saveState, commitSave } = useGameStore.getState();
+      const inventory = releaseOrphanedEquipment(
+        saveState.inventory,
+        runState.roster.map((unit) => unit.instanceId),
+      );
+      if (inventory !== saveState.inventory) commitSave({ ...saveState, inventory });
     }),
     EventBus.on('exploration:telemetry', (telemetry) => {
       useGameStore.setState({ telemetry });
@@ -219,9 +374,14 @@ export function bindGameEvents(): () => void {
     }),
     EventBus.on('shop:merged', ({ event }) => {
       useGameStore.setState({ recentMerge: event });
+      const { saveState, commitSave } = useGameStore.getState();
+      commitSave({
+        ...saveState,
+        inventory: transferEquipmentOnMerge(saveState.inventory, event, ITEM_TEMPLATE_MAP),
+      });
     }),
-    EventBus.on('stage:completed', ({ stageId, goldEarned }) => {
-      useGameStore.getState().recordStageCompletion(stageId, goldEarned);
+    EventBus.on('stage:completed', ({ stageId, goldEarned, expEarned }) => {
+      useGameStore.getState().recordStageCompletion(stageId, goldEarned, expEarned);
     }),
     EventBus.on('loot:pickedUp', ({ item }) => {
       if (item) {
@@ -242,6 +402,9 @@ export function bindGameEvents(): () => void {
   ];
 
   const onVisibilityChange = () => {
+    if (document.visibilityState === 'visible') {
+      useGameStore.getState().checkIdleRewards();
+    }
     useGameStore.getState().touchLastActive();
   };
 

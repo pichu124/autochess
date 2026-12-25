@@ -1,6 +1,5 @@
 import type {
   DraftOption,
-  IdleRewardPreview,
   ItemInstance,
   MergeEvent,
   RunState,
@@ -24,9 +23,10 @@ export interface GameEvents {
   'skill:castRequested': { skillId: string };
   'skill:cooldownUpdated': { skillId: string; remainingSec: number; totalSec: number };
   'loot:pickedUp': { gold: number; exp: number; item?: ItemInstance };
-  'inventory:changed': { inventory: ItemInstance[] };
   'save:updated': { saveState: SaveState };
-  'idle:rewardsReady': { preview: IdleRewardPreview };
+  /** Asks the store to re-emit the current save, e.g. when a scene starts. */
+  'meta:syncRequested': undefined;
+  'game:pauseChanged': { paused: boolean };
   'stage:completed': { stageId: string; goldEarned: number; expEarned: number };
   'exploration:telemetry': {
     commanderX: number;
@@ -62,6 +62,7 @@ export interface GameEvents {
     victory: boolean;
     stageId: string;
     gold: number;
+    commanderExp: number;
     campsCleared: number;
     totalCamps: number;
   };

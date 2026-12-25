@@ -3,6 +3,7 @@ import type {
   EnhanceConfig,
   ItemInstance,
   ItemTemplate,
+  MergeEvent,
   Rarity,
   RarityConfigEntry,
   StatModifier,
@@ -15,6 +16,26 @@ export const RARITY_ORDER: readonly Rarity[] = [
   'epic',
   'legendary',
 ];
+
+/** `equippedBy` value for the Commander; every other value is a unit instanceId of the current run. */
+export const COMMANDER_TARGET_ID = 'commander';
+
+/**
+ * Creates item ids that stay unique across page reloads, because items outlive the session
+ * that dropped them.
+ */
+export function createUniqueIdGenerator(
+  prefix: string,
+  now: () => number = Date.now,
+  rng: () => number = Math.random,
+): () => string {
+  const session = `${now().toString(36)}${Math.floor(rng() * 36 ** 4).toString(36)}`;
+  let sequence = 0;
+  return () => {
+    sequence += 1;
+    return `${prefix}_${session}_${sequence}`;
+  };
+}
 
 export function getNextRarity(rarity: Rarity): Rarity | null {
   const idx = RARITY_ORDER.indexOf(rarity);
@@ -96,6 +117,31 @@ export function canFuseItems(items: readonly ItemInstance[]): boolean {
       item.rarity === first.rarity &&
       item.equippedBy === null,
   );
+}
+
+/**
+ * Picks the three items to fuse for a chosen item: the item itself plus its two
+ * highest-enhanced free copies, since fusion keeps the highest enhance level.
+ */
+export function findFusionTriplet(
+  inventory: readonly ItemInstance[],
+  itemId: string,
+): string[] | null {
+  const chosen = inventory.find((item) => item.instanceId === itemId);
+  if (!chosen) return null;
+
+  const copies = inventory
+    .filter(
+      (item) =>
+        item.instanceId !== itemId &&
+        item.templateId === chosen.templateId &&
+        item.rarity === chosen.rarity &&
+        item.equippedBy === null,
+    )
+    .sort((a, b) => b.enhanceLevel - a.enhanceLevel);
+
+  const triplet = [chosen, ...copies.slice(0, 2)];
+  return canFuseItems(triplet) ? triplet.map((item) => item.instanceId) : null;
 }
 
 export interface FuseItemsResult {
@@ -240,6 +286,58 @@ export function getEquippedItemsForTarget(
   targetId: string,
 ): ItemInstance[] {
   return inventory.filter((item) => item.equippedBy === targetId);
+}
+
+export function getEquipmentModifiers(
+  inventory: readonly ItemInstance[],
+  targetId: string,
+  templateMap: Readonly<Record<string, ItemTemplate>>,
+  rarities: Readonly<Record<Rarity, RarityConfigEntry>>,
+  enhanceConfig: EnhanceConfig,
+): StatModifier[] {
+  const modifiers: StatModifier[] = [];
+  for (const item of getEquippedItemsForTarget(inventory, targetId)) {
+    const template = templateMap[item.templateId];
+    if (template) modifiers.push(computeItemStats(item, template, rarities, enhanceConfig));
+  }
+  return modifiers;
+}
+
+/**
+ * Moves gear worn by merged-away copies onto the surviving unit. The survivor keeps its own
+ * gear; items competing for an already filled slot go back to the bag.
+ */
+export function transferEquipmentOnMerge(
+  inventory: readonly ItemInstance[],
+  merge: MergeEvent,
+  templateMap: Readonly<Record<string, ItemTemplate>>,
+): ItemInstance[] {
+  const slotOf = (item: ItemInstance) => templateMap[item.templateId]?.slot;
+  const filledSlots = new Set(
+    getEquippedItemsForTarget(inventory, merge.resultInstanceId).map(slotOf),
+  );
+  const consumed = new Set(
+    merge.consumedInstanceIds.filter((unitId) => unitId !== merge.resultInstanceId),
+  );
+
+  return inventory.map((item) => {
+    if (item.equippedBy === null || !consumed.has(item.equippedBy)) return item;
+    const slot = slotOf(item);
+    if (filledSlots.has(slot)) return { ...item, equippedBy: null };
+    filledSlots.add(slot);
+    return { ...item, equippedBy: merge.resultInstanceId };
+  });
+}
+
+/** Unequips items whose unit is gone. Returns the same array when nothing changes. */
+export function releaseOrphanedEquipment(
+  inventory: ItemInstance[],
+  unitIds: readonly string[],
+): ItemInstance[] {
+  const valid = new Set([COMMANDER_TARGET_ID, ...unitIds]);
+  const isOrphan = (item: ItemInstance) => item.equippedBy !== null && !valid.has(item.equippedBy);
+  if (!inventory.some(isOrphan)) return inventory;
+  return inventory.map((item) => (isOrphan(item) ? { ...item, equippedBy: null } : item));
 }
 
 export function rollRarity(

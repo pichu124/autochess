@@ -82,6 +82,37 @@ export function addCommanderExp(
   return { level, exp, levelsGained };
 }
 
+export interface StageCompletionReward {
+  stageIndex: number;
+  gold: number;
+  exp: number;
+}
+
+export function applyStageCompletion(
+  saveState: SaveState,
+  reward: StageCompletionReward,
+  config: ProgressionConfig,
+): SaveState {
+  const { commander } = saveState;
+  const expResult = addCommanderExp(commander.level, commander.exp, reward.exp, config);
+  return {
+    ...saveState,
+    highestStageCleared: Math.max(saveState.highestStageCleared, reward.stageIndex),
+    totalRunsCompleted: saveState.totalRunsCompleted + 1,
+    commander: {
+      ...commander,
+      level: expResult.level,
+      exp: expResult.exp,
+      gold: commander.gold + Math.max(0, reward.gold),
+      talentPoints: commander.talentPoints + expResult.levelsGained,
+    },
+  };
+}
+
+export function isStageUnlocked(stageIndex: number, highestStageCleared: number): boolean {
+  return stageIndex <= highestStageCleared + 1;
+}
+
 function isUpgradeEligible(
   upgrade: DraftUpgradeDefinition,
   runState: RunState,

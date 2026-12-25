@@ -7,3 +7,4 @@ export * from './idle';
 export * from './saveManager';
 export * from './fog';
 export * from './combat';
+export * from './commander';
