@@ -1,0 +1,355 @@
+import type {
+  MergeEvent,
+  ShopConfig,
+  ShopSlot,
+  ShopState,
+  StarLevel,
+  UnitDefinition,
+  UnitInstance,
+} from './types';
+
+function pickTierWeights(playerLevel: number, shopConfig: ShopConfig): Record<'1' | '2' | '3', number> {
+  const sorted = [...shopConfig.tierWeightsByLevel].sort((a, b) => a.minLevel - b.minLevel);
+  const fallback: Record<'1' | '2' | '3', number> = { '1': 100, '2': 0, '3': 0 };
+  let selected = sorted[0]?.weights ?? fallback;
+  for (const entry of sorted) {
+    if (playerLevel >= entry.minLevel) {
+      selected = entry.weights;
+    }
+  }
+  return selected;
+}
+
+function rollTierCost(weights: Record<'1' | '2' | '3', number>, rng: () => number): 1 | 2 | 3 {
+  const total = weights['1'] + weights['2'] + weights['3'];
+  if (total <= 0) return 1;
+  const roll = rng() * total;
+  if (roll < weights['1']) return 1;
+  if (roll < weights['1'] + weights['2']) return 2;
+  return 3;
+}
+
+export function rollShopSlots(
+  playerLevel: number,
+  unitDefs: readonly UnitDefinition[],
+  shopConfig: ShopConfig,
+  rng: () => number = Math.random,
+): ShopSlot[] {
+  const weights = pickTierWeights(playerLevel, shopConfig);
+  const byCost = new Map<number, UnitDefinition[]>();
+  for (const def of unitDefs) {
+    const bucket = byCost.get(def.cost) ?? [];
+    bucket.push(def);
+    byCost.set(def.cost, bucket);
+  }
+
+  const slots: ShopSlot[] = [];
+  for (let i = 0; i < shopConfig.slotsCount; i += 1) {
+    const rolledCost = rollTierCost(weights, rng);
+    const pool = byCost.get(rolledCost);
+    const candidatePool = pool && pool.length > 0 ? pool : unitDefs;
+    const chosenIndex = candidatePool.length > 0 ? Math.min(candidatePool.length - 1, Math.floor(rng() * candidatePool.length)) : 0;
+    const chosen = candidatePool[chosenIndex];
+
+    slots.push({
+      slotIndex: i,
+      unitId: chosen ? chosen.id : null,
+      cost: chosen ? chosen.cost : 0,
+      sold: !chosen,
+    });
+  }
+
+  return slots;
+}
+
+export function createInitialShop(
+  playerLevel: number,
+  unitDefs: readonly UnitDefinition[],
+  shopConfig: ShopConfig,
+  rng: () => number = Math.random,
+): ShopState {
+  return {
+    slots: rollShopSlots(playerLevel, unitDefs, shopConfig, rng),
+    rerollCost: shopConfig.rerollCost,
+  };
+}
+
+export interface RerollShopResult {
+  ok: boolean;
+  reason?: 'insufficient_gold';
+  gold: number;
+  shop: ShopState;
+}
+
+export function rerollShop(
+  shopState: ShopState,
+  gold: number,
+  playerLevel: number,
+  unitDefs: readonly UnitDefinition[],
+  shopConfig: ShopConfig,
+  rng: () => number = Math.random,
+): RerollShopResult {
+  if (gold < shopState.rerollCost) {
+    return {
+      ok: false,
+      reason: 'insufficient_gold',
+      gold,
+      shop: shopState,
+    };
+  }
+
+  return {
+    ok: true,
+    gold: gold - shopState.rerollCost,
+    shop: {
+      slots: rollShopSlots(playerLevel, unitDefs, shopConfig, rng),
+      rerollCost: shopConfig.rerollCost,
+    },
+  };
+}
+
+export interface EquipmentReassignment {
+  fromUnitId: string;
+  toUnitId: string;
+}
+
+export interface ResolveMergesResult {
+  roster: UnitInstance[];
+  merges: MergeEvent[];
+  reassignedEquipment: EquipmentReassignment[];
+}
+
+/**
+ * Automatically merges 3 identical 1-star units into 2-star, and 3 identical 2-star units into 3-star.
+ * Preserves deployed state and grid coordinates if any consumed unit was deployed.
+ */
+export function resolveStarUpMerges(
+  roster: readonly UnitInstance[],
+  unitDefs?: Readonly<Record<string, UnitDefinition>>,
+): ResolveMergesResult {
+  let working: UnitInstance[] = roster.map((unit) => ({ ...unit }));
+  const merges: MergeEvent[] = [];
+  const reassignedEquipment: EquipmentReassignment[] = [];
+
+  let mergedAny = true;
+  while (mergedAny) {
+    mergedAny = false;
+    const groups = new Map<string, UnitInstance[]>();
+
+    for (const unit of working) {
+      if (unit.star >= 3) continue;
+      if (unitDefs && !unitDefs[unit.definitionId]) continue;
+      const key = `${unit.definitionId}::${unit.star}`;
+      const list = groups.get(key) ?? [];
+      list.push(unit);
+      groups.set(key, list);
+    }
+
+    for (const group of groups.values()) {
+      if (group.length < 3) continue;
+
+      // Prefer keeping a deployed unit as the survivor so formation stays intact.
+      const ordered = [...group].sort((a, b) => Number(b.deployed) - Number(a.deployed));
+      const survivor = ordered[0];
+      const second = ordered[1];
+      const third = ordered[2];
+      if (!survivor || !second || !third) continue;
+
+      const fromStar = survivor.star;
+      const toStar = (fromStar + 1) as StarLevel;
+      const consumedIds = new Set<string>([second.instanceId, third.instanceId]);
+
+      const updatedSurvivor: UnitInstance = {
+        ...survivor,
+        star: toStar,
+        deployed: survivor.deployed || second.deployed || third.deployed,
+        gridCol: survivor.gridCol ?? second.gridCol ?? third.gridCol,
+        gridRow: survivor.gridRow ?? second.gridRow ?? third.gridRow,
+      };
+
+      working = working
+        .filter((unit) => !consumedIds.has(unit.instanceId))
+        .map((unit) => (unit.instanceId === survivor.instanceId ? updatedSurvivor : unit));
+
+      merges.push({
+        definitionId: survivor.definitionId,
+        fromStar,
+        toStar,
+        consumedInstanceIds: [survivor.instanceId, second.instanceId, third.instanceId],
+        resultInstanceId: survivor.instanceId,
+      });
+
+      reassignedEquipment.push(
+        { fromUnitId: second.instanceId, toUnitId: survivor.instanceId },
+        { fromUnitId: third.instanceId, toUnitId: survivor.instanceId },
+      );
+
+      mergedAny = true;
+      break;
+    }
+  }
+
+  return {
+    roster: working,
+    merges,
+    reassignedEquipment,
+  };
+}
+
+export interface BuyShopUnitParams {
+  shop: ShopState;
+  slotIndex: number;
+  gold: number;
+  roster: readonly UnitInstance[];
+  unitDefs: Readonly<Record<string, UnitDefinition>>;
+  shopConfig: ShopConfig;
+  idGenerator: () => string;
+}
+
+export interface BuyShopUnitResult {
+  ok: boolean;
+  reason?: 'invalid_slot' | 'already_sold' | 'insufficient_gold' | 'bench_full';
+  gold: number;
+  shop: ShopState;
+  roster: UnitInstance[];
+  purchasedUnit?: UnitInstance;
+  merges: MergeEvent[];
+  reassignedEquipment: EquipmentReassignment[];
+}
+
+export function buyShopUnit(params: BuyShopUnitParams): BuyShopUnitResult {
+  const { shop, slotIndex, gold, roster, unitDefs, shopConfig, idGenerator } = params;
+  const slot = shop.slots.find((entry) => entry.slotIndex === slotIndex);
+  if (!slot || !slot.unitId) {
+    return {
+      ok: false,
+      reason: 'invalid_slot',
+      gold,
+      shop,
+      roster: [...roster],
+      merges: [],
+      reassignedEquipment: [],
+    };
+  }
+
+  if (slot.sold) {
+    return {
+      ok: false,
+      reason: 'already_sold',
+      gold,
+      shop,
+      roster: [...roster],
+      merges: [],
+      reassignedEquipment: [],
+    };
+  }
+
+  const def = unitDefs[slot.unitId];
+  if (!def) {
+    return {
+      ok: false,
+      reason: 'invalid_slot',
+      gold,
+      shop,
+      roster: [...roster],
+      merges: [],
+      reassignedEquipment: [],
+    };
+  }
+
+  if (gold < slot.cost) {
+    return {
+      ok: false,
+      reason: 'insufficient_gold',
+      gold,
+      shop,
+      roster: [...roster],
+      merges: [],
+      reassignedEquipment: [],
+    };
+  }
+
+  const benchCount = roster.filter((unit) => !unit.deployed).length;
+  const sameOneStarCount = roster.filter(
+    (unit) => unit.definitionId === slot.unitId && unit.star === 1,
+  ).length;
+  const willMergeOnBuy = sameOneStarCount >= 2;
+
+  if (benchCount >= shopConfig.benchCapacity && !willMergeOnBuy) {
+    return {
+      ok: false,
+      reason: 'bench_full',
+      gold,
+      shop,
+      roster: [...roster],
+      merges: [],
+      reassignedEquipment: [],
+    };
+  }
+
+  const purchasedUnit: UnitInstance = {
+    instanceId: idGenerator(),
+    definitionId: slot.unitId,
+    star: 1,
+    deployed: false,
+  };
+
+  const nextRoster = [...roster, purchasedUnit];
+  const mergeResult = resolveStarUpMerges(nextRoster, unitDefs);
+
+  const nextShop: ShopState = {
+    ...shop,
+    slots: shop.slots.map((entry) =>
+      entry.slotIndex === slotIndex ? { ...entry, sold: true } : entry,
+    ),
+  };
+
+  return {
+    ok: true,
+    gold: gold - slot.cost,
+    shop: nextShop,
+    roster: mergeResult.roster,
+    purchasedUnit,
+    merges: mergeResult.merges,
+    reassignedEquipment: mergeResult.reassignedEquipment,
+  };
+}
+
+export interface SellUnitResult {
+  ok: boolean;
+  reason?: 'unit_not_found';
+  roster: UnitInstance[];
+  refundGold: number;
+  removedUnitId: string | null;
+}
+
+export function sellUnit(
+  roster: readonly UnitInstance[],
+  unitId: string,
+  unitDefs: Readonly<Record<string, UnitDefinition>>,
+  shopConfig: ShopConfig,
+): SellUnitResult {
+  const target = roster.find((unit) => unit.instanceId === unitId);
+  if (!target) {
+    return {
+      ok: false,
+      reason: 'unit_not_found',
+      roster: [...roster],
+      refundGold: 0,
+      removedUnitId: null,
+    };
+  }
+
+  const def = unitDefs[target.definitionId];
+  const baseCost = def ? def.cost : 1;
+  const copyCount = Math.pow(3, target.star - 1);
+  const rawRefund = baseCost * copyCount * (target.star === 1 ? 1 : shopConfig.sellRefundRatio);
+  const refundGold = Math.max(1, Math.floor(rawRefund));
+
+  return {
+    ok: true,
+    roster: roster.filter((unit) => unit.instanceId !== unitId),
+    refundGold,
+    removedUnitId: unitId,
+  };
+}

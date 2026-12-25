@@ -1,0 +1,161 @@
+import {
+  ACTIVE_SKILLS,
+  ENEMY_ARCHETYPES,
+  ITEM_TEMPLATES,
+  RARITY_LIST,
+  UNITS,
+} from '../../data';
+
+export type AssetCategory =
+  | 'commander'
+  | 'unit'
+  | 'enemy'
+  | 'world'
+  | 'particle'
+  | 'beam'
+  | 'skill_icon'
+  | 'item_icon';
+
+export interface AssetManifestEntry {
+  key: string;
+  category: AssetCategory;
+  width: number;
+  height: number;
+  /**
+   * Optional external PNG/spritesheet path.
+   * When omitted, BootScene (Milestone 2) generates a procedural Canvas/Graphics texture.
+   */
+  externalPath?: string;
+  frameWidth?: number;
+  frameHeight?: number;
+  fallbackColor: string;
+}
+
+const staticEntries: AssetManifestEntry[] = [
+  {
+    key: 'commander',
+    category: 'commander',
+    width: 48,
+    height: 48,
+    fallbackColor: '#facc15',
+  },
+  {
+    key: 'world_chest_closed',
+    category: 'world',
+    width: 36,
+    height: 36,
+    fallbackColor: '#d97706',
+  },
+  {
+    key: 'world_chest_locked',
+    category: 'world',
+    width: 36,
+    height: 36,
+    fallbackColor: '#b45309',
+  },
+  {
+    key: 'world_chest_open',
+    category: 'world',
+    width: 36,
+    height: 36,
+    fallbackColor: '#78716c',
+  },
+  {
+    key: 'world_shrine',
+    category: 'world',
+    width: 44,
+    height: 44,
+    fallbackColor: '#10b981',
+  },
+  {
+    key: 'loot_gold',
+    category: 'world',
+    width: 20,
+    height: 20,
+    fallbackColor: '#fbbf24',
+  },
+  {
+    key: 'loot_exp',
+    category: 'world',
+    width: 20,
+    height: 20,
+    fallbackColor: '#38bdf8',
+  },
+  {
+    key: 'particle_dot',
+    category: 'particle',
+    width: 12,
+    height: 12,
+    fallbackColor: '#ffffff',
+  },
+  {
+    key: 'particle_ring',
+    category: 'particle',
+    width: 64,
+    height: 64,
+    fallbackColor: '#38bdf8',
+  },
+];
+
+const unitEntries: AssetManifestEntry[] = UNITS.map((unit) => ({
+  key: unit.visual.textureKey,
+  category: 'unit',
+  width: 44,
+  height: 44,
+  fallbackColor: unit.visual.primaryColor,
+}));
+
+const enemyEntries: AssetManifestEntry[] = ENEMY_ARCHETYPES.map((enemy) => ({
+  key: `enemy_${enemy.id}`,
+  category: 'enemy',
+  width: enemy.radius * 2,
+  height: enemy.radius * 2,
+  fallbackColor: enemy.color,
+}));
+
+const beamEntries: AssetManifestEntry[] = RARITY_LIST.map((rarity) => ({
+  key: `beam_${rarity}`,
+  category: 'beam',
+  width: 32,
+  height: 96,
+  fallbackColor:
+    rarity === 'common'
+      ? '#e2e8f0'
+      : rarity === 'uncommon'
+        ? '#4ade80'
+        : rarity === 'rare'
+          ? '#38bdf8'
+          : rarity === 'epic'
+            ? '#c084fc'
+            : '#fb923c',
+}));
+
+const skillIconEntries: AssetManifestEntry[] = ACTIVE_SKILLS.map((skill) => ({
+  key: skill.iconKey,
+  category: 'skill_icon',
+  width: 40,
+  height: 40,
+  fallbackColor: skill.color,
+}));
+
+const itemIconEntries: AssetManifestEntry[] = ITEM_TEMPLATES.map((tpl) => ({
+  key: tpl.iconKey,
+  category: 'item_icon',
+  width: 36,
+  height: 36,
+  fallbackColor:
+    tpl.slot === 'weapon' ? '#f87171' : tpl.slot === 'armor' ? '#60a5fa' : '#fbbf24',
+}));
+
+export const ASSET_MANIFEST: readonly AssetManifestEntry[] = [
+  ...staticEntries,
+  ...unitEntries,
+  ...enemyEntries,
+  ...beamEntries,
+  ...skillIconEntries,
+  ...itemIconEntries,
+];
+
+export const ASSET_MANIFEST_MAP: Readonly<Record<string, AssetManifestEntry>> = Object.fromEntries(
+  ASSET_MANIFEST.map((entry) => [entry.key, entry]),
+);

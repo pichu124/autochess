@@ -1,0 +1,211 @@
+import { RARITY_ORDER } from './equipment';
+import type { ItemInstance, Rarity, SaveAdapter, SaveState, StorageLike } from './types';
+
+export const SAVE_SCHEMA_VERSION = 1;
+export const DEFAULT_SAVE_STORAGE_KEY = 'autochess_explorer_save_v1';
+
+const VALID_RARITIES = new Set<string>(RARITY_ORDER);
+
+export function createDefaultSaveState(nowTimestamp: number = Date.now()): SaveState {
+  return {
+    schemaVersion: SAVE_SCHEMA_VERSION,
+    lastActiveTimestamp: nowTimestamp,
+    highestStageCleared: 0,
+    commander: {
+      level: 1,
+      exp: 0,
+      gold: 0,
+      skillLevels: {
+        rally_heal: 1,
+        attack_order: 1,
+        loot_vortex: 1,
+        meteor_strike: 1,
+      },
+      talentRanks: {},
+      talentPoints: 0,
+    },
+    inventory: [],
+    totalRunsCompleted: 0,
+  };
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function toFiniteNonNegative(value: unknown, fallback = 0): number {
+  if (typeof value !== 'number' || !Number.isFinite(value)) return fallback;
+  return Math.max(0, value);
+}
+
+function sanitizeNumberMap(
+  raw: unknown,
+  fallback: Record<string, number>,
+  minValue = 0,
+): Record<string, number> {
+  const result: Record<string, number> = { ...fallback };
+  if (!isRecord(raw)) return result;
+
+  for (const [key, value] of Object.entries(raw)) {
+    if (typeof value === 'number' && Number.isFinite(value)) {
+      result[key] = Math.max(minValue, Math.floor(value));
+    }
+  }
+  return result;
+}
+
+function sanitizeInventory(raw: unknown): ItemInstance[] {
+  if (!Array.isArray(raw)) return [];
+  const items: ItemInstance[] = [];
+  for (const entry of raw) {
+    if (!isRecord(entry)) continue;
+    const instanceId = entry['instanceId'];
+    const templateId = entry['templateId'];
+    const rarity = entry['rarity'];
+    if (
+      typeof instanceId !== 'string' ||
+      instanceId.length === 0 ||
+      typeof templateId !== 'string' ||
+      templateId.length === 0 ||
+      typeof rarity !== 'string' ||
+      !VALID_RARITIES.has(rarity)
+    ) {
+      continue;
+    }
+
+    items.push({
+      instanceId,
+      templateId,
+      rarity: rarity as Rarity,
+      enhanceLevel: Math.floor(toFiniteNonNegative(entry['enhanceLevel'], 0)),
+      equippedBy: typeof entry['equippedBy'] === 'string' ? entry['equippedBy'] : null,
+    });
+  }
+  return items;
+}
+
+/**
+ * Validates and migrates any raw parsed JSON payload into a valid v1 SaveState.
+ */
+export function migrateSaveState(raw: unknown, nowTimestamp: number = Date.now()): SaveState {
+  const defaults = createDefaultSaveState(nowTimestamp);
+  if (!isRecord(raw)) return defaults;
+
+  const rawCommander = isRecord(raw['commander']) ? raw['commander'] : {};
+
+  return {
+    schemaVersion: SAVE_SCHEMA_VERSION,
+    lastActiveTimestamp:
+      typeof raw['lastActiveTimestamp'] === 'number' &&
+      Number.isFinite(raw['lastActiveTimestamp']) &&
+      raw['lastActiveTimestamp'] > 0
+        ? raw['lastActiveTimestamp']
+        : nowTimestamp,
+    highestStageCleared: Math.floor(toFiniteNonNegative(raw['highestStageCleared'], 0)),
+    commander: {
+      level: Math.max(1, Math.floor(toFiniteNonNegative(rawCommander['level'], 1))),
+      exp: Math.floor(toFiniteNonNegative(rawCommander['exp'], 0)),
+      gold: Math.floor(toFiniteNonNegative(rawCommander['gold'], 0)),
+      skillLevels: sanitizeNumberMap(rawCommander['skillLevels'], defaults.commander.skillLevels, 1),
+      talentRanks: sanitizeNumberMap(rawCommander['talentRanks'], {}, 0),
+      talentPoints: Math.floor(toFiniteNonNegative(rawCommander['talentPoints'], 0)),
+    },
+    inventory: sanitizeInventory(raw['inventory']),
+    totalRunsCompleted: Math.floor(toFiniteNonNegative(raw['totalRunsCompleted'], 0)),
+  };
+}
+
+function getDefaultBrowserStorage(): StorageLike | null {
+  try {
+    if (typeof globalThis === 'undefined' || !('localStorage' in globalThis)) {
+      return null;
+    }
+    const candidate = globalThis.localStorage;
+    return candidate ?? null;
+  } catch {
+    return null;
+  }
+}
+
+export class LocalStorageSaveAdapter implements SaveAdapter {
+  private readonly storageKey: string;
+  private readonly storage: StorageLike | null;
+  private readonly now: () => number;
+
+  constructor(
+    storageKey: string = DEFAULT_SAVE_STORAGE_KEY,
+    storage: StorageLike | null = getDefaultBrowserStorage(),
+    now: () => number = () => Date.now(),
+  ) {
+    this.storageKey = storageKey;
+    this.storage = storage;
+    this.now = now;
+  }
+
+  load(): SaveState {
+    if (!this.storage) {
+      return createDefaultSaveState(this.now());
+    }
+
+    try {
+      const serialized = this.storage.getItem(this.storageKey);
+      if (!serialized) {
+        return createDefaultSaveState(this.now());
+      }
+      const parsed: unknown = JSON.parse(serialized);
+      return migrateSaveState(parsed, this.now());
+    } catch {
+      return createDefaultSaveState(this.now());
+    }
+  }
+
+  save(state: SaveState): void {
+    if (!this.storage) return;
+    try {
+      const normalized: SaveState = {
+        ...state,
+        schemaVersion: SAVE_SCHEMA_VERSION,
+      };
+      this.storage.setItem(this.storageKey, JSON.stringify(normalized));
+    } catch {
+      // Ignore quota / private-mode storage write failures in MVP.
+    }
+  }
+
+  clear(): void {
+    if (!this.storage) return;
+    try {
+      this.storage.removeItem(this.storageKey);
+    } catch {
+      // Ignore storage clear failures.
+    }
+  }
+}
+
+export class MemorySaveAdapter implements SaveAdapter {
+  private snapshot: SaveState | null = null;
+  private readonly now: () => number;
+
+  constructor(initialState?: SaveState, now: () => number = () => Date.now()) {
+    this.now = now;
+    this.snapshot = initialState ? structuredClone(initialState) : null;
+  }
+
+  load(): SaveState {
+    if (!this.snapshot) {
+      return createDefaultSaveState(this.now());
+    }
+    return structuredClone(this.snapshot);
+  }
+
+  save(state: SaveState): void {
+    this.snapshot = structuredClone({
+      ...state,
+      schemaVersion: SAVE_SCHEMA_VERSION,
+    });
+  }
+
+  clear(): void {
+    this.snapshot = null;
+  }
+}

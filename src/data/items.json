@@ -1,0 +1,140 @@
+{
+  "templates": [
+    {
+      "id": "iron_blade",
+      "nameKey": "item.iron_blade.name",
+      "slot": "weapon",
+      "baseStats": { "flatAtk": 14, "critChancePct": 3 },
+      "iconKey": "item_iron_blade"
+    },
+    {
+      "id": "hunter_bow",
+      "nameKey": "item.hunter_bow.name",
+      "slot": "weapon",
+      "baseStats": { "flatAtk": 11, "attackSpeedPct": 10 },
+      "iconKey": "item_hunter_bow"
+    },
+    {
+      "id": "void_staff",
+      "nameKey": "item.void_staff.name",
+      "slot": "weapon",
+      "baseStats": { "flatAtk": 10, "skillPowerPct": 16, "manaRegenPct": 8 },
+      "iconKey": "item_void_staff"
+    },
+    {
+      "id": "war_hammer",
+      "nameKey": "item.war_hammer.name",
+      "slot": "weapon",
+      "baseStats": { "flatAtk": 18, "flatHp": 45 },
+      "iconKey": "item_war_hammer"
+    },
+    {
+      "id": "steel_plate",
+      "nameKey": "item.steel_plate.name",
+      "slot": "armor",
+      "baseStats": { "flatHp": 120, "flatDef": 12 },
+      "iconKey": "item_steel_plate"
+    },
+    {
+      "id": "moss_cloak",
+      "nameKey": "item.moss_cloak.name",
+      "slot": "armor",
+      "baseStats": { "flatHp": 110, "hpRegenPctPerSec": 1.2 },
+      "iconKey": "item_moss_cloak"
+    },
+    {
+      "id": "void_mantle",
+      "nameKey": "item.void_mantle.name",
+      "slot": "armor",
+      "baseStats": { "flatHp": 95, "flatDef": 8, "damageReductionPct": 5 },
+      "iconKey": "item_void_mantle"
+    },
+    {
+      "id": "guardian_mail",
+      "nameKey": "item.guardian_mail.name",
+      "slot": "armor",
+      "baseStats": { "flatHp": 150, "flatDef": 10 },
+      "iconKey": "item_guardian_mail"
+    },
+    {
+      "id": "swift_ring",
+      "nameKey": "item.swift_ring.name",
+      "slot": "accessory",
+      "baseStats": { "attackSpeedPct": 12, "critChancePct": 5 },
+      "iconKey": "item_swift_ring"
+    },
+    {
+      "id": "mana_amulet",
+      "nameKey": "item.mana_amulet.name",
+      "slot": "accessory",
+      "baseStats": { "manaRegenPct": 18, "skillPowerPct": 10 },
+      "iconKey": "item_mana_amulet"
+    },
+    {
+      "id": "amber_charm",
+      "nameKey": "item.amber_charm.name",
+      "slot": "accessory",
+      "baseStats": { "flatHp": 75, "hpRegenPctPerSec": 1.0, "flatDef": 4 },
+      "iconKey": "item_amber_charm"
+    },
+    {
+      "id": "rift_emblem",
+      "nameKey": "item.rift_emblem.name",
+      "slot": "accessory",
+      "baseStats": { "atkPct": 8, "critDamagePct": 18 },
+      "iconKey": "item_rift_emblem"
+    }
+  ],
+  "rarities": {
+    "common": {
+      "id": "common",
+      "nameKey": "rarity.common",
+      "color": "#e2e8f0",
+      "statMultiplier": 1.0,
+      "dropWeightBase": 55,
+      "dropWeightStageScale": -8
+    },
+    "uncommon": {
+      "id": "uncommon",
+      "nameKey": "rarity.uncommon",
+      "color": "#4ade80",
+      "statMultiplier": 1.35,
+      "dropWeightBase": 28,
+      "dropWeightStageScale": 0
+    },
+    "rare": {
+      "id": "rare",
+      "nameKey": "rarity.rare",
+      "color": "#38bdf8",
+      "statMultiplier": 1.8,
+      "dropWeightBase": 12,
+      "dropWeightStageScale": 5
+    },
+    "epic": {
+      "id": "epic",
+      "nameKey": "rarity.epic",
+      "color": "#c084fc",
+      "statMultiplier": 2.4,
+      "dropWeightBase": 4,
+      "dropWeightStageScale": 2
+    },
+    "legendary": {
+      "id": "legendary",
+      "nameKey": "rarity.legendary",
+      "color": "#fb923c",
+      "statMultiplier": 3.2,
+      "dropWeightBase": 1,
+      "dropWeightStageScale": 1
+    }
+  },
+  "enhanceConfig": {
+    "maxLevel": 10,
+    "baseGoldCost": 25,
+    "costPerLevel": 20,
+    "statBonusPerLevelPct": 12
+  },
+  "fusionConfig": {
+    "requiredCopies": 3,
+    "keepHighestEnhance": true
+  }
+}

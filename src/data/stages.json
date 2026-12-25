@@ -1,0 +1,452 @@
+{
+  "enemyArchetypes": [
+    {
+      "id": "mist_slime",
+      "nameKey": "enemy.mist_slime.name",
+      "role": "melee",
+      "hp": 260,
+      "atk": 22,
+      "def": 8,
+      "attackSpeed": 0.72,
+      "range": 55,
+      "moveSpeed": 95,
+      "goldReward": 6,
+      "expReward": 12,
+      "color": "#38bdf8",
+      "radius": 18
+    },
+    {
+      "id": "forest_wolf",
+      "nameKey": "enemy.forest_wolf.name",
+      "role": "melee",
+      "hp": 320,
+      "atk": 32,
+      "def": 10,
+      "attackSpeed": 0.95,
+      "range": 58,
+      "moveSpeed": 135,
+      "goldReward": 8,
+      "expReward": 16,
+      "color": "#22c55e",
+      "radius": 19
+    },
+    {
+      "id": "void_wraith",
+      "nameKey": "enemy.void_wraith.name",
+      "role": "ranged",
+      "hp": 240,
+      "atk": 38,
+      "def": 7,
+      "attackSpeed": 0.85,
+      "range": 195,
+      "moveSpeed": 108,
+      "goldReward": 10,
+      "expReward": 18,
+      "color": "#a855f7",
+      "radius": 17
+    },
+    {
+      "id": "stone_golem",
+      "nameKey": "enemy.stone_golem.name",
+      "role": "tank",
+      "hp": 620,
+      "atk": 42,
+      "def": 26,
+      "attackSpeed": 0.58,
+      "range": 66,
+      "moveSpeed": 80,
+      "goldReward": 14,
+      "expReward": 26,
+      "color": "#64748b",
+      "radius": 24
+    },
+    {
+      "id": "boss_mist_treant",
+      "nameKey": "enemy.boss_mist_treant.name",
+      "role": "boss",
+      "hp": 2400,
+      "atk": 68,
+      "def": 24,
+      "attackSpeed": 0.72,
+      "range": 85,
+      "moveSpeed": 90,
+      "goldReward": 90,
+      "expReward": 140,
+      "color": "#15803d",
+      "radius": 38,
+      "bossConfig": {
+        "slamCooldownSec": 6.5,
+        "slamTelegraphSec": 1.6,
+        "slamRadius": 120,
+        "slamDamageMult": 1.8
+      }
+    },
+    {
+      "id": "boss_ruin_warden",
+      "nameKey": "enemy.boss_ruin_warden.name",
+      "role": "boss",
+      "hp": 4200,
+      "atk": 96,
+      "def": 36,
+      "attackSpeed": 0.8,
+      "range": 95,
+      "moveSpeed": 100,
+      "goldReward": 160,
+      "expReward": 240,
+      "color": "#ea580c",
+      "radius": 44,
+      "bossConfig": {
+        "slamCooldownSec": 4.8,
+        "slamTelegraphSec": 1.35,
+        "slamRadius": 150,
+        "slamDamageMult": 2.3
+      }
+    }
+  ],
+  "stages": [
+    {
+      "id": "stage_1",
+      "index": 1,
+      "nameKey": "stage.stage_1.name",
+      "descriptionKey": "stage.stage_1.desc",
+      "recommendedPower": 120,
+      "mapWidth": 1440,
+      "mapHeight": 1920,
+      "tileSize": 48,
+      "spawnPoint": { "x": 720, "y": 1720 },
+      "camps": [
+        {
+          "id": "s1_camp_1",
+          "x": 520,
+          "y": 1420,
+          "aggroRadius": 180,
+          "enemies": [{ "archetypeId": "mist_slime", "count": 3 }],
+          "lootChance": 0.45
+        },
+        {
+          "id": "s1_camp_2",
+          "x": 960,
+          "y": 1220,
+          "aggroRadius": 180,
+          "enemies": [
+            { "archetypeId": "mist_slime", "count": 2 },
+            { "archetypeId": "forest_wolf", "count": 1 }
+          ],
+          "lootChance": 0.55
+        },
+        {
+          "id": "s1_camp_3",
+          "x": 460,
+          "y": 920,
+          "aggroRadius": 190,
+          "enemies": [
+            { "archetypeId": "forest_wolf", "count": 2 },
+            { "archetypeId": "void_wraith", "count": 1 }
+          ],
+          "lootChance": 0.65
+        },
+        {
+          "id": "s1_camp_4",
+          "x": 940,
+          "y": 680,
+          "aggroRadius": 195,
+          "enemies": [
+            { "archetypeId": "stone_golem", "count": 1 },
+            { "archetypeId": "void_wraith", "count": 2 }
+          ],
+          "lootChance": 0.75
+        }
+      ],
+      "chests": [
+        {
+          "id": "s1_chest_1",
+          "x": 280,
+          "y": 1520,
+          "gold": 25,
+          "exp": 20,
+          "guaranteedItem": true,
+          "locked": false
+        },
+        {
+          "id": "s1_chest_2",
+          "x": 1180,
+          "y": 1060,
+          "gold": 35,
+          "exp": 30,
+          "guaranteedItem": true,
+          "locked": false
+        },
+        {
+          "id": "s1_chest_3",
+          "x": 300,
+          "y": 540,
+          "gold": 45,
+          "exp": 40,
+          "guaranteedItem": true,
+          "locked": true
+        }
+      ],
+      "shrines": [
+        {
+          "id": "s1_shrine_1",
+          "x": 740,
+          "y": 1100,
+          "healPct": 45,
+          "cooldownSec": 30
+        },
+        {
+          "id": "s1_shrine_2",
+          "x": 680,
+          "y": 520,
+          "healPct": 60,
+          "cooldownSec": 30
+        }
+      ],
+      "boss": {
+        "id": "s1_boss",
+        "archetypeId": "boss_mist_treant",
+        "x": 720,
+        "y": 240,
+        "aggroRadius": 220,
+        "goldReward": 100,
+        "expReward": 160,
+        "guaranteedRarityMin": "uncommon"
+      },
+      "themeColor": "#132a20",
+      "fogColor": "#070d16",
+      "enemyStatScale": 1.0
+    },
+    {
+      "id": "stage_2",
+      "index": 2,
+      "nameKey": "stage.stage_2.name",
+      "descriptionKey": "stage.stage_2.desc",
+      "recommendedPower": 260,
+      "mapWidth": 1536,
+      "mapHeight": 2016,
+      "tileSize": 48,
+      "spawnPoint": { "x": 768, "y": 1820 },
+      "camps": [
+        {
+          "id": "s2_camp_1",
+          "x": 500,
+          "y": 1540,
+          "aggroRadius": 185,
+          "enemies": [
+            { "archetypeId": "forest_wolf", "count": 2 },
+            { "archetypeId": "mist_slime", "count": 2 }
+          ],
+          "lootChance": 0.55
+        },
+        {
+          "id": "s2_camp_2",
+          "x": 1040,
+          "y": 1440,
+          "aggroRadius": 185,
+          "enemies": [
+            { "archetypeId": "stone_golem", "count": 1 },
+            { "archetypeId": "void_wraith", "count": 2 }
+          ],
+          "lootChance": 0.6
+        },
+        {
+          "id": "s2_camp_3",
+          "x": 760,
+          "y": 1120,
+          "aggroRadius": 195,
+          "enemies": [
+            { "archetypeId": "stone_golem", "count": 2 },
+            { "archetypeId": "forest_wolf", "count": 2 }
+          ],
+          "lootChance": 0.7
+        },
+        {
+          "id": "s2_camp_4",
+          "x": 380,
+          "y": 820,
+          "aggroRadius": 195,
+          "enemies": [
+            { "archetypeId": "void_wraith", "count": 3 },
+            { "archetypeId": "stone_golem", "count": 1 }
+          ],
+          "lootChance": 0.75
+        },
+        {
+          "id": "s2_camp_5",
+          "x": 1120,
+          "y": 640,
+          "aggroRadius": 200,
+          "enemies": [
+            { "archetypeId": "stone_golem", "count": 2 },
+            { "archetypeId": "void_wraith", "count": 2 }
+          ],
+          "lootChance": 0.85
+        }
+      ],
+      "chests": [
+        {
+          "id": "s2_chest_1",
+          "x": 260,
+          "y": 1620,
+          "gold": 40,
+          "exp": 30,
+          "guaranteedItem": true,
+          "locked": false
+        },
+        {
+          "id": "s2_chest_2",
+          "x": 1280,
+          "y": 1280,
+          "gold": 50,
+          "exp": 40,
+          "guaranteedItem": true,
+          "locked": false
+        },
+        {
+          "id": "s2_chest_3",
+          "x": 280,
+          "y": 1020,
+          "gold": 60,
+          "exp": 50,
+          "guaranteedItem": true,
+          "locked": true
+        },
+        {
+          "id": "s2_chest_4",
+          "x": 1260,
+          "y": 480,
+          "gold": 80,
+          "exp": 65,
+          "guaranteedItem": true,
+          "locked": true
+        }
+      ],
+      "shrines": [
+        {
+          "id": "s2_shrine_1",
+          "x": 768,
+          "y": 1360,
+          "healPct": 50,
+          "cooldownSec": 30
+        },
+        {
+          "id": "s2_shrine_2",
+          "x": 768,
+          "y": 620,
+          "healPct": 65,
+          "cooldownSec": 30
+        }
+      ],
+      "boss": {
+        "id": "s2_boss",
+        "archetypeId": "boss_ruin_warden",
+        "x": 768,
+        "y": 250,
+        "aggroRadius": 230,
+        "goldReward": 180,
+        "expReward": 260,
+        "guaranteedRarityMin": "rare"
+      },
+      "themeColor": "#27201a",
+      "fogColor": "#0c0a12",
+      "enemyStatScale": 1.35
+    }
+  ],
+  "progressionConfig": {
+    "startingMaxSquadSlots": 3,
+    "maxSquadSlotsCap": 7,
+    "runLevelCap": 12,
+    "runExpCurve": [0, 40, 75, 120, 175, 240, 320, 410, 520, 650, 800, 980],
+    "runExpOverflowBase": 1100,
+    "runExpOverflowStep": 200,
+    "commanderLevelCap": 30,
+    "commanderExpCurve": [0, 100, 180, 280, 400, 550, 730, 940, 1180, 1450],
+    "commanderExpOverflowBase": 1750,
+    "commanderExpOverflowStep": 300,
+    "draftOptionsCount": 3,
+    "draftUpgrades": [
+      {
+        "id": "draft_slot_plus_1",
+        "kind": "max_slots",
+        "nameKey": "draft.slot_plus_1.name",
+        "descriptionKey": "draft.slot_plus_1.desc",
+        "slotDelta": 1,
+        "maxPicks": 4,
+        "weight": 18
+      },
+      {
+        "id": "draft_skill_rally_heal",
+        "kind": "skill_upgrade",
+        "nameKey": "draft.skill_rally_heal.name",
+        "descriptionKey": "draft.skill_rally_heal.desc",
+        "skillId": "rally_heal",
+        "maxPicks": 4,
+        "weight": 14
+      },
+      {
+        "id": "draft_skill_attack_order",
+        "kind": "skill_upgrade",
+        "nameKey": "draft.skill_attack_order.name",
+        "descriptionKey": "draft.skill_attack_order.desc",
+        "skillId": "attack_order",
+        "maxPicks": 4,
+        "weight": 14
+      },
+      {
+        "id": "draft_skill_loot_vortex",
+        "kind": "skill_upgrade",
+        "nameKey": "draft.skill_loot_vortex.name",
+        "descriptionKey": "draft.skill_loot_vortex.desc",
+        "skillId": "loot_vortex",
+        "maxPicks": 4,
+        "weight": 12
+      },
+      {
+        "id": "draft_skill_meteor_strike",
+        "kind": "skill_upgrade",
+        "nameKey": "draft.skill_meteor_strike.name",
+        "descriptionKey": "draft.skill_meteor_strike.desc",
+        "skillId": "meteor_strike",
+        "maxPicks": 4,
+        "weight": 14
+      },
+      {
+        "id": "draft_buff_atk",
+        "kind": "squad_buff",
+        "nameKey": "draft.buff_atk.name",
+        "descriptionKey": "draft.buff_atk.desc",
+        "buffModifiers": { "atkPct": 16 },
+        "maxPicks": 5,
+        "weight": 15
+      },
+      {
+        "id": "draft_buff_hp",
+        "kind": "squad_buff",
+        "nameKey": "draft.buff_hp.name",
+        "descriptionKey": "draft.buff_hp.desc",
+        "buffModifiers": { "hpPct": 20, "flatDef": 8 },
+        "maxPicks": 5,
+        "weight": 15
+      },
+      {
+        "id": "draft_buff_haste",
+        "kind": "squad_buff",
+        "nameKey": "draft.buff_haste.name",
+        "descriptionKey": "draft.buff_haste.desc",
+        "buffModifiers": { "attackSpeedPct": 18, "manaRegenPct": 15 },
+        "maxPicks": 4,
+        "weight": 13
+      }
+    ]
+  },
+  "idleConfig": {
+    "minMinutes": 1,
+    "maxHours": 12,
+    "baseGoldPerMinute": 4,
+    "baseExpPerMinute": 3,
+    "goldStageMultiplier": 0.65,
+    "expStageMultiplier": 0.55,
+    "minutesPerLootChest": 45,
+    "maxLootChests": 12
+  }
+}

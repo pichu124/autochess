@@ -1,0 +1,101 @@
+export type FogTileState = 0 | 1 | 2;
+
+export interface FogGrid {
+  cols: number;
+  rows: number;
+  tileSize: number;
+  tiles: Uint8Array;
+  exploredCount: number;
+  lastCenterCol: number;
+  lastCenterRow: number;
+}
+
+export function createFogGrid(mapWidth: number, mapHeight: number, tileSize: number): FogGrid {
+  const safeTileSize = Math.max(1, Math.floor(tileSize));
+  const cols = Math.max(1, Math.ceil(mapWidth / safeTileSize));
+  const rows = Math.max(1, Math.ceil(mapHeight / safeTileSize));
+  return {
+    cols,
+    rows,
+    tileSize: safeTileSize,
+    tiles: new Uint8Array(cols * rows),
+    exploredCount: 0,
+    lastCenterCol: -1,
+    lastCenterRow: -1,
+  };
+}
+
+function clampTileIndex(value: number, maxExclusive: number): number {
+  if (value < 0) return 0;
+  if (value >= maxExclusive) return maxExclusive - 1;
+  return value;
+}
+
+/**
+ * Reveals a circular radius around worldX/worldY.
+ * Previously visible (2) tiles become explored/shrouded (1).
+ * Returns true if the center tile changed and the grid was updated.
+ */
+export function revealFogAtWorldPos(
+  grid: FogGrid,
+  worldX: number,
+  worldY: number,
+  visionRadiusTiles: number,
+): boolean {
+  const centerCol = clampTileIndex(Math.floor(worldX / grid.tileSize), grid.cols);
+  const centerRow = clampTileIndex(Math.floor(worldY / grid.tileSize), grid.rows);
+
+  if (centerCol === grid.lastCenterCol && centerRow === grid.lastCenterRow) {
+    return false;
+  }
+
+  for (let i = 0; i < grid.tiles.length; i += 1) {
+    if (grid.tiles[i] === 2) {
+      grid.tiles[i] = 1;
+    }
+  }
+
+  const radius = Math.max(0, visionRadiusTiles);
+  const radiusSq = radius * radius;
+  const rCeil = Math.ceil(radius);
+
+  const minRow = Math.max(0, centerRow - rCeil);
+  const maxRow = Math.min(grid.rows - 1, centerRow + rCeil);
+  const minCol = Math.max(0, centerCol - rCeil);
+  const maxCol = Math.min(grid.cols - 1, centerCol + rCeil);
+
+  for (let row = minRow; row <= maxRow; row += 1) {
+    const dy = row - centerRow;
+    for (let col = minCol; col <= maxCol; col += 1) {
+      const dx = col - centerCol;
+      if (dx * dx + dy * dy <= radiusSq) {
+        const idx = row * grid.cols + col;
+        if (grid.tiles[idx] === 0) {
+          grid.exploredCount += 1;
+        }
+        grid.tiles[idx] = 2;
+      }
+    }
+  }
+
+  grid.lastCenterCol = centerCol;
+  grid.lastCenterRow = centerRow;
+  return true;
+}
+
+export function getFogTileStateAtWorldPos(
+  grid: FogGrid,
+  worldX: number,
+  worldY: number,
+): FogTileState {
+  const col = clampTileIndex(Math.floor(worldX / grid.tileSize), grid.cols);
+  const row = clampTileIndex(Math.floor(worldY / grid.tileSize), grid.rows);
+  const state = grid.tiles[row * grid.cols + col];
+  return (state === 1 || state === 2 ? state : 0) as FogTileState;
+}
+
+export function getFogExploredPercent(grid: FogGrid): number {
+  const total = grid.cols * grid.rows;
+  if (total <= 0) return 0;
+  return Math.min(100, Math.round((grid.exploredCount / total) * 100));
+}

@@ -1,0 +1,119 @@
+{
+  "commanderBaseStats": {
+    "hp": 900,
+    "atk": 55,
+    "def": 22,
+    "moveSpeed": 210,
+    "magnetRadius": 95
+  },
+  "activeSkills": [
+    {
+      "id": "rally_heal",
+      "nameKey": "skill.rally_heal.name",
+      "descriptionKey": "skill.rally_heal.desc",
+      "effect": "aoe_heal",
+      "cooldownSec": 10,
+      "radius": 150,
+      "durationSec": 1.0,
+      "powerValue": 180,
+      "levelScalingPct": 25,
+      "color": "#22c55e",
+      "iconKey": "skill_rally_heal"
+    },
+    {
+      "id": "attack_order",
+      "nameKey": "skill.attack_order.name",
+      "descriptionKey": "skill.attack_order.desc",
+      "effect": "squad_haste",
+      "cooldownSec": 12,
+      "radius": 999,
+      "durationSec": 5.0,
+      "powerValue": 40,
+      "levelScalingPct": 20,
+      "color": "#f59e0b",
+      "iconKey": "skill_attack_order"
+    },
+    {
+      "id": "loot_vortex",
+      "nameKey": "skill.loot_vortex.name",
+      "descriptionKey": "skill.loot_vortex.desc",
+      "effect": "loot_magnet_aoe",
+      "cooldownSec": 9,
+      "radius": 240,
+      "durationSec": 4.0,
+      "powerValue": 95,
+      "levelScalingPct": 22,
+      "color": "#38bdf8",
+      "iconKey": "skill_loot_vortex"
+    },
+    {
+      "id": "meteor_strike",
+      "nameKey": "skill.meteor_strike.name",
+      "descriptionKey": "skill.meteor_strike.desc",
+      "effect": "meteor_stun",
+      "cooldownSec": 15,
+      "radius": 115,
+      "durationSec": 1.8,
+      "powerValue": 260,
+      "levelScalingPct": 30,
+      "color": "#ef4444",
+      "iconKey": "skill_meteor_strike"
+    }
+  ],
+  "passiveTalents": [
+    {
+      "id": "talent_vitality",
+      "nameKey": "talent.vitality.name",
+      "descriptionKey": "talent.vitality.desc",
+      "maxRank": 10,
+      "baseCost": 1,
+      "costGrowth": 1,
+      "effectPerRank": { "hpPct": 5, "flatHp": 30 }
+    },
+    {
+      "id": "talent_might",
+      "nameKey": "talent.might.name",
+      "descriptionKey": "talent.might.desc",
+      "maxRank": 10,
+      "baseCost": 1,
+      "costGrowth": 1,
+      "effectPerRank": { "atkPct": 5, "flatAtk": 4 }
+    },
+    {
+      "id": "talent_bulwark",
+      "nameKey": "talent.bulwark.name",
+      "descriptionKey": "talent.bulwark.desc",
+      "maxRank": 8,
+      "baseCost": 1,
+      "costGrowth": 1,
+      "effectPerRank": { "flatDef": 5, "damageReductionPct": 2 }
+    },
+    {
+      "id": "talent_tempo",
+      "nameKey": "talent.tempo.name",
+      "descriptionKey": "talent.tempo.desc",
+      "maxRank": 8,
+      "baseCost": 2,
+      "costGrowth": 1,
+      "effectPerRank": { "attackSpeedPct": 5 }
+    },
+    {
+      "id": "talent_arcana",
+      "nameKey": "talent.arcana.name",
+      "descriptionKey": "talent.arcana.desc",
+      "maxRank": 8,
+      "baseCost": 2,
+      "costGrowth": 1,
+      "effectPerRank": { "skillPowerPct": 8, "manaRegenPct": 6 }
+    },
+    {
+      "id": "talent_precision",
+      "nameKey": "talent.precision.name",
+      "descriptionKey": "talent.precision.desc",
+      "maxRank": 6,
+      "baseCost": 2,
+      "costGrowth": 2,
+      "effectPerRank": { "critChancePct": 3, "critDamagePct": 10 }
+    }
+  ]
+}

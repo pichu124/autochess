@@ -1,0 +1,80 @@
+import unitsJson from './units.json';
+import synergiesJson from './synergies.json';
+import skillsJson from './skills.json';
+import itemsJson from './items.json';
+import stagesJson from './stages.json';
+import type {
+  ActiveSkillDefinition,
+  EnemyArchetype,
+  ItemTemplate,
+  ItemsConfigFile,
+  PassiveTalentDefinition,
+  Rarity,
+  SkillsConfigFile,
+  StageDefinition,
+  StagesConfigFile,
+  SynergiesConfigFile,
+  SynergyDefinition,
+  SynergyId,
+  UnitDefinition,
+  UnitsConfigFile,
+} from '../core/types';
+
+export const UNITS_CONFIG = unitsJson as unknown as UnitsConfigFile;
+export const SYNERGIES_CONFIG = synergiesJson as unknown as SynergiesConfigFile;
+export const SKILLS_CONFIG = skillsJson as unknown as SkillsConfigFile;
+export const ITEMS_CONFIG = itemsJson as unknown as ItemsConfigFile;
+export const STAGES_CONFIG = stagesJson as unknown as StagesConfigFile;
+
+export const UNITS: UnitDefinition[] = UNITS_CONFIG.units;
+export const STAR_SCALING = UNITS_CONFIG.starScaling;
+export const SHOP_CONFIG = UNITS_CONFIG.shopConfig;
+
+export const SYNERGIES: SynergyDefinition[] = SYNERGIES_CONFIG.synergies;
+
+export const COMMANDER_BASE_STATS = SKILLS_CONFIG.commanderBaseStats;
+export const ACTIVE_SKILLS: ActiveSkillDefinition[] = SKILLS_CONFIG.activeSkills;
+export const PASSIVE_TALENTS: PassiveTalentDefinition[] = SKILLS_CONFIG.passiveTalents;
+
+export const ITEM_TEMPLATES: ItemTemplate[] = ITEMS_CONFIG.templates;
+export const ITEM_RARITIES = ITEMS_CONFIG.rarities;
+export const ENHANCE_CONFIG = ITEMS_CONFIG.enhanceConfig;
+export const FUSION_CONFIG = ITEMS_CONFIG.fusionConfig;
+
+export const ENEMY_ARCHETYPES: EnemyArchetype[] = STAGES_CONFIG.enemyArchetypes;
+export const STAGES: StageDefinition[] = STAGES_CONFIG.stages;
+export const PROGRESSION_CONFIG = STAGES_CONFIG.progressionConfig;
+export const IDLE_CONFIG = STAGES_CONFIG.idleConfig;
+
+export const UNIT_MAP: Record<string, UnitDefinition> = Object.fromEntries(
+  UNITS.map((unit) => [unit.id, unit]),
+);
+
+export const SYNERGY_MAP: Record<SynergyId, SynergyDefinition> = Object.fromEntries(
+  SYNERGIES.map((syn) => [syn.id, syn]),
+) as Record<SynergyId, SynergyDefinition>;
+
+export const SKILL_MAP: Record<string, ActiveSkillDefinition> = Object.fromEntries(
+  ACTIVE_SKILLS.map((skill) => [skill.id, skill]),
+);
+
+export const TALENT_MAP: Record<string, PassiveTalentDefinition> = Object.fromEntries(
+  PASSIVE_TALENTS.map((talent) => [talent.id, talent]),
+);
+
+export const ITEM_TEMPLATE_MAP: Record<string, ItemTemplate> = Object.fromEntries(
+  ITEM_TEMPLATES.map((tpl) => [tpl.id, tpl]),
+);
+
+export const ENEMY_MAP: Record<string, EnemyArchetype> = Object.fromEntries(
+  ENEMY_ARCHETYPES.map((enemy) => [enemy.id, enemy]),
+);
+
+export const STAGE_MAP: Record<string, StageDefinition> = Object.fromEntries(
+  STAGES.map((stage) => [stage.id, stage]),
+);
+
+export const RARITY_LIST: Rarity[] = ['common', 'uncommon', 'rare', 'epic', 'legendary'];
+
+export { vi, t } from './i18n';
+export type { I18nKey } from './i18n';

@@ -1,0 +1,288 @@
+{
+  "units": [
+    {
+      "id": "iron_vanguard",
+      "nameKey": "unit.iron_vanguard.name",
+      "cost": 1,
+      "origins": ["thiet_giap"],
+      "classes": ["do_don"],
+      "baseStats": {
+        "hp": 680,
+        "atk": 46,
+        "def": 34,
+        "attackSpeed": 0.72,
+        "range": 64,
+        "moveSpeed": 125,
+        "maxMana": 100,
+        "startingMana": 20,
+        "critChancePct": 10,
+        "critDamagePct": 150
+      },
+      "ultimate": {
+        "id": "iron_slam",
+        "nameKey": "unit.iron_vanguard.ult.name",
+        "descriptionKey": "unit.iron_vanguard.ult.desc",
+        "effect": "shield_bash",
+        "powerMultiplier": 2.1,
+        "radius": 90,
+        "durationSec": 1.4
+      },
+      "visual": {
+        "textureKey": "unit_iron_vanguard",
+        "primaryColor": "#94a3b8",
+        "accentColor": "#38bdf8",
+        "shape": "shield"
+      }
+    },
+    {
+      "id": "bark_guardian",
+      "nameKey": "unit.bark_guardian.name",
+      "cost": 1,
+      "origins": ["rung_sau"],
+      "classes": ["do_don"],
+      "baseStats": {
+        "hp": 720,
+        "atk": 40,
+        "def": 30,
+        "attackSpeed": 0.68,
+        "range": 64,
+        "moveSpeed": 115,
+        "maxMana": 100,
+        "startingMana": 25,
+        "critChancePct": 8,
+        "critDamagePct": 150
+      },
+      "ultimate": {
+        "id": "vital_roots",
+        "nameKey": "unit.bark_guardian.ult.name",
+        "descriptionKey": "unit.bark_guardian.ult.desc",
+        "effect": "aoe_heal",
+        "powerMultiplier": 1.6,
+        "radius": 130,
+        "durationSec": 2.0
+      },
+      "visual": {
+        "textureKey": "unit_bark_guardian",
+        "primaryColor": "#22c55e",
+        "accentColor": "#a3e635",
+        "shape": "hex"
+      }
+    },
+    {
+      "id": "forest_ranger",
+      "nameKey": "unit.forest_ranger.name",
+      "cost": 1,
+      "origins": ["rung_sau"],
+      "classes": ["xa_thu"],
+      "baseStats": {
+        "hp": 420,
+        "atk": 62,
+        "def": 14,
+        "attackSpeed": 0.95,
+        "range": 220,
+        "moveSpeed": 140,
+        "maxMana": 100,
+        "startingMana": 15,
+        "critChancePct": 18,
+        "critDamagePct": 165
+      },
+      "ultimate": {
+        "id": "leaf_barrage",
+        "nameKey": "unit.forest_ranger.ult.name",
+        "descriptionKey": "unit.forest_ranger.ult.desc",
+        "effect": "pierce_volley",
+        "powerMultiplier": 2.4,
+        "radius": 70
+      },
+      "visual": {
+        "textureKey": "unit_forest_ranger",
+        "primaryColor": "#16a34a",
+        "accentColor": "#facc15",
+        "shape": "triangle"
+      }
+    },
+    {
+      "id": "void_acolyte",
+      "nameKey": "unit.void_acolyte.name",
+      "cost": 1,
+      "origins": ["hu_khong"],
+      "classes": ["phap_su"],
+      "baseStats": {
+        "hp": 390,
+        "atk": 56,
+        "def": 12,
+        "attackSpeed": 0.8,
+        "range": 210,
+        "moveSpeed": 130,
+        "maxMana": 100,
+        "startingMana": 35,
+        "critChancePct": 12,
+        "critDamagePct": 155
+      },
+      "ultimate": {
+        "id": "rift_pulse",
+        "nameKey": "unit.void_acolyte.ult.name",
+        "descriptionKey": "unit.void_acolyte.ult.desc",
+        "effect": "void_burst",
+        "powerMultiplier": 2.5,
+        "radius": 100
+      },
+      "visual": {
+        "textureKey": "unit_void_acolyte",
+        "primaryColor": "#8b5cf6",
+        "accentColor": "#f472b6",
+        "shape": "diamond"
+      }
+    },
+    {
+      "id": "steel_gunner",
+      "nameKey": "unit.steel_gunner.name",
+      "cost": 2,
+      "origins": ["thiet_giap", "hu_khong"],
+      "classes": ["xa_thu", "do_don"],
+      "baseStats": {
+        "hp": 580,
+        "atk": 68,
+        "def": 24,
+        "attackSpeed": 0.92,
+        "range": 200,
+        "moveSpeed": 128,
+        "maxMana": 100,
+        "startingMana": 20,
+        "critChancePct": 16,
+        "critDamagePct": 160
+      },
+      "ultimate": {
+        "id": "rail_salvo",
+        "nameKey": "unit.steel_gunner.ult.name",
+        "descriptionKey": "unit.steel_gunner.ult.desc",
+        "effect": "pierce_volley",
+        "powerMultiplier": 2.6,
+        "radius": 85
+      },
+      "visual": {
+        "textureKey": "unit_steel_gunner",
+        "primaryColor": "#64748b",
+        "accentColor": "#a855f7",
+        "shape": "circle"
+      }
+    },
+    {
+      "id": "thorn_weaver",
+      "nameKey": "unit.thorn_weaver.name",
+      "cost": 2,
+      "origins": ["rung_sau", "hu_khong"],
+      "classes": ["phap_su", "xa_thu"],
+      "baseStats": {
+        "hp": 470,
+        "atk": 72,
+        "def": 16,
+        "attackSpeed": 0.88,
+        "range": 225,
+        "moveSpeed": 135,
+        "maxMana": 100,
+        "startingMana": 30,
+        "critChancePct": 15,
+        "critDamagePct": 165
+      },
+      "ultimate": {
+        "id": "briar_nova",
+        "nameKey": "unit.thorn_weaver.ult.name",
+        "descriptionKey": "unit.thorn_weaver.ult.desc",
+        "effect": "void_burst",
+        "powerMultiplier": 2.75,
+        "radius": 115
+      },
+      "visual": {
+        "textureKey": "unit_thorn_weaver",
+        "primaryColor": "#10b981",
+        "accentColor": "#c084fc",
+        "shape": "diamond"
+      }
+    },
+    {
+      "id": "moss_colossus",
+      "nameKey": "unit.moss_colossus.name",
+      "cost": 3,
+      "origins": ["thiet_giap", "rung_sau"],
+      "classes": ["do_don", "phap_su"],
+      "baseStats": {
+        "hp": 960,
+        "atk": 64,
+        "def": 42,
+        "attackSpeed": 0.65,
+        "range": 72,
+        "moveSpeed": 110,
+        "maxMana": 100,
+        "startingMana": 30,
+        "critChancePct": 10,
+        "critDamagePct": 150
+      },
+      "ultimate": {
+        "id": "gaia_aegis",
+        "nameKey": "unit.moss_colossus.ult.name",
+        "descriptionKey": "unit.moss_colossus.ult.desc",
+        "effect": "aoe_heal",
+        "powerMultiplier": 2.2,
+        "radius": 150,
+        "durationSec": 2.5
+      },
+      "visual": {
+        "textureKey": "unit_moss_colossus",
+        "primaryColor": "#475569",
+        "accentColor": "#4ade80",
+        "shape": "shield"
+      }
+    },
+    {
+      "id": "void_archon",
+      "nameKey": "unit.void_archon.name",
+      "cost": 3,
+      "origins": ["hu_khong", "thiet_giap"],
+      "classes": ["phap_su", "xa_thu"],
+      "baseStats": {
+        "hp": 590,
+        "atk": 88,
+        "def": 24,
+        "attackSpeed": 0.96,
+        "range": 240,
+        "moveSpeed": 136,
+        "maxMana": 100,
+        "startingMana": 40,
+        "critChancePct": 20,
+        "critDamagePct": 175
+      },
+      "ultimate": {
+        "id": "singularity_beam",
+        "nameKey": "unit.void_archon.ult.name",
+        "descriptionKey": "unit.void_archon.ult.desc",
+        "effect": "void_burst",
+        "powerMultiplier": 3.2,
+        "radius": 125
+      },
+      "visual": {
+        "textureKey": "unit_void_archon",
+        "primaryColor": "#6366f1",
+        "accentColor": "#38bdf8",
+        "shape": "hex"
+      }
+    }
+  ],
+  "starScaling": {
+    "1": { "hpMult": 1.0, "atkMult": 1.0, "defMult": 1.0, "skillMult": 1.0 },
+    "2": { "hpMult": 1.8, "atkMult": 1.75, "defMult": 1.5, "skillMult": 1.65 },
+    "3": { "hpMult": 3.2, "atkMult": 3.0, "defMult": 2.2, "skillMult": 2.75 }
+  },
+  "shopConfig": {
+    "slotsCount": 5,
+    "rerollCost": 2,
+    "sellRefundRatio": 0.7,
+    "benchCapacity": 8,
+    "tierWeightsByLevel": [
+      { "minLevel": 1, "weights": { "1": 75, "2": 22, "3": 3 } },
+      { "minLevel": 3, "weights": { "1": 50, "2": 38, "3": 12 } },
+      { "minLevel": 5, "weights": { "1": 30, "2": 42, "3": 28 } },
+      { "minLevel": 7, "weights": { "1": 18, "2": 37, "3": 45 } }
+    ]
+  }
+}

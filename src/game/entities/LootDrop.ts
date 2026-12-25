@@ -1,0 +1,104 @@
+import Phaser from 'phaser';
+import type { ItemInstance } from '../../core/types';
+import { ITEM_TEMPLATE_MAP } from '../../data';
+
+export type LootDropKind = 'gold' | 'exp' | 'item';
+
+export interface LootDropConfig {
+  kind: LootDropKind;
+  x: number;
+  y: number;
+  amount?: number;
+  item?: ItemInstance;
+}
+
+export class LootDrop {
+  readonly kind: LootDropKind;
+  readonly amount: number;
+  readonly item?: ItemInstance;
+  readonly container: Phaser.GameObjects.Container;
+  private readonly icon: Phaser.GameObjects.Image;
+  private readonly beam: Phaser.GameObjects.Image | null = null;
+  private ageSec = 0;
+  private pickedUp = false;
+
+  constructor(scene: Phaser.Scene, config: LootDropConfig) {
+    this.kind = config.kind;
+    this.amount = config.amount ?? 0;
+    this.item = config.item;
+
+    const children: Phaser.GameObjects.GameObject[] = [];
+
+    if (config.kind === 'item' && config.item) {
+      this.beam = scene.add
+        .image(0, -40, `beam_${config.item.rarity}`)
+        .setDisplaySize(28, 86)
+        .setAlpha(0.75);
+      children.push(this.beam);
+
+      const tpl = ITEM_TEMPLATE_MAP[config.item.templateId];
+      this.icon = scene.add.image(0, 0, tpl?.iconKey ?? 'loot_gold').setDisplaySize(28, 28);
+      children.push(this.icon);
+    } else if (config.kind === 'gold') {
+      this.icon = scene.add.image(0, 0, 'loot_gold').setDisplaySize(18, 18);
+      children.push(this.icon);
+    } else {
+      this.icon = scene.add.image(0, 0, 'loot_exp').setDisplaySize(18, 18);
+      children.push(this.icon);
+    }
+
+    this.container = scene.add.container(config.x, config.y, children).setDepth(28);
+
+    // Scatter pop animation on spawn
+    const angle = Math.random() * Math.PI * 2;
+    const dist = 28 + Math.random() * 34;
+    const targetX = config.x + Math.cos(angle) * dist;
+    const targetY = config.y + Math.sin(angle) * dist;
+    scene.tweens.add({
+      targets: this.container,
+      x: targetX,
+      y: targetY,
+      duration: 280,
+      ease: 'Back.easeOut',
+    });
+  }
+
+  get isPickedUp(): boolean {
+    return this.pickedUp;
+  }
+
+  update(dtSec: number, commanderX: number, commanderY: number, magnetRadius: number): boolean {
+    if (this.pickedUp) return false;
+    this.ageSec += dtSec;
+
+    this.icon.y = Math.sin(this.ageSec * 4.5) * 2.5;
+    if (this.beam) {
+      this.beam.alpha = 0.55 + Math.sin(this.ageSec * 3.5) * 0.2;
+    }
+
+    // Brief spawn grace so scatter completes before magnet pulls
+    if (this.ageSec < 0.3) return false;
+
+    const dx = commanderX - this.container.x;
+    const dy = commanderY - this.container.y;
+    const dist = Math.hypot(dx, dy);
+
+    if (dist <= 20) {
+      this.pickedUp = true;
+      return true;
+    }
+
+    if (dist <= magnetRadius) {
+      const pullSpeed = 290 + (1 - dist / magnetRadius) * 220;
+      const step = Math.min(dist, pullSpeed * dtSec);
+      this.container.x += (dx / dist) * step;
+      this.container.y += (dy / dist) * step;
+    }
+
+    return false;
+  }
+
+  destroy(): void {
+    this.container.destroy();
+  }
+}

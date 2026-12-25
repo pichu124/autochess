@@ -1,0 +1,98 @@
+import type {
+  DraftOption,
+  IdleRewardPreview,
+  ItemInstance,
+  MergeEvent,
+  RunState,
+  SaveState,
+  SynergyStatus,
+} from '../core/types';
+
+export interface GameEvents {
+  'game:ready': { stageId: string };
+  'run:stateChanged': { runState: RunState; synergies: SynergyStatus[] };
+  'combat:started': { campId: string; isBoss: boolean };
+  'combat:ended': { campId: string; victory: boolean; isBoss: boolean };
+  'shop:buyRequested': { slotIndex: number };
+  'shop:rerollRequested': undefined;
+  'shop:merged': { event: MergeEvent };
+  'draft:opened': { options: DraftOption[] };
+  'draft:selected': { option: DraftOption };
+  'skill:castRequested': { skillId: string };
+  'skill:cooldownUpdated': { skillId: string; remainingSec: number; totalSec: number };
+  'loot:pickedUp': { gold: number; exp: number; item?: ItemInstance };
+  'inventory:changed': { inventory: ItemInstance[] };
+  'save:updated': { saveState: SaveState };
+  'idle:rewardsReady': { preview: IdleRewardPreview };
+  'stage:completed': { stageId: string; goldEarned: number; expEarned: number };
+  'exploration:telemetry': {
+    commanderX: number;
+    commanderY: number;
+    commanderHp: number;
+    commanderMaxHp: number;
+    fogExploredPct: number;
+    nearbyCampId: string | null;
+    nearbyIsBoss: boolean;
+    clearedChests: number;
+    totalChests: number;
+    totalCamps: number;
+  };
+  'world:chestOpened': { chestId: string; gold: number; exp: number; item?: ItemInstance };
+  'world:shrineUsed': { shrineId: string; healAmount: number };
+  'world:toast': { text: string; tone: 'info' | 'loot' | 'heal' | 'warning' };
+  'game:resetStage': { stageId: string };
+}
+
+export type GameEventKey = keyof GameEvents;
+export type GameEventListener<K extends GameEventKey> = (payload: GameEvents[K]) => void;
+
+export class TypedEventBus<Events extends object> {
+  private readonly listeners = new Map<keyof Events, Set<(payload: unknown) => void>>();
+
+  on<K extends keyof Events>(event: K, listener: (payload: Events[K]) => void): () => void {
+    const existing = this.listeners.get(event) ?? new Set<(payload: unknown) => void>();
+    const wrapped = listener as (payload: unknown) => void;
+    existing.add(wrapped);
+    this.listeners.set(event, existing);
+
+    return () => {
+      this.off(event, listener);
+    };
+  }
+
+  once<K extends keyof Events>(event: K, listener: (payload: Events[K]) => void): () => void {
+    const unsubscribe = this.on(event, (payload) => {
+      unsubscribe();
+      listener(payload);
+    });
+    return unsubscribe;
+  }
+
+  off<K extends keyof Events>(event: K, listener: (payload: Events[K]) => void): void {
+    const bucket = this.listeners.get(event);
+    if (!bucket) return;
+    bucket.delete(listener as (payload: unknown) => void);
+    if (bucket.size === 0) {
+      this.listeners.delete(event);
+    }
+  }
+
+  emit<K extends keyof Events>(
+    ...args: undefined extends Events[K]
+      ? [event: K, payload?: Events[K]]
+      : [event: K, payload: Events[K]]
+  ): void {
+    const [event, payload] = args;
+    const bucket = this.listeners.get(event);
+    if (!bucket) return;
+    for (const listener of [...bucket]) {
+      listener(payload);
+    }
+  }
+
+  clear(): void {
+    this.listeners.clear();
+  }
+}
+
+export const EventBus = new TypedEventBus<GameEvents>();

@@ -1,0 +1,61 @@
+import React, { useEffect } from 'react';
+import { t } from '../data';
+import { HUD } from './components/HUD';
+import { PhaserGameHost } from './components/PhaserGameHost';
+import { QuickInventoryPanel } from './components/QuickInventoryPanel';
+import { SynergyPanel } from './components/SynergyPanel';
+import { bindGameEvents, useGameStore } from './store/useGameStore';
+
+export function App(): React.ReactElement {
+  const activeMobileDrawer = useGameStore((s) => s.activeMobileDrawer);
+  const setActiveMobileDrawer = useGameStore((s) => s.setActiveMobileDrawer);
+
+  useEffect(() => {
+    const cleanup = bindGameEvents();
+    return cleanup;
+  }, []);
+
+  return (
+    <div className="h-screen w-full overflow-hidden bg-[#0b101d] text-slate-100 flex items-center justify-center p-0 sm:p-3 lg:gap-5 lg:px-6">
+      {/* Left Desktop Side Panel: Live SynergyPanel */}
+      <aside className="hidden lg:flex h-[calc(100vh-24px)] max-h-[960px] w-72 flex-col rounded-2xl border border-[#24324f] bg-[#121a2d] p-4 shadow-lg">
+        <SynergyPanel />
+      </aside>
+
+      {/* Center 9:16 Portrait Game Viewport (540x960 aspect ratio) */}
+      <main
+        className="relative h-full max-h-[960px] sm:h-[calc(100vh-24px)] w-auto max-w-full overflow-hidden sm:rounded-2xl sm:border sm:border-[#24324f] bg-[#0b101d] shadow-2xl"
+        style={{ aspectRatio: '9 / 16' }}
+      >
+        <PhaserGameHost />
+        <HUD />
+
+        {/* Mobile Slide-Over Drawers (< lg only) */}
+        {activeMobileDrawer !== 'none' && (
+          <div className="absolute inset-0 z-40 flex flex-col justify-end bg-black/60 backdrop-blur-[2px] lg:hidden">
+            <div className="flex max-h-[72%] flex-col rounded-t-2xl border-t border-[#24324f] bg-[#121a2d] p-4 shadow-2xl">
+              <div className="mb-2 flex justify-end">
+                <button
+                  type="button"
+                  id="btn-drawer-close"
+                  onClick={() => setActiveMobileDrawer('none')}
+                  className="rounded-lg border border-[#334155] bg-[#162038] px-3 py-1 text-xs font-semibold text-slate-200"
+                >
+                  {t('hud.drawer.close')}
+                </button>
+              </div>
+              <div className="flex-1 overflow-y-auto">
+                {activeMobileDrawer === 'synergy' ? <SynergyPanel /> : <QuickInventoryPanel />}
+              </div>
+            </div>
+          </div>
+        )}
+      </main>
+
+      {/* Right Desktop Side Panel: Live QuickInventoryPanel */}
+      <aside className="hidden lg:flex h-[calc(100vh-24px)] max-h-[960px] w-72 flex-col rounded-2xl border border-[#24324f] bg-[#121a2d] p-4 shadow-lg">
+        <QuickInventoryPanel />
+      </aside>
+    </div>
+  );
+}

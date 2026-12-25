@@ -1,0 +1,452 @@
+export type OriginId = 'thiet_giap' | 'rung_sau' | 'hu_khong';
+export type ClassId = 'do_don' | 'xa_thu' | 'phap_su';
+export type SynergyId = OriginId | ClassId;
+export type SynergyKind = 'origin' | 'class';
+
+export type Rarity = 'common' | 'uncommon' | 'rare' | 'epic' | 'legendary';
+export type EquipmentSlot = 'weapon' | 'armor' | 'accessory';
+export type StarLevel = 1 | 2 | 3;
+
+export interface StatModifier {
+  flatHp?: number;
+  hpPct?: number;
+  flatAtk?: number;
+  atkPct?: number;
+  flatDef?: number;
+  attackSpeedPct?: number;
+  skillPowerPct?: number;
+  manaRegenPct?: number;
+  hpRegenPctPerSec?: number;
+  critChancePct?: number;
+  critDamagePct?: number;
+  damageReductionPct?: number;
+}
+
+export interface UnitBaseStats {
+  hp: number;
+  atk: number;
+  def: number;
+  attackSpeed: number;
+  range: number;
+  moveSpeed: number;
+  maxMana: number;
+  startingMana: number;
+  critChancePct: number;
+  critDamagePct: number;
+}
+
+export type UnitUltimateEffect = 'shield_bash' | 'aoe_heal' | 'pierce_volley' | 'void_burst';
+
+export interface UnitUltimateConfig {
+  id: string;
+  nameKey: string;
+  descriptionKey: string;
+  effect: UnitUltimateEffect;
+  powerMultiplier: number;
+  radius: number;
+  durationSec?: number;
+}
+
+export interface UnitVisualConfig {
+  textureKey: string;
+  primaryColor: string;
+  accentColor: string;
+  shape: 'shield' | 'circle' | 'diamond' | 'triangle' | 'hex';
+}
+
+export interface UnitDefinition {
+  id: string;
+  nameKey: string;
+  cost: number;
+  origins: OriginId[];
+  classes: ClassId[];
+  baseStats: UnitBaseStats;
+  ultimate: UnitUltimateConfig;
+  visual: UnitVisualConfig;
+}
+
+export interface UnitInstance {
+  instanceId: string;
+  definitionId: string;
+  star: StarLevel;
+  deployed: boolean;
+  gridCol?: number;
+  gridRow?: number;
+}
+
+export interface UnitEffectiveStats {
+  hp: number;
+  atk: number;
+  def: number;
+  attackSpeed: number;
+  range: number;
+  moveSpeed: number;
+  maxMana: number;
+  manaRegenPct: number;
+  hpRegenPctPerSec: number;
+  skillPowerPct: number;
+  critChancePct: number;
+  critDamagePct: number;
+  damageReductionPct: number;
+}
+
+export interface StarScalingEntry {
+  hpMult: number;
+  atkMult: number;
+  defMult: number;
+  skillMult: number;
+}
+
+export type StarScalingTable = Record<'1' | '2' | '3', StarScalingEntry>;
+
+export interface TierWeightEntry {
+  minLevel: number;
+  weights: Record<'1' | '2' | '3', number>;
+}
+
+export interface ShopConfig {
+  slotsCount: number;
+  rerollCost: number;
+  sellRefundRatio: number;
+  benchCapacity: number;
+  tierWeightsByLevel: TierWeightEntry[];
+}
+
+export interface UnitsConfigFile {
+  units: UnitDefinition[];
+  starScaling: StarScalingTable;
+  shopConfig: ShopConfig;
+}
+
+export interface SynergyThreshold {
+  count: number;
+  labelKey: string;
+  modifiers: StatModifier;
+}
+
+export interface SynergyDefinition {
+  id: SynergyId;
+  kind: SynergyKind;
+  nameKey: string;
+  descriptionKey: string;
+  color: string;
+  appliesTo: 'all' | 'trait_units';
+  thresholds: SynergyThreshold[];
+}
+
+export interface SynergyStatus {
+  id: SynergyId;
+  kind: SynergyKind;
+  count: number;
+  activeThreshold: number;
+  nextThreshold: number | null;
+  activeModifiers: StatModifier | null;
+}
+
+export interface SynergiesConfigFile {
+  synergies: SynergyDefinition[];
+}
+
+export type CommanderSkillEffect = 'aoe_heal' | 'squad_haste' | 'loot_magnet_aoe' | 'meteor_stun';
+
+export interface ActiveSkillDefinition {
+  id: string;
+  nameKey: string;
+  descriptionKey: string;
+  effect: CommanderSkillEffect;
+  cooldownSec: number;
+  radius: number;
+  durationSec: number;
+  powerValue: number;
+  levelScalingPct: number;
+  color: string;
+  iconKey: string;
+}
+
+export interface PassiveTalentDefinition {
+  id: string;
+  nameKey: string;
+  descriptionKey: string;
+  maxRank: number;
+  baseCost: number;
+  costGrowth: number;
+  effectPerRank: StatModifier;
+}
+
+export interface CommanderBaseStats {
+  hp: number;
+  atk: number;
+  def: number;
+  moveSpeed: number;
+  magnetRadius: number;
+}
+
+export interface SkillsConfigFile {
+  commanderBaseStats: CommanderBaseStats;
+  activeSkills: ActiveSkillDefinition[];
+  passiveTalents: PassiveTalentDefinition[];
+}
+
+export interface ItemTemplate {
+  id: string;
+  nameKey: string;
+  slot: EquipmentSlot;
+  baseStats: StatModifier;
+  iconKey: string;
+}
+
+export interface ItemInstance {
+  instanceId: string;
+  templateId: string;
+  rarity: Rarity;
+  enhanceLevel: number;
+  equippedBy: string | null;
+}
+
+export interface RarityConfigEntry {
+  id: Rarity;
+  nameKey: string;
+  color: string;
+  statMultiplier: number;
+  dropWeightBase: number;
+  dropWeightStageScale: number;
+}
+
+export interface EnhanceConfig {
+  maxLevel: number;
+  baseGoldCost: number;
+  costPerLevel: number;
+  statBonusPerLevelPct: number;
+}
+
+export interface FusionConfig {
+  requiredCopies: number;
+  keepHighestEnhance: boolean;
+}
+
+export interface ItemsConfigFile {
+  templates: ItemTemplate[];
+  rarities: Record<Rarity, RarityConfigEntry>;
+  enhanceConfig: EnhanceConfig;
+  fusionConfig: FusionConfig;
+}
+
+export interface EnemyBossConfig {
+  slamCooldownSec: number;
+  slamTelegraphSec: number;
+  slamRadius: number;
+  slamDamageMult: number;
+}
+
+export interface EnemyArchetype {
+  id: string;
+  nameKey: string;
+  role: 'melee' | 'ranged' | 'tank' | 'boss';
+  hp: number;
+  atk: number;
+  def: number;
+  attackSpeed: number;
+  range: number;
+  moveSpeed: number;
+  goldReward: number;
+  expReward: number;
+  color: string;
+  radius: number;
+  bossConfig?: EnemyBossConfig;
+}
+
+export interface CampEnemySpawn {
+  archetypeId: string;
+  count: number;
+}
+
+export interface CampDefinition {
+  id: string;
+  x: number;
+  y: number;
+  aggroRadius: number;
+  enemies: CampEnemySpawn[];
+  lootChance: number;
+}
+
+export interface ChestDefinition {
+  id: string;
+  x: number;
+  y: number;
+  gold: number;
+  exp: number;
+  guaranteedItem: boolean;
+  locked: boolean;
+}
+
+export interface ShrineDefinition {
+  id: string;
+  x: number;
+  y: number;
+  healPct: number;
+  cooldownSec: number;
+}
+
+export interface BossDefinition {
+  id: string;
+  archetypeId: string;
+  x: number;
+  y: number;
+  aggroRadius: number;
+  goldReward: number;
+  expReward: number;
+  guaranteedRarityMin: Rarity;
+}
+
+export interface StageDefinition {
+  id: string;
+  index: number;
+  nameKey: string;
+  descriptionKey: string;
+  recommendedPower: number;
+  mapWidth: number;
+  mapHeight: number;
+  tileSize: number;
+  spawnPoint: { x: number; y: number };
+  camps: CampDefinition[];
+  chests: ChestDefinition[];
+  shrines: ShrineDefinition[];
+  boss: BossDefinition;
+  themeColor: string;
+  fogColor: string;
+  enemyStatScale: number;
+}
+
+export type DraftUpgradeKind = 'skill_upgrade' | 'squad_buff' | 'max_slots';
+
+export interface DraftUpgradeDefinition {
+  id: string;
+  kind: DraftUpgradeKind;
+  nameKey: string;
+  descriptionKey: string;
+  skillId?: string;
+  buffModifiers?: StatModifier;
+  slotDelta?: number;
+  maxPicks: number;
+  weight: number;
+}
+
+export interface DraftOption {
+  upgradeId: string;
+  kind: DraftUpgradeKind;
+  nameKey: string;
+  descriptionKey: string;
+  skillId?: string;
+  buffModifiers?: StatModifier;
+  slotDelta?: number;
+}
+
+export interface ProgressionConfig {
+  startingMaxSquadSlots: number;
+  maxSquadSlotsCap: number;
+  runLevelCap: number;
+  runExpCurve: number[];
+  runExpOverflowBase: number;
+  runExpOverflowStep: number;
+  commanderLevelCap: number;
+  commanderExpCurve: number[];
+  commanderExpOverflowBase: number;
+  commanderExpOverflowStep: number;
+  draftOptionsCount: number;
+  draftUpgrades: DraftUpgradeDefinition[];
+}
+
+export interface IdleConfig {
+  minMinutes: number;
+  maxHours: number;
+  baseGoldPerMinute: number;
+  baseExpPerMinute: number;
+  goldStageMultiplier: number;
+  expStageMultiplier: number;
+  minutesPerLootChest: number;
+  maxLootChests: number;
+}
+
+export interface StagesConfigFile {
+  enemyArchetypes: EnemyArchetype[];
+  stages: StageDefinition[];
+  progressionConfig: ProgressionConfig;
+  idleConfig: IdleConfig;
+}
+
+export interface ShopSlot {
+  slotIndex: number;
+  unitId: string | null;
+  cost: number;
+  sold: boolean;
+}
+
+export interface ShopState {
+  slots: ShopSlot[];
+  rerollCost: number;
+}
+
+export interface MergeEvent {
+  definitionId: string;
+  fromStar: StarLevel;
+  toStar: StarLevel;
+  consumedInstanceIds: string[];
+  resultInstanceId: string;
+}
+
+export interface RunState {
+  stageId: string;
+  gold: number;
+  runLevel: number;
+  runExp: number;
+  maxSquadSlots: number;
+  roster: UnitInstance[];
+  shop: ShopState;
+  skillLevels: Record<string, number>;
+  squadBuffs: StatModifier;
+  draftPickCounts: Record<string, number>;
+  clearedCampIds: string[];
+  openedChestIds: string[];
+  bossDefeated: boolean;
+}
+
+export interface CommanderSaveState {
+  level: number;
+  exp: number;
+  gold: number;
+  skillLevels: Record<string, number>;
+  talentRanks: Record<string, number>;
+  talentPoints: number;
+}
+
+export interface SaveState {
+  schemaVersion: number;
+  lastActiveTimestamp: number;
+  highestStageCleared: number;
+  commander: CommanderSaveState;
+  inventory: ItemInstance[];
+  totalRunsCompleted: number;
+}
+
+export interface IdleRewardPreview {
+  eligible: boolean;
+  elapsedMinutes: number;
+  clampedMinutes: number;
+  effectiveStage: number;
+  gold: number;
+  commanderExp: number;
+  lootChests: number;
+  bonusItems: ItemInstance[];
+}
+
+export interface StorageLike {
+  getItem(key: string): string | null;
+  setItem(key: string, value: string): void;
+  removeItem(key: string): void;
+}
+
+export interface SaveAdapter {
+  load(): SaveState;
+  save(state: SaveState): void;
+  clear(): void;
+}

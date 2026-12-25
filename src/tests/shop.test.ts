@@ -1,0 +1,180 @@
+import { describe, expect, it } from 'vitest';
+import {
+  buyShopUnit,
+  createInitialShop,
+  rerollShop,
+  resolveStarUpMerges,
+  sellUnit,
+} from '../core/shop';
+import type { ShopState, UnitInstance } from '../core/types';
+import { SHOP_CONFIG, UNIT_MAP, UNITS } from '../data';
+
+function seqRng(values: number[]): () => number {
+  let i = 0;
+  return () => {
+    const val = values[i % values.length] ?? 0;
+    i += 1;
+    return val;
+  };
+}
+
+function makeIdGen(prefix = 'id'): () => string {
+  let count = 0;
+  return () => {
+    count += 1;
+    return `${prefix}_${count}`;
+  };
+}
+
+describe('shop economy & 3-to-1 star-up merges', () => {
+  it('rolls 5 shop slots respecting configured shop size', () => {
+    const shop = createInitialShop(1, UNITS, SHOP_CONFIG, seqRng([0.1, 0.2, 0.8, 0.4, 0.99]));
+    expect(shop.slots).toHaveLength(5);
+    expect(shop.rerollCost).toBe(SHOP_CONFIG.rerollCost);
+    for (const slot of shop.slots) {
+      expect(slot.unitId).not.toBeNull();
+      expect(slot.sold).toBe(false);
+    }
+  });
+
+  it('prevents reroll when gold is insufficient and deducts cost otherwise', () => {
+    const initial = createInitialShop(1, UNITS, SHOP_CONFIG, seqRng([0.1]));
+    const fail = rerollShop(initial, 1, 1, UNITS, SHOP_CONFIG, seqRng([0.5]));
+    expect(fail.ok).toBe(false);
+    expect(fail.reason).toBe('insufficient_gold');
+    expect(fail.gold).toBe(1);
+
+    const ok = rerollShop(initial, 10, 3, UNITS, SHOP_CONFIG, seqRng([0.9, 0.5]));
+    expect(ok.ok).toBe(true);
+    expect(ok.gold).toBe(8);
+    expect(ok.shop.slots).toHaveLength(5);
+  });
+
+  it('merges 3 identical 1-star units into 2-star while preserving deployed status', () => {
+    const roster: UnitInstance[] = [
+      { instanceId: 'a', definitionId: 'iron_vanguard', star: 1, deployed: false },
+      {
+        instanceId: 'b',
+        definitionId: 'iron_vanguard',
+        star: 1,
+        deployed: true,
+        gridCol: 1,
+        gridRow: 2,
+      },
+      { instanceId: 'c', definitionId: 'iron_vanguard', star: 1, deployed: false },
+    ];
+
+    const res = resolveStarUpMerges(roster, UNIT_MAP);
+    expect(res.roster).toHaveLength(1);
+    expect(res.roster[0]).toMatchObject({
+      instanceId: 'b',
+      definitionId: 'iron_vanguard',
+      star: 2,
+      deployed: true,
+      gridCol: 1,
+      gridRow: 2,
+    });
+    expect(res.merges).toHaveLength(1);
+    expect(res.merges[0]).toMatchObject({
+      definitionId: 'iron_vanguard',
+      fromStar: 1,
+      toStar: 2,
+      resultInstanceId: 'b',
+    });
+    expect(res.reassignedEquipment).toEqual([
+      { fromUnitId: 'a', toUnitId: 'b' },
+      { fromUnitId: 'c', toUnitId: 'b' },
+    ]);
+  });
+
+  it('cascades merges from 1-star to 2-star to 3-star automatically', () => {
+    const roster: UnitInstance[] = Array.from({ length: 9 }, (_, i) => ({
+      instanceId: `u${i + 1}`,
+      definitionId: 'forest_ranger',
+      star: 1 as const,
+      deployed: i === 4,
+    }));
+
+    const res = resolveStarUpMerges(roster, UNIT_MAP);
+    expect(res.roster).toHaveLength(1);
+    expect(res.roster[0]?.star).toBe(3);
+    expect(res.roster[0]?.deployed).toBe(true);
+    expect(res.merges).toHaveLength(4); // three 1->2 merges + one 2->3 merge
+  });
+
+  it('allows buying a unit when bench is full if it completes a 3-of-a-kind merge', () => {
+    const fullBench: UnitInstance[] = [
+      { instanceId: 'v1', definitionId: 'iron_vanguard', star: 1, deployed: false },
+      { instanceId: 'v2', definitionId: 'iron_vanguard', star: 1, deployed: false },
+      ...Array.from({ length: SHOP_CONFIG.benchCapacity - 2 }, (_, idx) => {
+        const fillerIds = [
+          'bark_guardian',
+          'void_acolyte',
+          'steel_gunner',
+          'thorn_weaver',
+          'moss_colossus',
+          'void_archon',
+        ];
+        return {
+          instanceId: `b${idx}`,
+          definitionId: fillerIds[idx % fillerIds.length]!,
+          star: 1 as const,
+          deployed: false,
+        };
+      }),
+    ];
+
+    const shop: ShopState = {
+      rerollCost: 2,
+      slots: [
+        { slotIndex: 0, unitId: 'iron_vanguard', cost: 1, sold: false },
+        { slotIndex: 1, unitId: 'forest_ranger', cost: 1, sold: false },
+      ],
+    };
+
+    const failNonMerge = buyShopUnit({
+      shop,
+      slotIndex: 1,
+      gold: 10,
+      roster: fullBench,
+      unitDefs: UNIT_MAP,
+      shopConfig: SHOP_CONFIG,
+      idGenerator: makeIdGen(),
+    });
+    expect(failNonMerge.ok).toBe(false);
+    expect(failNonMerge.reason).toBe('bench_full');
+
+    const okMerge = buyShopUnit({
+      shop,
+      slotIndex: 0,
+      gold: 10,
+      roster: fullBench,
+      unitDefs: UNIT_MAP,
+      shopConfig: SHOP_CONFIG,
+      idGenerator: makeIdGen(),
+    });
+    expect(okMerge.ok).toBe(true);
+    expect(okMerge.gold).toBe(9);
+    expect(okMerge.merges).toHaveLength(1);
+    expect(okMerge.shop.slots[0]?.sold).toBe(true);
+    expect(okMerge.roster.filter((u) => u.definitionId === 'iron_vanguard' && u.star === 2)).toHaveLength(1);
+  });
+
+  it('refunds gold properly when selling a 1-star or merged unit', () => {
+    const roster: UnitInstance[] = [
+      { instanceId: 'u1', definitionId: 'iron_vanguard', star: 1, deployed: false },
+      { instanceId: 'u2', definitionId: 'steel_gunner', star: 2, deployed: false },
+    ];
+
+    const sell1 = sellUnit(roster, 'u1', UNIT_MAP, SHOP_CONFIG);
+    expect(sell1.ok).toBe(true);
+    expect(sell1.refundGold).toBe(1);
+    expect(sell1.removedUnitId).toBe('u1');
+
+    const sell2 = sellUnit(sell1.roster, 'u2', UNIT_MAP, SHOP_CONFIG);
+    expect(sell2.ok).toBe(true);
+    // cost 2 * 3 copies * 0.7 = 4.2 -> 4
+    expect(sell2.refundGold).toBe(4);
+    expect(sell2.roster).toHaveLength(0);
+  });
+});

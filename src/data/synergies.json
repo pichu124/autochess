@@ -1,0 +1,164 @@
+{
+  "synergies": [
+    {
+      "id": "thiet_giap",
+      "kind": "origin",
+      "nameKey": "synergy.thiet_giap.name",
+      "descriptionKey": "synergy.thiet_giap.desc",
+      "color": "#94a3b8",
+      "appliesTo": "all",
+      "thresholds": [
+        {
+          "count": 2,
+          "labelKey": "synergy.thiet_giap.t2",
+          "modifiers": {
+            "flatDef": 20,
+            "damageReductionPct": 8
+          }
+        },
+        {
+          "count": 4,
+          "labelKey": "synergy.thiet_giap.t4",
+          "modifiers": {
+            "flatDef": 48,
+            "damageReductionPct": 20,
+            "hpPct": 15
+          }
+        }
+      ]
+    },
+    {
+      "id": "rung_sau",
+      "kind": "origin",
+      "nameKey": "synergy.rung_sau.name",
+      "descriptionKey": "synergy.rung_sau.desc",
+      "color": "#22c55e",
+      "appliesTo": "all",
+      "thresholds": [
+        {
+          "count": 2,
+          "labelKey": "synergy.rung_sau.t2",
+          "modifiers": {
+            "hpRegenPctPerSec": 2.5,
+            "hpPct": 12
+          }
+        },
+        {
+          "count": 4,
+          "labelKey": "synergy.rung_sau.t4",
+          "modifiers": {
+            "hpRegenPctPerSec": 6.0,
+            "hpPct": 28
+          }
+        }
+      ]
+    },
+    {
+      "id": "hu_khong",
+      "kind": "origin",
+      "nameKey": "synergy.hu_khong.name",
+      "descriptionKey": "synergy.hu_khong.desc",
+      "color": "#8b5cf6",
+      "appliesTo": "all",
+      "thresholds": [
+        {
+          "count": 2,
+          "labelKey": "synergy.hu_khong.t2",
+          "modifiers": {
+            "atkPct": 15,
+            "critChancePct": 10
+          }
+        },
+        {
+          "count": 4,
+          "labelKey": "synergy.hu_khong.t4",
+          "modifiers": {
+            "atkPct": 38,
+            "critChancePct": 22,
+            "critDamagePct": 35
+          }
+        }
+      ]
+    },
+    {
+      "id": "do_don",
+      "kind": "class",
+      "nameKey": "synergy.do_don.name",
+      "descriptionKey": "synergy.do_don.desc",
+      "color": "#38bdf8",
+      "appliesTo": "trait_units",
+      "thresholds": [
+        {
+          "count": 2,
+          "labelKey": "synergy.do_don.t2",
+          "modifiers": {
+            "hpPct": 22,
+            "flatDef": 18
+          }
+        },
+        {
+          "count": 4,
+          "labelKey": "synergy.do_don.t4",
+          "modifiers": {
+            "hpPct": 50,
+            "flatDef": 45,
+            "damageReductionPct": 14
+          }
+        }
+      ]
+    },
+    {
+      "id": "xa_thu",
+      "kind": "class",
+      "nameKey": "synergy.xa_thu.name",
+      "descriptionKey": "synergy.xa_thu.desc",
+      "color": "#f59e0b",
+      "appliesTo": "trait_units",
+      "thresholds": [
+        {
+          "count": 2,
+          "labelKey": "synergy.xa_thu.t2",
+          "modifiers": {
+            "attackSpeedPct": 25,
+            "critChancePct": 8
+          }
+        },
+        {
+          "count": 4,
+          "labelKey": "synergy.xa_thu.t4",
+          "modifiers": {
+            "attackSpeedPct": 60,
+            "critChancePct": 20,
+            "atkPct": 20
+          }
+        }
+      ]
+    },
+    {
+      "id": "phap_su",
+      "kind": "class",
+      "nameKey": "synergy.phap_su.name",
+      "descriptionKey": "synergy.phap_su.desc",
+      "color": "#c084fc",
+      "appliesTo": "trait_units",
+      "thresholds": [
+        {
+          "count": 2,
+          "labelKey": "synergy.phap_su.t2",
+          "modifiers": {
+            "skillPowerPct": 30,
+            "manaRegenPct": 25
+          }
+        },
+        {
+          "count": 4,
+          "labelKey": "synergy.phap_su.t4",
+          "modifiers": {
+            "skillPowerPct": 75,
+            "manaRegenPct": 60
+          }
+        }
+      ]
+    }
+  ]
+}
