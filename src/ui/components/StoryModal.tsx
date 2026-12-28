@@ -92,7 +92,7 @@ export function StoryList(): React.ReactElement {
               className={`overflow-hidden rounded-xl border text-left ${isOpen ? 'border-amber-300/50 bg-[#162038]' : 'border-dashed border-[#24324f] bg-[#0f172a]'}`}
             >
               {isOpen ? (
-                <img src={bakedUrl(scene.panels.at(-1)!.picture) ?? ''} alt="" draggable={false} loading="lazy" className="aspect-[9/7] w-full object-cover" />
+                <img src={bakedUrl(scene.panels.at(-1)!.picture) ?? ''} alt="" draggable={false} loading="lazy" onError={(event) => (event.currentTarget.style.visibility = 'hidden')} className="aspect-[9/7] w-full object-cover" />
               ) : (
                 <span className="flex aspect-[9/7] w-full items-center justify-center px-3 text-center text-[11px] text-slate-500">{t('story.locked')}</span>
               )}
