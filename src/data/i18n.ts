@@ -621,6 +621,7 @@ export const vi = {
   'tower.result.desc': 'Đã dọn {floor} tầng. Kỷ lục là {best} tầng.',
   'tower.result.floors': 'Tầng đã dọn',
   'tower.result.gold': 'Vàng đã giữ',
+  'settings.music': 'Nhạc',
 } as const;
 
 export type I18nKey = keyof typeof vi;

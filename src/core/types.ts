@@ -928,6 +928,7 @@ export interface GoalsConfigFile {
 
 export interface GameSettings {
   sound: boolean;
+  music: boolean;
   /** Screen shake and phone vibration. */
   shake: boolean;
   /** Draw at the screen's full resolution. Off saves battery. */
@@ -949,6 +950,54 @@ export interface SoundDefinition {
   throttleMs: number;
   layers: SoundLayer[];
 }
+
+export type MusicMood = 'explore' | 'fight' | 'boss';
+export type DrumKind = 'kick' | 'snare' | 'hat' | 'tom';
+
+export interface MusicTone {
+  wave: 'sine' | 'square' | 'sawtooth' | 'triangle';
+  /** Low-pass filter, in Hz. */
+  cutoff: number;
+  attackSec: number;
+  releaseSec: number;
+  gain: number;
+  /** Fades from the start instead of holding, like a plucked string. */
+  decay?: boolean;
+  /** Cents between the two voices of a wide sound. */
+  detune?: number;
+}
+
+/** A falling tone, or filtered noise. */
+export type DrumSound = { durationSec: number; gain: number } & (
+  | { noise: number }
+  | { noise?: undefined; from: number; to: number }
+);
+
+export interface MusicTrack {
+  bpm: number;
+  /** Loudness beside the other tracks. */
+  gain: number;
+  /** One per bar. */
+  chords: string[];
+  voices: Array<{ sound: string; octave: number; pattern: string }>;
+  /** Bars such as "A4/6 -/2 C5/8": note or rest, and its length in sixteenths. An empty bar is silent. */
+  melody: { sound: string; bars: string[] };
+  drums: Array<{ kind: DrumKind; pattern: string }>;
+}
+
+export interface MusicConfig {
+  gain: number;
+  fadeSec: number;
+  /** Semitones per stage, so every place has its own key. */
+  transpose: Record<string, number>;
+  drums: Record<DrumKind, DrumSound>;
+  sounds: Record<string, MusicTone>;
+  tracks: Record<MusicMood, MusicTrack>;
+}
+
+export type MusicNote =
+  | { kind: 'tone'; step: number; steps: number; hz: number; sound: string }
+  | { kind: DrumKind; step: number; steps: number; loud: boolean };
 
 export type ShakeStrength = 'light' | 'medium' | 'heavy';
 

@@ -112,9 +112,10 @@ describe('saveManager & adapters', () => {
   });
 
   it('keeps settings and turns them on for saves that have none', () => {
-    expect(migrateSaveState({}, 0).settings).toEqual({ sound: true, shake: true, sharp: true });
+    expect(migrateSaveState({}, 0).settings).toEqual({ sound: true, music: true, shake: true, sharp: true });
     expect(migrateSaveState({ settings: { sound: false, shake: 'x' } }, 0).settings).toEqual({
       sound: false,
+      music: false,
       shake: true,
       sharp: true,
     });

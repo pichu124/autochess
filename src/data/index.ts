@@ -10,6 +10,7 @@ import goalsJson from './goals.json';
 import relicsJson from './relics.json';
 import rigsJson from './rigs.json';
 import sceneryJson from './scenery.json';
+import musicJson from './music.json';
 import terrainJson from './terrain.json';
 import towerJson from './tower.json';
 import vfxJson from './vfx.json';
@@ -24,6 +25,7 @@ import type {
   GoalsConfigFile,
   ItemTemplate,
   ItemsConfigFile,
+  MusicConfig,
   PassiveTalentDefinition,
   Rarity,
   RelicConfig,
@@ -135,6 +137,7 @@ export const ENEMY_MAP: Record<string, EnemyArchetype> = Object.fromEntries(
   ENEMY_ARCHETYPES.map((enemy) => [enemy.id, enemy]),
 );
 
+export const MUSIC_CONFIG = musicJson as unknown as MusicConfig;
 export const TOWER_CONFIG = towerJson.config as unknown as TowerConfig;
 /** The arena of the endless tower; not one of the campaign's STAGES. */
 export const TOWER_STAGE = towerJson.stage as unknown as StageDefinition;

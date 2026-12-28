@@ -23,7 +23,7 @@ export function App(): React.ReactElement {
   useEffect(() => {
     const unbindGame = bindGameEvents();
     const unbindNative = bindNativeApp();
-    const unbindSound = bindSound(useGameStore.getState().saveState.settings.sound);
+    const unbindSound = bindSound(useGameStore.getState().saveState.settings);
     return () => {
       unbindSound();
       unbindNative();

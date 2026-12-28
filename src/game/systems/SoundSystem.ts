@@ -1,7 +1,8 @@
 import { RARITY_ORDER } from '../../core/equipment';
 import { FEEL_CONFIG, SOUNDS, type SoundId } from '../../data';
-import type { Rarity, SoundLayer } from '../../core/types';
+import type { GameSettings, Rarity, SoundLayer } from '../../core/types';
 import { EventBus } from '../EventBus';
+import { MusicSystem } from './MusicSystem';
 
 const SILENCE = 0.0001;
 const ATTACK_SEC = 0.008;
@@ -17,6 +18,11 @@ export class SoundSystem {
     private readonly createAudio: () => AudioContext = () => new AudioContext(),
     private readonly now: () => number = () => performance.now(),
   ) {}
+
+  /** Null until the first touch. */
+  get context(): AudioContext | null {
+    return this.audio;
+  }
 
   setEnabled(enabled: boolean): void {
     this.enabled = enabled;
@@ -101,14 +107,32 @@ export function isRareDrop(rarity: Rarity): boolean {
 }
 
 /** Connects game events to sounds. Returns a cleanup callback. */
-export function bindSound(soundOn: boolean): () => void {
+export function bindSound(settings: GameSettings): () => void {
   const sound = new SoundSystem();
-  sound.setEnabled(soundOn);
+  const music = new MusicSystem(() => sound.context);
+  sound.setEnabled(settings.sound);
+  music.setEnabled(settings.music);
+  music.setMood('explore');
 
   const unsubscribers = [
-    EventBus.on('save:updated', ({ saveState }) => sound.setEnabled(saveState.settings.sound)),
+    EventBus.on('save:updated', ({ saveState }) => {
+      sound.setEnabled(saveState.settings.sound);
+      music.setEnabled(saveState.settings.music);
+    }),
+    EventBus.on('run:stateChanged', ({ runState }) => music.setPlace(runState.stageId)),
+    EventBus.on('game:resetStage', () => music.setMood('explore')),
+    EventBus.on('cinematic:bossIntro', () => music.setMood('boss')),
+    EventBus.on('combat:ended', ({ victory, isBoss }) => {
+      // The end of a run is left to its own fanfare.
+      if (victory && !isBoss) music.setMood('explore');
+      else music.setMood(null);
+    }),
     EventBus.on('sfx:play', ({ id }) => sound.play(id)),
-    EventBus.on('combat:started', ({ isBoss }) => sound.play(isBoss ? 'enrage' : 'battle')),
+    EventBus.on('combat:started', ({ isBoss }) => {
+      sound.play(isBoss ? 'enrage' : 'battle');
+      music.setMood(isBoss ? 'boss' : 'fight');
+    }),
+    EventBus.on('tower:floorCleared', () => music.setMood('explore')),
     EventBus.on('loot:pickedUp', ({ gold, exp }) => {
       if (gold > 0) sound.play('coin');
       if (exp > 0) sound.play('exp');
@@ -140,6 +164,7 @@ export function bindSound(soundOn: boolean): () => void {
     window.removeEventListener('keydown', unlock);
     document.removeEventListener('click', onClick);
     document.removeEventListener('visibilitychange', onVisibility);
+    music.destroy();
     sound.destroy();
   };
 }

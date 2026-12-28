@@ -28,3 +28,4 @@ export * from './gear';
 export * from './relics';
 export * from './terrain';
 export * from './tower';
+export * from './music';

@@ -1,0 +1,90 @@
+{
+  "gain": 0.42,
+  "fadeSec": 1.4,
+  "transpose": { "stage_1": 0, "stage_2": -3, "stage_3": 2, "tower": -2 },
+  "drums": {
+    "kick": { "from": 130, "to": 44, "durationSec": 0.2, "gain": 0.5 },
+    "tom": { "from": 170, "to": 84, "durationSec": 0.24, "gain": 0.32 },
+    "snare": { "noise": 2600, "durationSec": 0.15, "gain": 0.2 },
+    "hat": { "noise": 9000, "durationSec": 0.04, "gain": 0.055 }
+  },
+  "sounds": {
+    "pad": { "wave": "triangle", "cutoff": 900, "attackSec": 0.5, "releaseSec": 0.7, "gain": 0.055, "detune": 7 },
+    "pluck": { "wave": "triangle", "cutoff": 2400, "attackSec": 0.006, "releaseSec": 0.35, "gain": 0.075, "decay": true },
+    "flute": { "wave": "sine", "cutoff": 3000, "attackSec": 0.06, "releaseSec": 0.18, "gain": 0.1, "detune": 4 },
+    "bass": { "wave": "triangle", "cutoff": 700, "attackSec": 0.01, "releaseSec": 0.12, "gain": 0.2 },
+    "drive": { "wave": "sawtooth", "cutoff": 520, "attackSec": 0.006, "releaseSec": 0.06, "gain": 0.15, "decay": true },
+    "stab": { "wave": "square", "cutoff": 1300, "attackSec": 0.006, "releaseSec": 0.12, "gain": 0.03, "decay": true },
+    "horn": { "wave": "sawtooth", "cutoff": 1500, "attackSec": 0.035, "releaseSec": 0.12, "gain": 0.06, "detune": 9 }
+  },
+  "tracks": {
+    "explore": {
+      "bpm": 84,
+      "gain": 0.62,
+      "chords": ["Dm", "Bb", "F", "C", "Dm", "Bb", "Gm", "A"],
+      "voices": [
+        { "sound": "pad", "octave": 3, "pattern": "+---------------" },
+        { "sound": "bass", "octave": 2, "pattern": "0-------..0---.." },
+        { "sound": "pluck", "octave": 4, "pattern": "0..1..2..1..3..2" }
+      ],
+      "melody": {
+        "sound": "flute",
+        "bars": [
+          "", "", "", "", "", "", "", "",
+          "A4/6 D5/6 C5/4", "Bb4/8 F4/8", "C5/6 A4/6 G4/4", "G4/12 -/4",
+          "A4/6 F5/6 E5/4", "D5/8 Bb4/8", "G4/4 A4/4 Bb4/4 D5/4", "C#5/12 -/4"
+        ]
+      },
+      "drums": [{ "kind": "hat", "pattern": "....x.......x..." }]
+    },
+    "fight": {
+      "bpm": 126,
+      "gain": 1,
+      "chords": ["Dm", "Dm", "Bb", "C", "Dm", "F", "Gm", "A"],
+      "voices": [
+        { "sound": "drive", "octave": 2, "pattern": "0.0.0.3.0.0.2.0." },
+        { "sound": "stab", "octave": 4, "pattern": "+..+..+...+..+.." },
+        { "sound": "pad", "octave": 3, "pattern": "+---------------" }
+      ],
+      "melody": {
+        "sound": "horn",
+        "bars": [
+          "D4/4 F4/4 A4/6 G4/2", "F4/4 E4/4 D4/8", "D4/4 F4/4 Bb4/6 A4/2", "G4/4 E4/4 C4/8",
+          "A4/4 D5/4 C5/4 A4/4", "C5/6 A4/2 F4/8", "Bb4/4 A4/4 G4/4 Bb4/4", "A4/8 C#5/8",
+          "", "", "", "",
+          "D5/2 C5/2 A4/4 D5/2 C5/2 A4/4", "F4/4 A4/4 C5/8", "Bb4/2 A4/2 G4/4 D5/8", "C#5/4 E5/4 A4/8"
+        ]
+      },
+      "drums": [
+        { "kind": "kick", "pattern": "X...x...X...x..." },
+        { "kind": "snare", "pattern": "....X.......X..x" },
+        { "kind": "hat", "pattern": "x.x.x.x.x.x.x.x." }
+      ]
+    },
+    "boss": {
+      "bpm": 148,
+      "gain": 1,
+      "chords": ["Dm", "Dm", "Eb", "Eb", "Gm", "Dm", "A", "A"],
+      "voices": [
+        { "sound": "drive", "octave": 2, "pattern": "00.00.0000.00.32" },
+        { "sound": "stab", "octave": 4, "pattern": "+.....+.....+..." },
+        { "sound": "pad", "octave": 3, "pattern": "+-------+-------" }
+      ],
+      "melody": {
+        "sound": "horn",
+        "bars": [
+          "D4/6 A4/6 G#4/4", "A4/12 F4/4", "G4/6 Bb4/6 A4/4", "G4/8 Eb4/8",
+          "Bb4/6 D5/6 C5/4", "A4/8 F4/8", "E4/4 A4/4 C#5/4 E5/4", "A4/16",
+          "", "", "", "",
+          "D5/2 D5/2 C5/4 Bb4/8", "A4/2 A4/2 G4/4 F4/8", "E5/4 C#5/4 A4/4 C#5/4", "E5/8 A4/8"
+        ]
+      },
+      "drums": [
+        { "kind": "kick", "pattern": "X..x..X.X..x..X." },
+        { "kind": "snare", "pattern": "....X.......X..." },
+        { "kind": "tom", "pattern": "..........x..x.x" },
+        { "kind": "hat", "pattern": "x.x.x.x.x.x.x.x." }
+      ]
+    }
+  }
+}
