@@ -17,6 +17,7 @@ import { LocalStorageSaveAdapter } from '../../core/saveManager';
 import { claimQuest, getDailyQuests, getDayKey, isQuestDone, recordQuestProgress, refreshDaily } from '../../core/quests';
 import { decodeSave } from '../../core/saveCode';
 import { recordRunResult } from '../../core/resolve';
+import { RunStorage, hasRunProgress } from '../../core/runSave';
 import { applyTowerFloor } from '../../core/tower';
 import { getHighestSelectableTier, getIdleStageIndex } from '../../core/tiers';
 import { getTutorialStep } from '../../core/tutorial';
@@ -28,6 +29,7 @@ import type {
   ItemInstance,
   MergeEvent,
   QuestMetric,
+  RunSnapshot,
   RunState,
   SaveState,
   SynergyStatus,
@@ -43,6 +45,7 @@ import {
   PASSIVE_TALENTS,
   PROGRESSION_CONFIG,
   QUEST_CONFIG,
+  RUN_CONTENT,
   STAGE_MAP,
   TOWER_CONFIG,
   TOWER_STAGE,
@@ -103,6 +106,7 @@ export interface RunEndedSummary {
 }
 
 const saveAdapter = new LocalStorageSaveAdapter();
+const runStorage = new RunStorage();
 const nextIdleItemId = createUniqueIdGenerator('idle');
 const nextFusedItemId = createUniqueIdGenerator('fused');
 const nextQuestItemId = createUniqueIdGenerator('quest');
@@ -117,6 +121,8 @@ interface GameStoreState {
   combatStatus: CombatStatus;
   activeBuffs: ActiveSkillBuffs;
   runEnded: RunEndedSummary | null;
+  /** An unfinished run brought back from last time, until the player answers. */
+  resumeOffer: RunState | null;
   /** Of the last fight, until the next one starts. */
   fightReport: FightReport | null;
   reportOpen: boolean;
@@ -152,6 +158,9 @@ interface GameStoreState {
   claimQuestReward: (questId: string) => void;
   signalTutorial: (signal: TutorialSignal) => void;
   skipTutorial: () => void;
+  /** The unfinished run to start with, if any; also opens the question about it. */
+  takeSavedRun: () => RunSnapshot | null;
+  closeResumeOffer: () => void;
   /** Starts a run; without a tier it keeps the one of the current run. */
   startStage: (stageId: string, tier?: number) => void;
   checkIdleRewards: () => void;
@@ -210,6 +219,7 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
     vortexRemainingSec: 0,
   },
   runEnded: null,
+  resumeOffer: null,
   fightReport: null,
   reportOpen: false,
   shopOpen: false,
@@ -236,7 +246,7 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
     const restored = decodeSave(code, Date.now());
     if (!restored) return false;
     commitSave({ ...restored, settings: saveState.settings });
-    set({ hubTab: null, selectedItemId: null, runEnded: null });
+    set({ hubTab: null, selectedItemId: null, runEnded: null, resumeOffer: null });
     EventBus.emit('game:resetStage', { stageId: STAGES[0]!.id, tier: 0 });
     return true;
   },
@@ -389,18 +399,27 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
     if (!saveState.tutorialDone) commitSave({ ...saveState, tutorialDone: true });
   },
 
+  takeSavedRun: () => {
+    const snapshot = runStorage.load(RUN_CONTENT);
+    if (!snapshot || !hasRunProgress(snapshot)) return null;
+    set({ resumeOffer: snapshot.runState });
+    return snapshot;
+  },
+
+  closeResumeOffer: () => set({ resumeOffer: null }),
+
   startStage: (stageId, tier = get().runState?.tier ?? 0) => {
     const { saveState } = get();
     if (stageId === TOWER_STAGE.id) {
       if (saveState.highestStageCleared < TOWER_CONFIG.unlockStage) return;
-      set({ hubTab: null, selectedItemId: null, runEnded: null });
+      set({ hubTab: null, selectedItemId: null, runEnded: null, resumeOffer: null });
       EventBus.emit('game:resetStage', { stageId, tier: 0 });
       return;
     }
     const stage = STAGE_MAP[stageId];
     if (!stage || !isStageUnlocked(stage.index, saveState.highestStageCleared)) return;
     if (tier > getHighestSelectableTier(saveState, STAGES.length, TIER_CONFIG)) return;
-    set({ hubTab: null, selectedItemId: null, runEnded: null });
+    set({ hubTab: null, selectedItemId: null, runEnded: null, resumeOffer: null });
     EventBus.emit('game:resetStage', { stageId, tier });
   },
 
@@ -490,7 +509,12 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
   handleBack: () => {
     const state = get();
     // Idle rewards, level-up cards and relics must be answered, so Back does nothing there.
-    if (state.idlePreview || state.draftOptions || state.relicOptions) return true;
+    if (state.idlePreview) return true;
+    if (state.resumeOffer) {
+      state.closeResumeOffer();
+      return true;
+    }
+    if (state.draftOptions || state.relicOptions) return true;
     if (state.activeEventId) {
       const wayOut = WORLD_EVENT_MAP[state.activeEventId]?.choices.find((choice) => choice.leaves);
       if (wayOut) EventBus.emit('event:choiceSelected', { choiceId: wayOut.id });
@@ -543,7 +567,7 @@ export function bindGameEvents(): () => void {
   const teach = (signal: TutorialSignal) => useGameStore.getState().signalTutorial(signal);
 
   const isPaused = (state: GameStoreState) =>
-    state.hubTab !== null || state.idlePreview !== null || state.formationOpen || state.reportOpen;
+    state.hubTab !== null || state.idlePreview !== null || state.resumeOffer !== null || state.formationOpen || state.reportOpen;
 
   const unsubscribers: Array<() => void> = [
     EventBus.on('game:ready', () => {
@@ -651,6 +675,7 @@ export function bindGameEvents(): () => void {
       });
       track('unitsMerged');
     }),
+    EventBus.on('run:checkpoint', ({ snapshot }) => runStorage.save(snapshot)),
     EventBus.on('stage:completed', ({ stageId, tier, goldEarned, expEarned }) => {
       useGameStore.getState().recordStageCompletion(stageId, tier, goldEarned, expEarned);
     }),

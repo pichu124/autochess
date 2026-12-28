@@ -172,6 +172,11 @@ export class Commander {
     this.spawnFloatingText(`-${cost}`, '#f87171', 14);
   }
 
+  setHpPct(pct: number): void {
+    this.hp = Math.max(1, Math.min(this.maxHp, Math.round((this.maxHp * pct) / 100)));
+    this.updateHpBar();
+  }
+
   heal(amount: number): number {
     if (!this.alive) return 0;
     const actual = Math.max(0, Math.min(this.maxHp - this.hp, Math.round(amount)));

@@ -649,6 +649,13 @@ export const vi = {
   // Help after a loss
   'resolve.toast': 'Quyết tâm: đội hình +{hpPct}% máu, +{atkPct}% công',
   'resolve.stage': 'Quyết tâm sau {count} lần thua: +{hpPct}% máu, +{atkPct}% công',
+  // Unfinished run
+  'resume.title': 'Chào mừng trở lại',
+  'resume.where': 'Lượt chơi dở ở {stage}',
+  'resume.camps': 'Cấp {level} · Đã hạ {camps} trại · {units} quân',
+  'resume.tower': 'Cấp {level} · Đang ở tầng {floor} · {units} quân',
+  'resume.continue': 'Chơi tiếp',
+  'resume.restart': 'Bỏ lượt này, chơi lại từ đầu',
 } as const;
 
 export type I18nKey = keyof typeof vi;

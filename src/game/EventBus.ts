@@ -5,6 +5,7 @@ import type {
   ItemInstance,
   MergeEvent,
   QuestMetric,
+  RunSnapshot,
   RunState,
   SaveState,
   ShakeStrength,
@@ -16,6 +17,8 @@ export interface GameEvents {
   /** `seed` rebuilds the same map layout, which helps when chasing a bug report. */
   'game:ready': { stageId: string; tier: number; seed: number };
   'run:stateChanged': { runState: RunState; synergies: SynergyStatus[] };
+  /** The run as it stands between fights; null once it is over. */
+  'run:checkpoint': { snapshot: RunSnapshot | null };
   'combat:started': { campId: string; isBoss: boolean };
   'combat:ended': { campId: string; victory: boolean; isBoss: boolean };
   'shop:buyRequested': { slotIndex: number };

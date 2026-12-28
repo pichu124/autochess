@@ -47,6 +47,7 @@ import type {
   Rarity,
   RelicRules,
   RunEffects,
+  RunSnapshot,
   RunState,
   SynergyStatus,
   SaveState,
@@ -179,6 +180,7 @@ interface BurnZone {
 interface SceneInitData {
   stageId?: string;
   tier?: number;
+  resume?: RunSnapshot | null;
 }
 
 /** Below this the sharp picture is dropped, once per visit. */
@@ -196,6 +198,8 @@ const MARCH_COLS = { ahead: [-72, -24, 24, 72], beside: [-96, -48, 48, 96] };
 const MARCH_ROWS = [-52, 0, 48];
 const DEFEAT_FINALE_SEC = 0.9;
 const CHEER_SEC = 1.1;
+/** The run is saved this often while nobody fights, and at once after a change. */
+const CHECKPOINT_SEC = 3;
 
 /** The last moments of a run, before the result is shown. */
 interface Finale {
@@ -271,6 +275,8 @@ export class ExploreCombatScene extends Phaser.Scene {
   private bossIntroSeen = false;
   private finale: Finale | null = null;
   private towerFloor: TowerFloor | null = null;
+  private resume: RunSnapshot | null = null;
+  private checkpointIn = 0;
 
   constructor() {
     super('ExploreCombatScene');
@@ -281,7 +287,8 @@ export class ExploreCombatScene extends Phaser.Scene {
     const base = STAGE_MAP[requestedId] ?? STAGE_MAP['stage_1']!;
     this.tier = data.tier ?? 0;
     this.tierMods = getTierModifiers(this.tier, TIER_CONFIG);
-    this.layoutSeed = Math.floor(Math.random() * 0xffffffff);
+    this.resume = data.resume ?? null;
+    this.layoutSeed = this.resume?.seed ?? Math.floor(Math.random() * 0xffffffff);
     // The tower is one fixed arena, with nothing to rearrange.
     const { stage, eventPoints, eliteCampId, terrain } =
       base === TOWER_STAGE
@@ -366,7 +373,8 @@ export class ExploreCombatScene extends Phaser.Scene {
       }),
     );
     EventBus.emit('meta:syncRequested');
-    this.initRunState();
+    if (this.resume) this.runState = this.resume.runState;
+    else this.initRunState();
 
     // Systems
     this.vfx = new VfxSystem(this);
@@ -403,6 +411,7 @@ export class ExploreCombatScene extends Phaser.Scene {
     );
     if (this.runState.tower) this.fog.lightArea(this.stage.boss.x, this.stage.boss.y, this.stage.mapHeight);
     else this.fog.update(this.commander.x, this.commander.y);
+    if (this.resume) this.restoreRun(this.resume);
     this.updatePropVisibility();
 
     this.joystick = new VirtualJoystick(this);
@@ -466,6 +475,7 @@ export class ExploreCombatScene extends Phaser.Scene {
     this.events.once(Phaser.Scenes.Events.DESTROY, () => this.cleanup());
 
     this.sceneReady = true;
+    this.checkpointIn = 0;
     this.emitRunState();
     this.emitSkillCooldowns();
     this.emitBuffState();
@@ -482,7 +492,10 @@ export class ExploreCombatScene extends Phaser.Scene {
       tier: this.tier,
       seed: this.layoutSeed,
     });
-    if (this.resolve > 0) {
+    if (this.resume) {
+      this.resume = null;
+      this.openNextDraft();
+    } else if (this.resolve > 0) {
       EventBus.emit('world:toast', { text: t('resolve.toast', this.runState.squadBuffs as Record<string, number>), tone: 'heal' });
     }
   }
@@ -517,6 +530,73 @@ export class ExploreCombatScene extends Phaser.Scene {
         tower: { floor: 1, bossId: null, fighting: false, bestBefore: this.saveState.towerBest, gold: 0, exp: 0 },
       }),
     };
+  }
+
+  /** Puts a freshly built stage back the way it was left. */
+  private restoreRun(snapshot: RunSnapshot): void {
+    const { runState, commander, unitHp } = snapshot;
+    this.commander.container.setPosition(commander.x, commander.y);
+    this.commander.setHpPct(commander.hpPct);
+    for (const unit of this.squad) {
+      unit.container.setPosition(commander.x, commander.y);
+      unit.setHpPct(unitHp[unit.instance.instanceId] ?? 100);
+    }
+    for (const camp of this.camps) {
+      if (!runState.clearedCampIds.includes(camp.def.id)) continue;
+      camp.cleared = true;
+      camp.ring.setVisible(false);
+      camp.label.setVisible(false);
+      for (const enemy of camp.enemies) enemy.destroy();
+      camp.enemies = [];
+    }
+    this.unlockChests();
+    for (const chest of this.chests) {
+      if (!runState.openedChestIds.includes(chest.def.id)) continue;
+      chest.opened = true;
+      chest.sprite.setTexture('world_chest_open');
+      chest.glow.setVisible(false);
+    }
+    for (const event of this.worldEvents) {
+      if (runState.resolvedEventIds.includes(event.point.id)) this.closeWorldEvent(event);
+    }
+    for (const shrine of this.shrines) shrine.remainingCooldown = snapshot.shrines[shrine.def.id] ?? 0;
+    this.lootDrops = snapshot.loot.map((drop) => new LootDrop(this, drop));
+    this.pendingRelics = snapshot.pendingRelics;
+    this.pendingDraftLevels = snapshot.pendingDraftLevels;
+    this.phoenixUsed = snapshot.phoenixUsed;
+    this.nextUnitSeq = snapshot.nextUnitSeq;
+    if (!runState.tower) {
+      this.fog.unpack(snapshot.fog);
+      this.fog.update(commander.x, commander.y);
+    }
+  }
+
+  private checkpoint(): void {
+    this.checkpointIn = CHECKPOINT_SEC;
+    const { x, y, hp, maxHp } = this.commander;
+    EventBus.emit('run:checkpoint', {
+      snapshot: {
+        version: 1,
+        seed: this.layoutSeed,
+        runState: this.runState,
+        commander: { x, y, hpPct: (hp / maxHp) * 100 },
+        unitHp: Object.fromEntries(this.squad.map((unit) => [unit.instance.instanceId, (unit.hp / unit.maxHp) * 100])),
+        fog: this.fog.pack(),
+        loot: this.lootDrops.map(({ kind, amount, item, gearId, container }) => ({
+          kind,
+          x: container.x,
+          y: container.y,
+          amount,
+          item,
+          gearId,
+        })),
+        pendingRelics: this.pendingRelics,
+        pendingDraftLevels: this.pendingDraftLevels,
+        phoenixUsed: this.phoenixUsed,
+        nextUnitSeq: this.nextUnitSeq,
+        shrines: Object.fromEntries(this.shrines.map((shrine) => [shrine.def.id, shrine.remainingCooldown])),
+      },
+    });
   }
 
   private get resolve(): number {
@@ -1227,11 +1307,8 @@ export class ExploreCombatScene extends Phaser.Scene {
       return;
     }
 
-    event.resolved = true;
+    this.closeWorldEvent(event);
     EventBus.emit('quest:progress', { metric: 'eventsResolved' });
-    event.ring.setVisible(false);
-    event.label.setVisible(false);
-    event.sprite.clearTint().setAlpha(0.3);
 
     const outcome = resolveEventChoice(choice);
     const { reward } = outcome;
@@ -1275,6 +1352,13 @@ export class ExploreCombatScene extends Phaser.Scene {
     this.emitRunState();
     this.emitTelemetry(null, false);
     this.queueDrafts(levels);
+  }
+
+  private closeWorldEvent(event: EventRuntime): void {
+    event.resolved = true;
+    event.ring.setVisible(false);
+    event.label.setVisible(false);
+    event.sprite.clearTint().setAlpha(0.3);
   }
 
   private spawnBossZone(archetypeId: string): void {
@@ -1407,6 +1491,9 @@ export class ExploreCombatScene extends Phaser.Scene {
     this.updateLootDrops(dtSec);
     this.updateWorldEvents();
 
+    this.checkpointIn -= dtSec;
+    if (this.checkpointIn <= 0 && !this.combat.isActive && !this.runState.tower?.fighting) this.checkpoint();
+
     this.telemetryTimer += dtSec;
     if (this.telemetryTimer >= 0.12) {
       this.telemetryTimer = 0;
@@ -1517,6 +1604,7 @@ export class ExploreCombatScene extends Phaser.Scene {
   /** Lets the last blow be seen before the result covers the screen. */
   private startFinale(summary: GameEvents['run:ended']): void {
     this.runEnded = true;
+    EventBus.emit('run:checkpoint', { snapshot: null });
     const { killSlowmoSec, killSlowmoScale, zoom } = VFX_CONFIG.cinematic;
     if (summary.victory && this.bossZone) {
       this.finale = { slowSec: killSlowmoSec, cheerSec: CHEER_SEC, summary };
@@ -1837,22 +1925,24 @@ export class ExploreCombatScene extends Phaser.Scene {
         this.dropItem(dropItem, camp.def.x, camp.def.y);
       }
 
-      if (this.runState.clearedCampIds.length >= PROGRESSION_CONFIG.lockedChestCampsRequired) {
-        const lockedChests = this.chests.filter((chest) => chest.locked && !chest.opened);
-        for (const chest of lockedChests) {
-          chest.locked = false;
-          chest.sprite.setTexture('world_chest_closed');
-          chest.glow.setFillStyle(0xfbbf24, 0.22);
-        }
-        if (lockedChests.length > 0) {
-          EventBus.emit('world:toast', { text: t('combat.chestUnlocked'), tone: 'loot' });
-        }
-      }
+      if (this.unlockChests()) EventBus.emit('world:toast', { text: t('combat.chestUnlocked'), tone: 'loot' });
 
       this.cheer();
       EventBus.emit('world:toast', { text: t('combat.victoryCamp'), tone: 'heal' });
       this.emitRunState();
     }
+  }
+
+  /** Opens the locks once enough camps are cleared. Returns whether any lock opened. */
+  private unlockChests(): boolean {
+    if (this.runState.clearedCampIds.length < PROGRESSION_CONFIG.lockedChestCampsRequired) return false;
+    const lockedChests = this.chests.filter((chest) => chest.locked && !chest.opened);
+    for (const chest of lockedChests) {
+      chest.locked = false;
+      chest.sprite.setTexture('world_chest_closed');
+      chest.glow.setFillStyle(0xfbbf24, 0.22);
+    }
+    return lockedChests.length > 0;
   }
 
   private cooldownOf(skill: ActiveSkillDefinition): number {
@@ -2330,6 +2420,7 @@ export class ExploreCombatScene extends Phaser.Scene {
   }
 
   private emitRunState(): void {
+    this.checkpointIn = 0;
     const synergies = this.computeSynergies();
     EventBus.emit('run:stateChanged', { runState: this.runState, synergies });
   }

@@ -117,3 +117,31 @@ export function getFogExploredPercent(grid: FogGrid): number {
   if (total <= 0) return 0;
   return Math.min(100, Math.round((grid.exploredCount / total) * 100));
 }
+
+/** Lengths of alternating hidden and explored stretches, starting with a hidden one. */
+export function packFog({ tiles }: FogGrid): string {
+  const runs: number[] = [];
+  let explored = false;
+  let length = 0;
+  for (const tile of tiles) {
+    if (tile > 0 !== explored) {
+      runs.push(length);
+      explored = !explored;
+      length = 0;
+    }
+    length += 1;
+  }
+  return [...runs, length].join(',');
+}
+
+/** Marks what was explored before. Text from another map size is ignored. */
+export function unpackFog(grid: FogGrid, packed: string): void {
+  const runs = packed.split(',').map(Number);
+  if (runs.reduce((sum, length) => sum + length, 0) !== grid.tiles.length) return;
+  let start = 0;
+  runs.forEach((length, index) => {
+    if (index % 2 === 1) grid.tiles.fill(1, start, start + length);
+    start += length;
+  });
+  grid.exploredCount = grid.tiles.reduce((count, tile) => count + (tile > 0 ? 1 : 0), 0);
+}

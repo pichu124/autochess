@@ -1,9 +1,10 @@
 import Phaser from 'phaser';
+import type { RunSnapshot } from '../core/types';
 import { GAME_HEIGHT, GAME_WIDTH, chooseRenderScale } from './renderScale';
 import { BootScene } from './scenes/BootScene';
 import { ExploreCombatScene } from './scenes/ExploreCombatScene';
 
-export function createPhaserGame(parent: HTMLElement, sharp: boolean): Phaser.Game {
+export function createPhaserGame(parent: HTMLElement, sharp: boolean, resume: RunSnapshot | null = null): Phaser.Game {
   const scale = chooseRenderScale(parent, sharp);
   const config: Phaser.Types.Core.GameConfig = {
     type: Phaser.AUTO,
@@ -24,6 +25,7 @@ export function createPhaserGame(parent: HTMLElement, sharp: boolean): Phaser.Ga
     input: {
       activePointers: 2,
     },
+    callbacks: { preBoot: (game) => game.registry.set('resume', resume) },
     scene: [BootScene, ExploreCombatScene],
   };
 

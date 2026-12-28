@@ -785,6 +785,44 @@ export interface RunState {
   tower?: TowerProgress;
 }
 
+/** Something left lying on the ground. */
+export interface SavedLoot {
+  kind: 'gold' | 'exp' | 'item' | 'gear';
+  x: number;
+  y: number;
+  amount?: number;
+  item?: ItemInstance;
+  gearId?: string;
+}
+
+/** An unfinished run between two fights, so it survives the app being closed. */
+export interface RunSnapshot {
+  version: 1;
+  /** Rebuilds the same map. */
+  seed: number;
+  runState: RunState;
+  commander: { x: number; y: number; hpPct: number };
+  /** Health of each unit in percent. */
+  unitHp: Record<string, number>;
+  fog: string;
+  loot: SavedLoot[];
+  pendingRelics: number;
+  pendingDraftLevels: number;
+  phoenixUsed: boolean;
+  nextUnitSeq: number;
+  /** Seconds until each used shrine works again. */
+  shrines: Record<string, number>;
+}
+
+/** Ids a snapshot may refer to. */
+export interface RunContent {
+  /** Camp ids by stage. */
+  stages: Record<string, string[]>;
+  units: ReadonlySet<string>;
+  relics: ReadonlySet<string>;
+  gear: ReadonlySet<string>;
+}
+
 export interface TowerProgress {
   /** The floor being fought, or waiting to be entered. */
   floor: number;

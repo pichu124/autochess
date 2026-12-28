@@ -1,0 +1,64 @@
+import { getDefaultBrowserStorage } from './saveManager';
+import type { RunContent, RunSnapshot, StorageLike } from './types';
+
+const RUN_STORAGE_KEY = 'autochess_explorer_run_v1';
+
+/** Null when the text is damaged or refers to content this version no longer has. */
+export function parseRunSnapshot(text: string, content: RunContent): RunSnapshot | null {
+  try {
+    const raw = JSON.parse(text) as RunSnapshot;
+    const { runState, commander } = raw;
+    const camps = content.stages[runState.stageId];
+    const isKnown =
+      raw.version === 1 &&
+      camps !== undefined &&
+      Number.isFinite(raw.seed) &&
+      [commander.x, commander.y, commander.hpPct].every(Number.isFinite) &&
+      Array.isArray(raw.loot) &&
+      runState.roster.length > 0 &&
+      runState.roster.every((unit) => content.units.has(unit.definitionId)) &&
+      runState.relics.every((id) => content.relics.has(id)) &&
+      runState.gearBag.every((id) => content.gear.has(id)) &&
+      runState.clearedCampIds.every((id) => camps.includes(id)) &&
+      !runState.bossDefeated;
+    if (!isKnown) return null;
+    const { tower } = runState;
+    return tower ? { ...raw, runState: { ...runState, tower: { ...tower, fighting: false } } } : raw;
+  } catch {
+    return null;
+  }
+}
+
+/** A run nobody has played yet is not worth asking about. */
+export function hasRunProgress({ runState }: RunSnapshot): boolean {
+  return (
+    runState.runLevel > 1 ||
+    runState.runExp > 0 ||
+    runState.clearedCampIds.length > 0 ||
+    runState.openedChestIds.length > 0 ||
+    runState.resolvedEventIds.length > 0 ||
+    (runState.tower?.floor ?? 1) > 1
+  );
+}
+
+export class RunStorage {
+  constructor(private readonly storage: StorageLike | null = getDefaultBrowserStorage()) {}
+
+  load(content: RunContent): RunSnapshot | null {
+    try {
+      const text = this.storage?.getItem(RUN_STORAGE_KEY);
+      return text ? parseRunSnapshot(text, content) : null;
+    } catch {
+      return null;
+    }
+  }
+
+  save(snapshot: RunSnapshot | null): void {
+    try {
+      if (snapshot) this.storage?.setItem(RUN_STORAGE_KEY, JSON.stringify(snapshot));
+      else this.storage?.removeItem(RUN_STORAGE_KEY);
+    } catch {
+      // A full or blocked storage only costs the resume.
+    }
+  }
+}

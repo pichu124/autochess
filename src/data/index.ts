@@ -15,6 +15,7 @@ import terrainJson from './terrain.json';
 import towerJson from './tower.json';
 import vfxJson from './vfx.json';
 import type {
+  RunContent,
   ActiveSkillDefinition,
   EnemyArchetype,
   EventsConfigFile,
@@ -154,3 +155,11 @@ export const RARITY_LIST: Rarity[] = ['common', 'uncommon', 'rare', 'epic', 'leg
 
 export { vi, t } from './i18n';
 export type { I18nKey } from './i18n';
+
+/** What a saved run may refer to. */
+export const RUN_CONTENT: RunContent = {
+  stages: Object.fromEntries(Object.values(STAGE_MAP).map(({ id, camps }) => [id, camps.map((camp) => camp.id)])),
+  units: new Set(Object.keys(UNIT_MAP)),
+  relics: new Set(Object.keys(RELIC_MAP)),
+  gear: new Set(Object.keys(GEAR_MAP)),
+};

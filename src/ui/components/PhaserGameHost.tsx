@@ -20,7 +20,8 @@ export function PhaserGameHost(): React.ReactElement {
     import('../../game/PhaserConfig')
       .then(({ createPhaserGame }) => {
         if (disposed) return;
-        game = createPhaserGame(el, useGameStore.getState().saveState.settings.sharp);
+        const { saveState, takeSavedRun } = useGameStore.getState();
+        game = createPhaserGame(el, saveState.settings.sharp, takeSavedRun());
         setLoadState('ready');
       })
       .catch((error: unknown) => {

@@ -7,6 +7,7 @@ import { BossIntro } from './components/BossIntro';
 import { HubModal } from './components/HubModal';
 import { HUD } from './components/HUD';
 import { IdleModal } from './components/IdleModal';
+import { ResumeModal } from './components/ResumeModal';
 import { RelicModal } from './components/RelicModal';
 import { LevelUpModal } from './components/LevelUpModal';
 import { PhaserGameHost } from './components/PhaserGameHost';
@@ -54,6 +55,7 @@ export function App(): React.ReactElement {
         <WorldEventModal />
         <FightReportModal />
         <HubModal />
+        <ResumeModal />
         <IdleModal />
 
         {/* Mobile Slide-Over Drawers (< lg only) */}

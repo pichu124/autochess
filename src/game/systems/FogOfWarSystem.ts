@@ -4,6 +4,8 @@ import {
   getFogExploredPercent,
   getFogTileStateAtWorldPos,
   lightFogArea,
+  packFog,
+  unpackFog,
   revealFogAtWorldPos,
   type FogGrid,
 } from '../../core/fog';
@@ -75,6 +77,15 @@ export class FogOfWarSystem {
       this.redraw();
     }
     return getFogExploredPercent(this.grid);
+  }
+
+  pack(): string {
+    return packFog(this.grid);
+  }
+
+  unpack(packed: string): void {
+    unpackFog(this.grid, packed);
+    this.redraw();
   }
 
   /** Keeps a battlefield in sight, even where the Commander does not stand. */

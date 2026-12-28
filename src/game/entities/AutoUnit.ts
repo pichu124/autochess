@@ -399,6 +399,11 @@ export class AutoUnit {
     return actual;
   }
 
+  setHpPct(pct: number): void {
+    this.hp = Math.max(1, Math.min(this.maxHp, Math.round((this.maxHp * pct) / 100)));
+    this.updateHpBar();
+  }
+
   reviveAfterCombat(): void {
     if (this.alive) return;
     this.alive = true;

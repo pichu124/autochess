@@ -169,7 +169,7 @@ export function migrateSaveState(raw: unknown, nowTimestamp: number = Date.now()
   };
 }
 
-function getDefaultBrowserStorage(): StorageLike | null {
+export function getDefaultBrowserStorage(): StorageLike | null {
   try {
     if (typeof globalThis === 'undefined' || !('localStorage' in globalThis)) {
       return null;
