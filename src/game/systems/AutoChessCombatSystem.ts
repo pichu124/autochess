@@ -16,6 +16,7 @@ import { MELEE_RANGE, isCovered, pickCrowdedRow } from '../../core/formation';
 import { type Lane, isInsideLane, ringAngles, tickBossPhase } from '../../core/bossPhase';
 import { blocksFromFront, pickHealTarget } from '../../core/enemyBehavior';
 import { damageDealtMult } from '../../core/relics';
+import { goesForGate } from '../../core/siege';
 import { masteryOf, ultimateFor } from '../../core/mastery';
 import type {
   BossAbility,
@@ -30,6 +31,7 @@ import { buildSummon, landBehind, pickLeapTarget, weakestTargets } from '../../c
 import { ASSASSIN_CONFIG, COMMANDER_BASE_STATS, CONTROL_CONFIG, FORMATION_CONFIG, GEAR_CONFIG, RELIC_CONFIG, PROGRESSION_CONFIG, STAR_SCALING, SUMMON_MAP, VFX_CONFIG, t } from '../../data';
 import { EventBus } from '../EventBus';
 import { AutoUnit } from '../entities/AutoUnit';
+import type { Gate } from '../entities/Gate';
 import { MasterUltimates } from './MasterUltimates';
 import type { Commander } from '../entities/Commander';
 import type { Enemy } from '../entities/Enemy';
@@ -47,6 +49,14 @@ export interface StartCombatParams {
   mapHeight: number;
   squad: AutoUnit[];
   enemies: Enemy[];
+  siege?: SiegeFight;
+}
+
+/** A fight in front of a gate, where more enemies arrive while it lasts. */
+export interface SiegeFight {
+  gate: Gate;
+  groupGapSec: number;
+  groups: Array<{ size: number; spawn: () => Enemy[] }>;
 }
 
 interface EnemyBullet {
@@ -84,6 +94,9 @@ export interface CombatCallbacks {
 /** Where the Commander's helpers appear, below the middle of the fight. */
 const HELPER_ROW_Y = 60;
 
+/** Rest before the next group once the field is empty. */
+const NEXT_GROUP_SEC = 0.8;
+
 /** Enemies a volley aims at. */
 const VOLLEY_TARGETS = 3;
 const MAX_DRAWN_RADIUS = 210;
@@ -104,6 +117,8 @@ export class AutoChessCombatSystem {
   private mapHeight = 0;
   private activeCampId: string | null = null;
   private activeIsBoss = false;
+  private siege: SiegeFight | null = null;
+  private nextGroupIn = 0;
   private squad: AutoUnit[] = [];
   /** Called in by Summoners; gone once the fight is over. */
   private helpers: Array<{ unit: AutoUnit; ownerId: string }> = [];
@@ -234,7 +249,10 @@ export class AutoChessCombatSystem {
         unit.attackTimer = 0.2 + idx * 0.08;
         unit.openFight(this.callbacks.getRelicRules().openingManaPct);
       });
-    this.snapEnemiesToGrid(center.x, center.y);
+    this.siege = params.siege ?? null;
+    this.nextGroupIn = this.siege?.groupGapSec ?? 0;
+    // The waves of a siege walk in from afar instead.
+    if (!this.siege || params.isBoss) this.snapEnemiesToGrid(center.x, center.y);
     this.later(ASSASSIN_CONFIG.leapDelaySec, () => this.sendAssassins());
 
     EventBus.emit('combat:started', {
@@ -337,6 +355,7 @@ export class AutoChessCombatSystem {
     this.fightSec += dtSec;
     this.updateScheduled(dtSec);
     this.updateBullets(dtSec, commander);
+    this.updateGroups(dtSec);
 
     // Squad AI
     const hasteMult = 1 + Math.max(0, squadHastePct) / 100;
@@ -408,9 +427,10 @@ export class AutoChessCombatSystem {
         }
       }
 
-      const targetUnit = this.findNearestAliveUnit(enemy.x, enemy.y);
-      const targetX = targetUnit ? targetUnit.x : commander.x;
-      const targetY = targetUnit ? targetUnit.y : commander.y;
+      const nearestUnit = this.findNearestAliveUnit(enemy.x, enemy.y);
+      const wall = this.wallTarget(enemy, nearestUnit);
+      const targetUnit = wall ? null : nearestUnit;
+      const { x: targetX, y: targetY } = wall ?? targetUnit ?? commander;
       const dist = Math.hypot(targetX - enemy.x, targetY - enemy.y);
       enemy.watching = { x: targetX, y: targetY };
       const { behavior } = enemy.archetype;
@@ -429,7 +449,8 @@ export class AutoChessCombatSystem {
       enemy.attackTimer -= dtSec;
       if (enemy.attackTimer <= 0) {
         enemy.attackTimer = 1 / Math.max(0.25, enemy.attackSpeed);
-        this.performEnemyAttack(enemy, targetUnit, commander);
+        if (wall) this.hitGate(enemy, wall);
+        else this.performEnemyAttack(enemy, targetUnit, commander);
       }
     }
 
@@ -448,6 +469,11 @@ export class AutoChessCombatSystem {
       return;
     }
 
+    if (this.siege && !this.siege.gate.alive) {
+      this.finishCombat(this.activeCampId, false, this.activeIsBoss);
+      return;
+    }
+
     const boss = this.enemies.find((enemy) => enemy.isBoss);
     if (boss && !boss.alive) {
       // Minions fall with their boss.
@@ -455,7 +481,7 @@ export class AutoChessCombatSystem {
     }
 
     const enemiesLeft = this.getAliveEnemies().length;
-    if (enemiesLeft === 0) {
+    if (enemiesLeft === 0 && !this.siege?.groups.length) {
       const campId = this.activeCampId;
       const isBoss = this.activeIsBoss;
       this.finishCombat(campId, true, isBoss);
@@ -879,6 +905,51 @@ export class AutoChessCombatSystem {
     });
   }
 
+  /** Brings the next group in time, or a moment after the last one fell. */
+  private updateGroups(dtSec: number): void {
+    const { siege } = this;
+    if (!siege?.groups.length) return;
+    this.nextGroupIn -= dtSec;
+    if (this.getAliveEnemies().length === 0) this.nextGroupIn = Math.min(this.nextGroupIn, NEXT_GROUP_SEC);
+    if (this.nextGroupIn > 0) return;
+    this.nextGroupIn = siege.groupGapSec;
+    this.enemies.push(...siege.groups.shift()!.spawn());
+    EventBus.emit('world:toast', { text: t('siege.group'), tone: 'warning' });
+  }
+
+  /** The spot on the gate this enemy goes for, or null when it fights the squad. */
+  private wallTarget(enemy: Enemy, unit: AutoUnit | null): { x: number; y: number } | null {
+    const gate = this.siege?.gate;
+    if (!gate?.alive) return null;
+    const spot = gate.spotFor(enemy.x);
+    const goes = goesForGate({
+      breaker: enemy.archetype.behavior?.kind === 'breaker',
+      toUnit: unit ? Math.hypot(unit.x - enemy.x, unit.y - enemy.y) : null,
+      toGate: Math.hypot(spot.x - enemy.x, spot.y - enemy.y),
+    });
+    return goes ? spot : null;
+  }
+
+  private hitGate(enemy: Enemy, spot: { x: number; y: number }): void {
+    const gate = this.siege!.gate;
+    const { behavior } = enemy.archetype;
+    const damage = enemy.atk * (behavior?.kind === 'breaker' ? behavior.gateMult : 1);
+    const land = () => {
+      this.vfx.burst(spot.x, spot.y - 14, [0xc7a06a, 0x94a3b8], 9, { speed: 170, lifeMs: 420 });
+      gate.takeDamage(damage);
+      if (behavior?.kind === 'breaker') EventBus.emit('fx:shake', { strength: 'light' });
+    };
+    enemy.playAttack();
+    if (enemy.range > MELEE_RANGE) {
+      this.projectiles.push(
+        new Projectile(this.scene, this.vfx, { startX: enemy.x, startY: enemy.y, target: { ...spot, alive: true }, color: 0xc084fc, speed: 380, onHit: land }),
+      );
+      return;
+    }
+    enemy.lungeToward(spot.x, spot.y);
+    land();
+  }
+
   private performEnemyAttack(enemy: Enemy, targetUnit: AutoUnit | null, commander: Commander): void {
     const dealHit = () => {
       if (targetUnit && targetUnit.alive) {
@@ -954,6 +1025,8 @@ export class AutoChessCombatSystem {
         this.vfx.sporeBlast(x, y, behavior.radius, hexColor(bomb.archetype.color));
         EventBus.emit('fx:shake', { strength: 'light' });
         const distance = Math.hypot(commander.x - x, commander.y - y);
+        const wall = this.siege?.gate.spotFor(x);
+        if (wall && Math.hypot(wall.x - x, wall.y - y) <= behavior.radius) this.siege!.gate.takeDamage(damage);
         if (distance <= behavior.radius) commander.takeDamage(damage, true);
         else if (distance <= behavior.radius + 55) commander.showDodgeText();
         for (const unit of this.fighters) {
@@ -1297,13 +1370,14 @@ export class AutoChessCombatSystem {
   }
 
   private emitStatus(): void {
+    const coming = this.siege?.groups.reduce((sum, group) => sum + group.size, 0) ?? 0;
     const boss = this.enemies.find((e) => e.isBoss);
     EventBus.emit('combat:status', {
       active: this.activeCampId !== null,
       campId: this.activeCampId,
       isBoss: this.activeIsBoss,
-      enemiesAlive: this.getAliveEnemies().length,
-      enemiesTotal: this.enemies.length,
+      enemiesAlive: this.getAliveEnemies().length + coming,
+      enemiesTotal: this.enemies.length + coming,
       bossHp: boss ? boss.hp : undefined,
       bossMaxHp: boss ? boss.maxHp : undefined,
     });
@@ -1323,6 +1397,7 @@ export class AutoChessCombatSystem {
     this.scheduled = [];
     this.dismissHelpers(() => true);
     this.telegraphs.clear();
+    this.siege = null;
   }
 
   clear(): void {

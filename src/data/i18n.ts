@@ -835,6 +835,26 @@ export const vi = {
   'unit.ice_bear.mastery.desc': 'Quái bị đóng băng sẽ vỡ tung sau một nhịp, chịu sát thương lần nữa.',
   'mastery.label': '3 sao',
   'mastery.toast': '{unit} 3 sao: tuyệt chiêu thành {name}!',
+  // The Snow Bastion
+  'stage.stage_4.name': 'Ải Tuyết',
+  'stage.stage_4.desc': 'Thủ thành! Quái kéo tới từng đợt từ phía bắc. Tranh thủ nhặt rương giữa hai đợt rồi về giữ cổng. Cổng vỡ là thua.',
+  'enemy.siege_ram.name': 'Cừu Phá Thành',
+  'enemy.boss_frost_giant.name': 'Vua Khổng Lồ Băng',
+  'siege.gate': 'Cổng thành',
+  'siege.wave': 'Đợt {wave}/{total}',
+  'siege.boss': 'Trùm cuối',
+  'siege.next': '{name} tới sau {sec} giây',
+  'siege.call': 'Gọi quái ngay',
+  'siege.callGold': '+{gold} vàng',
+  'siege.repair': 'Sửa cổng +{pct}%',
+  'siege.repairCost': '{gold} vàng',
+  'siege.start': '{name} tới! Giữ lấy cổng thành!',
+  'siege.group': 'Thêm một toán quái kéo tới!',
+  'siege.won': 'Giữ được cổng! Cổng được vá lại {pct}%.',
+  'siege.soon': 'Quái sắp tới, về cổng thôi!',
+  'siege.hit': 'Cổng thành sắp vỡ!',
+  'siege.lost': 'Cổng thành đã vỡ. Hạ Cừu Phá Thành trước và nhớ sửa cổng giữa hai đợt.',
+  'siege.waves': 'Đợt đã chặn',
 } as const;
 
 export type I18nKey = keyof typeof vi;

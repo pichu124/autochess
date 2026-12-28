@@ -97,8 +97,8 @@ describe('data integrity & architectural rules', () => {
     }
   });
 
-  it('defines 3 playable stages with exact camp, chest, and boss counts', () => {
-    expect(STAGES).toHaveLength(3);
+  it('defines 4 playable stages with exact camp, chest, and boss counts', () => {
+    expect(STAGES).toHaveLength(4);
 
     const stage1 = STAGES[0]!;
     expect(stage1.id).toBe('stage_1');
@@ -118,6 +118,11 @@ describe('data integrity & architectural rules', () => {
     expect(stage3.camps).toHaveLength(6);
     expect(stage3.chests).toHaveLength(5);
     expect(stage3.boss.archetypeId).toBe('boss_crystal_dragon');
+
+    const stage4 = STAGES[3]!;
+    expect(stage4.siege).toBeDefined();
+    expect(stage4.camps).toHaveLength(6);
+    expect(stage4.boss.archetypeId).toBe('boss_frost_giant');
 
     for (const stage of STAGES) {
       assertHasI18nKey(stage.nameKey);

@@ -21,6 +21,7 @@ import { EventBus } from '../../game/EventBus';
 import { useGameStore } from '../store/useGameStore';
 import { TutorialHint } from './TutorialHint';
 import { RelicIcon } from './RelicModal';
+import { SiegePanel } from './SiegePanel';
 import { TowerDoors } from './TowerDoors';
 import { ReportChip } from './FightReport';
 import { SpriteArt } from './SpriteArt';
@@ -35,6 +36,7 @@ export function HUD(): React.ReactElement {
   const relicOptions = useGameStore((s) => s.relicOptions);
   const activeEventId = useGameStore((s) => s.activeEventId);
   const bossIntro = useGameStore((s) => s.bossIntro);
+  const siege = useGameStore((s) => s.siege);
   const shopOpen = useGameStore((s) => s.shopOpen);
   const setShopOpen = useGameStore((s) => s.setShopOpen);
   const setFormationOpen = useGameStore((s) => s.setFormationOpen);
@@ -59,6 +61,7 @@ export function HUD(): React.ReactElement {
   const challenge = runState?.challenge ?? null;
   const nextStage = challenge ? undefined : STAGES.find((entry) => entry.index === stage.index + 1);
   const tower = runState?.tower;
+  const campNumber = stage.camps.findIndex((camp) => camp.id === combatStatus.campId) + 1;
   const bossArch = ENEMY_MAP[tower?.bossId ?? stage.boss.archetypeId];
   const bossName = bossArch ? t(bossArch.nameKey) : stage.boss.id;
   const towerCleared = (tower?.floor ?? 1) - 1;
@@ -251,8 +254,10 @@ export function HUD(): React.ReactElement {
               {t('hud.combat.camp', {
                 camp: tower
                   ? t('tower.floor', { floor: tower.floor })
-                  : t('world.camp.label', {
-                      num: stage.camps.findIndex((camp) => camp.id === combatStatus.campId) + 1,
+                  : t(stage.siege ? 'siege.wave' : 'world.camp.label', {
+                      num: campNumber,
+                      wave: campNumber,
+                      total: stage.camps.length,
                     }),
                 alive: combatStatus.enemiesAlive,
                 total: combatStatus.enemiesTotal,
@@ -301,6 +306,9 @@ export function HUD(): React.ReactElement {
 
       {/* Bottom Bar */}
       <div className="space-y-2">
+        {stage.siege && siege && !runEnded && !bossIntro && (
+          <SiegePanel config={stage.siege} status={siege} gold={runState?.gold ?? 0} />
+        )}
         {tower && !tower.fighting && !runEnded && tower.door && <TowerDoors floor={tower.floor} door={tower.door} />}
         {tower && !tower.fighting && !tower.door && (
           <button
@@ -509,7 +517,7 @@ export function HUD(): React.ReactElement {
                   })
                 : runEnded.victory
                 ? t('run.victory.desc', { boss: bossName, stage: t(stage.nameKey) })
-                : t('run.defeat.desc', { stage: t(stage.nameKey) })}
+                : t(runEnded.gateLost ? 'siege.lost' : 'run.defeat.desc', { stage: t(stage.nameKey) })}
             </p>
             {runEnded.challenge && (
               <div className="rounded-xl border border-cyan-400/50 bg-cyan-400/10 p-3">
@@ -535,7 +543,7 @@ export function HUD(): React.ReactElement {
                 <div className="mt-0.5 text-sm font-bold text-sky-300">{tower?.exp ?? runEnded.commanderExp}</div>
               </div>
               <div>
-                <div className="text-[10px] text-slate-400">{t(tower ? 'tower.result.floors' : 'run.summary.camps')}</div>
+                <div className="text-[10px] text-slate-400">{t(tower ? 'tower.result.floors' : stage.siege ? 'siege.waves' : 'run.summary.camps')}</div>
                 <div className="mt-0.5 text-sm font-bold text-emerald-300">
                   {tower ? towerCleared : `${runEnded.campsCleared}/${runEnded.totalCamps}`}
                 </div>

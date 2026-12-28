@@ -406,6 +406,129 @@
           }
         ]
       }
+    },
+    {
+      "id": "siege_ram",
+      "nameKey": "enemy.siege_ram.name",
+      "role": "tank",
+      "hp": 1350,
+      "atk": 80,
+      "def": 26,
+      "attackSpeed": 0.7,
+      "range": 62,
+      "moveSpeed": 84,
+      "goldReward": 15,
+      "expReward": 28,
+      "color": "#b9a58c",
+      "radius": 27,
+      "behavior": {
+        "kind": "breaker",
+        "gateMult": 3
+      }
+    },
+    {
+      "id": "boss_frost_giant",
+      "nameKey": "enemy.boss_frost_giant.name",
+      "role": "boss",
+      "hp": 21500,
+      "atk": 245,
+      "def": 44,
+      "attackSpeed": 0.75,
+      "range": 105,
+      "moveSpeed": 92,
+      "goldReward": 280,
+      "expReward": 400,
+      "color": "#6aa5d8",
+      "radius": 50,
+      "bossConfig": {
+        "slamCooldownSec": 5,
+        "slamTelegraphSec": 1.3,
+        "slamRadius": 155,
+        "slamDamageMult": 2.0,
+        "phases": [
+          {
+            "hpPct": 100,
+            "firstDelaySec": 4,
+            "intervalSec": 6.5,
+            "abilities": [
+              {
+                "kind": "row_strike",
+                "telegraphSec": 1.3,
+                "damageMult": 1.35
+              },
+              {
+                "kind": "summon",
+                "telegraphSec": 0.9,
+                "archetypeId": "siege_ram",
+                "count": 1,
+                "maxAlive": 2
+              }
+            ]
+          },
+          {
+            "hpPct": 65,
+            "firstDelaySec": 1.4,
+            "intervalSec": 5,
+            "abilities": [
+              {
+                "kind": "charge",
+                "telegraphSec": 1.1,
+                "width": 100,
+                "length": 430,
+                "damageMult": 1.5
+              },
+              {
+                "kind": "summon",
+                "telegraphSec": 0.9,
+                "archetypeId": "siege_ram",
+                "count": 2,
+                "maxAlive": 3
+              },
+              {
+                "kind": "bullet_ring",
+                "telegraphSec": 1.0,
+                "bullets": 12,
+                "waves": 2,
+                "waveGapSec": 0.6,
+                "speed": 170,
+                "range": 480,
+                "bulletRadius": 9,
+                "damageMult": 0.6
+              }
+            ]
+          },
+          {
+            "hpPct": 30,
+            "firstDelaySec": 1.6,
+            "intervalSec": 4,
+            "abilities": [
+              {
+                "kind": "bullet_ring",
+                "telegraphSec": 0.9,
+                "bullets": 16,
+                "waves": 3,
+                "waveGapSec": 0.5,
+                "speed": 180,
+                "range": 520,
+                "bulletRadius": 9,
+                "damageMult": 0.6
+              },
+              {
+                "kind": "row_strike",
+                "telegraphSec": 1.2,
+                "damageMult": 1.4
+              },
+              {
+                "kind": "summon",
+                "telegraphSec": 0.8,
+                "archetypeId": "siege_ram",
+                "count": 2,
+                "maxAlive": 4
+              }
+            ]
+          }
+        ]
+      }
     }
   ],
   "stages": [
@@ -956,18 +1079,12 @@
         {
           "kind": "ice",
           "count": 8,
-          "size": [
-            110,
-            190
-          ]
+          "size": [110, 190]
         },
         {
           "kind": "lava",
           "count": 9,
-          "size": [
-            58,
-            105
-          ]
+          "size": [58, 105]
         }
       ],
       "themeColor": "#1b1838",
@@ -975,6 +1092,324 @@
       "enemyStatScale": 1.35,
       "campRamp": [0.66, 1.3],
       "bossStatMult": 0.92,
+      "elite": {
+        "archetypeId": "gold_champion",
+        "chancePct": 75
+      }
+    },
+    {
+      "id": "stage_4",
+      "index": 4,
+      "nameKey": "stage.stage_4.name",
+      "descriptionKey": "stage.stage_4.desc",
+      "recommendedPower": 540,
+      "mapWidth": 1632,
+      "mapHeight": 1840,
+      "tileSize": 48,
+      "spawnPoint": {
+        "x": 816,
+        "y": 1500
+      },
+      "siege": {
+        "gate": {
+          "x": 816,
+          "y": 1730,
+          "hp": 3300
+        },
+        "firstRestSec": 35,
+        "restSec": 40,
+        "groupGapSec": 7,
+        "mendPct": 10,
+        "repair": {
+          "gold": 6,
+          "pct": 20
+        },
+        "secPerEarlyGold": 5
+      },
+      "camps": [
+        {
+          "id": "s4_wave_1",
+          "x": 816,
+          "y": 1360,
+          "aggroRadius": 200,
+          "enemies": [
+            {
+              "archetypeId": "forest_wolf",
+              "count": 3
+            }
+          ],
+          "later": [
+            [
+              {
+                "archetypeId": "forest_wolf",
+                "count": 2
+              },
+              {
+                "archetypeId": "siege_ram",
+                "count": 1
+              }
+            ]
+          ],
+          "lootChance": 0.65
+        },
+        {
+          "id": "s4_wave_2",
+          "x": 816,
+          "y": 1360,
+          "aggroRadius": 200,
+          "enemies": [
+            {
+              "archetypeId": "shield_guard",
+              "count": 1
+            },
+            {
+              "archetypeId": "void_wraith",
+              "count": 2
+            }
+          ],
+          "later": [
+            [
+              {
+                "archetypeId": "siege_ram",
+                "count": 1
+              },
+              {
+                "archetypeId": "forest_wolf",
+                "count": 2
+              }
+            ]
+          ],
+          "lootChance": 0.7
+        },
+        {
+          "id": "s4_wave_3",
+          "x": 816,
+          "y": 1360,
+          "aggroRadius": 200,
+          "enemies": [
+            {
+              "archetypeId": "crystal_crab",
+              "count": 2
+            }
+          ],
+          "later": [
+            [
+              {
+                "archetypeId": "spore_bomb",
+                "count": 3
+              }
+            ],
+            [
+              {
+                "archetypeId": "siege_ram",
+                "count": 2
+              }
+            ]
+          ],
+          "lootChance": 0.75
+        },
+        {
+          "id": "s4_wave_4",
+          "x": 816,
+          "y": 1360,
+          "aggroRadius": 200,
+          "enemies": [
+            {
+              "archetypeId": "stone_golem",
+              "count": 1
+            },
+            {
+              "archetypeId": "moss_witch",
+              "count": 1
+            }
+          ],
+          "later": [
+            [
+              {
+                "archetypeId": "siege_ram",
+                "count": 1
+              },
+              {
+                "archetypeId": "void_wraith",
+                "count": 2
+              }
+            ],
+            [
+              {
+                "archetypeId": "forest_wolf",
+                "count": 4
+              }
+            ]
+          ],
+          "lootChance": 0.8
+        },
+        {
+          "id": "s4_wave_5",
+          "x": 816,
+          "y": 1360,
+          "aggroRadius": 200,
+          "enemies": [
+            {
+              "archetypeId": "shield_guard",
+              "count": 2
+            },
+            {
+              "archetypeId": "void_wraith",
+              "count": 2
+            }
+          ],
+          "later": [
+            [
+              {
+                "archetypeId": "siege_ram",
+                "count": 2
+              },
+              {
+                "archetypeId": "spore_bomb",
+                "count": 2
+              }
+            ],
+            [
+              {
+                "archetypeId": "stone_golem",
+                "count": 1
+              },
+              {
+                "archetypeId": "moss_witch",
+                "count": 1
+              }
+            ]
+          ],
+          "lootChance": 0.85
+        },
+        {
+          "id": "s4_wave_6",
+          "x": 816,
+          "y": 1360,
+          "aggroRadius": 200,
+          "enemies": [
+            {
+              "archetypeId": "crystal_crab",
+              "count": 2
+            },
+            {
+              "archetypeId": "ember_imp",
+              "count": 1
+            }
+          ],
+          "later": [
+            [
+              {
+                "archetypeId": "siege_ram",
+                "count": 3
+              }
+            ],
+            [
+              {
+                "archetypeId": "stone_golem",
+                "count": 2
+              },
+              {
+                "archetypeId": "ember_imp",
+                "count": 2
+              }
+            ]
+          ],
+          "lootChance": 0.9
+        }
+      ],
+      "chests": [
+        {
+          "id": "s4_chest_1",
+          "x": 300,
+          "y": 1420,
+          "gold": 60,
+          "exp": 50,
+          "guaranteedItem": true,
+          "locked": false
+        },
+        {
+          "id": "s4_chest_2",
+          "x": 1340,
+          "y": 1250,
+          "gold": 70,
+          "exp": 60,
+          "guaranteedItem": true,
+          "locked": false
+        },
+        {
+          "id": "s4_chest_3",
+          "x": 330,
+          "y": 900,
+          "gold": 80,
+          "exp": 70,
+          "guaranteedItem": true,
+          "locked": true
+        },
+        {
+          "id": "s4_chest_4",
+          "x": 1330,
+          "y": 760,
+          "gold": 95,
+          "exp": 85,
+          "guaranteedItem": true,
+          "locked": false
+        },
+        {
+          "id": "s4_chest_5",
+          "x": 820,
+          "y": 330,
+          "gold": 125,
+          "exp": 105,
+          "guaranteedItem": true,
+          "locked": true
+        }
+      ],
+      "shrines": [
+        {
+          "id": "s4_shrine_1",
+          "x": 1290,
+          "y": 1500,
+          "healPct": 55,
+          "cooldownSec": 30
+        },
+        {
+          "id": "s4_shrine_2",
+          "x": 420,
+          "y": 1130,
+          "healPct": 60,
+          "cooldownSec": 30
+        },
+        {
+          "id": "s4_shrine_3",
+          "x": 900,
+          "y": 700,
+          "healPct": 70,
+          "cooldownSec": 30
+        }
+      ],
+      "boss": {
+        "id": "s4_boss",
+        "archetypeId": "boss_frost_giant",
+        "x": 816,
+        "y": 1360,
+        "aggroRadius": 200,
+        "goldReward": 300,
+        "expReward": 430,
+        "guaranteedRarityMin": "epic"
+      },
+      "terrain": [
+        {
+          "kind": "ice",
+          "count": 7,
+          "size": [90, 150]
+        }
+      ],
+      "themeColor": "#33465f",
+      "fogColor": "#0b1422",
+      "enemyStatScale": 1.48,
+      "campRamp": [0.62, 1.3],
+      "bossStatMult": 0.9,
       "elite": {
         "archetypeId": "gold_champion",
         "chancePct": 75
@@ -987,40 +1422,20 @@
     "startingMaxSquadSlots": 3,
     "maxSquadSlotsCap": 7,
     "runLevelCap": 12,
-    "runExpCurve": [
-      0,
-      40,
-      75,
-      120,
-      175,
-      240,
-      320,
-      410,
-      520,
-      650,
-      800,
-      980
-    ],
+    "runExpCurve": [0, 40, 75, 120, 175, 240, 320, 410, 520, 650, 800, 980],
     "runExpOverflowBase": 1100,
     "runExpOverflowStep": 200,
     "commanderLevelCap": 30,
-    "commanderExpCurve": [
-      0,
-      100,
-      180,
-      280,
-      400,
-      550,
-      730,
-      940,
-      1180,
-      1450
-    ],
+    "commanderExpCurve": [0, 100, 180, 280, 400, 550, 730, 940, 1180, 1450],
     "commanderExpOverflowBase": 1750,
     "commanderExpOverflowStep": 300,
     "draftOptionsCount": 3,
     "lockedChestCampsRequired": 3,
-    "resolve": { "maxStacks": 3, "hpPct": 12, "atkPct": 10 },
+    "resolve": {
+      "maxStacks": 3,
+      "hpPct": 12,
+      "atkPct": 10
+    },
     "runEffectTuning": {
       "burnDurationSec": 5,
       "burnTickSec": 0.5,
@@ -1074,16 +1489,102 @@
         "maxPicks": 4,
         "weight": 14
       },
-      { "id": "draft_skill_call_sprouts", "kind": "skill_upgrade", "nameKey": "draft.skill_call_sprouts.name", "descriptionKey": "draft.skill_call_sprouts.desc", "skillId": "call_sprouts", "maxPicks": 4, "weight": 14 },
-      { "id": "draft_skill_root_grasp", "kind": "skill_upgrade", "nameKey": "draft.skill_root_grasp.name", "descriptionKey": "draft.skill_root_grasp.desc", "skillId": "root_grasp", "maxPicks": 4, "weight": 14 },
-      { "id": "draft_skill_bark_shield", "kind": "skill_upgrade", "nameKey": "draft.skill_bark_shield.name", "descriptionKey": "draft.skill_bark_shield.desc", "skillId": "bark_shield", "maxPicks": 4, "weight": 14 },
-      { "id": "draft_skill_life_spring", "kind": "skill_upgrade", "nameKey": "draft.skill_life_spring.name", "descriptionKey": "draft.skill_life_spring.desc", "skillId": "life_spring", "maxPicks": 4, "weight": 14 },
-      { "id": "draft_skill_ice_lance", "kind": "skill_upgrade", "nameKey": "draft.skill_ice_lance.name", "descriptionKey": "draft.skill_ice_lance.desc", "skillId": "ice_lance", "maxPicks": 4, "weight": 14 },
-      { "id": "draft_skill_frost_nova", "kind": "skill_upgrade", "nameKey": "draft.skill_frost_nova.name", "descriptionKey": "draft.skill_frost_nova.desc", "skillId": "frost_nova", "maxPicks": 4, "weight": 14 },
-      { "id": "draft_skill_ice_armor", "kind": "skill_upgrade", "nameKey": "draft.skill_ice_armor.name", "descriptionKey": "draft.skill_ice_armor.desc", "skillId": "ice_armor", "maxPicks": 4, "weight": 14 },
-      { "id": "draft_skill_frost_turret", "kind": "skill_upgrade", "nameKey": "draft.skill_frost_turret.name", "descriptionKey": "draft.skill_frost_turret.desc", "skillId": "frost_turret", "maxPicks": 4, "weight": 14 },
-      {"id": "draft_fx_more_helpers", "kind": "run_effect", "nameKey": "draft.fx_more_helpers.name", "descriptionKey": "draft.fx_more_helpers.desc", "skillId": "call_sprouts", "effects": {"extraSummons": 1}, "maxPicks": 2, "weight": 12},
-      {"id": "draft_fx_deep_frost", "kind": "run_effect", "nameKey": "draft.fx_deep_frost.name", "descriptionKey": "draft.fx_deep_frost.desc", "skillId": "frost_nova", "effects": {"freezeChancePct": 6}, "maxPicks": 2, "weight": 12},
+      {
+        "id": "draft_skill_call_sprouts",
+        "kind": "skill_upgrade",
+        "nameKey": "draft.skill_call_sprouts.name",
+        "descriptionKey": "draft.skill_call_sprouts.desc",
+        "skillId": "call_sprouts",
+        "maxPicks": 4,
+        "weight": 14
+      },
+      {
+        "id": "draft_skill_root_grasp",
+        "kind": "skill_upgrade",
+        "nameKey": "draft.skill_root_grasp.name",
+        "descriptionKey": "draft.skill_root_grasp.desc",
+        "skillId": "root_grasp",
+        "maxPicks": 4,
+        "weight": 14
+      },
+      {
+        "id": "draft_skill_bark_shield",
+        "kind": "skill_upgrade",
+        "nameKey": "draft.skill_bark_shield.name",
+        "descriptionKey": "draft.skill_bark_shield.desc",
+        "skillId": "bark_shield",
+        "maxPicks": 4,
+        "weight": 14
+      },
+      {
+        "id": "draft_skill_life_spring",
+        "kind": "skill_upgrade",
+        "nameKey": "draft.skill_life_spring.name",
+        "descriptionKey": "draft.skill_life_spring.desc",
+        "skillId": "life_spring",
+        "maxPicks": 4,
+        "weight": 14
+      },
+      {
+        "id": "draft_skill_ice_lance",
+        "kind": "skill_upgrade",
+        "nameKey": "draft.skill_ice_lance.name",
+        "descriptionKey": "draft.skill_ice_lance.desc",
+        "skillId": "ice_lance",
+        "maxPicks": 4,
+        "weight": 14
+      },
+      {
+        "id": "draft_skill_frost_nova",
+        "kind": "skill_upgrade",
+        "nameKey": "draft.skill_frost_nova.name",
+        "descriptionKey": "draft.skill_frost_nova.desc",
+        "skillId": "frost_nova",
+        "maxPicks": 4,
+        "weight": 14
+      },
+      {
+        "id": "draft_skill_ice_armor",
+        "kind": "skill_upgrade",
+        "nameKey": "draft.skill_ice_armor.name",
+        "descriptionKey": "draft.skill_ice_armor.desc",
+        "skillId": "ice_armor",
+        "maxPicks": 4,
+        "weight": 14
+      },
+      {
+        "id": "draft_skill_frost_turret",
+        "kind": "skill_upgrade",
+        "nameKey": "draft.skill_frost_turret.name",
+        "descriptionKey": "draft.skill_frost_turret.desc",
+        "skillId": "frost_turret",
+        "maxPicks": 4,
+        "weight": 14
+      },
+      {
+        "id": "draft_fx_more_helpers",
+        "kind": "run_effect",
+        "nameKey": "draft.fx_more_helpers.name",
+        "descriptionKey": "draft.fx_more_helpers.desc",
+        "skillId": "call_sprouts",
+        "effects": {
+          "extraSummons": 1
+        },
+        "maxPicks": 2,
+        "weight": 12
+      },
+      {
+        "id": "draft_fx_deep_frost",
+        "kind": "run_effect",
+        "nameKey": "draft.fx_deep_frost.name",
+        "descriptionKey": "draft.fx_deep_frost.desc",
+        "skillId": "frost_nova",
+        "effects": {
+          "freezeChancePct": 6
+        },
+        "maxPicks": 2,
+        "weight": 12
+      },
       {
         "id": "draft_buff_atk",
         "kind": "squad_buff",
@@ -1123,7 +1624,8 @@
         "id": "draft_fx_meteor_burn",
         "kind": "run_effect",
         "nameKey": "draft.fx_meteor_burn.name",
-        "descriptionKey": "draft.fx_meteor_burn.desc", "skillId": "meteor_strike",
+        "descriptionKey": "draft.fx_meteor_burn.desc",
+        "skillId": "meteor_strike",
         "effects": {
           "meteorBurnPct": 30
         },
@@ -1167,7 +1669,8 @@
         "id": "draft_fx_holy_fire",
         "kind": "run_effect",
         "nameKey": "draft.fx_holy_fire.name",
-        "descriptionKey": "draft.fx_holy_fire.desc", "skillId": "rally_heal",
+        "descriptionKey": "draft.fx_holy_fire.desc",
+        "skillId": "rally_heal",
         "effects": {
           "holyFirePct": 80
         },
@@ -1178,7 +1681,8 @@
         "id": "draft_fx_order_mana",
         "kind": "run_effect",
         "nameKey": "draft.fx_order_mana.name",
-        "descriptionKey": "draft.fx_order_mana.desc", "skillId": "attack_order",
+        "descriptionKey": "draft.fx_order_mana.desc",
+        "skillId": "attack_order",
         "effects": {
           "orderManaPct": 50
         },

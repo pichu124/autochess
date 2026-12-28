@@ -34,6 +34,8 @@
     "enemy_ember_imp": { "gait": "hover", "attack": "cast" },
     "enemy_boss_crystal_dragon": { "gait": "walk", "attack": "claws" },
     "enemy_boss_mist_treant": { "gait": "walk", "attack": "claws" },
+    "enemy_siege_ram": { "gait": "walk", "attack": "bite" },
+    "enemy_boss_frost_giant": { "gait": "walk", "attack": "hammer" },
     "enemy_boss_ruin_warden": { "gait": "walk", "attack": "hammer" }
   },
   "attacks": {

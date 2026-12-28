@@ -121,6 +121,8 @@ interface GameStoreState {
   synergies: SynergyStatus[];
   telemetry: ExplorationTelemetry;
   combatStatus: CombatStatus;
+  /** Where the defence of the gate stands, in a stage that has one. */
+  siege: GameEvents['siege:status'] | null;
   activeBuffs: ActiveSkillBuffs;
   runEnded: RunEndedSummary | null;
   /** An unfinished run brought back from last time, until the player answers. */
@@ -215,6 +217,7 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
     totalChests: 3,
     totalCamps: 4,
   },
+  siege: null,
   combatStatus: {
     active: false,
     campId: null,
@@ -615,6 +618,7 @@ export function bindGameEvents(): () => void {
         relicOptions: null,
         activeEventId: null,
         bossIntro: null,
+        siege: null,
         recentMerge: null,
       });
       EventBus.emit('game:pauseChanged', { paused: isPaused(useGameStore.getState()) });
@@ -649,6 +653,9 @@ export function bindGameEvents(): () => void {
     }),
     EventBus.on('combat:status', (combatStatus) => {
       useGameStore.setState({ combatStatus });
+    }),
+    EventBus.on('siege:status', (siege) => {
+      useGameStore.setState({ siege });
     }),
     EventBus.on('skill:buffUpdated', (activeBuffs) => {
       useGameStore.setState({ activeBuffs });

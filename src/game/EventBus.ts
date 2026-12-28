@@ -59,6 +59,10 @@ export interface GameEvents {
   'cinematic:skip': undefined;
   /** What everyone did in the fight that just ended. */
   'combat:report': { report: FightReport };
+  /** Where a siege stands. `restSec` is null while a wave is being fought. */
+  'siege:status': { wave: number; waves: number; restSec: number | null; gatePct: number };
+  'siege:callWave': undefined;
+  'siege:repair': undefined;
   'tower:enterFloor': { hard?: boolean };
   'tower:floorCleared': { floor: number };
   'stage:completed': { stageId: string; tier: number; goldEarned: number; expEarned: number };
@@ -100,6 +104,7 @@ export interface GameEvents {
     commanderExp: number;
     campsCleared: number;
     totalCamps: number;
+    gateLost?: boolean;
     challenge?: { dayKey: string; score: number; isRecord?: boolean };
   };
 }

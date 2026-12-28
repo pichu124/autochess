@@ -516,7 +516,9 @@ export type EnemyBehavior =
   /** Mends the friend that needs it most. */
   | { kind: 'healer'; intervalSec: number; healPct: number; range: number }
   /** Aimed blows from the front lose this much. */
-  | { kind: 'shield'; blockPct: number };
+  | { kind: 'shield'; blockPct: number }
+  /** Heads for the gate, whoever stands in the way, and hits it this many times harder. */
+  | { kind: 'breaker'; gateMult: number };
 
 export interface EnemyArchetype {
   /** Walks through lava unharmed. */
@@ -551,6 +553,8 @@ export interface CampDefinition {
   y: number;
   aggroRadius: number;
   enemies: CampEnemySpawn[];
+  /** Groups that arrive later in the same fight. */
+  later?: CampEnemySpawn[][];
   lootChance: number;
 }
 
@@ -583,7 +587,28 @@ export interface BossDefinition {
   guaranteedRarityMin: Rarity;
 }
 
+/** A stage where the enemies come in waves and the gate has to hold. */
+export interface SiegeConfig {
+  gate: { x: number; y: number; hp: number };
+  /** Time to explore before the first wave, and between waves. */
+  firstRestSec: number;
+  restSec: number;
+  /** Between two groups of the same wave. */
+  groupGapSec: number;
+  /** Share of the gate that is mended for free after a wave. */
+  mendPct: number;
+  repair: { gold: number; pct: number };
+  secPerEarlyGold: number;
+}
+
+export interface SiegeProgress {
+  gatePct: number;
+  /** Until the next wave comes. */
+  restSec: number;
+}
+
 export interface StageDefinition {
+  siege?: SiegeConfig;
   /** Special ground, spread anew each run. */
   terrain?: Array<{ kind: TerrainKind; count: number; size: [number, number] }>;
   id: string;
@@ -863,6 +888,8 @@ export interface RunState {
   /** Only while climbing the endless tower. */
   tower?: TowerProgress;
   challenge?: ChallengeProgress;
+  /** Only in a stage with a gate to hold. */
+  siege?: SiegeProgress;
 }
 
 /** Something left lying on the ground. */

@@ -41,6 +41,19 @@
       { "key": "prop_abyss_shards", "count": 120, "size": [13, 22], "pathGap": 24, "gap": 0 }
     ]
   },
+  "stage_4": {
+    "ground": { "base": "#8fa6c6", "patches": ["#9cb1cd", "#8299bb", "#a9bcd6"], "path": ["#566580", "#66758f", "#93a4bf"], "pebble": "#6c7f9e", "tiles": { "floor": "ground_snow", "path": "ground_snow_path" } },
+    "motes": { "count": 34, "color": "#ffffff", "size": [4, 9], "speed": 16, "rise": -34 },
+    "mist": { "count": 4, "color": "#dbeafe", "alpha": 0.06 },
+    "props": [
+      { "key": "prop_snow_pine", "count": 46, "size": [96, 138], "solid": true, "tall": true, "pathGap": 82, "gap": 66, "sway": 1.2 },
+      { "key": "prop_snow_rock", "count": 26, "size": [40, 64], "solid": true, "pathGap": 52, "gap": 48 },
+      { "key": "prop_snow_stakes", "count": 14, "size": [58, 74], "solid": true, "pathGap": 60, "gap": 90 },
+      { "key": "prop_snow_torch", "count": 16, "size": [50, 62], "solid": true, "pathGap": 50, "gap": 100, "glow": "#f59e0b" },
+      { "key": "prop_snow_banner", "count": 9, "size": [66, 80], "solid": true, "pathGap": 56, "gap": 130, "sway": 1.5 },
+      { "key": "prop_snow_drift", "count": 60, "size": [40, 66], "pathGap": 30, "gap": 0 }
+    ]
+  },
   "tower": {
     "ground": { "base": "#23273a", "patches": ["#2b3048", "#1b1e2e", "#323854"], "path": ["#1d2032", "#3a4060", "#5d6690"], "pebble": "#59608a", "tiles": { "floor": "ground_abyss_path", "path": "ground_ruin_path" } },
     "motes": { "count": 16, "color": "#9ec5ff", "size": [4, 9], "speed": 8, "rise": 16 },

@@ -38,6 +38,7 @@ import { commanderOf } from '../../core/commanders';
 import { NO_RUN_EFFECTS, collectRunEffects } from '../../core/runEffects';
 import { equipGear, gearEffects, gearModifiers, reclaimLostGear, rollFragment, unequipGear } from '../../core/gear';
 import { NO_RELIC_RULES, applyRelicStats, collectRelicRules, damageTakenMult, rollRelicOptions } from '../../core/relics';
+import { startSiege, waveGroups } from '../../core/siege';
 import { campStrength, generateRunStage } from '../../core/stageGen';
 import {
   calculateSynergies,
@@ -49,34 +50,36 @@ import { buildTowerFloor, prizeGold, rollDoor, slotsAfterFloor, towerFloorReward
 import type {
   ActiveSkillDefinition,
   CampDefinition,
+  CampEnemySpawn,
+  ChallengeRule,
   ChestDefinition,
   CommanderDefinition,
   CommanderEffectiveStats,
+  DailyChallenge,
   DraftOption,
   GridCell,
   ItemInstance,
   Rarity,
   RelicRules,
   RunEffects,
-  ChallengeRule,
-  DailyChallenge,
   RunSnapshot,
   RunState,
-  SynergyStatus,
   SaveState,
   ShakeStrength,
   ShrineDefinition,
+  SiegeConfig,
   StageDefinition,
   StarLevel,
   StatModifier,
-  TierModifiers,
-  UnitDefinition,
-  UnitInstance,
-  WorldEventDefinition,
+  SynergyStatus,
   TerrainPatch,
+  TierModifiers,
   TowerFloor,
   TowerPrize,
   TowerProgress,
+  UnitDefinition,
+  UnitInstance,
+  WorldEventDefinition,
   WorldEventPoint,
 } from '../../core/types';
 import { canAffordChoice, resolveEventChoice } from '../../core/worldEvents';
@@ -134,9 +137,15 @@ import { CommanderSpells } from '../systems/CommanderSpells';
 import { VfxSystem, hexColor } from '../systems/VfxSystem';
 import { AoETelegraphSystem } from '../systems/AoETelegraphSystem';
 import { isRareDrop } from '../systems/SoundSystem';
-import { AutoChessCombatSystem } from '../systems/AutoChessCombatSystem';
+import { AutoChessCombatSystem, type SiegeFight } from '../systems/AutoChessCombatSystem';
+import { SiegeDirector } from '../systems/SiegeDirector';
 import { FogOfWarSystem } from '../systems/FogOfWarSystem';
 import { VirtualJoystick } from '../systems/VirtualJoystick';
+
+/** How far up the road a wave of a siege appears, and the space between two of its enemies. */
+const MARCH_FROM = 330;
+const MARCH_GAP = 62;
+const SIEGE_LIGHT_RADIUS = 420;
 
 interface CampRuntime {
   def: CampDefinition;
@@ -301,6 +310,7 @@ export class ExploreCombatScene extends Phaser.Scene {
   private bossIntro: { elapsedSec: number; roared: boolean } | null = null;
   private bossIntroSeen = false;
   private finale: Finale | null = null;
+  private siege: SiegeDirector | null = null;
   private towerFloor: TowerFloor | null = null;
   private resume: RunSnapshot | null = null;
   private checkpointIn = 0;
@@ -334,6 +344,7 @@ export class ExploreCombatScene extends Phaser.Scene {
   create(): void {
     this.camps = [];
     this.bossZone = null;
+    this.siege = null;
     this.towerFloor = null;
     this.minions = [];
     this.chests = [];
@@ -438,11 +449,12 @@ export class ExploreCombatScene extends Phaser.Scene {
     this.commander = new Commander(this, this.stage.spawnPoint.x, this.stage.spawnPoint.y, this.computeCommanderStats(), look);
     this.commander.onFatal = () => this.usePhoenix();
     this.syncSquadVisuals();
-    this.spawnCamps();
+    if (this.stage.siege) this.prepareSiege(this.stage.siege);
+    else this.spawnCamps();
     this.spawnChests();
     this.spawnShrines();
     this.spawnWorldEvents();
-    if (!this.runState.tower) this.spawnBossZone(this.stage.boss.archetypeId);
+    if (!this.runState.tower && !this.siege) this.spawnBossZone(this.stage.boss.archetypeId);
 
     // Fog of War & Input systems
     this.fog = new FogOfWarSystem(
@@ -454,6 +466,7 @@ export class ExploreCombatScene extends Phaser.Scene {
     );
     if (this.runState.tower) this.fog.lightArea(this.stage.boss.x, this.stage.boss.y, this.stage.mapHeight);
     else this.fog.update(this.commander.x, this.commander.y);
+    if (this.siege) this.fog.lightArea(this.stage.boss.x, this.stage.boss.y, SIEGE_LIGHT_RADIUS);
     if (this.resume) this.restoreRun(this.resume);
     this.updatePropVisibility();
 
@@ -468,6 +481,10 @@ export class ExploreCombatScene extends Phaser.Scene {
       EventBus.on('game:resetStage', ({ stageId, tier, challenge }) => {
         this.scene.restart({ stageId, tier, challenge });
       }),
+      EventBus.on('siege:callWave', () => {
+        if (!this.isPaused && !this.runEnded && !this.bossIntro) this.siege?.callWave();
+      }),
+      EventBus.on('siege:repair', () => this.siege?.repair()),
       EventBus.on('tower:enterFloor', ({ hard }) => this.enterTowerFloor(hard === true)),
       EventBus.on('skill:castRequested', ({ skillId }) => {
         this.tryCastSkill(skillId);
@@ -1129,6 +1146,70 @@ export class ExploreCombatScene extends Phaser.Scene {
     return this.stage.index + this.tierMods.lootStageBonus;
   }
 
+  private prepareSiege(config: SiegeConfig): void {
+    this.runState = { ...this.runState, siege: this.runState.siege ?? startSiege(config) };
+    this.siege = new SiegeDirector(
+      {
+        scene: this,
+        progress: () => this.runState.siege!,
+        store: (siege, gold) => {
+          this.runState.siege = siege;
+          if (gold === undefined || gold === this.runState.gold) return;
+          this.runState = { ...this.runState, gold };
+          this.emitRunState();
+        },
+        gold: () => this.runState.gold,
+        beaten: () => this.runState.clearedCampIds.length,
+        isFighting: () => this.combat.isActive || this.bossIntro !== null,
+        startWave: () => this.startSiegeWave(),
+      },
+      this.stage,
+      config,
+      config.gate.hp * this.enemyScaling(1).stat,
+    );
+  }
+
+  /** Calls the Commander back to the gate and lets the next wave, or the boss, come down the road. */
+  private startSiegeWave(): void {
+    const { siege, stage } = this;
+    if (!siege) return;
+    const { boss, spawnPoint } = stage;
+    if (Math.hypot(this.commander.x - boss.x, this.commander.y - boss.y) > boss.aggroRadius) {
+      this.commander.container.setPosition(spawnPoint.x, spawnPoint.y);
+      this.cameras.main.flash(260, 200, 225, 255);
+    }
+    const index = this.runState.clearedCampIds.length;
+    const def = stage.camps[index];
+    if (!def) {
+      this.spawnBossZone(boss.archetypeId);
+      this.startBossIntro();
+      return;
+    }
+    const joining = [
+      ...(def.id === this.eliteCampId || this.rule?.allElite ? [{ archetypeId: stage.elite.archetypeId, count: 1 }] : []),
+      ...(this.rule?.extraEnemies ? [{ archetypeId: def.enemies[0]!.archetypeId, count: this.rule.extraEnemies }] : []),
+    ];
+    const scaling = this.enemyScaling(campStrength(index, stage.camps.length, stage.campRamp));
+    const [first, ...later] = waveGroups(def, joining).map((group) => ({
+      size: group.reduce((sum, { count }) => sum + count, 0),
+      spawn: () => this.marchIn(group, scaling),
+    }));
+    this.startCampCombat(
+      { def, enemies: first!.spawn() },
+      { gate: siege.gate, groupGapSec: stage.siege!.groupGapSec, groups: later },
+    );
+  }
+
+  /** A group of enemies at the far end of the field, side by side. */
+  private marchIn(group: readonly CampEnemySpawn[], scaling: EnemyScaling): Enemy[] {
+    const { boss } = this.stage;
+    const who = group.flatMap(({ archetypeId, count }) => Array.from({ length: count }, () => ENEMY_MAP[archetypeId]).flatMap((arch) => arch ?? []));
+    return who.map((arch, i) => {
+      const x = boss.x + (i - (who.length - 1) / 2) * MARCH_GAP;
+      return new Enemy(this, arch, x, boss.y - MARCH_FROM + (i % 2) * 26, scaling, i * 1.4, false);
+    });
+  }
+
   private spawnCamps(): void {
     this.stage.camps.forEach((def, index) => {
       this.spawnCamp(def, index);
@@ -1540,6 +1621,8 @@ export class ExploreCombatScene extends Phaser.Scene {
       if (this.fog.update(this.commander.x, this.commander.y) !== prevPct) this.updatePropVisibility();
     }
 
+    this.siege?.update(dtSec);
+
     // Patrol & trigger camp combat
     let nearbyCampId: string | null = null;
     for (const camp of this.camps) {
@@ -1599,9 +1682,9 @@ export class ExploreCombatScene extends Phaser.Scene {
     }
   }
 
-  private startCampCombat(camp: CampRuntime): void {
+  private startCampCombat(camp: Pick<CampRuntime, 'def' | 'enemies'>, siege?: SiegeFight): void {
     this.fog.lightArea(camp.def.x, camp.def.y, ARENA_LIGHT_RADIUS);
-    EventBus.emit('world:toast', { text: t('combat.startCamp'), tone: 'warning' });
+    if (!siege) EventBus.emit('world:toast', { text: t('combat.startCamp'), tone: 'warning' });
     this.combat.startCombat({
       commander: this.commander,
       campId: camp.def.id,
@@ -1612,6 +1695,7 @@ export class ExploreCombatScene extends Phaser.Scene {
       mapHeight: this.stage.mapHeight,
       squad: this.squad,
       enemies: camp.enemies,
+      siege,
     });
   }
 
@@ -1751,6 +1835,7 @@ export class ExploreCombatScene extends Phaser.Scene {
       mapHeight: this.stage.mapHeight,
       squad: this.squad,
       enemies: [zone.enemy],
+      ...(this.siege && { siege: { gate: this.siege.gate, groupGapSec: 0, groups: [] } }),
     });
   }
 
@@ -1931,6 +2016,7 @@ export class ExploreCombatScene extends Phaser.Scene {
     if (!victory) {
       this.startFinale({
         victory: false,
+        gateLost: this.siege?.gate.alive === false,
         stageId: this.stage.id,
         tier: this.tier,
         ...this.challengeResult(false),
@@ -2001,7 +2087,9 @@ export class ExploreCombatScene extends Phaser.Scene {
       camp.cleared = true;
       camp.ring.setVisible(false);
       camp.label.setVisible(false);
-
+    }
+    const def = camp?.def ?? this.stage.camps.find(({ id }) => id === campId);
+    if (def) {
       this.runState = {
         ...this.runState,
         clearedCampIds: [...this.runState.clearedCampIds, campId],
@@ -2012,21 +2100,22 @@ export class ExploreCombatScene extends Phaser.Scene {
       this.time.delayedCall(700, () => {
         if (!this.isDraftPaused) this.openNextDraft();
       });
-      this.dropFragments(GEAR_CONFIG.fragmentsPerCamp, camp.def.x, camp.def.y);
-      if (Math.random() <= camp.def.lootChance) {
+      this.dropFragments(GEAR_CONFIG.fragmentsPerCamp, def.x, def.y);
+      if (Math.random() <= def.lootChance) {
         const dropItem = rollLootDrop(
           this.lootStage,
           ITEM_TEMPLATES,
           ITEM_RARITIES,
           this.nextItemId,
         );
-        this.dropItem(dropItem, camp.def.x, camp.def.y);
+        this.dropItem(dropItem, def.x, def.y);
       }
 
       if (this.unlockChests()) EventBus.emit('world:toast', { text: t('combat.chestUnlocked'), tone: 'loot' });
 
+      this.siege?.waveWon();
       this.cheer();
-      EventBus.emit('world:toast', { text: t('combat.victoryCamp'), tone: 'heal' });
+      if (!this.siege) EventBus.emit('world:toast', { text: t('combat.victoryCamp'), tone: 'heal' });
       this.emitRunState();
     }
   }

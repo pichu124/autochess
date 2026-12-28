@@ -28,8 +28,16 @@ export function glide(now: Point, wanted: Point, dtSec: number, gripPerSec: numb
 }
 
 /** The trodden way through a stage, from the start past every camp and shrine to the boss. */
-export function stagePath({ spawnPoint, camps, shrines, boss }: Pick<StageDefinition, 'spawnPoint' | 'camps' | 'shrines' | 'boss'>): Point[] {
-  return [spawnPoint, ...[...camps, ...shrines].sort((a, b) => b.y - a.y), boss];
+export function stagePath({
+  spawnPoint,
+  camps,
+  shrines,
+  boss,
+  siege,
+}: Pick<StageDefinition, 'spawnPoint' | 'camps' | 'shrines' | 'boss' | 'siege'>): Point[] {
+  const stops = (siege ? [boss, ...shrines] : [...camps, ...shrines]).sort((a, b) => b.y - a.y);
+  // A siege comes down the road from the far end of the map.
+  return [spawnPoint, ...stops, siege ? { x: boss.x, y: 0 } : boss];
 }
 
 /**

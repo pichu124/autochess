@@ -12,6 +12,9 @@ interface Point {
   y: number;
 }
 
+/** Kept free around the gate of a siege. */
+const GATE_ROOM = 150;
+
 const distance = (a: Point, b: Point): number => Math.hypot(a.x - b.x, a.y - b.y);
 
 /** Draws `count` different entries, weighted. */
@@ -64,12 +67,18 @@ function tryLayout(
 
   const boss = {
     ...base.boss,
-    x: Math.round(base.boss.x + (rng() * 2 - 1) * config.bossJitterX),
+    // Whoever holds a gate always fights in front of it.
+    x: base.siege ? base.boss.x : Math.round(base.boss.x + (rng() * 2 - 1) * config.bossJitterX),
   };
   zones.push(boss);
+  if (base.siege) zones.push({ ...base.siege.gate, aggroRadius: GATE_ROOM });
 
-  const camps = [];
+  const camps: StageDefinition['camps'] = [];
   for (const camp of base.camps) {
+    if (base.siege) {
+      camps.push(camp);
+      continue;
+    }
     // Camps keep their rough height on the map so the later ones stay the harder ones.
     const point = search(
       () => randomPoint(camp.y, config.campJitterY, config.campMargin),

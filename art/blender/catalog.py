@@ -5,6 +5,7 @@ import heroes
 import lords
 import monsters
 import abyss
+import bastion
 import brood
 import recruits
 import scenery
@@ -133,6 +134,18 @@ CHARACTERS = {
         "scale": 0.8,
         "order": ["tail", "wingB", "wingF", "legB", "legF", "body", "armB", "jaw", "head", "armF"],
     },
+    "enemy_siege_ram": {
+        "model": bastion.siege_ram,
+        "yaw": 58,
+        "scale": 0.86,
+        "order": ["legB", "legF", "tail", "body", "legF.near", "legB.near", "head"],
+    },
+    "enemy_boss_frost_giant": {
+        "model": bastion.frost_giant,
+        "yaw": 14,
+        "scale": 0.77,
+        "order": ["armB", "legB", "legF", "body", "head", "jaw", "armF"],
+    },
     "enemy_boss_mist_treant": {
         "model": monsters.mist_treant,
         "yaw": 18,
@@ -153,6 +166,8 @@ PICTURES = {
     **trinkets.PICTURES,
     **abyss.PROPS,
     **abyss.GROUND,
+    **bastion.PROPS,
+    **bastion.GROUND,
     "prop_forest_tree": scenery.pine,
     "prop_forest_oak": scenery.oak,
     "prop_forest_bush": scenery.bush,
