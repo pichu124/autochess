@@ -646,6 +646,7 @@ export class ExploreCombatScene extends Phaser.Scene {
       stageId: this.stage.id,
       tier: this.tier,
       seed: this.layoutSeed,
+      isCampaign: !this.challenge && !this.journey && !this.match && !this.towerFloor,
     });
     if (this.resume) {
       this.resume = null;

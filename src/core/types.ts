@@ -1776,6 +1776,8 @@ export interface SaveState {
   fightsWon: number;
   /** Features already explained. */
   featuresSeen: string[];
+  /** Scenes of the story already told. */
+  storySeen: string[];
   /** Codes of the squads of past runs, the newest first. */
   armies: string[];
   matches: MatchRecord[];
@@ -1875,6 +1877,20 @@ export interface MatchRecord {
   code: string;
   wins: number;
   tries: number;
+}
+
+export interface StoryPanel {
+  picture: string;
+  /** `narrator`, `commander`, or the id of a boss. */
+  speaker: string;
+}
+
+/** Told once, before or after a stage. The words are in the texts, by scene and panel. */
+export interface StoryScene {
+  id: string;
+  stageId: string;
+  when: 'start' | 'end';
+  panels: StoryPanel[];
 }
 
 export interface ArmyLists {

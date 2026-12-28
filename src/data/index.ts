@@ -22,6 +22,7 @@ import scoutingJson from './scouting.json';
 import sceneryJson from './scenery.json';
 import musicJson from './music.json';
 import terrainJson from './terrain.json';
+import storyJson from './story.json';
 import towerJson from './tower.json';
 import vfxJson from './vfx.json';
 import type {
@@ -58,6 +59,7 @@ import type {
   RelicDefinition,
   RigConfig,
   SkillsConfigFile,
+  StoryScene,
   SoundDefinition,
   StageDefinition,
   StageScenery,
@@ -91,6 +93,7 @@ export const TERRAIN_CONFIG = terrainJson as TerrainConfig;
 export const VFX_CONFIG = vfxJson as unknown as VfxConfig;
 export const RIG_CONFIG = rigsJson as unknown as RigConfig;
 export const GEAR_CONFIG = gearJson as unknown as GearConfig;
+export const STORY = storyJson.scenes as StoryScene[];
 export const EVOLUTIONS = evolutionsJson as Evolutions;
 export const GEAR_MAP: Record<string, GearDefinition | CraftedGear | undefined> = Object.fromEntries(
   [...GEAR_CONFIG.fragments, ...GEAR_CONFIG.crafted].map((piece) => [piece.id, piece]),

@@ -6,31 +6,39 @@ import type { StarLevel } from '../../core/types';
 import { BondPanel, UnitPortrait } from './BondPanel';
 import { EvolutionWays } from './EvolutionModal';
 import { StatsPanel } from './StatsPanel';
+import { StoryList } from './StoryModal';
 
 const CELL = 'min-h-[62px] rounded-lg border px-1.5 py-2 text-center text-[11px]';
 const UNKNOWN = `${CELL} border-dashed border-[#24324f] bg-[#0f172a] text-slate-500`;
 
+const VIEWS = [
+  { id: 'collection', label: 'stats.collection' },
+  { id: 'story', label: 'story.tab' },
+  { id: 'stats', label: 'stats.title' },
+] as const;
+type View = (typeof VIEWS)[number]['id'];
+
 export function CollectionTab(): React.ReactElement {
-  const [showStats, setShowStats] = useState(false);
+  const [view, setView] = useState<View>('collection');
   return (
     <div className="space-y-2 overflow-y-auto">
-      <div className="grid grid-cols-2 gap-1 rounded-lg bg-[#0b101d] p-1">
-        {[false, true].map((stats) => (
+      <div className="grid grid-cols-3 gap-1 rounded-lg bg-[#0b101d] p-1">
+        {VIEWS.map(({ id, label }) => (
           <button
-            key={String(stats)}
+            key={id}
             type="button"
-            id={stats ? 'btn-view-stats' : 'btn-view-collection'}
-            aria-pressed={showStats === stats}
-            onClick={() => setShowStats(stats)}
+            id={`btn-view-${id}`}
+            aria-pressed={view === id}
+            onClick={() => setView(id)}
             className={`min-h-[36px] rounded-md text-xs font-bold transition ${
-              showStats === stats ? 'bg-[#24324f] text-slate-50' : 'text-slate-400 hover:text-slate-200'
+              view === id ? 'bg-[#24324f] text-slate-50' : 'text-slate-400 hover:text-slate-200'
             }`}
           >
-            {t(stats ? 'stats.title' : 'stats.collection')}
+            {t(label)}
           </button>
         ))}
       </div>
-      {showStats ? <StatsPanel /> : <Collection />}
+      {view === 'stats' ? <StatsPanel /> : view === 'story' ? <StoryList /> : <Collection />}
     </div>
   );
 }

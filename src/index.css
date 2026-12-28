@@ -67,7 +67,22 @@ body,
 .cinema-title {
   animation: cinema-title 380ms 420ms ease-out backwards;
 }
+@keyframes story-picture {
+  from { opacity: 0; transform: scale(1.14); }
+  12% { opacity: 1; }
+}
+@keyframes story-words {
+  from { opacity: 0; transform: translateY(10px); }
+}
+.story-picture {
+  animation: story-picture 7s ease-out;
+}
+.story-words {
+  animation: story-words 320ms ease-out;
+}
 @media (prefers-reduced-motion: reduce) {
+  .story-picture,
+  .story-words,
   .cinema-bar-top,
   .cinema-bar-bottom,
   .cinema-title {

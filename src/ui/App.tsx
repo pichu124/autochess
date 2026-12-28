@@ -13,6 +13,7 @@ import { RelicModal } from './components/RelicModal';
 import { LevelUpModal } from './components/LevelUpModal';
 import { PhaserGameHost } from './components/PhaserGameHost';
 import { QuickInventoryPanel } from './components/QuickInventoryPanel';
+import { StoryModal } from './components/StoryModal';
 import { ScoutModal } from './components/ScoutModal';
 import { ShopDrawer } from './components/ShopDrawer';
 import { SynergyPanel } from './components/SynergyPanel';
@@ -63,6 +64,7 @@ export function App(): React.ReactElement {
         <ScoutModal />
         <FightReportModal />
         <HubModal />
+        <StoryModal />
         <ResumeModal />
         <IdleModal />
 

@@ -11,6 +11,7 @@ import brood
 import recruits
 import scenery
 import sky
+import story
 import secrets_of_stages as hidden
 import squad
 import tales
@@ -224,6 +225,7 @@ PICTURES = {
     **sky.PROPS,
     **sky.GROUND,
     **sky.ITEMS,
+    **story.PICTURES,
     "prop_forest_tree": scenery.pine,
     "prop_forest_oak": scenery.oak,
     "prop_forest_bush": scenery.bush,

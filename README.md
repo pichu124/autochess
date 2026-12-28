@@ -18,10 +18,13 @@ Bật một lần: Settings > Pages > Build and deployment > Source: **GitHub Ac
 ## Trong game có gì
 
 - **Mỗi lượt một khác:** vị trí trại, rương và sự kiện đổi theo từng lượt. Thắng màn cuối sẽ mở bậc khó 1 đến 10, quái mạnh hơn và thưởng nhiều hơn.
-- **Bốn màn chơi:** Rừng Sương Mù, Di Tích Cổ, Vực Tinh Thể, Ải Tuyết. Màn 3 có mặt băng trơn trượt và vũng dung nham đốt bất cứ ai đứng trong. Màn 4 là thủ thành: quái kéo tới từng đợt, cổng vỡ là thua, giữa hai đợt có thời gian nhặt rương và sửa cổng.
-- **Ba Chỉ huy:** mỗi người có bộ chiêu và lợi thế riêng, chọn ở Doanh Trại.
+- **Năm màn chơi:** Rừng Sương Mù, Di Tích Cổ, Vực Tinh Thể, Ải Tuyết, Thành Phố Trên Mây. Màn 3 có mặt băng trơn trượt và vũng dung nham đốt bất cứ ai đứng trong. Màn 4 là thủ thành: quái kéo tới từng đợt, cổng vỡ là thua, giữa hai đợt có thời gian nhặt rương và sửa cổng. Màn 5 là các hòn đảo nối bằng cầu: mỗi ngã rẽ chỉ được chọn một bên, đường hiểm thưởng nhiều hơn, và gió lớn thổi lệch đạn bắn xa.
+- **Cốt truyện:** mỗi màn có vài khung tranh mở đầu và kết thúc, lời thoại đổi theo Chỉ huy. Bỏ qua được, và xem lại được trong Sổ Tay.
+- **Bốn Chỉ huy:** mỗi người có bộ chiêu và lợi thế riêng, chọn ở Doanh Trại. Thuật Sĩ Bóng Tối gọi quái vừa hạ dậy đánh cho mình, đổi bằng máu bản thân.
 - **Thử thách hằng ngày:** mỗi ngày một bản đồ và một luật lạ, ai chơi cũng gặp y như nhau, tính điểm để tự phá kỷ lục.
 - **Thi với bạn bè:** tạo mã hoặc liên kết gửi cho bạn bè để chơi cùng bản đồ, cùng luật rồi so điểm. Không cần tài khoản, mã chứa sẵn mọi thứ.
+- **Đấu với đội của bạn bè:** gửi mã đội hình của mình, hoặc dán mã của bạn để đánh với đội đó.
+- **Hành trình tuần:** ba chặng liền nhau giữ nguyên đội hình, đổi bản đồ và luật mỗi tuần.
 - **Trùm ẩn:** mỗi màn giấu một trùm, chỉ hiện khi làm đúng điều câu đố trong tab Màn Chơi gợi ý. Hạ được thì nhận trang bị riêng.
 - **Sự kiện có chuyện kể:** nhiều sự kiện trên bản đồ có lựa chọn, có trận đánh và phần tiếp theo ở chỗ khác.
 - **Thân thiết với tướng:** cùng thắng trận thì mở tiểu sử, áo mới, áo vàng và cộng chút chỉ số, xem trong Sổ Tay.
@@ -30,7 +33,7 @@ Bật một lần: Settings > Pages > Build and deployment > Source: **GitHub Ac
 - **Chơi tiếp:** tắt game giữa chừng, mở lại vẫn chơi tiếp được. Thua nhiều lần liền ở một màn thì được tiếp sức.
 - **Khoe kết quả:** cuối lượt có nút tạo ảnh đội hình để gửi bạn bè.
 - **Cài như ứng dụng:** trang web cài được lên màn hình chính và chơi được khi mất mạng.
-- **20 tướng từ 1 đến 4 vàng, 19 loại quái và trùm.** Tướng 3★ có tuyệt chiêu riêng, đổi hẳn cách đánh. Trong bảng Đội Hình có nút tự xếp.
+- **20 tướng từ 1 đến 4 vàng, 23 loại quái và trùm.** Tướng 3★ có tuyệt chiêu riêng và được chọn một trong hai hướng tiến hóa. Trong bảng Đội Hình có nút tự xếp.
 - **Trang bị ghép trong lượt:** hạ trại nhặt mảnh, ghép hai mảnh thành trang bị rồi đeo cho từng quân ở bảng Đội Hình.
 - **Di vật:** hạ xong mỗi trại được chọn 1 trong 3 di vật đổi luật chơi tới hết lượt. Đôi khi có di vật nguyền rủa: lợi rất lớn nhưng phải trả giá.
 - **Tháp vô tận:** mở sau khi qua màn 1. Leo từng tầng, cứ 5 tầng gặp trùm, các tầng khác được chọn cửa thường hoặc cửa khó có thưởng thêm, thưởng của tầng đã dọn được giữ ngay cả khi thua, lưu kỷ lục.
@@ -40,7 +43,7 @@ Bật một lần: Settings > Pages > Build and deployment > Source: **GitHub Ac
 - **Trùm:** mất máu thì nổi giận, gọi quái, lao thẳng hoặc bắn đạn vòng tròn. Rồng Tinh Thể ở màn 3 đổi chiêu hai lần và phun dung nham.
 - **Doanh trại (nút Chỉ Huy):** trang bị, thiên phú, chọn màn và bậc, 3 nhiệm vụ mỗi ngày, sổ tay tướng và trang bị, nút tắt âm thanh, nhạc và rung. Nút Sao lưu tạo mã để mang tiến trình sang máy khác.
 
-Muốn chỉnh cân bằng, sửa các file trong `src/data/`: `stages.json` (màn, trùm, bậc khó, thẻ), `events.json` (sự kiện), `goals.json` (nhiệm vụ, hướng dẫn), `units.json` (tướng, phần `mastery` là chiêu 3★), `commanders.json`, `challenge.json`, `achievements.json`, `feel.json` (âm thanh, rung), `vfx.json` (cỡ hình, màu và kiểu hiệu ứng kỹ năng, cảnh trùm ra mắt), `rigs.json` (tư thế và nhịp cử động của nhân vật), `gear.json` (trang bị ghép trong lượt), `relics.json` (di vật), `bonds.json` (thân thiết, màu áo của tướng), `terrain.json` (băng, dung nham), `tower.json` (tháp vô tận), `music.json` (nhạc nền viết bằng nốt), `scenery.json` (nền đất, cây cối, sương và đom đóm của từng màn).
+Muốn chỉnh cân bằng, sửa các file trong `src/data/`: `stages.json` (màn, trùm, bậc khó, thẻ), `events.json` (sự kiện), `goals.json` (nhiệm vụ, hướng dẫn), `units.json` (tướng, phần `mastery` là chiêu 3★), `evolutions.json` (hai hướng tiến hóa), `story.json` (cốt truyện, lời thoại nằm trong `i18n.ts`), `commanders.json`, `challenge.json`, `achievements.json`, `feel.json` (âm thanh, rung), `vfx.json` (cỡ hình, màu và kiểu hiệu ứng kỹ năng, cảnh trùm ra mắt), `rigs.json` (tư thế và nhịp cử động của nhân vật), `gear.json` (trang bị ghép trong lượt), `relics.json` (di vật), `bonds.json` (thân thiết, màu áo của tướng), `terrain.json` (băng, dung nham), `tower.json` (tháp vô tận), `music.json` (nhạc nền viết bằng nốt), `scenery.json` (nền đất, cây cối, sương và đom đóm của từng màn).
 
 Bản dự phòng của nhân vật, hiệu ứng và biểu tượng kỹ năng là các file SVG trong `src/game/art/`, tên file trùng với mã hình trong game. Muốn đổi hình, ghi đè file đó (nhân vật vẽ quay mặt sang phải). Nếu một hình bị lỗi, game tự vẽ hình đơn giản thay thế.
 

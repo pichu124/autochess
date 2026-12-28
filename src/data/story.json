@@ -1,0 +1,53 @@
+{
+  "scenes": [
+    { "id": "stage_1_start", "stageId": "stage_1", "when": "start", "panels": [
+      {"picture": "story_breaking", "speaker": "narrator"},
+      {"picture": "story_breaking", "speaker": "narrator"},
+      {"picture": "story_forest", "speaker": "commander"},
+      {"picture": "story_forest", "speaker": "boss_mist_treant"}
+    ] },
+    { "id": "stage_1_end", "stageId": "stage_1", "when": "end", "panels": [
+      {"picture": "story_forest", "speaker": "boss_mist_treant"},
+      {"picture": "story_forest", "speaker": "commander"},
+      {"picture": "story_forest", "speaker": "boss_mist_treant"}
+    ] },
+    { "id": "stage_2_start", "stageId": "stage_2", "when": "start", "panels": [
+      {"picture": "story_ruins", "speaker": "commander"},
+      {"picture": "story_ruins", "speaker": "boss_ruin_warden"}
+    ] },
+    { "id": "stage_2_end", "stageId": "stage_2", "when": "end", "panels": [
+      {"picture": "story_ruins", "speaker": "boss_ruin_warden"},
+      {"picture": "story_ruins", "speaker": "commander"},
+      {"picture": "story_ruins", "speaker": "boss_ruin_warden"}
+    ] },
+    { "id": "stage_3_start", "stageId": "stage_3", "when": "start", "panels": [
+      {"picture": "story_abyss", "speaker": "commander"},
+      {"picture": "story_abyss", "speaker": "boss_crystal_dragon"}
+    ] },
+    { "id": "stage_3_end", "stageId": "stage_3", "when": "end", "panels": [
+      {"picture": "story_abyss", "speaker": "boss_crystal_dragon"},
+      {"picture": "story_abyss", "speaker": "commander"},
+      {"picture": "story_abyss", "speaker": "boss_crystal_dragon"}
+    ] },
+    { "id": "stage_4_start", "stageId": "stage_4", "when": "start", "panels": [
+      {"picture": "story_snow", "speaker": "commander"},
+      {"picture": "story_snow", "speaker": "boss_frost_giant"}
+    ] },
+    { "id": "stage_4_end", "stageId": "stage_4", "when": "end", "panels": [
+      {"picture": "story_snow", "speaker": "boss_frost_giant"},
+      {"picture": "story_snow", "speaker": "commander"},
+      {"picture": "story_snow", "speaker": "boss_frost_giant"}
+    ] },
+    { "id": "stage_5_start", "stageId": "stage_5", "when": "start", "panels": [
+      {"picture": "story_city", "speaker": "commander"},
+      {"picture": "story_city", "speaker": "boss_storm_lord"}
+    ] },
+    { "id": "stage_5_end", "stageId": "stage_5", "when": "end", "panels": [
+      {"picture": "story_city", "speaker": "boss_storm_lord"},
+      {"picture": "story_city", "speaker": "commander"},
+      {"picture": "story_morning", "speaker": "narrator"},
+      {"picture": "story_morning", "speaker": "commander"},
+      {"picture": "story_morning", "speaker": "narrator"}
+    ] }
+  ]
+}

@@ -3,6 +3,7 @@ import { addStat, claimAchievement, countFeats, newlyDone, winKey } from '../../
 import { challengeFor, recordChallenge } from '../../core/challenge';
 import { chooseCommander } from '../../core/commanders';
 import { masteryOf } from '../../core/mastery';
+import { markSeen, sceneFor } from '../../core/story';
 import { chooseOutfit } from '../../core/outfits';
 import { recordItems, recordUnits } from '../../core/collection';
 import {
@@ -70,6 +71,7 @@ import {
   QUEST_CONFIG,
   RUN_CONTENT,
   STAGE_MAP,
+  STORY,
   TOWER_CONFIG,
   TOWER_STAGE,
   ARENA_STAGE,
@@ -153,6 +155,11 @@ interface GameStoreState {
   formationOpen: boolean;
   draftOptions: DraftOption[] | null;
   relicOptions: string[] | null;
+  /** The scene being told, and which of its panels. */
+  story: { sceneId: string; panel: number } | null;
+  tellStory: (sceneId: string) => void;
+  nextPanel: () => void;
+  skipStory: () => void;
   /** The unit that must choose its way. */
   evolving: UnitInstance | null;
   activeEventId: string | null;
@@ -281,6 +288,7 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
   draftOptions: null,
   relicOptions: null,
   evolving: null,
+  story: null,
   activeEventId: null,
   scout: null,
   bossIntro: null,
@@ -484,6 +492,23 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
 
   closeResumeOffer: () => set({ resumeOffer: null }),
 
+  tellStory: (sceneId) => set({ story: { sceneId, panel: 0 } }),
+
+  nextPanel: () => {
+    const { story, skipStory } = get();
+    if (!story) return;
+    const panels = STORY.find(({ id }) => id === story.sceneId)?.panels.length ?? 0;
+    if (story.panel + 1 < panels) set({ story: { ...story, panel: story.panel + 1 } });
+    else skipStory();
+  },
+
+  skipStory: () => {
+    const { story, saveState, commitSave } = get();
+    if (!story) return;
+    set({ story: null });
+    commitSave(markSeen(saveState, story.sceneId));
+  },
+
   chooseCommander: (id) => {
     get().commitSave(chooseCommander(get().saveState, id, COMMANDERS));
   },
@@ -635,6 +660,10 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
     const state = get();
     // Idle rewards, level-up cards and relics must be answered, so Back does nothing there.
     if (state.idlePreview) return true;
+    if (state.story) {
+      state.skipStory();
+      return true;
+    }
     if (state.resumeOffer) {
       state.closeResumeOffer();
       return true;
@@ -696,10 +725,16 @@ export function bindGameEvents(): () => void {
   const teach = (signal: TutorialSignal) => useGameStore.getState().signalTutorial(signal);
 
   const isPaused = (state: GameStoreState) =>
-    state.hubTab !== null || state.idlePreview !== null || state.resumeOffer !== null || state.formationOpen || state.reportOpen || state.scout !== null;
+    state.hubTab !== null || state.idlePreview !== null || state.resumeOffer !== null || state.formationOpen || state.reportOpen || state.scout !== null || state.story !== null;
+  /** Whatever has not been told yet. */
+  const tell = (stageId: string, when: 'start' | 'end') => {
+    const { saveState, tellStory } = useGameStore.getState();
+    const scene = sceneFor(STORY, stageId, when, saveState.storySeen);
+    if (scene) tellStory(scene.id);
+  };
 
   const unsubscribers: Array<() => void> = [
-    EventBus.on('game:ready', () => {
+    EventBus.on('game:ready', ({ stageId, isCampaign }) => {
       useGameStore.setState({
         runEnded: null,
         fightReport: null,
@@ -714,7 +749,9 @@ export function bindGameEvents(): () => void {
         bossIntro: null,
         siege: null,
         recentMerge: null,
+        story: null,
       });
+      if (isCampaign) tell(stageId, 'start');
       EventBus.emit('game:pauseChanged', { paused: isPaused(useGameStore.getState()) });
     }),
     useGameStore.subscribe((state, previous) => {
@@ -822,6 +859,7 @@ export function bindGameEvents(): () => void {
       if (summary.stageId === TOWER_STAGE.id) return;
       const { saveState, commitSave } = useGameStore.getState();
       const { stageId, tier, victory } = summary;
+      if (victory) tell(stageId, 'end');
       commitSave({ ...saveState, losses: recordRunResult(saveState.losses, stageId, tier, victory, PROGRESSION_CONFIG.resolve) });
     }),
     EventBus.on('draft:opened', ({ options }) => {

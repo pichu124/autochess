@@ -22,7 +22,7 @@ import type { SoundId } from '../data';
 
 export interface GameEvents {
   /** `seed` rebuilds the same map layout, which helps when chasing a bug report. */
-  'game:ready': { stageId: string; tier: number; seed: number };
+  'game:ready': { stageId: string; tier: number; seed: number; isCampaign: boolean };
   'run:stateChanged': { runState: RunState; synergies: SynergyStatus[] };
   /** The run as it stands between fights; null once it is over. */
   'run:checkpoint': { snapshot: RunSnapshot | null };

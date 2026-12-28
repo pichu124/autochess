@@ -1,3 +1,4 @@
+import { knownScenes } from './story';
 import { RARITY_ORDER } from './equipment';
 import { recordItems } from './collection';
 import { VETERAN_FIGHTS } from './features';
@@ -52,6 +53,7 @@ export function createDefaultSaveState(nowTimestamp: number = Date.now()): SaveS
     tutorialDone: false,
     fightsWon: 0,
     featuresSeen: [],
+    storySeen: [],
     armies: [],
     matches: [],
     journey: { weekKey: '', leg: 0, paid: 0, won: 0, carry: null },
@@ -291,6 +293,10 @@ export function migrateSaveState(raw: unknown, nowTimestamp: number = Date.now()
         ? VETERAN_FIGHTS
         : Math.floor(toFiniteNonNegative(raw['fightsWon'], 0)),
     featuresSeen: sanitizeStrings(raw['featuresSeen']),
+    storySeen:
+      raw['storySeen'] === undefined
+        ? knownScenes(Math.floor(toFiniteNonNegative(raw['highestStageCleared'], 0)))
+        : sanitizeStrings(raw['storySeen']),
     armies: sanitizeStrings(raw['armies']),
     matches: sanitizeMatches(raw['matches']),
     journey: sanitizeJourney(raw['journey']),
