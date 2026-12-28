@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { commanderOf } from '../../core/commanders';
 import { getRunExpForNextLevel } from '../../core/progression';
 import { countClaimableAchievements } from '../../core/achievements';
@@ -21,6 +21,7 @@ import { EventBus } from '../../game/EventBus';
 import { useGameStore } from '../store/useGameStore';
 import { TutorialHint } from './TutorialHint';
 import { RelicIcon } from './RelicModal';
+import { ShareModal } from './ShareModal';
 import { SiegePanel } from './SiegePanel';
 import { TowerDoors } from './TowerDoors';
 import { ReportChip } from './FightReport';
@@ -37,6 +38,7 @@ export function HUD(): React.ReactElement {
   const activeEventId = useGameStore((s) => s.activeEventId);
   const bossIntro = useGameStore((s) => s.bossIntro);
   const siege = useGameStore((s) => s.siege);
+  const [sharing, setSharing] = useState(false);
   const shopOpen = useGameStore((s) => s.shopOpen);
   const setShopOpen = useGameStore((s) => s.setShopOpen);
   const setFormationOpen = useGameStore((s) => s.setFormationOpen);
@@ -581,6 +583,14 @@ export function HUD(): React.ReactElement {
             >
               {t('run.retry')}
             </button>
+            <button
+              type="button"
+              id="btn-run-share"
+              onClick={() => setSharing(true)}
+              className="w-full rounded-xl border border-sky-400/50 bg-sky-500/15 py-2 text-sm font-bold text-sky-100 transition hover:bg-sky-500/25"
+            >
+              {t('share.open')}
+            </button>
             {hasReport && (
               <button
                 type="button"
@@ -602,6 +612,7 @@ export function HUD(): React.ReactElement {
           </div>
         </div>
       )}
+      {runEnded && sharing && <ShareModal onClose={() => setSharing(false)} />}
     </div>
   );
 }

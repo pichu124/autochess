@@ -188,3 +188,6 @@ export const RUN_CONTENT: RunContent = {
   relics: new Set(Object.keys(RELIC_MAP)),
   gear: new Set(Object.keys(GEAR_MAP)),
 };
+
+/** Where friends find the game. */
+export const SHARE_LINK = 'pichu124.github.io/autochess';

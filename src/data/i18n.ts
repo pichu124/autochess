@@ -855,6 +855,25 @@ export const vi = {
   'siege.hit': 'Cổng thành sắp vỡ!',
   'siege.lost': 'Cổng thành đã vỡ. Hạ Cừu Phá Thành trước và nhớ sửa cổng giữa hai đợt.',
   'siege.waves': 'Đợt đã chặn',
+  // Picture to send to friends
+  'share.open': 'Khoe kết quả',
+  'share.send': 'Gửi bạn bè',
+  'share.save': 'Lưu ảnh',
+  'share.close': 'Đóng',
+  'share.drawing': 'Đang vẽ ảnh...',
+  'share.failed': 'Không tạo hoặc gửi được ảnh, bạn thử lại nhé.',
+  'share.leader': '{name} · Cấp {level}',
+  'share.best': 'Kỷ lục Tháp: tầng {floor}',
+  'share.tower.title': 'Leo Tháp Vô Tận',
+  'share.tower.record': 'Kỷ lục Tháp mới!',
+  'share.tower.text': 'Đã vượt {floor} tầng',
+  'share.challenge.title': 'Thử thách hôm nay',
+  'share.challenge.record': 'Kỷ lục thử thách mới!',
+  'share.challenge.text': '{score} điểm',
+  'share.victory.title': 'Chiến thắng!',
+  'share.victory.tier': '{stage} · Độ khó {tier}',
+  'share.defeat.title': 'Suýt nữa thì thắng',
+  'share.defeat.text': '{stage} · Vượt {cleared}/{total} trận',
 } as const;
 
 export type I18nKey = keyof typeof vi;
