@@ -1,9 +1,10 @@
 import React, { useEffect, useState } from 'react';
 import { countClaimableAchievements } from '../../core/achievements';
-import type { GameSettings } from '../../core/types';
+import { isFeatureOpen } from '../../core/features';
+import type { FeatureId, GameSettings } from '../../core/types';
 import { getCommanderExpForNextLevel } from '../../core/progression';
 import { countClaimableQuests } from '../../core/quests';
-import { ACHIEVEMENTS, PROGRESSION_CONFIG, QUEST_CONFIG, t } from '../../data';
+import { ACHIEVEMENTS, FEATURES, PROGRESSION_CONFIG, QUEST_CONFIG, t } from '../../data';
 import { useInstall } from '../install';
 import { type HubTab, useGameStore } from '../store/useGameStore';
 import { BackupPanel } from './BackupPanel';
@@ -15,13 +16,17 @@ import { TalentTab } from './TalentTab';
 
 const SETTINGS: ReadonlyArray<keyof GameSettings> = ['sound', 'music', 'shake', 'sharp'];
 
+/** Tabs that open later than the camp itself. */
+const TAB_FEATURE: Partial<Record<HubTab, FeatureId>> = { stages: 'modes', quests: 'goals' };
+
 const TABS: readonly HubTab[] = ['equipment', 'talents', 'stages', 'quests', 'collection'];
 
 export function HubModal(): React.ReactElement | null {
   const hubTab = useGameStore((s) => s.hubTab);
   const openHub = useGameStore((s) => s.openHub);
   const closeHub = useGameStore((s) => s.closeHub);
-  const commander = useGameStore((s) => s.saveState.commander);
+  const saveState = useGameStore((s) => s.saveState);
+  const { commander } = saveState;
   const claimable = useGameStore((s) => countClaimableQuests(s.saveState.daily, QUEST_CONFIG));
   const goals = useGameStore((s) => countClaimableAchievements(s.saveState, ACHIEVEMENTS));
   const settings = useGameStore((s) => s.saveState.settings);
@@ -35,6 +40,8 @@ export function HubModal(): React.ReactElement | null {
   }, [hubTab]);
 
   if (!hubTab) return null;
+
+  const tabs = TABS.filter((tab) => tab === hubTab || isFeatureOpen(TAB_FEATURE[tab] ?? 'hub', saveState, FEATURES));
 
   const badges: Partial<Record<HubTab, number>> = {
     talents: commander.talentPoints,
@@ -120,8 +127,8 @@ export function HubModal(): React.ReactElement | null {
         </div>
       </div>
 
-      <div className="grid grid-cols-5 gap-1">
-        {TABS.map((tab) => (
+      <div className="grid gap-1" style={{ gridTemplateColumns: `repeat(${tabs.length}, minmax(0, 1fr))` }}>
+        {tabs.map((tab) => (
           <button
             key={tab}
             type="button"

@@ -1,5 +1,6 @@
 import { RARITY_ORDER } from './equipment';
 import { recordItems } from './collection';
+import { VETERAN_FIGHTS } from './features';
 import { isValidCell } from './formation';
 import type { ChallengeState, CollectionState, DuelRecord, GridCell, ItemInstance, Rarity, RunKind, RunRecord, SaveAdapter, SaveState, StarLevel, StorageLike } from './types';
 
@@ -46,6 +47,8 @@ export function createDefaultSaveState(nowTimestamp: number = Date.now()): SaveS
     collection: { units: {}, items: {} },
     formation: {},
     tutorialDone: false,
+    fightsWon: 0,
+    featuresSeen: [],
   };
 }
 
@@ -139,7 +142,7 @@ function sanitizeDuels(raw: unknown): DuelRecord[] {
     const { seed, stageId, ruleId } = entry;
     if (typeof seed !== 'number' || !Number.isFinite(seed) || typeof stageId !== 'string' || typeof ruleId !== 'string') continue;
     const count = (key: string) => Math.floor(toFiniteNonNegative(entry[key], 0));
-    duels.push({ seed, stageId, ruleId, target: count('target'), best: count('best'), tries: count('tries') });
+    duels.push({ seed, stageId, ruleId, target: count('target'), best: count('best'), tries: count('tries'), ...(entry['fair'] === true && { fair: true }) });
   }
   return duels;
 }
@@ -195,6 +198,7 @@ export function migrateSaveState(raw: unknown, nowTimestamp: number = Date.now()
   const rawDaily = isRecord(raw['daily']) ? raw['daily'] : {};
   const inventory = sanitizeInventory(raw['inventory']);
   const totalRunsCompleted = Math.floor(toFiniteNonNegative(raw['totalRunsCompleted'], 0));
+  const tutorialDone = raw['tutorialDone'] === true || totalRunsCompleted > 0;
   const rawCommander = isRecord(raw['commander']) ? raw['commander'] : {};
 
   return {
@@ -248,7 +252,12 @@ export function migrateSaveState(raw: unknown, nowTimestamp: number = Date.now()
     },
     collection: recordItems(sanitizeCollection(raw['collection']), inventory),
     formation: sanitizeFormation(raw['formation']),
-    tutorialDone: raw['tutorialDone'] === true || totalRunsCompleted > 0,
+    tutorialDone,
+    fightsWon:
+      raw['fightsWon'] === undefined && (tutorialDone || toFiniteNonNegative(raw['highestStageCleared'], 0) > 0)
+        ? VETERAN_FIGHTS
+        : Math.floor(toFiniteNonNegative(raw['fightsWon'], 0)),
+    featuresSeen: sanitizeStrings(raw['featuresSeen']),
   };
 }
 

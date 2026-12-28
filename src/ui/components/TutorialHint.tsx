@@ -7,7 +7,7 @@ import { useGameStore } from '../store/useGameStore';
 export function TutorialHint(): React.ReactElement | null {
   const done = useGameStore((s) => s.saveState.tutorialDone);
   const seen = useGameStore((s) => s.tutorialSeen);
-  const skipTutorial = useGameStore((s) => s.skipTutorial);
+  const skipTutorial = useGameStore((s) => s.knowEverything);
 
   const step = done ? null : getTutorialStep(TUTORIAL_STEPS, seen);
   if (!step) return null;

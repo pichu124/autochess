@@ -1,5 +1,9 @@
 import { duelRecord } from '../../core/duel';
 import { inviteToDuel } from '../duelInvite';
+import { isFeatureOpen, nextNewFeature } from '../../core/features';
+import type { FeatureId } from '../../core/types';
+import { FeatureCard } from './FeatureCard';
+import { LossAdvice } from './LossAdvice';
 import React, { useEffect, useMemo, useState } from 'react';
 import { commanderOf } from '../../core/commanders';
 import { getRunExpForNextLevel } from '../../core/progression';
@@ -11,6 +15,7 @@ import {
   COMMANDERS,
   SKILL_MAP,
   ENEMY_MAP,
+  FEATURES,
   FEEL_CONFIG,
   PROGRESSION_CONFIG,
   QUEST_CONFIG,
@@ -56,6 +61,8 @@ export function HUD(): React.ReactElement {
   const hasReport = useGameStore((s) => s.fightReport !== null);
   const openHub = useGameStore((s) => s.openHub);
   const saveState = useGameStore((s) => s.saveState);
+  const newFeature = nextNewFeature(saveState, FEATURES);
+  const isOpen = (id: FeatureId) => isFeatureOpen(id, saveState, FEATURES);
   const hubBadge =
     saveState.commander.talentPoints +
     countClaimableQuests(saveState.daily, QUEST_CONFIG) +
@@ -193,7 +200,7 @@ export function HUD(): React.ReactElement {
           </div>
 
           <div className="flex shrink-0 gap-1.5">
-            <button
+            {isOpen('hub') && (<button
               type="button"
               id="btn-open-hub"
               onClick={() => openHub('equipment')}
@@ -205,7 +212,7 @@ export function HUD(): React.ReactElement {
                   {hubBadge}
                 </span>
               )}
-            </button>
+            </button>)}
             <button
               type="button"
               id="btn-reset-stage"
@@ -237,7 +244,7 @@ export function HUD(): React.ReactElement {
           </button>
         )}
 
-        <TutorialHint />
+        {newFeature ? <FeatureCard /> : <TutorialHint />}
 
         {/* Combat Banner, Active Buff Pills & Toasts */}
         <div className="flex flex-col items-center gap-1">
@@ -359,7 +366,7 @@ export function HUD(): React.ReactElement {
         {/* Action Row: Mobile Drawers (< lg) + Shop Button (always visible) */}
         <div className="pointer-events-auto flex items-center justify-between gap-2">
           <div className="flex gap-1.5 lg:hidden">
-            <button
+            {isOpen('synergy') && (<button
               type="button"
               id="btn-drawer-synergy"
               onClick={() =>
@@ -372,8 +379,8 @@ export function HUD(): React.ReactElement {
               }`}
             >
               {t('hud.drawer.synergy')}
-            </button>
-            <button
+            </button>)}
+            {isOpen('hub') && (<button
               type="button"
               id="btn-drawer-inventory"
               onClick={() =>
@@ -386,7 +393,7 @@ export function HUD(): React.ReactElement {
               }`}
             >
               {t('hud.drawer.inventory')}
-            </button>
+            </button>)}
           </div>
 
           <div className="hidden lg:block" />
@@ -599,6 +606,7 @@ export function HUD(): React.ReactElement {
                 {t('run.nextTier', { tier: nextTier })}
               </button>
             )}
+            {!runEnded.victory && !tower && <LossAdvice />}
             <button
               type="button"
               id="btn-run-retry"
@@ -629,14 +637,14 @@ export function HUD(): React.ReactElement {
                 {t('report.open')}
               </button>
             )}
-            <button
+            {isOpen('hub') && (<button
               type="button"
               id="btn-run-hub"
               onClick={() => openHub('equipment')}
               className="w-full rounded-xl border border-violet-400/50 bg-violet-500/15 py-2 text-sm font-bold text-violet-100 transition hover:bg-violet-500/25"
             >
               {t('hub.title')}
-            </button>
+            </button>)}
           </div>
         </div>
       )}

@@ -26,12 +26,14 @@ import { RunStorage, hasRunProgress } from '../../core/runSave';
 import { addBonds, chooseLook } from '../../core/bonds';
 import { recordDuel } from '../../core/duel';
 import { recordRun, runRecord } from '../../core/history';
+import { VETERAN_FIGHTS, seeFeature } from '../../core/features';
 import { recordSecret } from '../../core/secrets';
 import { applyTowerFloor } from '../../core/tower';
 import { getHighestSelectableTier, getIdleStageIndex } from '../../core/tiers';
 import { getTutorialStep } from '../../core/tutorial';
 import type {
   Duel,
+  FeatureId,
   FightReport,
   DraftOption,
   GameSettings,
@@ -159,6 +161,11 @@ interface GameStoreState {
   tutorialSeen: TutorialSignal[];
   /** Code of a duel the player was invited to. */
   duelOffer: string | null;
+  /** Skills used in the fight going on, or in the last one. */
+  castsInFight: number;
+  seeFeature: (id: FeatureId) => void;
+  /** Opens every feature for a player who does not want lessons. */
+  knowEverything: () => void;
   openHub: (tab: HubTab, itemId?: string) => void;
   closeHub: () => void;
   selectItem: (itemId: string | null) => void;
@@ -248,6 +255,7 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
   },
   runEnded: null,
   duelOffer: null,
+  castsInFight: 0,
   resumeOffer: null,
   fightReport: null,
   reportOpen: false,
@@ -444,6 +452,10 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
     const { saveState, commitSave } = get();
     if (!saveState.tutorialDone) commitSave({ ...saveState, tutorialDone: true });
   },
+
+  seeFeature: (id) => get().commitSave(seeFeature(get().saveState, id)),
+
+  knowEverything: () => get().commitSave({ ...get().saveState, tutorialDone: true, fightsWon: VETERAN_FIGHTS }),
 
   takeSavedRun: () => {
     const snapshot = runStorage.load(RUN_CONTENT);
@@ -706,7 +718,7 @@ export function bindGameEvents(): () => void {
         const { saveState, runState, commitSave, pushToast } = useGameStore.getState();
         const fought = (runState?.roster ?? []).filter((unit) => unit.deployed).map((unit) => unit.definitionId);
         const grown = addBonds(saveState, fought, isBoss ? BOND_CONFIG.bossPoints : BOND_CONFIG.campPoints, BOND_CONFIG);
-        commitSave(grown.saveState);
+        commitSave({ ...grown.saveState, fightsWon: grown.saveState.fightsWon + 1 });
         for (const { unitId, rank } of grown.raised) pushToast(t('bond.raised', { name: t(UNIT_MAP[unitId]!.nameKey), rank }), 'loot');
       }
       for (const feat of countFeats(outcome, FEAT_LIMITS)) useGameStore.getState().addStat(feat);
@@ -721,7 +733,10 @@ export function bindGameEvents(): () => void {
     EventBus.on('shop:bought', () => teach('bought')),
     EventBus.on('quest:progress', ({ metric }) => {
       track(metric);
-      if (metric === 'skillsCast') teach('cast');
+      if (metric === 'skillsCast') {
+        teach('cast');
+        useGameStore.setState(({ castsInFight }) => ({ castsInFight: castsInFight + 1 }));
+      }
     }),
     EventBus.on('run:ended', (summary) => {
       useGameStore.setState({ runEnded: summary, shopOpen: false, draftOptions: null, relicOptions: null });
@@ -796,7 +811,7 @@ export function bindGameEvents(): () => void {
       recordStageCompletion(stageId, tier, goldEarned, expEarned);
       if (runState) useGameStore.getState().addStat(winKey(runState.commanderId));
     }),
-    EventBus.on('combat:started', () => useGameStore.setState({ fightReport: null, reportOpen: false })),
+    EventBus.on('combat:started', () => useGameStore.setState({ fightReport: null, reportOpen: false, castsInFight: 0 })),
     EventBus.on('combat:report', ({ report }) => useGameStore.setState({ fightReport: report })),
     EventBus.on('tower:floorCleared', ({ floor }) => {
       const { saveState, commitSave, pushToast } = useGameStore.getState();

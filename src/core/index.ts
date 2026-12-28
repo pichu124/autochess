@@ -14,6 +14,8 @@ export * from './collection';
 export * from './secrets';
 export * from './history';
 export * from './duel';
+export * from './features';
+export * from './advice';
 export * from './bonds';
 export * from './quests';
 export * from './rng';

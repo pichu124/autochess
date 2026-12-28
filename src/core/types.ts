@@ -1040,6 +1040,8 @@ export interface ChallengeConfig {
   firstWinGold: number;
   /** How many duels with friends are remembered. */
   duelsKept: number;
+  /** Stands in for gear, talents and friendship in a fair duel. */
+  fairMeta: StatModifier;
   score: { camp: number; boss: number; perHpPct: number; parSec: number; perSec: number };
   rules: ChallengeRule[];
 }
@@ -1075,6 +1077,8 @@ export interface Duel {
   ruleId: string;
   /** Score to beat; 0 when nobody has played yet. */
   target: number;
+  /** Leaves out what each player owns. */
+  fair?: boolean;
 }
 
 export interface DuelRecord extends Duel {
@@ -1460,6 +1464,10 @@ export interface FightReport {
   isBoss: boolean;
   victory: boolean;
   seconds: number;
+  /** Health the enemies had left. */
+  enemyHpPct?: number;
+  enemyIds?: string[];
+  firstFallSec?: number;
   /** Most damage first. */
   rows: FightReportRow[];
 }
@@ -1676,6 +1684,10 @@ export interface SaveState {
   /** Where the player last put each kind of unit. */
   formation: Record<string, GridCell>;
   tutorialDone: boolean;
+  /** Decides which features are open. */
+  fightsWon: number;
+  /** Features already explained. */
+  featuresSeen: string[];
 }
 
 export interface IdleRewardPreview {
@@ -1703,6 +1715,45 @@ export interface SaveAdapter {
 
 /** A move or habit of an enemy that a squad should be ready for. */
 export type DangerId = 'ranged' | EnemyBehavior['kind'] | 'slam' | BossAbility['kind'];
+
+export type FeatureId = 'synergy' | 'gear' | 'relics' | 'hub' | 'goals' | 'modes';
+
+/** A part of the game new players meet a little later. */
+export interface FeatureDefinition {
+  id: FeatureId;
+  /** Fights won, over all runs. */
+  fights: number;
+  stage: number;
+}
+
+export type AdviceId =
+  | 'gate'
+  | 'bench'
+  | 'gear'
+  | 'casts'
+  | 'front'
+  | 'frontPlace'
+  | 'gold'
+  | 'danger'
+  | 'slots'
+  | 'merge'
+  | 'talents'
+  | 'stronger';
+
+export interface AdviceConfig {
+  /** How many pieces of advice are given at once. */
+  shown: number;
+  idleGold: number;
+  bagGear: number;
+  /** A unit that falls before this share of the fight fell early. */
+  earlyFallShare: number;
+  tanksWanted: number;
+  starsWanted: number;
+  /** Shorter fights leave no time for skills. */
+  quickFightSec: number;
+  /** Enemy health left up to which it was a close call. */
+  closeCallPct: number;
+}
 
 export type FightRating = 'easy' | 'fair' | 'hard';
 

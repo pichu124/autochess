@@ -22,6 +22,7 @@ export function DuelCard(): React.ReactElement {
   const card = useRef<HTMLDivElement>(null);
   const [text, setText] = useState(offered ?? '');
   const [ruleId, setRuleId] = useState('');
+  const [fair, setFair] = useState(true);
   const found = decodeDuel(text, CHALLENGE_CONFIG);
   const known = found && duelRecord(saveState, found);
   const target = Math.max(found?.target ?? 0, known?.target ?? 0);
@@ -60,6 +61,7 @@ export function DuelCard(): React.ReactElement {
         <div id="duel-found" className="space-y-1.5 rounded-lg bg-black/25 p-2.5">
           <p className="text-xs font-bold text-fuchsia-100">{nameOf(found)}</p>
           <p className="text-[11px] leading-relaxed text-slate-200">{t(`challenge.rule.${found.ruleId}.desc`)}</p>
+          <p className="text-[11px] leading-relaxed text-emerald-200">{t(found.fair ? 'duel.fair' : 'duel.own')}</p>
           <p className="text-[11px] font-semibold text-amber-300">
             {known ? standing(known.best, target) : target > 0 ? t('duel.beat', { target }) : t('duel.fresh')}
           </p>
@@ -103,16 +105,21 @@ export function DuelCard(): React.ReactElement {
         <button
           type="button"
           id="btn-duel-create"
-          onClick={() => show(createDuel(Math.random, CHALLENGE_CONFIG, ruleId || undefined))}
+          onClick={() => show({ ...createDuel(Math.random, CHALLENGE_CONFIG, ruleId || undefined), ...(fair && { fair }) })}
           className={`${button} border border-[#334155] bg-[#162038] text-slate-100 hover:bg-[#1e2c4d]`}
         >
           {t('duel.create')}
         </button>
       </div>
 
+      <label className="flex min-h-[36px] items-center gap-2 text-[11px] text-slate-200">
+        <input id="duel-fair" type="checkbox" checked={fair} onChange={(event) => setFair(event.target.checked)} className="h-4 w-4 accent-fuchsia-400" />
+        {t('duel.fair.choice')}
+      </label>
+
       {saveState.duels.slice(0, RECENT).map((duel) => (
         <button
-          key={`${duel.seed}-${duel.stageId}-${duel.ruleId}`}
+          key={encodeDuel({ ...duel, target: 0 }, CHALLENGE_CONFIG)}
           type="button"
           onClick={() => show(duel)}
           className="flex min-h-[40px] w-full items-center justify-between gap-2 rounded-lg bg-black/20 px-2.5 text-left text-[11px] transition hover:bg-black/35"

@@ -29,6 +29,16 @@ describe('duels between friends', () => {
     expect(decodeDuel(code.replace(/-/g, ''), CHALLENGE_CONFIG)).toEqual(duel);
   });
 
+  it('can leave out what each player owns, which makes it another duel', () => {
+    const fair = { ...duel, fair: true };
+    const fairCode = encodeDuel(fair, CHALLENGE_CONFIG);
+    expect(fairCode).not.toBe(code);
+    expect(decodeDuel(fairCode, CHALLENGE_CONFIG)).toEqual(fair);
+    const save = recordDuel(createDefaultSaveState(), fair, 900, CHALLENGE_CONFIG);
+    expect(duelRecord(save, duel)).toBeNull();
+    expect(duelRecord(migrateSaveState(JSON.parse(JSON.stringify(save))), fair)).toMatchObject({ best: 900, fair: true });
+  });
+
   it('refuse a mistyped code', () => {
     const plain = code.replace(/-/g, '');
     for (let i = 0; i < plain.length; i++) {

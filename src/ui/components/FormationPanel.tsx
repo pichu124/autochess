@@ -1,8 +1,9 @@
+import { isFeatureOpen } from '../../core/features';
 import React, { useEffect, useState } from 'react';
 import { COMBAT_GRID_COLS, COMBAT_GRID_ROWS } from '../../core/combat';
 import type { UnitInstance } from '../../core/types';
 import { previewEquip } from '../../core/gear';
-import { FORMATION_CONFIG, GEAR_CONFIG, SHOP_CONFIG, UNIT_MAP, t } from '../../data';
+import { FORMATION_CONFIG, GEAR_CONFIG, SHOP_CONFIG, UNIT_MAP, t, FEATURES } from '../../data';
 import { EventBus } from '../../game/EventBus';
 import { useGameStore } from '../store/useGameStore';
 import { gearName } from '../gearText';
@@ -28,6 +29,7 @@ const CELLS = Array.from({ length: COMBAT_GRID_ROWS * COMBAT_GRID_COLS }, (_, i)
 
 /** Board where the player chooses the cell of each unit, by dragging or by two taps. */
 export function FormationPanel(): React.ReactElement | null {
+  const hasGear = useGameStore((s) => isFeatureOpen('gear', s.saveState, FEATURES));
   const open = useGameStore((s) => s.formationOpen);
   const setOpen = useGameStore((s) => s.setFormationOpen);
   const runState = useGameStore((s) => s.runState);
@@ -194,15 +196,17 @@ export function FormationPanel(): React.ReactElement | null {
           </div>
         </div>
 
-        <GearTray
-          bag={runState.gearBag}
-          picked={gear}
-          onPick={(id) => {
-            setPickedGear(id);
-            setPicked(null);
-          }}
-          unit={runState.roster.find((unit) => unit.instanceId === picked)}
-        />
+        {hasGear && (
+          <GearTray
+            bag={runState.gearBag}
+            picked={gear}
+            onPick={(id) => {
+              setPickedGear(id);
+              setPicked(null);
+            }}
+            unit={runState.roster.find((unit) => unit.instanceId === picked)}
+          />
+        )}
 
         <ul className="space-y-0.5 text-[11px] leading-relaxed text-slate-300">
           <li>{t('formation.cover', { pct: FORMATION_CONFIG.coverReductionPct })}</li>

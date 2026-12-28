@@ -104,6 +104,8 @@ const STORM_JUMP_SEC = 0.07;
 const BLEED_TICKS = 5;
 const BLEED_TICK_SEC = 0.6;
 
+const sumOf = <T>(list: readonly T[], value: (entry: T) => number): number => list.reduce((sum, entry) => sum + value(entry), 0);
+
 export class AutoChessCombatSystem {
   private readonly scene: Phaser.Scene;
   private readonly telegraphs: AoETelegraphSystem;
@@ -132,6 +134,7 @@ export class AutoChessCombatSystem {
   private statusTimer = 0;
   private fightSec = 0;
   private tally = new FightTally();
+  private firstFallSec: number | undefined;
   private commander: Commander | null = null;
   private commanderHurtBefore = 0;
   /** Units that already used their second wind in this fight. */
@@ -229,6 +232,7 @@ export class AutoChessCombatSystem {
     this.statusTimer = 0;
     this.fightSec = 0;
     this.tally = new FightTally();
+    this.firstFallSec = undefined;
     this.commander = params.commander;
     this.commanderHurtBefore = params.commander.damageTaken;
     for (const unit of params.squad) this.enlist(unit);
@@ -356,6 +360,7 @@ export class AutoChessCombatSystem {
     }
     this.projectiles = remainingProj;
     this.fightSec += dtSec;
+    if (this.firstFallSec === undefined && this.squad.some((unit) => !unit.alive)) this.firstFallSec = this.fightSec;
     this.updateScheduled(dtSec);
     this.updateBullets(dtSec, commander);
     this.updateGroups(dtSec);
@@ -1389,7 +1394,16 @@ export class AutoChessCombatSystem {
 
   private finishCombat(campId: string, victory: boolean, isBoss: boolean): void {
     this.creditCommander('taken', (this.commander?.damageTaken ?? 0) - this.commanderHurtBefore);
-    EventBus.emit('combat:report', { report: this.tally.report({ isBoss, victory, seconds: this.fightSec }) });
+    EventBus.emit('combat:report', {
+      report: this.tally.report({
+        isBoss,
+        victory,
+        seconds: this.fightSec,
+        firstFallSec: this.firstFallSec,
+        enemyIds: [...new Set(this.enemies.map(({ archetype }) => archetype.id))],
+        enemyHpPct: Math.round((100 * sumOf(this.enemies, ({ alive, hp }) => (alive ? hp : 0))) / Math.max(1, sumOf(this.enemies, ({ maxHp }) => maxHp))),
+      }),
+    });
     this.clearVisuals();
     this.commander?.dropShield();
     const squadSize = this.squad.length;

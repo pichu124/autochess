@@ -10,6 +10,7 @@
   "bossStatMult": 0.95,
   "firstWinGold": 60,
   "duelsKept": 10,
+  "fairMeta": { "hpPct": 5, "atkPct": 5, "damageReductionPct": 2, "attackSpeedPct": 5, "skillPowerPct": 8, "manaRegenPct": 6, "critChancePct": 3, "critDamagePct": 10 },
   "score": { "camp": 100, "boss": 500, "perHpPct": 5, "parSec": 480, "perSec": 1 },
   "rules": [
     { "id": "cheap", "maxUnitCost": 1, "squad": { "hpPct": 25, "atkPct": 25 } },

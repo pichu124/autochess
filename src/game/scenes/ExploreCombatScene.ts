@@ -44,6 +44,7 @@ import { NO_RELIC_RULES, applyRelicStats, collectRelicRules, damageTakenMult, ro
 import { countSpawns, fightPower, rateFight } from '../../core/scout';
 import { advanceSecret, secretSpot } from '../../core/secrets';
 import { bondModifiers, lookOf } from '../../core/bonds';
+import { isFeatureOpen } from '../../core/features';
 import { startSiege, waveGroups } from '../../core/siege';
 import { campStrength, generateRunStage } from '../../core/stageGen';
 import {
@@ -110,6 +111,7 @@ import {
   RELICS,
   RELIC_CONFIG,
   BOND_CONFIG,
+  FEATURES,
   RELIC_MAP,
   ITEM_TEMPLATE_MAP,
   ITEM_TEMPLATES,
@@ -625,7 +627,7 @@ export class ExploreCombatScene extends Phaser.Scene {
       gearBag: [],
       relics: [],
       shop: createInitialShop(1, this.unitPool, SHOP_CONFIG),
-      skillLevels: { ...this.saveState.commander.skillLevels },
+      skillLevels: this.isFair ? { ...createDefaultSaveState().commander.skillLevels } : { ...this.saveState.commander.skillLevels },
       squadBuffs: mergeStatModifiers(resolveModifiers(this.resolve, PROGRESSION_CONFIG.resolve), leader.modifiers ?? {}, this.rule?.squad ?? {}),
       draftPickCounts: {},
       clearedCampIds: [],
@@ -722,8 +724,12 @@ export class ExploreCombatScene extends Phaser.Scene {
     return allowedUnits(UNITS, this.rule);
   }
 
-  private duelOf({ seed, stageId, ruleId, target = 0 }: DailyChallenge & Partial<Duel>): Duel {
-    return { seed, stageId, ruleId, target };
+  private get isFair(): boolean {
+    return this.challenge?.fair === true;
+  }
+
+  private duelOf({ seed, stageId, ruleId, target = 0, fair }: DailyChallenge & Partial<Duel>): Duel {
+    return { seed, stageId, ruleId, target, ...(fair && { fair }) };
   }
 
   /** What a challenge adds to the summary of a run. */
@@ -741,6 +747,7 @@ export class ExploreCombatScene extends Phaser.Scene {
   }
 
   private getMetaModifiers(targetId: string): StatModifier[] {
+    if (this.isFair) return [CHALLENGE_CONFIG.fairMeta];
     return [
       ...getEquipmentModifiers(
         this.saveState.inventory,
@@ -836,6 +843,7 @@ export class ExploreCombatScene extends Phaser.Scene {
   }
 
   private dropFragments(count: number, x: number, y: number): void {
+    if (!isFeatureOpen('gear', this.saveState, FEATURES)) return;
     for (let i = 0; i < count; i += 1) {
       this.lootDrops.push(new LootDrop(this, { kind: 'gear', x, y, gearId: rollFragment(GEAR_CONFIG) }));
     }
@@ -892,7 +900,7 @@ export class ExploreCombatScene extends Phaser.Scene {
         synergyDefs: SYNERGIES,
         equipmentModifiers: [
           ...this.getMetaModifiers(inst.instanceId),
-          bondModifiers(this.saveState.bonds[def.id] ?? 0, BOND_CONFIG),
+          this.isFair ? {} : bondModifiers(this.saveState.bonds[def.id] ?? 0, BOND_CONFIG),
           ...gearModifiers(inst, GEAR_MAP),
         ],
         runBuffModifiers: this.runState.squadBuffs,
@@ -1882,6 +1890,9 @@ export class ExploreCombatScene extends Phaser.Scene {
       }
     }
 
+    // A lost fight must not begin again while the Commander still stands there.
+    if (this.runEnded) return;
+
     // Fog of War reveal
     if (!this.runState.tower) {
       const prevPct = this.fog.getExploredPercent();
@@ -2374,7 +2385,7 @@ export class ExploreCombatScene extends Phaser.Scene {
         clearedCampIds: [...this.runState.clearedCampIds, campId],
       };
 
-      this.pendingRelics += 1;
+      if (isFeatureOpen('relics', this.saveState, FEATURES)) this.pendingRelics += 1;
       // A moment to see the camp fall first.
       this.time.delayedCall(700, () => {
         if (!this.isDraftPaused) this.openNextDraft();
