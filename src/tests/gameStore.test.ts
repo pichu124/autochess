@@ -182,6 +182,19 @@ describe('game event wiring', () => {
     expect(useGameStore.getState().saveState.inventory.map((entry) => entry.equippedBy)).toEqual(['u1', null]);
   });
 
+  it('announces the new ultimate of a 3-star unit', () => {
+    seed();
+    unbind = bindGameEvents();
+    const merge = (toStar: 2 | 3) =>
+      EventBus.emit('shop:merged', {
+        event: { definitionId: 'forest_ranger', fromStar: (toStar - 1) as 1 | 2, toStar, consumedInstanceIds: [], resultInstanceId: 'u1' },
+      });
+    merge(2);
+    expect(useGameStore.getState().toasts).toHaveLength(0);
+    merge(3);
+    expect(useGameStore.getState().toasts[0]?.text).toContain('Cơn Mưa Mũi Tên');
+  });
+
   it('pauses the game while a hub tab or idle reward is on screen', () => {
     unbind = bindGameEvents();
     const seen: boolean[] = [];

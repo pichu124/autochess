@@ -66,6 +66,14 @@ export function CollectionTab(): React.ReactElement {
             <span className="font-semibold text-violet-200">{t(openUnit.ultimate.nameKey)}:</span>{' '}
             {t(openUnit.ultimate.descriptionKey)}
           </p>
+          {openUnit.ultimate.mastery && (
+            <p id="unit-mastery">
+              <span className="font-semibold text-amber-300">
+                {t('mastery.label')} · {t(openUnit.ultimate.mastery.nameKey)}:
+              </span>{' '}
+              {t(openUnit.ultimate.mastery.descriptionKey)}
+            </p>
+          )}
         </div>
       ) : (
         <p className="text-[11px] text-slate-400">{t('collection.unitHint')}</p>

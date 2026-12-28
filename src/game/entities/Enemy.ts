@@ -49,7 +49,7 @@ export class Enemy {
   attackTimer = 0.4;
   slamTimer: number;
   stunRemainingSec = 0;
-  private frozen = false;
+  frozen = false;
   private freezeImmuneSec = 0;
   readonly phaseState = createBossPhaseState();
   /** Time left in a charge; the enemy does nothing else meanwhile. */

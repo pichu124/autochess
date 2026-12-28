@@ -16,11 +16,21 @@ import { MELEE_RANGE, isCovered, pickCrowdedRow } from '../../core/formation';
 import { type Lane, isInsideLane, ringAngles, tickBossPhase } from '../../core/bossPhase';
 import { blocksFromFront, pickHealTarget } from '../../core/enemyBehavior';
 import { damageDealtMult } from '../../core/relics';
-import type { BossAbility, EnemyBehavior, RelicRules, RunEffects } from '../../core/types';
+import { masteryOf, ultimateFor } from '../../core/mastery';
+import type {
+  BossAbility,
+  EnemyBehavior,
+  RelicRules,
+  RunEffects,
+  UltimateLook,
+  UltimateMastery,
+  UnitUltimateConfig,
+} from '../../core/types';
 import { buildSummon, landBehind, pickLeapTarget, weakestTargets } from '../../core/roles';
 import { ASSASSIN_CONFIG, COMMANDER_BASE_STATS, CONTROL_CONFIG, FORMATION_CONFIG, GEAR_CONFIG, RELIC_CONFIG, PROGRESSION_CONFIG, STAR_SCALING, SUMMON_MAP, VFX_CONFIG, t } from '../../data';
 import { EventBus } from '../EventBus';
 import { AutoUnit } from '../entities/AutoUnit';
+import { MasterUltimates } from './MasterUltimates';
 import type { Commander } from '../entities/Commander';
 import type { Enemy } from '../entities/Enemy';
 import { Projectile } from '../entities/Projectile';
@@ -74,6 +84,10 @@ export interface CombatCallbacks {
 /** Where the Commander's helpers appear, below the middle of the fight. */
 const HELPER_ROW_Y = 60;
 
+/** Enemies a volley aims at. */
+const VOLLEY_TARGETS = 3;
+const MAX_DRAWN_RADIUS = 210;
+
 export class AutoChessCombatSystem {
   private readonly scene: Phaser.Scene;
   private readonly telegraphs: AoETelegraphSystem;
@@ -84,6 +98,7 @@ export class AutoChessCombatSystem {
   private projectiles: Projectile[] = [];
   private bullets: EnemyBullet[] = [];
   /** Things that happen a little later in the same fight. */
+  private readonly masters: MasterUltimates;
   private scheduled: Array<{ delaySec: number; fire: () => void }> = [];
   private mapWidth = 0;
   private mapHeight = 0;
@@ -116,6 +131,14 @@ export class AutoChessCombatSystem {
     this.telegraphs = telegraphs;
     this.vfx = vfx;
     this.callbacks = callbacks;
+    this.masters = new MasterUltimates({
+      vfx,
+      enemies: () => this.getAliveEnemies(),
+      squad: () => this.fighters,
+      hurt: (enemy, damage, by) => this.hurtEnemy(enemy, damage, true, by),
+      later: (delaySec, fire) => this.later(delaySec, fire),
+      callGiant: (caster, giant) => this.callGiant(caster, giant),
+    });
   }
 
   get isActive(): boolean {
@@ -574,7 +597,8 @@ export class AutoChessCombatSystem {
 
   private damageUnit(unit: AutoUnit, damage: number, isCrit: boolean): void {
     if (!unit.alive) return;
-    if (Math.random() * 100 < unit.gear.dodgePct) {
+    const untouchable = unit.busySec > 0 && masteryOf(unit.definition, unit.instance.star)?.untouchable;
+    if (untouchable || Math.random() * 100 < unit.gear.dodgePct) {
       unit.showDodge();
       return;
     }
@@ -624,7 +648,8 @@ export class AutoChessCombatSystem {
         });
       }
     }
-    const ult = unit.definition.ultimate;
+    const ult = ultimateFor(unit.definition, unit.instance.star);
+    const mastery = masteryOf(unit.definition, unit.instance.star);
     if (unit.gear.castHealPct > 0) {
       for (const ally of this.fighters) {
         this.credit(unit, 'healed', ally.heal((ally.maxHp * unit.gear.castHealPct) / 100));
@@ -638,9 +663,26 @@ export class AutoChessCombatSystem {
 
     unit.showUltimateCallout(t(ult.nameKey));
     const look = VFX_CONFIG.ultimates[unit.definition.id];
+    const cast = { caster: unit, target: { x: primaryTarget.x, y: primaryTarget.y }, power: basePower, look };
+    if (mastery) this.masters.prepare(mastery, cast);
+    this.landUltimate(unit, primaryTarget, commander, ult, basePower, look, mastery);
+    if (mastery) this.masters.follow(mastery, cast);
+  }
+
+  private landUltimate(
+    unit: AutoUnit,
+    primaryTarget: Enemy,
+    commander: Commander,
+    ult: UnitUltimateConfig,
+    basePower: number,
+    look: UltimateLook | undefined,
+    mastery: UltimateMastery | null,
+  ): void {
+    // A radius that covers the whole field would only be drawn off screen.
+    const drawnRadius = Math.min(ult.radius, MAX_DRAWN_RADIUS);
     const playLook = (allies: Array<AutoUnit | Commander> = []) => {
       if (look) {
-        this.vfx.ultimate(look, { caster: unit, target: primaryTarget, radius: ult.radius, allies });
+        this.vfx.ultimate(look, { caster: unit, target: primaryTarget, radius: drawnRadius, allies });
       }
     };
 
@@ -677,7 +719,7 @@ export class AutoChessCombatSystem {
     }
 
     if (ult.effect === 'pierce_volley') {
-      const targets = this.getAliveEnemies().slice(0, 3);
+      const targets = this.getAliveEnemies().slice(0, ult.maxTargets ?? VOLLEY_TARGETS);
       for (const tgt of targets) {
         this.projectiles.push(
           new Projectile(this.scene, this.vfx, {
@@ -700,12 +742,12 @@ export class AutoChessCombatSystem {
     }
 
     if (ult.effect === 'assassinate') {
-      this.assassinate(unit, ult.count ?? 1, basePower);
+      this.assassinate(unit, ult.count ?? 1, basePower, mastery);
       return;
     }
 
     if (ult.effect === 'summon') {
-      this.callHelpers(unit);
+      this.callHelpers(unit, ult);
       return;
     }
 
@@ -729,12 +771,13 @@ export class AutoChessCombatSystem {
   }
 
   /** Jumps to the weakest enemy, strikes, and goes on to the next. */
-  private assassinate(unit: AutoUnit, strikes: number, power: number): void {
+  private assassinate(unit: AutoUnit, strikes: number, power: number, mastery: UltimateMastery | null): void {
     const struck = new Set<Enemy>();
     const color = hexColor(unit.definition.visual.accentColor);
     unit.busySec = strikes * STRIKE_GAP_SEC + 0.1;
-    for (let i = 0; i < strikes; i += 1) {
-      this.later(i * STRIKE_GAP_SEC, () => {
+    const hunts = Math.max(strikes, mastery?.huntMax ?? 0);
+    const strike = (i: number) => {
+      this.later(i < strikes ? i * STRIKE_GAP_SEC : 0, () => {
         if (!unit.alive) return;
         const alive = this.getAliveEnemies();
         const fresh = alive.filter((enemy) => !struck.has(enemy));
@@ -749,19 +792,37 @@ export class AutoChessCombatSystem {
           unit.playAttack();
           this.vfx.crossCut(target.x, target.y, color);
           EventBus.emit('sfx:play', { id: 'crit' });
-          this.hurtEnemy(target, computeMitigatedDamage(power, target.def), true, unit, unit);
+          const killed = this.hurtEnemy(target, computeMitigatedDamage(power, target.def), true, unit, unit);
+          if (!killed && mastery?.strikeFreezeSec) this.freeze(target, mastery.strikeFreezeSec);
+          if (killed && i + 1 >= strikes && i + 1 < hunts) {
+            unit.busySec = STRIKE_GAP_SEC + 0.1;
+            strike(i + 1);
+          }
         });
       });
-    }
+    };
+    for (let i = 0; i < strikes; i += 1) strike(i);
   }
 
-  private callHelpers(caster: AutoUnit): void {
-    const { summonId = '', count = 1 } = caster.definition.ultimate;
+  private callHelpers(caster: AutoUnit, { summonId = '', count = 1 }: UnitUltimateConfig): void {
     this.placeHelpers(summonId, count, caster.instance.instanceId, caster, {
       hp: caster.maxHp,
       atk: caster.effectiveStats.atk,
       powerPct: caster.effectiveStats.skillPowerPct,
     });
+  }
+
+  private callGiant(caster: AutoUnit, { powerPct, sizePct }: NonNullable<UltimateMastery['giantHelper']>): void {
+    const { summonId = '' } = caster.definition.ultimate;
+    // Counted apart from the small ones, so it does not push them out.
+    this.placeHelpers(
+      summonId,
+      1,
+      `${caster.instance.instanceId}_giant`,
+      { x: caster.x, y: caster.y - 34 },
+      { hp: caster.maxHp, atk: caster.effectiveStats.atk, powerPct: caster.effectiveStats.skillPowerPct + powerPct },
+      sizePct / 100,
+    );
   }
 
   /** Helpers of the Commander, `power` percent as strong as the Commander without gear would call. */
@@ -779,15 +840,17 @@ export class AutoChessCombatSystem {
     ownerId: string,
     at: { x: number; y: number },
     { hp, atk, powerPct }: { hp: number; atk: number; powerPct: number },
+    giantScale?: number,
   ): void {
     const summon = SUMMON_MAP[summonId];
     if (!summon) return;
     const { summonPowerPct, extraSummons } = this.callbacks.getEffects();
     const { definition, stats } = buildSummon(summon, { hp, atk }, summonPowerPct + powerPct);
-    const total = count + extraSummons;
+    const total = giantScale ? 1 : count + extraSummons;
+    const maxAlive = giantScale ? 1 : summon.maxAlive;
     for (let i = 0; i < total; i += 1) {
       const own = this.helpers.filter((helper) => helper.ownerId === ownerId);
-      if (own.length >= summon.maxAlive) this.dismissHelpers((unit) => unit === own[0]!.unit);
+      if (own.length >= maxAlive) this.dismissHelpers((unit) => unit === own[0]!.unit);
       const x = Phaser.Math.Clamp(at.x + (i - (total - 1) / 2) * 46, 24, this.mapWidth - 24);
       const y = Phaser.Math.Clamp(at.y - 30, 24, this.mapHeight - 24);
       const unit = new AutoUnit(
@@ -799,7 +862,7 @@ export class AutoChessCombatSystem {
         y,
         0,
         0,
-        summon.size,
+        summon.size * (giantScale ?? 1),
       );
       this.helpers.push({ unit, ownerId });
       this.vfx.helperArrive(x, y, hexColor(summon.visual.accentColor));

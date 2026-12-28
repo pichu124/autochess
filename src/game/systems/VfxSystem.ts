@@ -212,6 +212,30 @@ export class VfxSystem {
     });
   }
 
+  /** Straight shot of light from a gun to far behind the target. */
+  beam(from: Point, to: Point, width: number, color: number): void {
+    const length = Math.hypot(to.x - from.x, to.y - from.y);
+    const angle = Math.atan2(to.y - from.y, to.x - from.x);
+    for (const [share, tint, ms] of [[1, color, 420], [0.35, 0xffffff, 260]] as const) {
+      const shot = this.scene.add
+        .rectangle(from.x, from.y, length, width * share, tint, 0.85)
+        .setOrigin(0, 0.5)
+        .setRotation(angle)
+        .setBlendMode(Phaser.BlendModes.ADD)
+        .setDepth(AIR_DEPTH);
+      this.scene.tweens.add({ targets: shot, scaleY: 0, alpha: 0, duration: ms, ease: 'Cubic.easeIn', onComplete: () => shot.destroy() });
+    }
+    this.glow(from.x, from.y, 60, color, 320);
+  }
+
+  /** Marks ground that stays dangerous for a while. */
+  groundZone(x: number, y: number, radius: number, color: number, sec: number): void {
+    const zone = this.scene.add.circle(x, y, radius, color, 0.2).setStrokeStyle(2, color, 0.7).setDepth(GROUND_DEPTH);
+    this.scene.tweens.add({ targets: zone, alpha: { from: 1, to: 0.55 }, duration: 420, yoyo: true, repeat: Math.ceil(sec / 0.84) });
+    this.scene.tweens.add({ targets: zone, scale: 0, delay: sec * 1000, duration: 220, onComplete: () => zone.destroy() });
+    this.runeCircle(x, y, radius, color, sec * 1000);
+  }
+
   /** Rune circle on the ground that opens, turns and fades. */
   runeCircle(x: number, y: number, radius: number, color: number, ms = 700): void {
     const circle = this.scene.add

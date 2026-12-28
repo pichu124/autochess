@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import { addStat, claimAchievement, countFeats, newlyDone, winKey } from '../../core/achievements';
 import { challengeFor, recordChallenge } from '../../core/challenge';
 import { chooseCommander } from '../../core/commanders';
+import { masteryOf } from '../../core/mastery';
 import { chooseOutfit } from '../../core/outfits';
 import { recordItems, recordUnits } from '../../core/collection';
 import {
@@ -60,6 +61,7 @@ import {
   STAGES,
   TIER_CONFIG,
   TUTORIAL_STEPS,
+  UNIT_MAP,
   WORLD_EVENT_MAP,
   t,
 } from '../../data';
@@ -716,6 +718,12 @@ export function bindGameEvents(): () => void {
         inventory: transferEquipmentOnMerge(saveState.inventory, event, ITEM_TEMPLATE_MAP),
       });
       track('unitsMerged');
+      const unit = UNIT_MAP[event.definitionId];
+      const mastery = unit && masteryOf(unit, event.toStar);
+      if (mastery) {
+        const text = t('mastery.toast', { unit: t(unit.nameKey), name: t(mastery.nameKey) });
+        useGameStore.getState().pushToast(text, 'loot');
+      }
     }),
     EventBus.on('run:checkpoint', ({ snapshot }) => runStorage.save(snapshot)),
     EventBus.on('stage:completed', ({ stageId, tier, goldEarned, expEarned }) => {

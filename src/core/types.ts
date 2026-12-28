@@ -58,6 +58,42 @@ export interface UnitUltimateConfig {
   /** Enemies struck by an assassination, or helpers called by a summon. */
   count?: number;
   summonId?: string;
+  /** Most enemies shot at by a volley. */
+  maxTargets?: number;
+  /** What it becomes at 3 stars. */
+  mastery?: UltimateMastery;
+}
+
+/** How the ultimate works at 3 stars. Shares of power refer to the ultimate's own damage. */
+export interface UltimateMastery {
+  nameKey: string;
+  descriptionKey: string;
+  /** Numbers of the ultimate itself that differ. */
+  change?: Partial<Pick<UnitUltimateConfig, 'radius' | 'count' | 'durationSec' | 'maxTargets'>>;
+  /** Shield for the whole squad, as a share of the caster's health. */
+  squadShieldPct?: number;
+  /** Health with which one fallen friend stands up again. */
+  reviveAllyPct?: number;
+  /** Draws enemies together first: share of the way, from how far, and how long they stay put. */
+  pull?: { share: number; radius: number; holdSec: number };
+  aftershock?: {
+    delaySec: number;
+    powerPct: number;
+    radius: number;
+    stunSec?: number;
+    onlyFrozen?: boolean;
+    aroundCaster?: boolean;
+  };
+  /** Stays on the ground and hurts whoever stands in it. */
+  field?: { sec: number; tickSec: number; powerPct: number; radius: number; pull?: number };
+  /** One shot through everybody in line. */
+  beam?: { width: number; powerPct: number };
+  /** An assassin that kills goes on to the next, up to this many. */
+  huntMax?: number;
+  strikeFreezeSec?: number;
+  /** Nothing hits the caster during its strikes. */
+  untouchable?: boolean;
+  giantHelper?: { powerPct: number; sizePct: number };
 }
 
 /** A helper that a Summoner calls into the fight. */

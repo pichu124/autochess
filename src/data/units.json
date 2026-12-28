@@ -25,7 +25,12 @@
         "effect": "shield_bash",
         "powerMultiplier": 2.1,
         "radius": 90,
-        "durationSec": 1.4
+        "durationSec": 1.4,
+        "mastery": {
+          "nameKey": "unit.iron_vanguard.mastery.name",
+          "descriptionKey": "unit.iron_vanguard.mastery.desc",
+          "squadShieldPct": 18
+        }
       },
       "visual": {
         "textureKey": "unit_iron_vanguard",
@@ -59,7 +64,15 @@
         "effect": "aoe_heal",
         "powerMultiplier": 1.6,
         "radius": 130,
-        "durationSec": 2.0
+        "durationSec": 2.0,
+        "mastery": {
+          "nameKey": "unit.bark_guardian.mastery.name",
+          "descriptionKey": "unit.bark_guardian.mastery.desc",
+          "change": {
+            "radius": 900
+          },
+          "reviveAllyPct": 35
+        }
       },
       "visual": {
         "textureKey": "unit_bark_guardian",
@@ -92,7 +105,14 @@
         "descriptionKey": "unit.forest_ranger.ult.desc",
         "effect": "pierce_volley",
         "powerMultiplier": 2.4,
-        "radius": 70
+        "radius": 70,
+        "mastery": {
+          "nameKey": "unit.forest_ranger.mastery.name",
+          "descriptionKey": "unit.forest_ranger.mastery.desc",
+          "change": {
+            "maxTargets": 99
+          }
+        }
       },
       "visual": {
         "textureKey": "unit_forest_ranger",
@@ -125,7 +145,21 @@
         "descriptionKey": "unit.void_acolyte.ult.desc",
         "effect": "void_burst",
         "powerMultiplier": 2.5,
-        "radius": 100
+        "radius": 100,
+        "mastery": {
+          "nameKey": "unit.void_acolyte.mastery.name",
+          "descriptionKey": "unit.void_acolyte.mastery.desc",
+          "pull": {
+            "share": 0.8,
+            "radius": 190,
+            "holdSec": 0.8
+          },
+          "aftershock": {
+            "delaySec": 0.55,
+            "powerPct": 70,
+            "radius": 110
+          }
+        }
       },
       "visual": {
         "textureKey": "unit_void_acolyte",
@@ -158,7 +192,18 @@
         "descriptionKey": "unit.steel_gunner.ult.desc",
         "effect": "pierce_volley",
         "powerMultiplier": 2.6,
-        "radius": 85
+        "radius": 85,
+        "mastery": {
+          "nameKey": "unit.steel_gunner.mastery.name",
+          "descriptionKey": "unit.steel_gunner.mastery.desc",
+          "change": {
+            "maxTargets": 0
+          },
+          "beam": {
+            "width": 54,
+            "powerPct": 110
+          }
+        }
       },
       "visual": {
         "textureKey": "unit_steel_gunner",
@@ -191,7 +236,17 @@
         "descriptionKey": "unit.thorn_weaver.ult.desc",
         "effect": "void_burst",
         "powerMultiplier": 2.75,
-        "radius": 115
+        "radius": 115,
+        "mastery": {
+          "nameKey": "unit.thorn_weaver.mastery.name",
+          "descriptionKey": "unit.thorn_weaver.mastery.desc",
+          "field": {
+            "sec": 5,
+            "tickSec": 0.5,
+            "powerPct": 24,
+            "radius": 125
+          }
+        }
       },
       "visual": {
         "textureKey": "unit_thorn_weaver",
@@ -225,7 +280,18 @@
         "effect": "aoe_heal",
         "powerMultiplier": 2.2,
         "radius": 150,
-        "durationSec": 2.5
+        "durationSec": 2.5,
+        "mastery": {
+          "nameKey": "unit.moss_colossus.mastery.name",
+          "descriptionKey": "unit.moss_colossus.mastery.desc",
+          "aftershock": {
+            "delaySec": 0.2,
+            "powerPct": 75,
+            "radius": 190,
+            "stunSec": 1.4,
+            "aroundCaster": true
+          }
+        }
       },
       "visual": {
         "textureKey": "unit_moss_colossus",
@@ -258,7 +324,18 @@
         "descriptionKey": "unit.void_archon.ult.desc",
         "effect": "void_burst",
         "powerMultiplier": 3.2,
-        "radius": 125
+        "radius": 125,
+        "mastery": {
+          "nameKey": "unit.void_archon.mastery.name",
+          "descriptionKey": "unit.void_archon.mastery.desc",
+          "field": {
+            "sec": 3,
+            "tickSec": 0.3,
+            "powerPct": 12,
+            "radius": 170,
+            "pull": 0.22
+          }
+        }
       },
       "visual": {
         "textureKey": "unit_void_archon",
@@ -292,7 +369,13 @@
         "effect": "assassinate",
         "powerMultiplier": 2.6,
         "radius": 70,
-        "count": 1
+        "count": 1,
+        "mastery": {
+          "nameKey": "unit.frost_fox.mastery.name",
+          "descriptionKey": "unit.frost_fox.mastery.desc",
+          "huntMax": 5,
+          "strikeFreezeSec": 1.6
+        }
       },
       "visual": {
         "textureKey": "unit_frost_fox",
@@ -327,7 +410,15 @@
         "powerMultiplier": 1,
         "radius": 80,
         "count": 2,
-        "summonId": "sprout"
+        "summonId": "sprout",
+        "mastery": {
+          "nameKey": "unit.mush_shaman.mastery.name",
+          "descriptionKey": "unit.mush_shaman.mastery.desc",
+          "giantHelper": {
+            "powerPct": 170,
+            "sizePct": 165
+          }
+        }
       },
       "visual": {
         "textureKey": "unit_mush_shaman",
@@ -361,7 +452,15 @@
         "effect": "assassinate",
         "powerMultiplier": 1.9,
         "radius": 70,
-        "count": 3
+        "count": 3,
+        "mastery": {
+          "nameKey": "unit.shadow_stalker.mastery.name",
+          "descriptionKey": "unit.shadow_stalker.mastery.desc",
+          "change": {
+            "count": 6
+          },
+          "untouchable": true
+        }
       },
       "visual": {
         "textureKey": "unit_shadow_stalker",
@@ -396,7 +495,15 @@
         "powerMultiplier": 1,
         "radius": 80,
         "count": 1,
-        "summonId": "frost_turret"
+        "summonId": "frost_turret",
+        "mastery": {
+          "nameKey": "unit.rune_tinker.mastery.name",
+          "descriptionKey": "unit.rune_tinker.mastery.desc",
+          "change": {
+            "count": 2
+          },
+          "squadShieldPct": 12
+        }
       },
       "visual": {
         "textureKey": "unit_rune_tinker",
@@ -430,7 +537,15 @@
         "effect": "freeze_nova",
         "powerMultiplier": 2.3,
         "radius": 125,
-        "durationSec": 1.8
+        "durationSec": 1.8,
+        "mastery": {
+          "nameKey": "unit.frost_oracle.mastery.name",
+          "descriptionKey": "unit.frost_oracle.mastery.desc",
+          "change": {
+            "radius": 900,
+            "durationSec": 2.2
+          }
+        }
       },
       "visual": {
         "textureKey": "unit_frost_oracle",
@@ -464,7 +579,20 @@
         "effect": "freeze_nova",
         "powerMultiplier": 2.0,
         "radius": 105,
-        "durationSec": 1.4
+        "durationSec": 1.4,
+        "mastery": {
+          "nameKey": "unit.ice_bear.mastery.name",
+          "descriptionKey": "unit.ice_bear.mastery.desc",
+          "change": {
+            "radius": 140
+          },
+          "aftershock": {
+            "delaySec": 0.9,
+            "powerPct": 110,
+            "radius": 160,
+            "onlyFrozen": true
+          }
+        }
       },
       "visual": {
         "textureKey": "unit_ice_bear",
@@ -517,9 +645,19 @@
       }
     }
   ],
-  "control": { "bossFreezePct": 45, "freezeImmuneSec": 2.5, "attackFreezeSec": 0.9 },
-  "assassin": { "leapDelaySec": 0.35, "leapSec": 0.32, "landGap": 44 },
-  "formation": { "coverReductionPct": 30 },
+  "control": {
+    "bossFreezePct": 45,
+    "freezeImmuneSec": 2.5,
+    "attackFreezeSec": 0.9
+  },
+  "assassin": {
+    "leapDelaySec": 0.35,
+    "leapSec": 0.32,
+    "landGap": 44
+  },
+  "formation": {
+    "coverReductionPct": 30
+  },
   "shopConfig": {
     "slotsCount": 5,
     "rerollCost": 2,
@@ -527,10 +665,38 @@
     "benchCapacity": 8,
     "ownedWeight": 1.8,
     "tierWeightsByLevel": [
-      { "minLevel": 1, "weights": { "1": 75, "2": 22, "3": 3 } },
-      { "minLevel": 3, "weights": { "1": 50, "2": 38, "3": 12 } },
-      { "minLevel": 5, "weights": { "1": 30, "2": 42, "3": 28 } },
-      { "minLevel": 7, "weights": { "1": 18, "2": 37, "3": 45 } }
+      {
+        "minLevel": 1,
+        "weights": {
+          "1": 75,
+          "2": 22,
+          "3": 3
+        }
+      },
+      {
+        "minLevel": 3,
+        "weights": {
+          "1": 50,
+          "2": 38,
+          "3": 12
+        }
+      },
+      {
+        "minLevel": 5,
+        "weights": {
+          "1": 30,
+          "2": 42,
+          "3": 28
+        }
+      },
+      {
+        "minLevel": 7,
+        "weights": {
+          "1": 18,
+          "2": 37,
+          "3": 45
+        }
+      }
     ]
   }
 }
