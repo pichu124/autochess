@@ -2,6 +2,7 @@
 
 import effects
 import heroes
+import lords
 import monsters
 import abyss
 import brood
@@ -16,6 +17,16 @@ UNIT_STARS = (1, 2, 3)
 CHARACTERS = {
     "commander": {
         "model": heroes.commander,
+        "order": ["cloak", "legB", "legF", "armF.shoulder", "body", "head", "armB", "armF"],
+    },
+    "commander_grove": {
+        "model": lords.grove_keeper,
+        "scale": 0.93,
+        "order": ["cloak", "legB", "legF", "body", "head", "armB", "armF"],
+    },
+    "commander_frost": {
+        "model": lords.frost_king,
+        "scale": 0.96,
         "order": ["cloak", "legB", "legF", "armF.shoulder", "body", "head", "armB", "armF"],
     },
     "unit_iron_vanguard": {
@@ -138,6 +149,7 @@ CHARACTERS = {
 
 PICTURES = {
     **effects.PICTURES,
+    **lords.PICTURES,
     **trinkets.PICTURES,
     **abyss.PROPS,
     **abyss.GROUND,

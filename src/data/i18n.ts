@@ -656,6 +656,9 @@ export const vi = {
   'resume.tower': 'Cấp {level} · Đang ở tầng {floor} · {units} quân',
   'resume.continue': 'Chơi tiếp',
   'resume.restart': 'Bỏ lượt này, chơi lại từ đầu',
+  // Installing the web version
+  'install.open': 'Cài game',
+  'install.apple': 'Bấm nút Chia sẻ của trình duyệt, rồi chọn "Thêm vào MH chính"',
 } as const;
 
 export type I18nKey = keyof typeof vi;

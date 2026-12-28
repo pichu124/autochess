@@ -1,0 +1,19 @@
+{
+  "name": "Cờ Tự Động: Thám Hiểm",
+  "short_name": "Cờ Tự Động",
+  "description": "Thám hiểm, xếp đội hình và đánh trùm.",
+  "lang": "vi",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "display_override": ["fullscreen", "standalone"],
+  "orientation": "portrait",
+  "background_color": "#0b101d",
+  "theme_color": "#0b101d",
+  "categories": ["games"],
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

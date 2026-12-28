@@ -3,6 +3,7 @@ import type { GameSettings } from '../../core/types';
 import { getCommanderExpForNextLevel } from '../../core/progression';
 import { countClaimableQuests } from '../../core/quests';
 import { PROGRESSION_CONFIG, QUEST_CONFIG, t } from '../../data';
+import { useInstall } from '../install';
 import { type HubTab, useGameStore } from '../store/useGameStore';
 import { BackupPanel } from './BackupPanel';
 import { CollectionTab } from './CollectionTab';
@@ -24,6 +25,8 @@ export function HubModal(): React.ReactElement | null {
   const settings = useGameStore((s) => s.saveState.settings);
   const toggleSetting = useGameStore((s) => s.toggleSetting);
 
+  const canInstall = useInstall((s) => s.prompt !== null || s.manual);
+  const install = useInstall((s) => s.install);
   const [backupOpen, setBackupOpen] = useState(false);
   useEffect(() => {
     if (!hubTab) setBackupOpen(false);
@@ -51,11 +54,22 @@ export function HubModal(): React.ReactElement | null {
         <h2 id="hub-title" className="text-base font-extrabold text-violet-200">
           {t('hub.title')}
         </h2>
+        <div className="ml-auto" />
+        {canInstall && (
+          <button
+            type="button"
+            id="btn-install"
+            onClick={install}
+            className="rounded-lg border border-emerald-400/60 bg-emerald-500/15 px-3 py-1.5 text-xs font-semibold text-emerald-200 hover:bg-emerald-500/25"
+          >
+            {t('install.open')}
+          </button>
+        )}
         <button
           type="button"
           id="btn-open-backup"
           onClick={() => setBackupOpen(true)}
-          className="ml-auto rounded-lg border border-[#334155] bg-[#162038] px-3 py-1.5 text-xs font-semibold text-slate-200 hover:bg-[#1e2c4d]"
+          className="rounded-lg border border-[#334155] bg-[#162038] px-3 py-1.5 text-xs font-semibold text-slate-200 hover:bg-[#1e2c4d]"
         >
           {t('backup.open')}
         </button>
