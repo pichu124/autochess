@@ -39,7 +39,8 @@ import {
 import { outfitOf } from '../../core/outfits';
 import { commanderOf } from '../../core/commanders';
 import { NO_RUN_EFFECTS, collectRunEffects } from '../../core/runEffects';
-import { equipGear, gearEffects, gearModifiers, reclaimLostGear, rollFragment, unequipGear } from '../../core/gear';
+import { chooseEvolution, evolutionOf, nextToEvolve, unitEffects, unitModifiers } from '../../core/evolution';
+import { equipGear, reclaimLostGear, rollFragment, unequipGear } from '../../core/gear';
 import { islandAt, secretIsland } from '../../core/islands';
 import { gustAt } from '../../core/wind';
 import { SkySystem } from '../systems/SkySystem';
@@ -117,6 +118,7 @@ import {
   VFX_CONFIG,
   ENHANCE_CONFIG,
   ITEM_RARITIES,
+  EVOLUTIONS,
   GEAR_CONFIG,
   GEAR_MAP,
   RELICS,
@@ -604,6 +606,7 @@ export class ExploreCombatScene extends Phaser.Scene {
       EventBus.on('draft:selected', ({ option }) => {
         this.handleDraftSelected(option);
       }),
+      EventBus.on('evolution:selected', ({ unitId, wayId }) => this.handleEvolutionSelected(unitId, wayId)),
       EventBus.on('relic:selected', ({ relicId }) => {
         this.handleRelicSelected(relicId);
       }),
@@ -732,7 +735,7 @@ export class ExploreCombatScene extends Phaser.Scene {
         starScaling: STAR_SCALING,
         synergyStatuses: synergies,
         synergyDefs: SYNERGIES,
-        equipmentModifiers: [CHALLENGE_CONFIG.fairMeta, ...gearModifiers(unit, GEAR_MAP)],
+        equipmentModifiers: [CHALLENGE_CONFIG.fairMeta, ...unitModifiers(unit, GEAR_MAP, EVOLUTIONS)],
       });
       const archetype = foeArchetype(unit, def, stats, STAR_SCALING[`${unit.star}`].skillMult, ARMY_CONFIG);
       const cell = { col: unit.gridCol!, row: unit.gridRow! };
@@ -1002,7 +1005,7 @@ export class ExploreCombatScene extends Phaser.Scene {
         equipmentModifiers: [
           ...this.getMetaModifiers(inst.instanceId),
           this.isFair ? {} : bondModifiers(this.saveState.bonds[def.id] ?? 0, BOND_CONFIG),
-          ...gearModifiers(inst, GEAR_MAP),
+          ...unitModifiers(inst, GEAR_MAP, EVOLUTIONS),
         ],
         runBuffModifiers: this.runState.squadBuffs,
       });
@@ -1038,7 +1041,10 @@ export class ExploreCombatScene extends Phaser.Scene {
       }
     }
 
-    for (const unit of nextSquad) unit.gear = gearEffects(unit.instance, GEAR_MAP);
+    for (const unit of nextSquad) {
+      unit.gear = unitEffects(unit.instance, GEAR_MAP, EVOLUTIONS);
+      unit.way = evolutionOf(unit.instance, EVOLUTIONS);
+    }
 
     // Celebrate merges that occurred entirely on the bench over Commander
     if (mergedStars) {
@@ -1262,6 +1268,30 @@ export class ExploreCombatScene extends Phaser.Scene {
     this.openNextDraft();
   }
 
+  /** A unit that has just reached 3 stars chooses its way before anything else happens. */
+  private openEvolution(): boolean {
+    const unit = this.match || this.runEnded ? null : nextToEvolve(this.runState.roster, EVOLUTIONS);
+    if (!unit) return false;
+    this.isDraftPaused = true;
+    this.syncTweenPause();
+    EventBus.emit('evolution:opened', { unit });
+    return true;
+  }
+
+  private handleEvolutionSelected(unitId: string, wayId: string): void {
+    const roster = chooseEvolution(this.runState.roster, unitId, wayId, EVOLUTIONS);
+    const unit = roster.find(({ instanceId }) => instanceId === unitId);
+    if (!this.isDraftPaused || !unit || unit.evolution !== wayId) return;
+    this.runState = { ...this.runState, roster };
+    const { nameKey } = UNIT_MAP[unit.definitionId]!;
+    const name = t(`evolution.${unit.definitionId}.${wayId}.name`);
+    EventBus.emit('world:toast', { text: t('evolution.done', { unit: t(nameKey), name }), tone: 'loot' });
+    EventBus.emit('sfx:play', { id: 'rareDrop' });
+    this.syncSquadVisuals(new Map([[unitId, 3]]));
+    this.emitRunState();
+    this.openNextDraft();
+  }
+
   /** The Commander gets up once per run. Returns the share of health to stand up with. */
   private usePhoenix(): number {
     const pct = this.relicRules.commanderRevivePct;
@@ -1278,7 +1308,7 @@ export class ExploreCombatScene extends Phaser.Scene {
   }
 
   private openNextDraft(): void {
-    if (this.openRelicChoice()) return;
+    if (this.openEvolution() || this.openRelicChoice()) return;
     if (this.pendingDraftLevels <= 0 || this.runEnded) {
       this.isDraftPaused = false;
       this.syncTweenPause();
@@ -1979,6 +2009,7 @@ export class ExploreCombatScene extends Phaser.Scene {
     this.spells.update(dtSec);
     this.updateBurnZones(dtSec);
 
+    if (!this.combat.isActive && !this.match && nextToEvolve(this.runState.roster, EVOLUTIONS)) this.openNextDraft();
     if (this.combat.isActive) {
       this.combat.update(dtSec, this.commander, this.hasteRemainingSec > 0 ? this.hastePct : 0);
     } else {

@@ -11,6 +11,7 @@ import type {
   MergeEvent,
   QuestMetric,
   RunSnapshot,
+  UnitInstance,
   RunState,
   SaveState,
   ScoutReport,
@@ -47,6 +48,9 @@ export interface GameEvents {
   /** Closed by `draft:closed`, like the level-up cards. */
   'relic:opened': { options: string[] };
   'relic:selected': { relicId: string };
+  /** A unit reached 3 stars and has two ways to go. */
+  'evolution:opened': { unit: UnitInstance };
+  'evolution:selected': { unitId: string; wayId: string };
   'skill:castRequested': { skillId: string };
   'skill:cooldownUpdated': { skillId: string; remainingSec: number; totalSec: number };
   'loot:pickedUp': { gold: number; exp: number; item?: ItemInstance };

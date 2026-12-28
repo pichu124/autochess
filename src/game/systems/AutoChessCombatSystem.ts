@@ -654,7 +654,7 @@ export class AutoChessCombatSystem {
 
   private damageUnit(unit: AutoUnit, damage: number, isCrit: boolean): void {
     if (!unit.alive) return;
-    const untouchable = unit.busySec > 0 && masteryOf(unit.definition, unit.instance.star)?.untouchable;
+    const untouchable = unit.busySec > 0 && masteryOf(unit.definition, unit.instance.star, unit.way)?.untouchable;
     if (untouchable || Math.random() * 100 < unit.gear.dodgePct) {
       unit.showDodge();
       return;
@@ -705,8 +705,8 @@ export class AutoChessCombatSystem {
         });
       }
     }
-    const ult = ultimateFor(unit.definition, unit.instance.star);
-    const mastery = masteryOf(unit.definition, unit.instance.star);
+    const ult = ultimateFor(unit.definition, unit.instance.star, unit.way);
+    const mastery = masteryOf(unit.definition, unit.instance.star, unit.way);
     if (unit.gear.castHealPct > 0) {
       for (const ally of this.fighters) {
         this.credit(unit, 'healed', ally.heal((ally.maxHp * unit.gear.castHealPct) / 100));

@@ -179,7 +179,21 @@ export interface UnitInstance {
   gridRow?: number;
   /** Fragments and finished gear it wears, for this run only. */
   gear?: string[];
+  /** The way it chose at 3 stars. */
+  evolution?: string;
 }
+
+/** One of the two ways a unit can go at 3 stars. */
+export interface UnitEvolution {
+  id: string;
+  modifiers: StatModifier;
+  effects?: Partial<GearEffects>;
+  /** What its 3-star ultimate does differently. */
+  mastery?: Partial<Omit<UltimateMastery, 'nameKey' | 'descriptionKey'>>;
+}
+
+/** By unit. */
+export type Evolutions = Readonly<Record<string, UnitEvolution[] | undefined>>;
 
 /** What finished gear does beyond stats; every number is a sum over the pieces worn. */
 export interface GearEffects {
@@ -1848,6 +1862,7 @@ export interface ArmyUnit {
   col: number;
   row: number;
   gear: string[];
+  evolution?: string;
 }
 
 export interface SquadMatch {
@@ -1865,6 +1880,7 @@ export interface MatchRecord {
 export interface ArmyLists {
   units: readonly string[];
   gear: readonly string[];
+  evolutions: Evolutions;
 }
 
 export interface ArmyConfig {

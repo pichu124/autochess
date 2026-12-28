@@ -8,6 +8,7 @@ import { HubModal } from './components/HubModal';
 import { HUD } from './components/HUD';
 import { IdleModal } from './components/IdleModal';
 import { ResumeModal } from './components/ResumeModal';
+import { EvolutionModal } from './components/EvolutionModal';
 import { RelicModal } from './components/RelicModal';
 import { LevelUpModal } from './components/LevelUpModal';
 import { PhaserGameHost } from './components/PhaserGameHost';
@@ -57,6 +58,7 @@ export function App(): React.ReactElement {
         <FormationPanel />
         <LevelUpModal />
         <RelicModal />
+        <EvolutionModal />
         <WorldEventModal />
         <ScoutModal />
         <FightReportModal />

@@ -7,6 +7,7 @@ import skillsJson from './skills.json';
 import itemsJson from './items.json';
 import stagesJson from './stages.json';
 import eventsJson from './events.json';
+import evolutionsJson from './evolutions.json';
 import feelJson from './feel.json';
 import gearJson from './gear.json';
 import goalsJson from './goals.json';
@@ -40,6 +41,7 @@ import type {
   CommanderDefinition,
   EnemyArchetype,
   EventsConfigFile,
+  Evolutions,
   FeelConfig,
   GearConfig,
   GearDefinition,
@@ -89,6 +91,7 @@ export const TERRAIN_CONFIG = terrainJson as TerrainConfig;
 export const VFX_CONFIG = vfxJson as unknown as VfxConfig;
 export const RIG_CONFIG = rigsJson as unknown as RigConfig;
 export const GEAR_CONFIG = gearJson as unknown as GearConfig;
+export const EVOLUTIONS = evolutionsJson as Evolutions;
 export const GEAR_MAP: Record<string, GearDefinition | CraftedGear | undefined> = Object.fromEntries(
   [...GEAR_CONFIG.fragments, ...GEAR_CONFIG.crafted].map((piece) => [piece.id, piece]),
 );
@@ -212,7 +215,7 @@ export type { I18nKey } from './i18n';
 export const JOURNEY_CONFIG = journeyJson as JourneyConfig;
 export const ARMY_CONFIG: ArmyConfig = armyJson;
 /** The order is part of the codes. */
-export const ARMY_LISTS: ArmyLists = { units: Object.keys(UNIT_MAP), gear: Object.keys(GEAR_MAP) };
+export const ARMY_LISTS: ArmyLists = { units: Object.keys(UNIT_MAP), gear: Object.keys(GEAR_MAP), evolutions: EVOLUTIONS };
 
 /** What a saved run may refer to. */
 export const RUN_CONTENT: RunContent = {

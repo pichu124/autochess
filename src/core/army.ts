@@ -25,12 +25,19 @@ const CODE_PATTERN = new RegExp(`(?<![0-9A-Z])${MARK}[0-9A-Z](?:-?[0-9A-Z]){5,80
 export function armyFrom(roster: readonly UnitInstance[]): ArmyUnit[] {
   return roster
     .filter((unit) => unit.deployed)
-    .map(({ definitionId, star, gridCol = 0, gridRow = 0, gear = [] }) => ({ id: definitionId, star, col: gridCol, row: gridRow, gear: [...gear] }))
+    .map(({ definitionId, star, gridCol = 0, gridRow = 0, gear = [], evolution }) => ({
+      id: definitionId,
+      star,
+      col: gridCol,
+      row: gridRow,
+      gear: [...gear],
+      ...(evolution && { evolution }),
+    }))
     .sort((a, b) => a.row - b.row || a.col - b.col);
 }
 
 export function rosterOf(army: readonly ArmyUnit[], prefix: string): UnitInstance[] {
-  return army.map(({ id, star, col, row, gear }, index) => ({
+  return army.map(({ id, star, col, row, gear, evolution }, index) => ({
     instanceId: `${prefix}_${index + 1}`,
     definitionId: id,
     star,
@@ -38,14 +45,16 @@ export function rosterOf(army: readonly ArmyUnit[], prefix: string): UnitInstanc
     gridCol: col,
     gridRow: row,
     gear: [...gear],
+    ...(evolution && { evolution }),
   }));
 }
 
 /** Units and gear are written as their place in the lists, so new ones must be added at the end. */
 export function encodeArmy(army: readonly ArmyUnit[], lists: ArmyLists): string {
-  const units = army.map(({ id, star, col, row, gear }) => {
+  const units = army.map(({ id, star, col, row, gear, evolution }) => {
     const worn = gear.slice(0, MAX_GEAR);
-    const place = ((worn.length * STARS + star - 1) * COMBAT_GRID_ROWS + row) * COMBAT_GRID_COLS + col;
+    const way = (lists.evolutions[id]?.findIndex((other) => other.id === evolution) ?? -1) + 1;
+    const place = (((way * (MAX_GEAR + 1) + worn.length) * STARS + star - 1) * COMBAT_GRID_ROWS + row) * COMBAT_GRID_COLS + col;
     return writeDigits(lists.units.indexOf(id), 1) + writeDigits(place, 2) + worn.map((piece) => writeDigits(lists.gear.indexOf(piece), 1)).join('');
   });
   const code = withCheck(MARK + writeDigits(army.length, 1) + units.join(''));
@@ -64,10 +73,13 @@ function readArmy(body: string, lists: ArmyLists): ArmyUnit[] | null {
     at += 3;
     const cell = place % CELLS;
     const rest = Math.floor(place / CELLS);
-    const pieces = Math.floor(rest / STARS);
+    const grown = Math.floor(rest / STARS);
+    const pieces = grown % (MAX_GEAR + 1);
+    const way = Math.floor(grown / (MAX_GEAR + 1));
+    const evolution = id && way > 0 ? lists.evolutions[id]?.[way - 1]?.id : undefined;
     const gear = [...body.slice(at, at + pieces)].map((digit) => lists.gear[readDigits(digit)]);
     at += pieces;
-    if (!id || pieces > MAX_GEAR || gear.length !== pieces || gear.includes(undefined) || taken.has(cell)) return null;
+    if (!id || (way > 0 && !evolution) || gear.length !== pieces || gear.includes(undefined) || taken.has(cell)) return null;
     taken.add(cell);
     army.push({
       id,
@@ -75,6 +87,7 @@ function readArmy(body: string, lists: ArmyLists): ArmyUnit[] | null {
       col: cell % COMBAT_GRID_COLS,
       row: Math.floor(cell / COMBAT_GRID_COLS),
       gear: gear as string[],
+      ...(evolution && { evolution }),
     });
   }
   return at === body.length && army.length > 0 ? army : null;

@@ -51,6 +51,7 @@ import type {
   SynergyStatus,
   TutorialSignal,
   UnitLookId,
+  UnitInstance,
 } from '../../core/types';
 import {
   ACHIEVEMENTS,
@@ -152,6 +153,8 @@ interface GameStoreState {
   formationOpen: boolean;
   draftOptions: DraftOption[] | null;
   relicOptions: string[] | null;
+  /** The unit that must choose its way. */
+  evolving: UnitInstance | null;
   activeEventId: string | null;
   /** The fight the player is studying; the game waits. */
   scout: ScoutReport | null;
@@ -277,6 +280,7 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
   formationOpen: false,
   draftOptions: null,
   relicOptions: null,
+  evolving: null,
   activeEventId: null,
   scout: null,
   bossIntro: null,
@@ -635,7 +639,7 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
       state.closeResumeOffer();
       return true;
     }
-    if (state.draftOptions || state.relicOptions) return true;
+    if (state.draftOptions || state.relicOptions || state.evolving) return true;
     if (state.activeEventId) {
       const wayOut = WORLD_EVENT_MAP[state.activeEventId]?.choices.find((choice) => choice.leaves);
       if (wayOut) EventBus.emit('event:choiceSelected', { choiceId: wayOut.id });
@@ -705,6 +709,7 @@ export function bindGameEvents(): () => void {
         scout: null,
         draftOptions: null,
         relicOptions: null,
+        evolving: null,
         activeEventId: null,
         bossIntro: null,
         siege: null,
@@ -781,7 +786,7 @@ export function bindGameEvents(): () => void {
       }
     }),
     EventBus.on('run:ended', (summary) => {
-      useGameStore.setState({ runEnded: summary, shopOpen: false, draftOptions: null, relicOptions: null });
+      useGameStore.setState({ runEnded: summary, shopOpen: false, draftOptions: null, relicOptions: null, evolving: null });
       const ended = useGameStore.getState();
       if (summary.match) {
         ended.commitSave(recordMatch(ended.saveState, summary.match.foe, summary.victory, ARMY_CONFIG));
@@ -820,13 +825,16 @@ export function bindGameEvents(): () => void {
       commitSave({ ...saveState, losses: recordRunResult(saveState.losses, stageId, tier, victory, PROGRESSION_CONFIG.resolve) });
     }),
     EventBus.on('draft:opened', ({ options }) => {
-      useGameStore.setState({ draftOptions: options, relicOptions: null, shopOpen: false, activeMobileDrawer: 'none' });
+      useGameStore.setState({ draftOptions: options, relicOptions: null, evolving: null, shopOpen: false, activeMobileDrawer: 'none' });
+    }),
+    EventBus.on('evolution:opened', ({ unit }) => {
+      useGameStore.setState({ evolving: unit, draftOptions: null, relicOptions: null, shopOpen: false, activeMobileDrawer: 'none' });
     }),
     EventBus.on('relic:opened', ({ options }) => {
-      useGameStore.setState({ relicOptions: options, draftOptions: null, shopOpen: false, activeMobileDrawer: 'none' });
+      useGameStore.setState({ relicOptions: options, draftOptions: null, evolving: null, shopOpen: false, activeMobileDrawer: 'none' });
     }),
     EventBus.on('draft:closed', () => {
-      useGameStore.setState({ draftOptions: null, relicOptions: null });
+      useGameStore.setState({ draftOptions: null, relicOptions: null, evolving: null });
     }),
     EventBus.on('event:opened', ({ eventId }) => {
       useGameStore.setState({

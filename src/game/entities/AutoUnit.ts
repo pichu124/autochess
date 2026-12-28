@@ -2,7 +2,7 @@ import Phaser from 'phaser';
 import { computeManaGainOnHit } from '../../core/combat';
 import { NO_GEAR_EFFECTS } from '../../core/gear';
 import { type Facing, turnToward } from '../../core/facing';
-import type { RelicRules, GearEffects, StarLevel, UnitDefinition, UnitEffectiveStats, UnitInstance } from '../../core/types';
+import type { RelicRules, GearEffects, StarLevel, UnitDefinition, UnitEffectiveStats, UnitEvolution, UnitInstance } from '../../core/types';
 import { RIG_CONFIG, VFX_CONFIG, t } from '../../data';
 import { EventBus } from '../EventBus';
 import { TEXT_RESOLUTION } from '../renderScale';
@@ -14,6 +14,8 @@ const LEAP_HEIGHT = 46;
 export function getStarSpriteSize(star: StarLevel): number {
   return VFX_CONFIG.sprites.unitByStar[star];
 }
+
+const starText = ({ star, evolution }: UnitInstance): string => (evolution ? `◆${'★'.repeat(star)}◆` : '★'.repeat(star));
 
 function getStarColor(star: StarLevel): string {
   return star === 3 ? '#f472b6' : star === 2 ? '#fb923c' : '#fde047';
@@ -46,6 +48,7 @@ export class AutoUnit {
   /** Time left in a leap or a chain of strikes; the unit does nothing else meanwhile. */
   busySec = 0;
   gear: GearEffects = NO_GEAR_EFFECTS;
+  way: UnitEvolution | null = null;
   /** Basic attacks landed in this fight. */
   hits = 0;
   /** Soaks up damage before health does; only lasts for the fight. */
@@ -97,7 +100,7 @@ export class AutoUnit {
     this.updateStarLook();
 
     this.starLabel = scene.add
-      .text(0, 26, '★'.repeat(instance.star), {
+      .text(0, 26, starText(instance), {
         resolution: TEXT_RESOLUTION,
         fontSize: instance.star >= 2 ? '11px' : '10px',
         color: getStarColor(instance.star),
@@ -165,7 +168,7 @@ export class AutoUnit {
 
     this.rig.setLook(getStarSpriteSize(instance.star), instance.star);
     this.updateStarLook();
-    this.starLabel.setText('★'.repeat(instance.star));
+    this.starLabel.setText(starText(instance));
     this.starLabel.setColor(getStarColor(instance.star));
     this.starLabel.setFontSize(instance.star >= 2 ? '11px' : '10px');
     this.updateHpBar();

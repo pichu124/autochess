@@ -43,6 +43,7 @@ export function HUD(): React.ReactElement {
   const runEnded = useGameStore((s) => s.runEnded);
   const draftOptions = useGameStore((s) => s.draftOptions);
   const relicOptions = useGameStore((s) => s.relicOptions);
+  const evolving = useGameStore((s) => s.evolving);
   const activeEventId = useGameStore((s) => s.activeEventId);
   const bossIntro = useGameStore((s) => s.bossIntro);
   const siege = useGameStore((s) => s.siege);
@@ -126,7 +127,7 @@ export function HUD(): React.ReactElement {
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.repeat) return;
-      if (draftOptions !== null || relicOptions !== null || activeEventId !== null || runEnded !== null) return;
+      if (draftOptions !== null || relicOptions !== null || evolving !== null || activeEventId !== null || runEnded !== null) return;
       const targetTag = (event.target as HTMLElement | null)?.tagName;
       if (targetTag === 'INPUT' || targetTag === 'TEXTAREA') return;
 
@@ -141,7 +142,7 @@ export function HUD(): React.ReactElement {
 
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [draftOptions, relicOptions, activeEventId, runEnded, skills]);
+  }, [draftOptions, relicOptions, evolving, activeEventId, runEnded, skills]);
 
   const handleReset = () => {
     if (runState?.challenge?.duel) startDuel({ ...runState.challenge.duel, target: duelTarget });

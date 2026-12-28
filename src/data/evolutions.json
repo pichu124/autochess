@@ -1,0 +1,82 @@
+{
+  "iron_vanguard": [
+    {"id": "bastion", "modifiers": {"hpPct": 30}, "effects": {"guardPct": 15, "openingShieldPct": 20}},
+    {"id": "retort", "modifiers": {"atkPct": 40}, "effects": {"thornsPct": 40, "lifestealPct": 5}}
+  ],
+  "bark_guardian": [
+    {"id": "ancient", "modifiers": {"hpPct": 25, "hpRegenPctPerSec": 1.5}, "effects": {"castHealPct": 8}},
+    {"id": "uprooted", "modifiers": {"atkPct": 40}, "effects": {"splashPct": 40}, "mastery": {"aftershock": {"delaySec": 0.3, "powerPct": 60, "radius": 130, "stunSec": 0.8, "aroundCaster": true}}}
+  ],
+  "forest_ranger": [
+    {"id": "eagle_eye", "modifiers": {"critChancePct": 20, "critDamagePct": 50}, "effects": {"giantHitPct": 2.5}},
+    {"id": "leaf_storm", "modifiers": {"attackSpeedPct": 30}, "effects": {"chainPct": 40}}
+  ],
+  "void_acolyte": [
+    {"id": "abyss_reader", "modifiers": {"skillPowerPct": 40}, "effects": {"openingManaPct": 50}},
+    {"id": "soul_thief", "modifiers": {"hpPct": 25}, "effects": {"lifestealPct": 22, "manaPerHit": 5}}
+  ],
+  "steel_gunner": [
+    {"id": "siege_gun", "modifiers": {"atkPct": 25}, "effects": {"giantHitPct": 2}},
+    {"id": "gun_wall", "modifiers": {"hpPct": 35, "damageReductionPct": 10}, "effects": {"guardPct": 10}}
+  ],
+  "thorn_weaver": [
+    {"id": "poison_garden", "modifiers": {"skillPowerPct": 20}, "mastery": {"field": {"sec": 8, "tickSec": 0.5, "powerPct": 28, "radius": 155}}},
+    {"id": "blood_briar", "modifiers": {"attackSpeedPct": 25}, "effects": {"lifestealPct": 18, "splashPct": 25}}
+  ],
+  "moss_colossus": [
+    {"id": "green_mountain", "modifiers": {"hpPct": 30}, "effects": {"guardPct": 10, "castHealPct": 6}},
+    {"id": "earthshaker", "modifiers": {"skillPowerPct": 20}, "mastery": {"aftershock": {"delaySec": 0.2, "powerPct": 100, "radius": 230, "stunSec": 1.6, "aroundCaster": true}}}
+  ],
+  "void_archon": [
+    {"id": "fallen_star", "modifiers": {"manaRegenPct": 20}, "mastery": {"field": {"sec": 4, "tickSec": 0.3, "powerPct": 14, "radius": 215, "pull": 0.26}}},
+    {"id": "split_ray", "modifiers": {"atkPct": 20}, "effects": {"chainPct": 30}, "mastery": {"beam": {"width": 60, "powerPct": 70}}}
+  ],
+  "frost_fox": [
+    {"id": "deep_frost", "modifiers": {"hpPct": 45}, "effects": {"freezeChancePct": 16, "dodgePct": 18}},
+    {"id": "blood_scent", "modifiers": {"atkPct": 20}, "effects": {"lifestealPct": 16, "executePct": 10}}
+  ],
+  "mush_shaman": [
+    {"id": "great_mother", "modifiers": {"manaRegenPct": 20}, "mastery": {"giantHelper": {"powerPct": 235, "sizePct": 190}}},
+    {"id": "healing_cap", "modifiers": {"hpPct": 25}, "effects": {"castHealPct": 11, "openingManaPct": 50}}
+  ],
+  "shadow_stalker": [
+    {"id": "phantom", "modifiers": {"attackSpeedPct": 15}, "effects": {"dodgePct": 28, "revivePct": 30}},
+    {"id": "headsman", "modifiers": {"critDamagePct": 50}, "effects": {"executePct": 14}}
+  ],
+  "rune_tinker": [
+    {"id": "tower_master", "modifiers": {"manaRegenPct": 35, "skillPowerPct": 20}, "effects": {"openingManaPct": 70}},
+    {"id": "wall_builder", "modifiers": {"hpPct": 20}, "effects": {"guardPct": 8}, "mastery": {"squadShieldPct": 24}}
+  ],
+  "frost_oracle": [
+    {"id": "long_winter", "modifiers": {"manaRegenPct": 20}, "effects": {"freezeChancePct": 10}, "mastery": {"change": {"durationSec": 3}}},
+    {"id": "ice_blades", "modifiers": {"skillPowerPct": 30}, "mastery": {"aftershock": {"delaySec": 0.7, "powerPct": 50, "radius": 900, "onlyFrozen": true}}}
+  ],
+  "ice_bear": [
+    {"id": "glacier_hide", "modifiers": {"hpPct": 40}, "effects": {"thornsPct": 40, "freezeChancePct": 12}},
+    {"id": "avalanche", "modifiers": {"atkPct": 25}, "mastery": {"aftershock": {"delaySec": 0.9, "powerPct": 150, "radius": 200, "onlyFrozen": true}}}
+  ],
+  "thorn_panther": [
+    {"id": "venom_claws", "modifiers": {"atkPct": 15}, "mastery": {"change": {"bleedPct": 240}}},
+    {"id": "jungle_king", "modifiers": {"attackSpeedPct": 25}, "effects": {"dodgePct": 18}, "mastery": {"huntMax": 8}}
+  ],
+  "crystal_archer": [
+    {"id": "ice_string", "modifiers": {"attackSpeedPct": 15}, "effects": {"freezeChancePct": 12}, "mastery": {"change": {"hitFreezeSec": 2.4}}},
+    {"id": "prism", "modifiers": {"atkPct": 20}, "effects": {"chainPct": 50}}
+  ],
+  "steel_duelist": [
+    {"id": "sword_saint", "modifiers": {"critChancePct": 20}, "effects": {"executePct": 12}},
+    {"id": "royal_guard", "modifiers": {"hpPct": 35}, "effects": {"openingShieldPct": 25, "lifestealPct": 10}}
+  ],
+  "storm_titan": [
+    {"id": "thunder_shield", "modifiers": {"hpPct": 20}, "effects": {"guardPct": 12}, "mastery": {"squadShieldPct": 24}},
+    {"id": "thunder_hammer", "modifiers": {"atkPct": 30}, "effects": {"chainPct": 55}}
+  ],
+  "night_queen": [
+    {"id": "shade_court", "modifiers": {"manaRegenPct": 25}, "effects": {"openingManaPct": 50}, "mastery": {"change": {"count": 4}}},
+    {"id": "red_moon", "modifiers": {"atkPct": 20}, "effects": {"lifestealPct": 14}, "mastery": {"field": {"sec": 5, "tickSec": 0.4, "powerPct": 80, "radius": 190, "pull": 0.16}}}
+  ],
+  "elder_stag": [
+    {"id": "spring_crown", "modifiers": {"hpPct": 20}, "effects": {"castHealPct": 8}, "mastery": {"reviveAllyPct": 100}},
+    {"id": "winter_crown", "modifiers": {"skillPowerPct": 25}, "mastery": {"change": {"radius": 250, "durationSec": 2.6}}}
+  ]
+}

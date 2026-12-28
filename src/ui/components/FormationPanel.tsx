@@ -2,11 +2,12 @@ import { isFeatureOpen } from '../../core/features';
 import React, { useEffect, useState } from 'react';
 import { COMBAT_GRID_COLS, COMBAT_GRID_ROWS } from '../../core/combat';
 import type { UnitInstance } from '../../core/types';
+import { evolutionOf } from '../../core/evolution';
 import { previewEquip } from '../../core/gear';
-import { FORMATION_CONFIG, GEAR_CONFIG, SHOP_CONFIG, UNIT_MAP, t, FEATURES } from '../../data';
+import { EVOLUTIONS, FORMATION_CONFIG, GEAR_CONFIG, SHOP_CONFIG, UNIT_MAP, t, FEATURES } from '../../data';
 import { EventBus } from '../../game/EventBus';
 import { useGameStore } from '../store/useGameStore';
-import { gearName } from '../gearText';
+import { describeWay, gearName, wayName } from '../gearText';
 import { GearIcon, GearTray } from './GearTray';
 import { SpriteArt } from './SpriteArt';
 
@@ -120,6 +121,8 @@ export function FormationPanel(): React.ReactElement | null {
       />
     );
   };
+  const pickedUnit = runState.roster.find((unit) => unit.instanceId === picked);
+  const pickedWay = pickedUnit && evolutionOf(pickedUnit, EVOLUTIONS);
   const nameOf = (unit: UnitInstance) => t(UNIT_MAP[unit.definitionId]?.nameKey ?? unit.definitionId);
   const ghost = drag?.moved ? runState.roster.find((unit) => unit.instanceId === drag.unitId) : undefined;
 
@@ -196,6 +199,13 @@ export function FormationPanel(): React.ReactElement | null {
           </div>
         </div>
 
+        {pickedWay && (
+          <div id="picked-way" className="rounded-xl border border-amber-300/50 bg-[#1a2238] p-2.5 text-[11px] text-slate-200">
+            <p className="text-xs font-bold text-amber-200">◆ {wayName(pickedUnit!.definitionId, pickedWay.id)}</p>
+            <p className="leading-snug">{describeWay(pickedUnit!.definitionId, pickedWay).join(' · ')}</p>
+          </div>
+        )}
+
         {hasGear && (
           <GearTray
             bag={runState.gearBag}
@@ -204,7 +214,7 @@ export function FormationPanel(): React.ReactElement | null {
               setPickedGear(id);
               setPicked(null);
             }}
-            unit={runState.roster.find((unit) => unit.instanceId === picked)}
+            unit={pickedUnit}
           />
         )}
 

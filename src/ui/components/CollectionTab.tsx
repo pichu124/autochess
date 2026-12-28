@@ -4,6 +4,7 @@ import { BOND_CONFIG, ITEM_RARITIES, ITEM_TEMPLATES, SYNERGY_MAP, UNITS, UNIT_MA
 import { useGameStore } from '../store/useGameStore';
 import type { StarLevel } from '../../core/types';
 import { BondPanel, UnitPortrait } from './BondPanel';
+import { EvolutionWays } from './EvolutionModal';
 import { StatsPanel } from './StatsPanel';
 
 const CELL = 'min-h-[62px] rounded-lg border px-1.5 py-2 text-center text-[11px]';
@@ -39,7 +40,9 @@ function Collection(): React.ReactElement {
   const bonds = useGameStore((s) => s.saveState.bonds);
   const [openUnitId, setOpenUnitId] = useState<string | null>(null);
   const details = useRef<HTMLDivElement>(null);
-  useEffect(() => details.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }), [openUnitId]);
+  useEffect(() => {
+    details.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  }, [openUnitId]);
   const openUnit = openUnitId ? UNIT_MAP[openUnitId] : undefined;
 
   const seenUnits = UNITS.filter((unit) => collection.units[unit.id]).length;
@@ -102,6 +105,8 @@ function Collection(): React.ReactElement {
               {t(openUnit.ultimate.mastery.descriptionKey)}
             </p>
           )}
+          <p className="font-semibold text-amber-200">{t('evolution.ways')}</p>
+          <EvolutionWays unitId={openUnit.id} />
           <BondPanel unit={openUnit} star={Math.min(collection.units[openUnit.id] ?? 1, 3) as StarLevel} />
         </div>
       ) : (
