@@ -622,6 +622,16 @@ export const vi = {
   'tower.result.floors': 'Tầng đã dọn',
   'tower.result.gold': 'Vàng đã giữ',
   'settings.music': 'Nhạc',
+  'report.title': 'Tổng kết trận đấu',
+  'report.seconds': '{sec} giây',
+  'report.dealt': 'Sát thương',
+  'report.taken': 'Đỡ đòn',
+  'report.healed': 'Hồi máu',
+  'report.commander': 'Chỉ huy',
+  'report.best': 'Nhất',
+  'report.chip': '{amount} sát thương',
+  'report.open': 'Xem tổng kết trận cuối',
+  'hud.speed': 'Tốc độ giao tranh',
 } as const;
 
 export type I18nKey = keyof typeof vi;

@@ -29,3 +29,5 @@ export * from './relics';
 export * from './terrain';
 export * from './tower';
 export * from './music';
+export * from './fightReport';
+export * from './pace';

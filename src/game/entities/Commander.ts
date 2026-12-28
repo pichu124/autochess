@@ -125,6 +125,9 @@ export class Commander {
     }
   }
 
+  /** Everything lost to blows so far in this run. */
+  damageTaken = 0;
+
   /** Asked when health runs out: the share of health to go on with, 0 to fall. */
   onFatal: () => number = () => 0;
 
@@ -135,6 +138,7 @@ export class Commander {
       this.stats.def,
       this.stats.damageReductionPct,
     );
+    this.damageTaken += Math.min(this.hp, dealt);
     this.hp = Math.max(0, this.hp - dealt);
     this.updateHpBar();
     this.spawnFloatingText(isCrit ? `-${dealt}!` : `-${dealt}`, '#f87171', isCrit ? 16 : 13);

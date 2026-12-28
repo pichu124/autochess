@@ -1,4 +1,5 @@
 import type {
+  FightReport,
   DraftOption,
   GridCell,
   ItemInstance,
@@ -51,6 +52,8 @@ export interface GameEvents {
   /** The camera is showing a boss (its name), or is done (null). */
   'cinematic:bossIntro': { bossName: string | null };
   'cinematic:skip': undefined;
+  /** What everyone did in the fight that just ended. */
+  'combat:report': { report: FightReport };
   'tower:enterFloor': Record<string, never>;
   'tower:floorCleared': { floor: number };
   'stage:completed': { stageId: string; tier: number; goldEarned: number; expEarned: number };

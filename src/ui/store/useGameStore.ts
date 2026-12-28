@@ -19,6 +19,7 @@ import { applyTowerFloor } from '../../core/tower';
 import { getHighestSelectableTier, getIdleStageIndex } from '../../core/tiers';
 import { getTutorialStep } from '../../core/tutorial';
 import type {
+  FightReport,
   DraftOption,
   GameSettings,
   IdleRewardPreview,
@@ -114,6 +115,9 @@ interface GameStoreState {
   combatStatus: CombatStatus;
   activeBuffs: ActiveSkillBuffs;
   runEnded: RunEndedSummary | null;
+  /** Of the last fight, until the next one starts. */
+  fightReport: FightReport | null;
+  reportOpen: boolean;
   shopOpen: boolean;
   /** The squad board; the game waits while it is open. */
   formationOpen: boolean;
@@ -154,6 +158,7 @@ interface GameStoreState {
   setActiveMobileDrawer: (tab: MobileDrawerTab) => void;
   setShopOpen: (open: boolean) => void;
   setFormationOpen: (open: boolean) => void;
+  setReportOpen: (open: boolean) => void;
   pushToast: (text: string, tone: ToastMessage['tone']) => void;
   dismissToast: (id: number) => void;
   addInventoryItem: (item: ItemInstance) => void;
@@ -201,6 +206,8 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
     vortexRemainingSec: 0,
   },
   runEnded: null,
+  fightReport: null,
+  reportOpen: false,
   shopOpen: false,
   formationOpen: false,
   draftOptions: null,
@@ -293,6 +300,8 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
     const result = upgradePassiveTalent(saveState, talentId, PASSIVE_TALENTS);
     if (result.ok) commitSave(result.saveState);
   },
+
+  setReportOpen: (open) => set({ reportOpen: open }),
 
   toggleSetting: (key) => {
     const { saveState, commitSave } = get();
@@ -477,6 +486,10 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
       state.closeHub();
       return true;
     }
+    if (state.reportOpen) {
+      set({ reportOpen: false });
+      return true;
+    }
     if (state.formationOpen) {
       set({ formationOpen: false });
       return true;
@@ -516,12 +529,14 @@ export function bindGameEvents(): () => void {
   const teach = (signal: TutorialSignal) => useGameStore.getState().signalTutorial(signal);
 
   const isPaused = (state: GameStoreState) =>
-    state.hubTab !== null || state.idlePreview !== null || state.formationOpen;
+    state.hubTab !== null || state.idlePreview !== null || state.formationOpen || state.reportOpen;
 
   const unsubscribers: Array<() => void> = [
     EventBus.on('game:ready', () => {
       useGameStore.setState({
         runEnded: null,
+        fightReport: null,
+        reportOpen: false,
         shopOpen: false,
         formationOpen: false,
         draftOptions: null,
@@ -621,6 +636,8 @@ export function bindGameEvents(): () => void {
     EventBus.on('stage:completed', ({ stageId, tier, goldEarned, expEarned }) => {
       useGameStore.getState().recordStageCompletion(stageId, tier, goldEarned, expEarned);
     }),
+    EventBus.on('combat:started', () => useGameStore.setState({ fightReport: null, reportOpen: false })),
+    EventBus.on('combat:report', ({ report }) => useGameStore.setState({ fightReport: report })),
     EventBus.on('tower:floorCleared', ({ floor }) => {
       const { saveState, commitSave, pushToast } = useGameStore.getState();
       const next = applyTowerFloor(saveState, floor, TOWER_CONFIG, PROGRESSION_CONFIG);

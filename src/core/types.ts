@@ -933,6 +933,8 @@ export interface GameSettings {
   shake: boolean;
   /** Draw at the screen's full resolution. Off saves battery. */
   sharp: boolean;
+  /** Fights run at double speed. */
+  fast: boolean;
 }
 
 export interface SoundLayer {
@@ -1001,7 +1003,28 @@ export type MusicNote =
 
 export type ShakeStrength = 'light' | 'medium' | 'heavy';
 
+export interface FightReportRow {
+  id: string;
+  definitionId: string;
+  star: StarLevel;
+  dealt: number;
+  taken: number;
+  healed: number;
+}
+
+export interface FightReport {
+  isBoss: boolean;
+  victory: boolean;
+  seconds: number;
+  /** Most damage first. */
+  rows: FightReportRow[];
+}
+
 export interface FeelConfig {
+  /** How much faster fights run with the x2 button on. */
+  fightSpeed: number;
+  /** Longer steps are simulated in pieces. */
+  maxStepSec: number;
   shake: Record<ShakeStrength, { ms: number; intensity: number; vibrateMs: number }>;
   rareDropMinRarity: Rarity;
 }

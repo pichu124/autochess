@@ -100,6 +100,7 @@ import {
 import { EventBus, type GameEvents } from '../EventBus';
 import { GAME_HEIGHT, GAME_WIDTH, TEXT_RESOLUTION, applyRenderScale, getRenderScale, giveUpSharpness } from '../renderScale';
 import { FrameGuard } from '../../core/display';
+import { splitStep } from '../../core/pace';
 import { frameFight } from '../../core/fightView';
 import { RIG_TICK } from '../entities/CharacterRig';
 import { TerrainSystem } from '../systems/TerrainSystem';
@@ -1285,13 +1286,24 @@ export class ExploreCombatScene extends Phaser.Scene {
     // Phaser smooths deltaMs, which hides a slow device; rawDelta is the real frame time.
     if (getRenderScale() > 1 && this.frameGuard.push(this.game.loop.rawDelta)) giveUpSharpness(this.game);
 
+    if (!this.finale) {
+      const isFast = this.saveState.settings.fast && this.combat.isActive && !this.bossIntro;
+      this.setTimeScale(isFast ? FEEL_CONFIG.fightSpeed : 1);
+    }
     const realSec = Math.min(0.05, deltaMs / 1000);
     const dtSec = realSec * this.time.timeScale;
     this.updateCinematics(realSec);
     this.events.emit(RIG_TICK, dtSec);
     this.scenery.update(dtSec, this.commander);
-    if (this.runEnded || this.bossIntro) return;
+    const { steps, stepSec } = splitStep(dtSec, FEEL_CONFIG.maxStepSec);
+    for (let i = 0; i < steps; i += 1) {
+      // Any step may end the fight, open a card or start the boss's entrance.
+      if (this.runEnded || this.bossIntro || this.isPaused) return;
+      this.simulate(stepSec);
+    }
+  }
 
+  private simulate(dtSec: number): void {
     this.worldTime += dtSec;
 
     // Commander stays manually controllable even during combat (dodge AoE, scoop loot, cast skills)
@@ -1388,6 +1400,7 @@ export class ExploreCombatScene extends Phaser.Scene {
     this.fog.lightArea(camp.def.x, camp.def.y, ARENA_LIGHT_RADIUS);
     EventBus.emit('world:toast', { text: t('combat.startCamp'), tone: 'warning' });
     this.combat.startCombat({
+      commander: this.commander,
       campId: camp.def.id,
       isBoss: false,
       arenaX: camp.def.x,
@@ -1525,6 +1538,7 @@ export class ExploreCombatScene extends Phaser.Scene {
       tone: 'warning',
     });
     this.combat.startCombat({
+      commander: this.commander,
       campId: this.stage.boss.id,
       isBoss: true,
       arenaX: zone.x,
@@ -1628,10 +1642,16 @@ export class ExploreCombatScene extends Phaser.Scene {
   private damageEnemiesAround(x: number, y: number, radius: number, rawDamage: number): void {
     for (const enemy of this.getAllAliveEnemies()) {
       if (Math.hypot(enemy.x - x, enemy.y - y) > radius) continue;
-      if (enemy.takeDamage(computeMitigatedDamage(rawDamage, enemy.def))) {
-        this.handleEnemyKilled(enemy);
-      }
+      this.strikeByCommander(enemy, computeMitigatedDamage(rawDamage, enemy.def), false);
     }
+  }
+
+  private strikeByCommander(enemy: Enemy, damage: number, isCrit: boolean): boolean {
+    const before = enemy.hp;
+    const killed = enemy.takeDamage(damage, isCrit);
+    this.combat.creditCommander('dealt', before - enemy.hp);
+    if (killed) this.handleEnemyKilled(enemy);
+    return killed;
   }
 
   private blast(x: number, y: number, radius: number, rawDamage: number, color: number): void {
@@ -1859,11 +1879,11 @@ export class ExploreCombatScene extends Phaser.Scene {
     }
 
     if (skill.effect === 'aoe_heal') {
-      this.commander.heal(power);
+      this.combat.creditCommander('healed', this.commander.heal(power));
       const healed: Array<AutoUnit | Commander> = [this.commander];
       for (const unit of this.combat.isActive ? this.combat.fighters : this.squad) {
         if (unit.alive && Math.hypot(unit.x - this.commander.x, unit.y - this.commander.y) <= skill.radius) {
-          unit.heal(power);
+          this.combat.creditCommander('healed', unit.heal(power));
           healed.push(unit);
         }
       }
@@ -1917,12 +1937,7 @@ export class ExploreCombatScene extends Phaser.Scene {
           for (const enemy of candidates) {
             if (Math.hypot(enemy.x - tx, enemy.y - ty) <= skill.radius) {
               const dmg = computeMitigatedDamage(power, enemy.def);
-              const killed = enemy.takeDamage(dmg, true);
-              if (!killed) {
-                enemy.applyStun(skill.durationSec);
-              } else {
-                this.handleEnemyKilled(enemy);
-              }
+              if (!this.strikeByCommander(enemy, dmg, true)) enemy.applyStun(skill.durationSec);
             }
           }
         },

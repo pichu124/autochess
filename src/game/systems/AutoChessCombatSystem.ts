@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { COMMANDER_ROW, FightTally, type FightDeed } from '../../core/fightReport';
 import {
   COMBAT_GRID_COLS,
   COMBAT_GRID_ROWS,
@@ -29,6 +30,7 @@ import { type VfxSystem, hexColor } from './VfxSystem';
 export interface StartCombatParams {
   campId: string;
   isBoss: boolean;
+  commander: Commander;
   arenaX: number;
   arenaY: number;
   mapWidth: number;
@@ -93,6 +95,9 @@ export class AutoChessCombatSystem {
   private arenaCenterY = 0;
   private statusTimer = 0;
   private fightSec = 0;
+  private tally = new FightTally();
+  private commander: Commander | null = null;
+  private commanderHurtBefore = 0;
   /** Units that already used their second wind in this fight. */
   private readonly secondWindUsed = new Set<string>();
   /** Units whose gear already brought them back in this fight. */
@@ -140,11 +145,27 @@ export class AutoChessCombatSystem {
     const before = new Set(this.squad.map((u) => u.instance.instanceId));
     this.squad = squad;
     for (const unit of squad) {
+      this.enlist(unit);
       if (unit.alive && !before.has(unit.instance.instanceId)) {
         this.snapToCell(unit);
         unit.openFight(this.callbacks.getRelicRules().openingManaPct);
       }
     }
+  }
+
+  private enlist({ instance }: AutoUnit): void {
+    this.tally.join(instance.instanceId, instance.definitionId, instance.star);
+  }
+
+  /** Notes what a unit did for the report; helpers count for whoever called them. */
+  private credit(unit: AutoUnit, deed: FightDeed, amount: number): void {
+    const owner = this.helpers.find((helper) => helper.unit === unit)?.ownerId;
+    this.tally.add(owner ?? unit.instance.instanceId, deed, amount);
+  }
+
+  /** Same for the Commander's skills and relics. */
+  creditCommander(deed: FightDeed, amount: number): void {
+    this.tally.add(COMMANDER_ROW, deed, amount);
   }
 
   private snapToCell(unit: AutoUnit): void {
@@ -163,6 +184,10 @@ export class AutoChessCombatSystem {
     this.mapHeight = params.mapHeight;
     this.statusTimer = 0;
     this.fightSec = 0;
+    this.tally = new FightTally();
+    this.commander = params.commander;
+    this.commanderHurtBefore = params.commander.damageTaken;
+    for (const unit of params.squad) this.enlist(unit);
     this.secondWindUsed.clear();
     this.revived.clear();
 
@@ -481,12 +506,14 @@ export class AutoChessCombatSystem {
       this.vfx.shieldSpark(enemy.x, enemy.y, Math.atan2(from.y - enemy.y, from.x - enemy.x), enemy.archetype.radius);
     }
     const { executePct, lifestealPct } = by.gear;
-    if (lifestealPct > 0) by.drain((Math.min(dealt, enemy.hp) * lifestealPct) / 100);
+    if (lifestealPct > 0) this.credit(by, 'healed', by.drain((Math.min(dealt, enemy.hp) * lifestealPct) / 100));
+    const hpBefore = enemy.hp;
     let killed = enemy.takeDamage(dealt, isCrit);
     if (!killed && !enemy.isBoss && (enemy.hp / enemy.maxHp) * 100 < executePct) {
       this.vfx.crossCut(enemy.x, enemy.y, 0xef4444);
       killed = enemy.takeDamage(enemy.hp, true);
     }
+    this.credit(by, 'dealt', hpBefore - enemy.hp);
     if (killed) this.callbacks.onEnemyKilled(enemy);
     return killed;
   }
@@ -553,7 +580,9 @@ export class AutoChessCombatSystem {
 
   /** Damage that nothing dodges or softens, such as burning ground. */
   wound(unit: AutoUnit, damage: number, isCrit = false): void {
+    const before = unit.hp + unit.shield;
     unit.takeDamage(damage, isCrit);
+    this.credit(unit, 'taken', before - unit.hp - unit.shield);
     if (unit.alive) return;
     EventBus.emit('sfx:play', { id: 'unitDown' });
 
@@ -594,7 +623,9 @@ export class AutoChessCombatSystem {
     }
     const ult = unit.definition.ultimate;
     if (unit.gear.castHealPct > 0) {
-      for (const ally of this.fighters) ally.heal((ally.maxHp * unit.gear.castHealPct) / 100);
+      for (const ally of this.fighters) {
+        this.credit(unit, 'healed', ally.heal((ally.maxHp * unit.gear.castHealPct) / 100));
+      }
       this.vfx.ring(unit.x, unit.y, 110, 0xfcd34d, 480);
     }
     const starKey = String(unit.instance.star) as '1' | '2' | '3';
@@ -615,12 +646,12 @@ export class AutoChessCombatSystem {
       const healed: Array<AutoUnit | Commander> = [];
       for (const ally of this.fighters) {
         if (ally.alive && Math.hypot(ally.x - unit.x, ally.y - unit.y) <= ult.radius + 60) {
-          ally.heal(healAmount);
+          this.credit(unit, 'healed', ally.heal(healAmount));
           healed.push(ally);
         }
       }
       if (Math.hypot(commander.x - unit.x, commander.y - unit.y) <= ult.radius + 60) {
-        commander.heal(healAmount * 0.65);
+        this.credit(unit, 'healed', commander.heal(healAmount * 0.65));
         healed.push(commander);
       }
       playLook(healed);
@@ -1155,6 +1186,8 @@ export class AutoChessCombatSystem {
   }
 
   private finishCombat(campId: string, victory: boolean, isBoss: boolean): void {
+    this.creditCommander('taken', (this.commander?.damageTaken ?? 0) - this.commanderHurtBefore);
+    EventBus.emit('combat:report', { report: this.tally.report({ isBoss, victory, seconds: this.fightSec }) });
     this.clearVisuals();
     for (const unit of this.squad) {
       unit.closeFight();

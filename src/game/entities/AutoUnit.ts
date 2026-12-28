@@ -49,7 +49,7 @@ export class AutoUnit {
   /** Basic attacks landed in this fight. */
   hits = 0;
   /** Soaks up damage before health does; only lasts for the fight. */
-  private shield = 0;
+  shield = 0;
   private readonly shieldFill: Phaser.GameObjects.Rectangle;
   private regenAccum = 0;
   private facing: Facing = 1;
@@ -388,14 +388,15 @@ export class AutoUnit {
     }
   }
 
-  heal(amount: number): void {
-    if (!this.alive) return;
+  heal(amount: number): number {
+    if (!this.alive) return 0;
     const actual = Math.max(0, Math.min(this.maxHp - this.hp, Math.round(amount)));
     this.hp += actual;
     this.updateHpBar();
     if (actual > 0) {
       this.spawnFloatingText(`+${actual}`, '#4ade80', 11);
     }
+    return actual;
   }
 
   reviveAfterCombat(): void {

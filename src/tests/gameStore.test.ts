@@ -455,3 +455,24 @@ describe('endless tower', () => {
     expect(useGameStore.getState().saveState.commander.gold).toBeGreaterThan(0);
   });
 });
+
+describe('fight report', () => {
+  const report = { isBoss: false, victory: true, seconds: 9, rows: [] };
+
+  it('waits after a fight, opens on request, pauses the game and closes with Back', () => {
+    const unbind = bindGameEvents();
+    const pauses: boolean[] = [];
+    const stop = EventBus.on('game:pauseChanged', ({ paused }) => pauses.push(paused));
+    seed();
+    EventBus.emit('combat:report', { report });
+    expect(useGameStore.getState()).toMatchObject({ fightReport: report, reportOpen: false });
+    useGameStore.getState().setReportOpen(true);
+    expect(useGameStore.getState().handleBack()).toBe(true);
+    expect(useGameStore.getState().reportOpen).toBe(false);
+    expect(pauses).toEqual([true, false]);
+    EventBus.emit('combat:started', { campId: 'x', isBoss: false });
+    expect(useGameStore.getState().fightReport).toBeNull();
+    stop();
+    unbind();
+  });
+});

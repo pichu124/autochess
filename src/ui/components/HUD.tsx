@@ -5,6 +5,7 @@ import { getHighestSelectableTier } from '../../core/tiers';
 import {
   ACTIVE_SKILLS,
   ENEMY_MAP,
+  FEEL_CONFIG,
   PROGRESSION_CONFIG,
   QUEST_CONFIG,
   STAGE_MAP,
@@ -16,6 +17,7 @@ import { EventBus } from '../../game/EventBus';
 import { useGameStore } from '../store/useGameStore';
 import { TutorialHint } from './TutorialHint';
 import { RelicIcon } from './RelicModal';
+import { ReportChip } from './FightReport';
 import { SpriteArt } from './SpriteArt';
 
 export function HUD(): React.ReactElement {
@@ -36,6 +38,9 @@ export function HUD(): React.ReactElement {
   const activeMobileDrawer = useGameStore((s) => s.activeMobileDrawer);
   const setActiveMobileDrawer = useGameStore((s) => s.setActiveMobileDrawer);
   const startStage = useGameStore((s) => s.startStage);
+  const toggleSetting = useGameStore((s) => s.toggleSetting);
+  const setReportOpen = useGameStore((s) => s.setReportOpen);
+  const hasReport = useGameStore((s) => s.fightReport !== null);
   const openHub = useGameStore((s) => s.openHub);
   const saveState = useGameStore((s) => s.saveState);
   const hubBadge =
@@ -295,6 +300,26 @@ export function HUD(): React.ReactElement {
           </button>
         )}
 
+        <div className="flex items-end justify-between">
+          {combatStatus.active ? <span /> : <ReportChip />}
+          {combatStatus.active && (
+            <button
+              type="button"
+              id="btn-fight-speed"
+              aria-label={t('hud.speed')}
+              aria-pressed={saveState.settings.fast}
+              onClick={() => toggleSetting('fast')}
+              className={`pointer-events-auto rounded-lg border px-3.5 py-1.5 text-sm font-extrabold shadow backdrop-blur-sm transition ${
+                saveState.settings.fast
+                  ? 'border-amber-300 bg-amber-400 text-slate-950'
+                  : 'border-[#475569] bg-[#0b101d]/85 text-slate-200'
+              }`}
+            >
+              x{saveState.settings.fast ? FEEL_CONFIG.fightSpeed : 1}
+            </button>
+          )}
+        </div>
+
         {/* Action Row: Mobile Drawers (< lg) + Shop Button (always visible) */}
         <div className="pointer-events-auto flex items-center justify-between gap-2">
           <div className="flex gap-1.5 lg:hidden">
@@ -519,6 +544,16 @@ export function HUD(): React.ReactElement {
             >
               {t('run.retry')}
             </button>
+            {hasReport && (
+              <button
+                type="button"
+                id="btn-run-report"
+                onClick={() => setReportOpen(true)}
+                className="w-full rounded-xl border border-[#334155] bg-[#162038] py-2 text-sm font-bold text-slate-100 transition hover:bg-[#1e2c4d]"
+              >
+                {t('report.open')}
+              </button>
+            )}
             <button
               type="button"
               id="btn-run-hub"
