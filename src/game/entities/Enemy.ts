@@ -56,6 +56,11 @@ export class Enemy {
   dashRemainingSec = 0;
   /** Time left standing still while a special move is announced. */
   castRemainingSec = 0;
+  /** What it is turned to: the side its shield covers. */
+  watching = { x: 0, y: 0 };
+  /** Counts toward the next use of its special behaviour. */
+  behaviorTimer = 0;
+  private lastBlockTextAt = -Infinity;
   private enraged = false;
   private facing: Facing = -1;
   private readonly aura: Phaser.GameObjects.Image;
@@ -124,6 +129,20 @@ export class Enemy {
 
     const children: Phaser.GameObjects.GameObject[] = [shadow, this.aura, this.rig.view, this.hpBack, this.hpFill, this.stunBadge];
 
+    if (archetype.dropMinRarity) {
+      children.push(
+        scene.add
+          .text(0, barY - 10, t(archetype.nameKey), {
+            resolution: TEXT_RESOLUTION,
+            fontSize: '10px',
+            fontStyle: 'bold',
+            color: '#fde047',
+            stroke: '#3b2204',
+            strokeThickness: 3,
+          })
+          .setOrigin(0.5),
+      );
+    }
     if (isBoss) {
       const badge = scene.add
         .text(0, barY - 22, `${t('world.boss.label')}: ${t(archetype.nameKey)}`, {
@@ -274,6 +293,36 @@ export class Enemy {
 
   playAttack(): void {
     this.rig.strike();
+  }
+
+  mend(amount: number): void {
+    if (!this.alive) return;
+    const healed = Math.min(this.maxHp - this.hp, Math.round(amount));
+    if (healed <= 0) return;
+    this.hp += healed;
+    this.updateHpBar();
+    this.spawnFloatingText(`+${healed}`, '#86efac', 13);
+  }
+
+  showBlock(): void {
+    const now = this.scene.time.now;
+    if (now - this.lastBlockTextAt < 600) return;
+    this.lastBlockTextAt = now;
+    this.spawnFloatingText(t('combat.blocked'), '#cbd5e1', 11);
+  }
+
+  /** Swells up while the fuse burns. */
+  lightFuse(seconds: number): void {
+    this.rig.play('roar');
+    this.scene.tweens.add({
+      targets: this.container,
+      scale: 1.22,
+      duration: (seconds * 1000) / 6,
+      yoyo: true,
+      repeat: 2,
+      ease: 'Sine.easeInOut',
+      onComplete: () => this.container.setScale(1),
+    });
   }
 
   /** Rears back while a special move is announced. */

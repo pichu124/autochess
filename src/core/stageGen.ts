@@ -30,6 +30,13 @@ function pickWeighted<T extends { weight: number }>(
   return picked;
 }
 
+/** Never the first camp, where the squad is still small. */
+function rollEliteCamp(base: StageDefinition, rng: () => number): string | null {
+  const camps = base.camps.slice(1);
+  if (rng() * 100 >= base.elite.chancePct) return null;
+  return camps[Math.floor(rng() * camps.length)]?.id ?? null;
+}
+
 function tryLayout(
   base: StageDefinition,
   events: readonly WorldEventDefinition[],
@@ -113,7 +120,7 @@ function tryLayout(
     eventPoints.push({ id: `event_${event.id}`, eventId: event.id, ...point });
   }
 
-  return { stage: { ...base, camps, chests, shrines, boss }, eventPoints };
+  return { stage: { ...base, camps, chests, shrines, boss }, eventPoints, eliteCampId: rollEliteCamp(base, rng) };
 }
 
 /** Rearranges a stage for one run. Falls back to the hand-made layout if nothing fits. */
@@ -127,5 +134,5 @@ export function generateRunStage(
     const layout = tryLayout(base, events, config, rng);
     if (layout) return layout;
   }
-  return { stage: base, eventPoints: [] };
+  return { stage: base, eventPoints: [], eliteCampId: rollEliteCamp(base, rng) };
 }

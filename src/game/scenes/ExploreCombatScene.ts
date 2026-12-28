@@ -188,6 +188,7 @@ interface Finale {
 export class ExploreCombatScene extends Phaser.Scene {
   private stage!: StageDefinition;
   private eventPoints: WorldEventPoint[] = [];
+  private eliteCampId: string | null = null;
   private layoutSeed = 0;
   private tier = 0;
   private tierMods: TierModifiers = getTierModifiers(0, TIER_CONFIG);
@@ -252,7 +253,7 @@ export class ExploreCombatScene extends Phaser.Scene {
     this.tier = data.tier ?? 0;
     this.tierMods = getTierModifiers(this.tier, TIER_CONFIG);
     this.layoutSeed = Math.floor(Math.random() * 0xffffffff);
-    const { stage, eventPoints } = generateRunStage(
+    const { stage, eventPoints, eliteCampId } = generateRunStage(
       base,
       WORLD_EVENTS,
       RUN_VARIATION_CONFIG,
@@ -260,6 +261,7 @@ export class ExploreCombatScene extends Phaser.Scene {
     );
     this.stage = stage;
     this.eventPoints = eventPoints;
+    this.eliteCampId = eliteCampId;
   }
 
   create(): void {
@@ -834,11 +836,12 @@ export class ExploreCombatScene extends Phaser.Scene {
 
   private spawnCamps(): void {
     this.stage.camps.forEach((def, index) => {
-      const ring = this.add.circle(def.x, def.y, def.aggroRadius, 0xef4444, 0.05).setDepth(8);
-      ring.setStrokeStyle(2, 0xf87171, 0.32);
+      const hasElite = def.id === this.eliteCampId;
+      const ring = this.add.circle(def.x, def.y, def.aggroRadius, hasElite ? 0xfbbf24 : 0xef4444, 0.05).setDepth(8);
+      ring.setStrokeStyle(2, hasElite ? 0xfbbf24 : 0xf87171, hasElite ? 0.6 : 0.32);
 
       const label = this.add
-        .text(def.x, def.y - def.aggroRadius + 18, t('world.camp.label', { num: index + 1 }), {
+        .text(def.x, def.y - def.aggroRadius + 18, t(hasElite ? 'world.camp.elite' : 'world.camp.label', { num: index + 1 }), {
           resolution: TEXT_RESOLUTION,
           fontSize: '12px',
           fontStyle: 'bold',
@@ -851,7 +854,8 @@ export class ExploreCombatScene extends Phaser.Scene {
 
       const enemies: Enemy[] = [];
       let spawnIdx = 0;
-      for (const group of def.enemies) {
+      const groups = hasElite ? [...def.enemies, { archetypeId: this.stage.elite.archetypeId, count: 1 }] : def.enemies;
+      for (const group of groups) {
         const arch = ENEMY_MAP[group.archetypeId];
         if (!arch) continue;
         for (let i = 0; i < group.count; i += 1) {
@@ -1361,6 +1365,15 @@ export class ExploreCombatScene extends Phaser.Scene {
         new LootDrop(this, { kind: 'gold', x: enemy.x, y: enemy.y, amount: enemy.goldReward }),
         new LootDrop(this, { kind: 'exp', x: enemy.x, y: enemy.y, amount: enemy.expReward }),
       );
+    }
+    const { dropMinRarity } = enemy.archetype;
+    if (dropMinRarity) {
+      this.dropItem(
+        rollLootDrop(this.lootStage, ITEM_TEMPLATES, ITEM_RARITIES, this.nextItemId, Math.random, dropMinRarity),
+        enemy.x,
+        enemy.y,
+      );
+      EventBus.emit('world:toast', { text: t('world.elite.drop', { name: t(enemy.archetype.nameKey) }), tone: 'loot' });
     }
     if (this.runEffects.corpseBlastPct > 0) {
       this.blast(

@@ -3,6 +3,7 @@
 import effects
 import heroes
 import monsters
+import brood
 import recruits
 import scenery
 import squad
@@ -107,6 +108,10 @@ CHARACTERS = {
         "scale": 0.92,
         "order": ["armF", "legF", "legB", "body", "head", "armB"],
     },
+    "enemy_spore_bomb": {"model": brood.spore_bomb, "scale": 0.84, "order": ["legB", "legF", "orb", "body"]},
+    "enemy_moss_witch": {"model": brood.moss_witch, "scale": 0.94, "order": ["body", "head", "armB", "orb", "armF"]},
+    "enemy_shield_guard": {"model": brood.shield_guard, "scale": 0.98, "order": ["cloak", "armB", "legB", "legF", "body", "head", "armF"]},
+    "enemy_gold_champion": {"model": brood.gold_champion, "scale": 0.84, "order": ["cloak", "legB", "legF", "body", "head", "armB", "armF"]},
     "enemy_boss_mist_treant": {
         "model": monsters.mist_treant,
         "yaw": 18,

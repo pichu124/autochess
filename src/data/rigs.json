@@ -24,6 +24,10 @@
     "enemy_forest_wolf": { "gait": "walk", "attack": "bite" },
     "enemy_void_wraith": { "gait": "hover", "attack": "cast" },
     "enemy_stone_golem": { "gait": "walk", "attack": "hammer" },
+    "enemy_spore_bomb": { "gait": "hop", "attack": "pounce" },
+    "enemy_moss_witch": { "gait": "walk", "attack": "cast" },
+    "enemy_shield_guard": { "gait": "walk", "attack": "bash" },
+    "enemy_gold_champion": { "gait": "walk", "attack": "hammer" },
     "enemy_boss_mist_treant": { "gait": "walk", "attack": "claws" },
     "enemy_boss_ruin_warden": { "gait": "walk", "attack": "hammer" }
   },

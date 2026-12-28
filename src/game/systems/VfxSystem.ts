@@ -578,6 +578,48 @@ export class VfxSystem {
     this.rise(x, y + 10, 18, [color, 0xffffff], 8);
   }
 
+  /** A blow glances off a raised shield. */
+  shieldSpark(x: number, y: number, angle: number, radius: number): void {
+    const at = { x: x + Math.cos(angle) * radius * 1.1, y: y + Math.sin(angle) * radius * 1.1 };
+    this.ring(at.x, at.y, radius * 0.8, 0xe2e8f0, 200);
+    this.burst(at.x, at.y, [0xffffff, 0xfbbf24], 5, { speed: 170, lifeMs: 260, scale: 0.7 });
+  }
+
+  /** Motes of life flying from a healer to its friend. */
+  mendBeam(from: Point, to: Point, color: number): void {
+    this.runeCircle(from.x, from.y + 14, 30, color, 520);
+    for (let i = 0; i < 6; i += 1) {
+      const mote = this.scene.add.image(from.x, from.y - 14, 'fx_glow').setDisplaySize(20, 20).setTint(color).setBlendMode(Phaser.BlendModes.ADD).setDepth(AIR_DEPTH);
+      const side = (i % 2 === 0 ? 1 : -1) * (14 + i * 4);
+      const middle = { x: (from.x + to.x) / 2 + side, y: (from.y + to.y) / 2 - 26 };
+      const flight = { t: 0 };
+      this.scene.tweens.add({
+        targets: flight,
+        t: 1,
+        delay: i * 45,
+        duration: 340,
+        onUpdate: () => {
+          const { t } = flight;
+          mote.setPosition(
+            (1 - t) ** 2 * from.x + 2 * t * (1 - t) * middle.x + t * t * to.x,
+            (1 - t) ** 2 * (from.y - 14) + 2 * t * (1 - t) * middle.y + t * t * to.y,
+          );
+        },
+        onComplete: () => mote.destroy(),
+      });
+    }
+    this.healTouch(to, color, 0xd9f99d);
+  }
+
+  /** A mushroom bursts into a cloud. */
+  sporeBlast(x: number, y: number, radius: number, color: number): void {
+    this.glow(x, y, radius * 1.4, 0xfbbf24, 320);
+    this.puff(x, y, radius * 2.1, color, 620);
+    this.puff(x - radius * 0.3, y - 10, radius * 1.3, 0xfbbf24, 460);
+    this.ring(x, y, radius, 0xfde047, 380);
+    this.burst(x, y, [color, 0xfbbf24, 0xfff7ed], 18, { speed: 280, lifeMs: 560 });
+  }
+
   /** Something just froze. */
   iceTouch(x: number, y: number, radius: number): void {
     this.growIce(x, y, radius * 1.3, 0xbae6fd);

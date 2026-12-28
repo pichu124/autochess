@@ -18,10 +18,13 @@ interface ActiveTelegraph {
   innerFill: Phaser.GameObjects.Shape;
   meteorSprite?: Phaser.GameObjects.Image;
   rune?: Phaser.GameObjects.Image;
+  isCancelled?: () => boolean;
   onDetonate: () => void;
 }
 
 export interface EnemyTelegraphParams {
+  /** Checked every frame; once true the warning disappears and nothing lands. */
+  isCancelled?: () => boolean;
   x: number;
   y: number;
   radius: number;
@@ -67,6 +70,7 @@ export class AoETelegraphSystem {
       elapsedSec: 0,
       outerRing,
       innerFill,
+      isCancelled: params.isCancelled,
       onDetonate: params.onDetonate,
     });
   }
@@ -140,6 +144,11 @@ export class AoETelegraphSystem {
     const remaining: ActiveTelegraph[] = [];
 
     for (const entry of this.telegraphs) {
+      if (entry.isCancelled?.()) {
+        entry.outerRing.destroy();
+        entry.innerFill.destroy();
+        continue;
+      }
       entry.elapsedSec += dtSec;
       const progress = Math.min(1, entry.elapsedSec / entry.durationSec);
       const scale = Math.max(0.05, progress);

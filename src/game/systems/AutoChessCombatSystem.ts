@@ -13,7 +13,8 @@ import {
 } from '../../core/combat';
 import { MELEE_RANGE, isCovered, pickCrowdedRow } from '../../core/formation';
 import { type Lane, isInsideLane, ringAngles, tickBossPhase } from '../../core/bossPhase';
-import type { BossAbility, RunEffects } from '../../core/types';
+import { blocksFromFront, pickHealTarget } from '../../core/enemyBehavior';
+import type { BossAbility, EnemyBehavior, RunEffects } from '../../core/types';
 import { buildSummon, landBehind, pickLeapTarget, weakestTargets } from '../../core/roles';
 import { ASSASSIN_CONFIG, CONTROL_CONFIG, FORMATION_CONFIG, PROGRESSION_CONFIG, STAR_SCALING, SUMMON_MAP, VFX_CONFIG, t } from '../../data';
 import { EventBus } from '../EventBus';
@@ -343,6 +344,13 @@ export class AutoChessCombatSystem {
       const targetX = targetUnit ? targetUnit.x : commander.x;
       const targetY = targetUnit ? targetUnit.y : commander.y;
       const dist = Math.hypot(targetX - enemy.x, targetY - enemy.y);
+      enemy.watching = { x: targetX, y: targetY };
+      const { behavior } = enemy.archetype;
+      if (behavior?.kind === 'healer') this.mendFriends(enemy, behavior, dtSec);
+      if (behavior?.kind === 'exploder' && dist <= enemy.range) {
+        this.lightFuse(enemy, behavior, commander);
+        continue;
+      }
 
       if (dist > enemy.range) {
         enemy.moveToward(targetX, targetY, dtSec);
@@ -395,11 +403,10 @@ export class AutoChessCombatSystem {
         critDamagePct: unit.effectiveStats.critDamagePct,
         targetDef: target.def,
       });
-      const killed = target.takeDamage(damage, isCrit);
+      const killed = this.hurtEnemy(target, damage, isCrit, unit, unit);
       EventBus.emit('sfx:play', { id: isCrit ? 'crit' : 'hit' });
-      if (isCrit) this.bounceCrit(target, damage);
-      if (killed) this.callbacks.onEnemyKilled(target);
-      else if (Math.random() * 100 < this.callbacks.getEffects().freezeChancePct) {
+      if (isCrit) this.bounceCrit(unit, target, damage);
+      if (!killed && Math.random() * 100 < this.callbacks.getEffects().freezeChancePct) {
         this.freeze(target, CONTROL_CONFIG.attackFreezeSec);
       }
     };
@@ -431,7 +438,24 @@ export class AutoChessCombatSystem {
     if (enemy.applyFreeze(seconds)) this.vfx.iceTouch(enemy.x, enemy.y, enemy.archetype.radius);
   }
 
-  private bounceCrit(from: Enemy, damage: number): void {
+  /**
+   * Every blow of the player's side goes through here. `from` is set for aimed blows, which a raised shield can
+   * catch; blasts and magic have none.
+   */
+  private hurtEnemy(enemy: Enemy, damage: number, isCrit: boolean, _by: AutoUnit, from?: { x: number; y: number }): boolean {
+    let dealt = damage;
+    const behavior = enemy.archetype.behavior;
+    if (behavior?.kind === 'shield' && from && enemy.stunRemainingSec <= 0 && blocksFromFront(enemy, enemy.watching, from)) {
+      dealt *= 1 - behavior.blockPct / 100;
+      enemy.showBlock();
+      this.vfx.shieldSpark(enemy.x, enemy.y, Math.atan2(from.y - enemy.y, from.x - enemy.x), enemy.archetype.radius);
+    }
+    const killed = enemy.takeDamage(dealt, isCrit);
+    if (killed) this.callbacks.onEnemyKilled(enemy);
+    return killed;
+  }
+
+  private bounceCrit(by: AutoUnit, from: Enemy, damage: number): void {
     const { critBouncePct } = this.callbacks.getEffects();
     if (critBouncePct <= 0) return;
     const next = this.getAliveEnemies()
@@ -450,7 +474,7 @@ export class AutoChessCombatSystem {
         speed: 620,
         radius: 5,
         onHit: () => {
-          if (next.takeDamage((damage * critBouncePct) / 100)) this.callbacks.onEnemyKilled(next);
+          if (next.alive) this.hurtEnemy(next, (damage * critBouncePct) / 100, false, by);
         },
       }),
     );
@@ -517,11 +541,10 @@ export class AutoChessCombatSystem {
       for (const enemy of this.getAliveEnemies()) {
         if (Math.hypot(enemy.x - primaryTarget.x, enemy.y - primaryTarget.y) <= hitRadius) {
           const dmg = computeMitigatedDamage(basePower, enemy.def);
-          const killed = enemy.takeDamage(dmg, true);
+          const killed = this.hurtEnemy(enemy, dmg, true, unit);
           if (!killed && ult.durationSec) {
             enemy.applyStun(ult.durationSec);
           }
-          if (killed) this.callbacks.onEnemyKilled(enemy);
         }
       }
       return;
@@ -542,8 +565,7 @@ export class AutoChessCombatSystem {
             onHit: () => {
               if (!tgt.alive) return;
               const dmg = computeMitigatedDamage(basePower * 0.78, tgt.def);
-              const killed = tgt.takeDamage(dmg, true);
-              if (killed) this.callbacks.onEnemyKilled(tgt);
+              this.hurtEnemy(tgt, dmg, true, unit, unit);
             },
           }),
         );
@@ -564,8 +586,9 @@ export class AutoChessCombatSystem {
     if (ult.effect === 'freeze_nova') {
       for (const enemy of this.getAliveEnemies()) {
         if (Math.hypot(enemy.x - primaryTarget.x, enemy.y - primaryTarget.y) > ult.radius) continue;
-        if (enemy.takeDamage(computeMitigatedDamage(basePower, enemy.def), true)) this.callbacks.onEnemyKilled(enemy);
-        else this.freeze(enemy, ult.durationSec ?? CONTROL_CONFIG.attackFreezeSec);
+        if (!this.hurtEnemy(enemy, computeMitigatedDamage(basePower, enemy.def), true, unit)) {
+          this.freeze(enemy, ult.durationSec ?? CONTROL_CONFIG.attackFreezeSec);
+        }
       }
       return;
     }
@@ -574,8 +597,7 @@ export class AutoChessCombatSystem {
     for (const enemy of this.getAliveEnemies()) {
       if (Math.hypot(enemy.x - primaryTarget.x, enemy.y - primaryTarget.y) <= ult.radius) {
         const dmg = computeMitigatedDamage(basePower, enemy.def);
-        const killed = enemy.takeDamage(dmg, true);
-        if (killed) this.callbacks.onEnemyKilled(enemy);
+        this.hurtEnemy(enemy, dmg, true, unit);
       }
     }
   }
@@ -601,7 +623,7 @@ export class AutoChessCombatSystem {
           unit.playAttack();
           this.vfx.crossCut(target.x, target.y, color);
           EventBus.emit('sfx:play', { id: 'crit' });
-          if (target.takeDamage(computeMitigatedDamage(power, target.def), true)) this.callbacks.onEnemyKilled(target);
+          this.hurtEnemy(target, computeMitigatedDamage(power, target.def), true, unit, unit);
         });
       });
     }
@@ -691,6 +713,46 @@ export class AutoChessCombatSystem {
       );
       dealHit();
     }
+  }
+
+  private mendFriends(healer: Enemy, behavior: Extract<EnemyBehavior, { kind: 'healer' }>, dtSec: number): void {
+    healer.behaviorTimer += dtSec;
+    if (healer.behaviorTimer < behavior.intervalSec) return;
+    const friend = pickHealTarget(healer, this.getAliveEnemies(), behavior.range);
+    if (!friend) return;
+    healer.behaviorTimer = 0;
+    healer.playAttack();
+    friend.mend((friend.maxHp * behavior.healPct) / 100);
+    this.vfx.mendBeam(healer, friend, hexColor(healer.archetype.color));
+  }
+
+  /** Stands still while the fuse burns; a stun or a kill in that time puts it out. */
+  private lightFuse(bomb: Enemy, behavior: Extract<EnemyBehavior, { kind: 'exploder' }>, commander: Commander): void {
+    bomb.castRemainingSec = behavior.fuseSec + 0.1;
+    bomb.lightFuse(behavior.fuseSec);
+    EventBus.emit('sfx:play', { id: 'warn' });
+    const { x, y } = bomb;
+    this.telegraphs.spawnEnemyTelegraph({
+      x,
+      y,
+      radius: behavior.radius,
+      durationSec: behavior.fuseSec,
+      isCancelled: () => !bomb.alive || bomb.stunRemainingSec > 0,
+      onDetonate: () => {
+        if (!this.activeCampId) return;
+        const damage = Math.round(bomb.atk * behavior.damageMult);
+        this.vfx.sporeBlast(x, y, behavior.radius, hexColor(bomb.archetype.color));
+        EventBus.emit('fx:shake', { strength: 'light' });
+        const distance = Math.hypot(commander.x - x, commander.y - y);
+        if (distance <= behavior.radius) commander.takeDamage(damage, true);
+        else if (distance <= behavior.radius + 55) commander.showDodgeText();
+        for (const unit of this.fighters) {
+          if (unit.alive && Math.hypot(unit.x - x, unit.y - y) <= behavior.radius) this.hitUnit(unit, damage);
+        }
+        bomb.takeDamage(bomb.hp);
+        this.callbacks.onEnemyKilled(bomb);
+      },
+    });
   }
 
   private announceEnrage(boss: Enemy): void {

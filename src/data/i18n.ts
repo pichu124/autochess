@@ -502,6 +502,14 @@ export const vi = {
   'summon.sprout.name': 'Mầm Cây',
   'summon.frost_turret.name': 'Tháp Băng',
   'combat.freeze': 'ĐÓNG BĂNG!',
+  'enemy.spore_bomb.name': 'Nấm Nổ',
+  'enemy.moss_witch.name': 'Phù Thủy Rêu',
+  'enemy.shield_guard.name': 'Lính Khiên Cổ',
+  'enemy.gold_champion.name': 'Kỵ Sĩ Hoàng Kim',
+  'combat.blocked': 'CHẶN',
+
+  'world.camp.elite': 'Trại {num} · Tinh Anh',
+  'world.elite.drop': '{name} gục ngã, rơi đồ hiếm!',
 } as const;
 
 export type I18nKey = keyof typeof vi;

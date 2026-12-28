@@ -67,6 +67,103 @@
       }
     },
     {
+      "id": "spore_bomb",
+      "nameKey": "enemy.spore_bomb.name",
+      "role": "melee",
+      "hp": 430,
+      "atk": 80,
+      "def": 4,
+      "attackSpeed": 0.6,
+      "range": 54,
+      "moveSpeed": 120,
+      "goldReward": 7,
+      "expReward": 14,
+      "color": "#ef4444",
+      "radius": 18,
+      "behavior": {
+        "kind": "exploder",
+        "fuseSec": 1.1,
+        "radius": 92,
+        "damageMult": 1.9
+      }
+    },
+    {
+      "id": "moss_witch",
+      "nameKey": "enemy.moss_witch.name",
+      "role": "ranged",
+      "hp": 450,
+      "atk": 46,
+      "def": 8,
+      "attackSpeed": 0.7,
+      "range": 200,
+      "moveSpeed": 92,
+      "goldReward": 11,
+      "expReward": 20,
+      "color": "#4ade80",
+      "radius": 17,
+      "behavior": {
+        "kind": "healer",
+        "intervalSec": 3,
+        "healPct": 13,
+        "range": 340
+      }
+    },
+    {
+      "id": "shield_guard",
+      "nameKey": "enemy.shield_guard.name",
+      "role": "tank",
+      "hp": 820,
+      "atk": 62,
+      "def": 16,
+      "attackSpeed": 0.68,
+      "range": 60,
+      "moveSpeed": 84,
+      "goldReward": 12,
+      "expReward": 22,
+      "color": "#94a3b8",
+      "radius": 20,
+      "behavior": {
+        "kind": "shield",
+        "blockPct": 70
+      }
+    },
+    {
+      "id": "gold_champion",
+      "nameKey": "enemy.gold_champion.name",
+      "role": "tank",
+      "hp": 1850,
+      "atk": 96,
+      "def": 22,
+      "attackSpeed": 0.75,
+      "range": 70,
+      "moveSpeed": 96,
+      "goldReward": 32,
+      "expReward": 48,
+      "color": "#fbbf24",
+      "radius": 27,
+      "dropMinRarity": "rare",
+      "bossConfig": {
+        "slamCooldownSec": 7,
+        "slamTelegraphSec": 1.4,
+        "slamRadius": 92,
+        "slamDamageMult": 1.5,
+        "phase": {
+          "hpPct": 60,
+          "firstDelaySec": 1,
+          "intervalSec": 6,
+          "abilities": [
+            {
+              "kind": "charge",
+              "telegraphSec": 1.1,
+              "width": 70,
+              "length": 320,
+              "damageMult": 1.4
+            }
+          ]
+        }
+      }
+    },
+    {
       "id": "boss_mist_treant",
       "nameKey": "enemy.boss_mist_treant.name",
       "role": "boss",
@@ -90,11 +187,28 @@
           "firstDelaySec": 1.2,
           "intervalSec": 5.5,
           "abilities": [
-            { "kind": "summon", "telegraphSec": 0.8, "archetypeId": "mist_slime", "count": 2, "maxAlive": 4 },
-            { "kind": "row_strike", "telegraphSec": 1.6, "damageMult": 1.3 },
             {
-              "kind": "bullet_ring", "telegraphSec": 1.1, "bullets": 10, "waves": 1, "waveGapSec": 0.6,
-              "speed": 150, "range": 420, "bulletRadius": 9, "damageMult": 0.7
+              "kind": "summon",
+              "telegraphSec": 0.8,
+              "archetypeId": "mist_slime",
+              "count": 2,
+              "maxAlive": 4
+            },
+            {
+              "kind": "row_strike",
+              "telegraphSec": 1.6,
+              "damageMult": 1.3
+            },
+            {
+              "kind": "bullet_ring",
+              "telegraphSec": 1.1,
+              "bullets": 10,
+              "waves": 1,
+              "waveGapSec": 0.6,
+              "speed": 150,
+              "range": 420,
+              "bulletRadius": 9,
+              "damageMult": 0.7
             }
           ]
         }
@@ -124,13 +238,36 @@
           "firstDelaySec": 1.2,
           "intervalSec": 4.6,
           "abilities": [
-            { "kind": "charge", "telegraphSec": 1.1, "width": 90, "length": 420, "damageMult": 1.6 },
             {
-              "kind": "bullet_ring", "telegraphSec": 1.0, "bullets": 12, "waves": 2, "waveGapSec": 0.6,
-              "speed": 175, "range": 480, "bulletRadius": 9, "damageMult": 0.7
+              "kind": "charge",
+              "telegraphSec": 1.1,
+              "width": 90,
+              "length": 420,
+              "damageMult": 1.6
             },
-            { "kind": "row_strike", "telegraphSec": 1.4, "damageMult": 1.4 },
-            { "kind": "summon", "telegraphSec": 0.8, "archetypeId": "void_wraith", "count": 1, "maxAlive": 2 }
+            {
+              "kind": "bullet_ring",
+              "telegraphSec": 1.0,
+              "bullets": 12,
+              "waves": 2,
+              "waveGapSec": 0.6,
+              "speed": 175,
+              "range": 480,
+              "bulletRadius": 9,
+              "damageMult": 0.7
+            },
+            {
+              "kind": "row_strike",
+              "telegraphSec": 1.4,
+              "damageMult": 1.4
+            },
+            {
+              "kind": "summon",
+              "telegraphSec": 0.8,
+              "archetypeId": "void_wraith",
+              "count": 1,
+              "maxAlive": 2
+            }
           ]
         }
       }
@@ -146,14 +283,22 @@
       "mapWidth": 1440,
       "mapHeight": 1920,
       "tileSize": 48,
-      "spawnPoint": { "x": 720, "y": 1720 },
+      "spawnPoint": {
+        "x": 720,
+        "y": 1720
+      },
       "camps": [
         {
           "id": "s1_camp_1",
           "x": 520,
           "y": 1420,
           "aggroRadius": 180,
-          "enemies": [{ "archetypeId": "mist_slime", "count": 3 }],
+          "enemies": [
+            {
+              "archetypeId": "mist_slime",
+              "count": 3
+            }
+          ],
           "lootChance": 0.45
         },
         {
@@ -162,8 +307,14 @@
           "y": 1220,
           "aggroRadius": 180,
           "enemies": [
-            { "archetypeId": "mist_slime", "count": 2 },
-            { "archetypeId": "forest_wolf", "count": 1 }
+            {
+              "archetypeId": "mist_slime",
+              "count": 2
+            },
+            {
+              "archetypeId": "spore_bomb",
+              "count": 1
+            }
           ],
           "lootChance": 0.55
         },
@@ -173,8 +324,14 @@
           "y": 920,
           "aggroRadius": 190,
           "enemies": [
-            { "archetypeId": "forest_wolf", "count": 2 },
-            { "archetypeId": "void_wraith", "count": 1 }
+            {
+              "archetypeId": "forest_wolf",
+              "count": 2
+            },
+            {
+              "archetypeId": "moss_witch",
+              "count": 1
+            }
           ],
           "lootChance": 0.65
         },
@@ -184,8 +341,14 @@
           "y": 680,
           "aggroRadius": 195,
           "enemies": [
-            { "archetypeId": "stone_golem", "count": 1 },
-            { "archetypeId": "void_wraith", "count": 2 }
+            {
+              "archetypeId": "stone_golem",
+              "count": 1
+            },
+            {
+              "archetypeId": "void_wraith",
+              "count": 2
+            }
           ],
           "lootChance": 0.75
         }
@@ -247,7 +410,11 @@
       },
       "themeColor": "#132a20",
       "fogColor": "#070d16",
-      "enemyStatScale": 1.0
+      "enemyStatScale": 1.0,
+      "elite": {
+        "archetypeId": "gold_champion",
+        "chancePct": 45
+      }
     },
     {
       "id": "stage_2",
@@ -258,7 +425,10 @@
       "mapWidth": 1536,
       "mapHeight": 2016,
       "tileSize": 48,
-      "spawnPoint": { "x": 768, "y": 1820 },
+      "spawnPoint": {
+        "x": 768,
+        "y": 1820
+      },
       "camps": [
         {
           "id": "s2_camp_1",
@@ -266,8 +436,14 @@
           "y": 1540,
           "aggroRadius": 185,
           "enemies": [
-            { "archetypeId": "forest_wolf", "count": 2 },
-            { "archetypeId": "mist_slime", "count": 2 }
+            {
+              "archetypeId": "forest_wolf",
+              "count": 2
+            },
+            {
+              "archetypeId": "spore_bomb",
+              "count": 2
+            }
           ],
           "lootChance": 0.55
         },
@@ -277,8 +453,14 @@
           "y": 1440,
           "aggroRadius": 185,
           "enemies": [
-            { "archetypeId": "stone_golem", "count": 1 },
-            { "archetypeId": "void_wraith", "count": 2 }
+            {
+              "archetypeId": "shield_guard",
+              "count": 2
+            },
+            {
+              "archetypeId": "void_wraith",
+              "count": 1
+            }
           ],
           "lootChance": 0.6
         },
@@ -288,8 +470,22 @@
           "y": 1120,
           "aggroRadius": 195,
           "enemies": [
-            { "archetypeId": "stone_golem", "count": 2 },
-            { "archetypeId": "forest_wolf", "count": 2 }
+            {
+              "archetypeId": "stone_golem",
+              "count": 1
+            },
+            {
+              "archetypeId": "shield_guard",
+              "count": 1
+            },
+            {
+              "archetypeId": "forest_wolf",
+              "count": 1
+            },
+            {
+              "archetypeId": "moss_witch",
+              "count": 1
+            }
           ],
           "lootChance": 0.7
         },
@@ -299,8 +495,18 @@
           "y": 820,
           "aggroRadius": 195,
           "enemies": [
-            { "archetypeId": "void_wraith", "count": 3 },
-            { "archetypeId": "stone_golem", "count": 1 }
+            {
+              "archetypeId": "void_wraith",
+              "count": 2
+            },
+            {
+              "archetypeId": "stone_golem",
+              "count": 1
+            },
+            {
+              "archetypeId": "moss_witch",
+              "count": 1
+            }
           ],
           "lootChance": 0.75
         },
@@ -310,8 +516,18 @@
           "y": 640,
           "aggroRadius": 200,
           "enemies": [
-            { "archetypeId": "stone_golem", "count": 2 },
-            { "archetypeId": "void_wraith", "count": 2 }
+            {
+              "archetypeId": "stone_golem",
+              "count": 1
+            },
+            {
+              "archetypeId": "shield_guard",
+              "count": 1
+            },
+            {
+              "archetypeId": "void_wraith",
+              "count": 2
+            }
           ],
           "lootChance": 0.85
         }
@@ -382,18 +598,46 @@
       },
       "themeColor": "#27201a",
       "fogColor": "#0c0a12",
-      "enemyStatScale": 1.15
+      "enemyStatScale": 1.15,
+      "elite": {
+        "archetypeId": "gold_champion",
+        "chancePct": 60
+      }
     }
   ],
   "progressionConfig": {
     "startingMaxSquadSlots": 3,
     "maxSquadSlotsCap": 7,
     "runLevelCap": 12,
-    "runExpCurve": [0, 40, 75, 120, 175, 240, 320, 410, 520, 650, 800, 980],
+    "runExpCurve": [
+      0,
+      40,
+      75,
+      120,
+      175,
+      240,
+      320,
+      410,
+      520,
+      650,
+      800,
+      980
+    ],
     "runExpOverflowBase": 1100,
     "runExpOverflowStep": 200,
     "commanderLevelCap": 30,
-    "commanderExpCurve": [0, 100, 180, 280, 400, 550, 730, 940, 1180, 1450],
+    "commanderExpCurve": [
+      0,
+      100,
+      180,
+      280,
+      400,
+      550,
+      730,
+      940,
+      1180,
+      1450
+    ],
     "commanderExpOverflowBase": 1750,
     "commanderExpOverflowStep": 300,
     "draftOptionsCount": 3,
@@ -456,7 +700,9 @@
         "kind": "squad_buff",
         "nameKey": "draft.buff_atk.name",
         "descriptionKey": "draft.buff_atk.desc",
-        "buffModifiers": { "atkPct": 16 },
+        "buffModifiers": {
+          "atkPct": 16
+        },
         "maxPicks": 5,
         "weight": 15
       },
@@ -465,7 +711,10 @@
         "kind": "squad_buff",
         "nameKey": "draft.buff_hp.name",
         "descriptionKey": "draft.buff_hp.desc",
-        "buffModifiers": { "hpPct": 20, "flatDef": 8 },
+        "buffModifiers": {
+          "hpPct": 20,
+          "flatDef": 8
+        },
         "maxPicks": 5,
         "weight": 15
       },
@@ -474,7 +723,10 @@
         "kind": "squad_buff",
         "nameKey": "draft.buff_haste.name",
         "descriptionKey": "draft.buff_haste.desc",
-        "buffModifiers": { "attackSpeedPct": 18, "manaRegenPct": 15 },
+        "buffModifiers": {
+          "attackSpeedPct": 18,
+          "manaRegenPct": 15
+        },
         "maxPicks": 4,
         "weight": 13
       },
@@ -483,7 +735,9 @@
         "kind": "run_effect",
         "nameKey": "draft.fx_meteor_burn.name",
         "descriptionKey": "draft.fx_meteor_burn.desc",
-        "effects": { "meteorBurnPct": 30 },
+        "effects": {
+          "meteorBurnPct": 30
+        },
         "maxPicks": 2,
         "weight": 10
       },
@@ -492,7 +746,9 @@
         "kind": "run_effect",
         "nameKey": "draft.fx_death_blast.name",
         "descriptionKey": "draft.fx_death_blast.desc",
-        "effects": { "deathBlastPct": 60 },
+        "effects": {
+          "deathBlastPct": 60
+        },
         "maxPicks": 2,
         "weight": 9
       },
@@ -501,7 +757,9 @@
         "kind": "run_effect",
         "nameKey": "draft.fx_corpse_blast.name",
         "descriptionKey": "draft.fx_corpse_blast.desc",
-        "effects": { "corpseBlastPct": 25 },
+        "effects": {
+          "corpseBlastPct": 25
+        },
         "maxPicks": 2,
         "weight": 10
       },
@@ -510,7 +768,9 @@
         "kind": "run_effect",
         "nameKey": "draft.fx_crit_bounce.name",
         "descriptionKey": "draft.fx_crit_bounce.desc",
-        "effects": { "critBouncePct": 50 },
+        "effects": {
+          "critBouncePct": 50
+        },
         "maxPicks": 2,
         "weight": 10
       },
@@ -519,7 +779,9 @@
         "kind": "run_effect",
         "nameKey": "draft.fx_holy_fire.name",
         "descriptionKey": "draft.fx_holy_fire.desc",
-        "effects": { "holyFirePct": 80 },
+        "effects": {
+          "holyFirePct": 80
+        },
         "maxPicks": 2,
         "weight": 9
       },
@@ -528,7 +790,9 @@
         "kind": "run_effect",
         "nameKey": "draft.fx_order_mana.name",
         "descriptionKey": "draft.fx_order_mana.desc",
-        "effects": { "orderManaPct": 50 },
+        "effects": {
+          "orderManaPct": 50
+        },
         "maxPicks": 2,
         "weight": 9
       },
@@ -537,7 +801,9 @@
         "kind": "run_effect",
         "nameKey": "draft.fx_second_wind.name",
         "descriptionKey": "draft.fx_second_wind.desc",
-        "effects": { "secondWindPct": 35 },
+        "effects": {
+          "secondWindPct": 35
+        },
         "maxPicks": 2,
         "weight": 9
       }
@@ -560,10 +826,30 @@
     "rewardPctPerTier": 30,
     "lootStagePerTier": 0.5,
     "affixes": [
-      { "id": "frenzy", "minTier": 2, "descriptionKey": "tier.affix.frenzy", "enemyAttackSpeedPct": 15 },
-      { "id": "restless_boss", "minTier": 4, "descriptionKey": "tier.affix.restless_boss", "bossCooldownPct": -20 },
-      { "id": "dry_shrines", "minTier": 6, "descriptionKey": "tier.affix.dry_shrines", "shrineHealPct": -40 },
-      { "id": "bloodlust", "minTier": 8, "descriptionKey": "tier.affix.bloodlust", "enemyAttackSpeedPct": 20 }
+      {
+        "id": "frenzy",
+        "minTier": 2,
+        "descriptionKey": "tier.affix.frenzy",
+        "enemyAttackSpeedPct": 15
+      },
+      {
+        "id": "restless_boss",
+        "minTier": 4,
+        "descriptionKey": "tier.affix.restless_boss",
+        "bossCooldownPct": -20
+      },
+      {
+        "id": "dry_shrines",
+        "minTier": 6,
+        "descriptionKey": "tier.affix.dry_shrines",
+        "shrineHealPct": -40
+      },
+      {
+        "id": "bloodlust",
+        "minTier": 8,
+        "descriptionKey": "tier.affix.bloodlust",
+        "enemyAttackSpeedPct": 20
+      }
     ]
   }
 }

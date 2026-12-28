@@ -334,6 +334,15 @@ export interface EnemyBossConfig {
   phase?: BossPhaseConfig;
 }
 
+/** What a monster does besides walking up and hitting. */
+export type EnemyBehavior =
+  /** Runs in, lights its fuse and blows up. Killing or stunning it first stops the blast. */
+  | { kind: 'exploder'; fuseSec: number; radius: number; damageMult: number }
+  /** Mends the friend that needs it most. */
+  | { kind: 'healer'; intervalSec: number; healPct: number; range: number }
+  /** Aimed blows from the front lose this much. */
+  | { kind: 'shield'; blockPct: number };
+
 export interface EnemyArchetype {
   id: string;
   nameKey: string;
@@ -349,6 +358,9 @@ export interface EnemyArchetype {
   color: string;
   radius: number;
   bossConfig?: EnemyBossConfig;
+  behavior?: EnemyBehavior;
+  /** Set for elites: they always drop an item at least this good. */
+  dropMinRarity?: Rarity;
 }
 
 export interface CampEnemySpawn {
@@ -408,6 +420,8 @@ export interface StageDefinition {
   chests: ChestDefinition[];
   shrines: ShrineDefinition[];
   boss: BossDefinition;
+  /** Who may join one of the later camps, and how often. */
+  elite: { archetypeId: string; chancePct: number };
   themeColor: string;
   fogColor: string;
   enemyStatScale: number;
@@ -480,6 +494,8 @@ export interface EventsConfigFile {
 export interface RunStage {
   stage: StageDefinition;
   eventPoints: WorldEventPoint[];
+  /** The camp led by an elite this run. */
+  eliteCampId: string | null;
 }
 
 export interface TierAffix {
