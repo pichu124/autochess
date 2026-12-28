@@ -24,6 +24,8 @@ export interface GameEvents {
   'formation:moveRequested': { unitId: string; cell: GridCell };
   /** The player arranged the squad; one cell per kind of unit. */
   'formation:changed': { formation: Record<string, GridCell> };
+  'gear:equipRequested': { unitId: string; gearId: string };
+  'gear:unequipRequested': { unitId: string; gearId: string };
   'shop:bought': undefined;
   'shop:merged': { event: MergeEvent };
   'draft:opened': { options: DraftOption[] };

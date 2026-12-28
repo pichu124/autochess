@@ -289,9 +289,14 @@ export function HUD(): React.ReactElement {
             disabled={combatStatus.active}
             title={combatStatus.active ? t('formation.inFight') : undefined}
             onClick={() => setFormationOpen(true)}
-            className="ml-auto rounded-lg border border-emerald-400/60 bg-emerald-500/20 px-2.5 py-1.5 text-[11px] font-bold text-emerald-100 shadow backdrop-blur-sm transition hover:bg-emerald-500/30 disabled:opacity-40"
+            className="relative ml-auto rounded-lg border border-emerald-400/60 bg-emerald-500/20 px-2.5 py-1.5 text-[11px] font-bold text-emerald-100 shadow backdrop-blur-sm transition hover:bg-emerald-500/30 disabled:opacity-40"
           >
             {t('formation.open')}
+            {(runState?.gearBag.length ?? 0) > 0 && (
+              <span className="absolute -right-1.5 -top-1.5 rounded-full bg-amber-400 px-1.5 text-[10px] font-bold text-slate-900">
+                {runState?.gearBag.length}
+              </span>
+            )}
           </button>
 
           <button

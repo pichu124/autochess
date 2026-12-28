@@ -25,6 +25,7 @@ import {
   toggleUnitDeployment,
 } from '../../core/shop';
 import { NO_RUN_EFFECTS, collectRunEffects } from '../../core/runEffects';
+import { equipGear, gearEffects, gearModifiers, reclaimLostGear, rollFragment, unequipGear } from '../../core/gear';
 import { generateRunStage } from '../../core/stageGen';
 import {
   calculateSynergies,
@@ -64,6 +65,8 @@ import {
   VFX_CONFIG,
   ENHANCE_CONFIG,
   ITEM_RARITIES,
+  GEAR_CONFIG,
+  GEAR_MAP,
   ITEM_TEMPLATE_MAP,
   ITEM_TEMPLATES,
   PASSIVE_TALENTS,
@@ -390,6 +393,12 @@ export class ExploreCombatScene extends Phaser.Scene {
       EventBus.on('formation:moveRequested', ({ unitId, cell }) => {
         this.handleFormationMove(unitId, cell);
       }),
+      EventBus.on('gear:equipRequested', ({ unitId, gearId }) => {
+        this.handleGearEquip(unitId, gearId);
+      }),
+      EventBus.on('gear:unequipRequested', ({ unitId, gearId }) => {
+        this.handleGearUnequip(unitId, gearId);
+      }),
       EventBus.on('shop:sellRequested', ({ unitId }) => {
         this.handleSellUnit(unitId);
       }),
@@ -448,6 +457,7 @@ export class ExploreCombatScene extends Phaser.Scene {
       runExp: 0,
       maxSquadSlots: PROGRESSION_CONFIG.startingMaxSquadSlots,
       roster: starterRoster,
+      gearBag: [],
       shop: createInitialShop(1, UNITS, SHOP_CONFIG),
       skillLevels: { ...this.saveState.commander.skillLevels },
       squadBuffs: {},
@@ -525,6 +535,41 @@ export class ExploreCombatScene extends Phaser.Scene {
     this.emitRunState();
   }
 
+  private handleGearEquip(unitId: string, gearId: string): void {
+    if (this.runEnded) return;
+    if (this.combat.isActive) {
+      EventBus.emit('world:toast', { text: t('gear.err.inFight'), tone: 'warning' });
+      return;
+    }
+    const res = equipGear(this.runState.roster, this.runState.gearBag, unitId, gearId, GEAR_CONFIG);
+    if (!res.ok) {
+      if (res.reason === 'slots_full') EventBus.emit('world:toast', { text: t('gear.err.full'), tone: 'warning' });
+      return;
+    }
+    this.runState = { ...this.runState, roster: res.roster, gearBag: res.bag };
+    if (res.crafted) {
+      EventBus.emit('world:toast', { text: t('gear.crafted', { name: t(`gear.${res.crafted}.name`) }), tone: 'loot' });
+    }
+    EventBus.emit('sfx:play', { id: res.crafted ? 'merge' : 'coin' });
+    this.syncSquadVisuals();
+    this.emitRunState();
+  }
+
+  private handleGearUnequip(unitId: string, gearId: string): void {
+    if (this.runEnded || this.combat.isActive) return;
+    const res = unequipGear(this.runState.roster, this.runState.gearBag, unitId, gearId);
+    if (!res.ok) return;
+    this.runState = { ...this.runState, roster: res.roster, gearBag: res.bag };
+    this.syncSquadVisuals();
+    this.emitRunState();
+  }
+
+  private dropFragments(count: number, x: number, y: number): void {
+    for (let i = 0; i < count; i += 1) {
+      this.lootDrops.push(new LootDrop(this, { kind: 'gear', x, y, gearId: rollFragment(GEAR_CONFIG) }));
+    }
+  }
+
   private syncSquadVisuals(mergedStars?: ReadonlyMap<string, StarLevel>): void {
     this.runState = {
       ...this.runState,
@@ -563,7 +608,7 @@ export class ExploreCombatScene extends Phaser.Scene {
         starScaling: STAR_SCALING,
         synergyStatuses: synergies,
         synergyDefs: SYNERGIES,
-        equipmentModifiers: this.getMetaModifiers(inst.instanceId),
+        equipmentModifiers: [...this.getMetaModifiers(inst.instanceId), ...gearModifiers(inst, GEAR_MAP)],
         runBuffModifiers: this.runState.squadBuffs,
       });
 
@@ -595,6 +640,8 @@ export class ExploreCombatScene extends Phaser.Scene {
         }
       }
     }
+
+    for (const unit of nextSquad) unit.gear = gearEffects(unit.instance, GEAR_MAP);
 
     // Celebrate merges that occurred entirely on the bench over Commander
     if (mergedStars) {
@@ -660,6 +707,7 @@ export class ExploreCombatScene extends Phaser.Scene {
       gold: res.gold,
       shop: res.shop,
       roster: nextRoster,
+      gearBag: reclaimLostGear(this.runState.roster, nextRoster, this.runState.gearBag),
     };
 
     const mergedStars = new Map<string, StarLevel>();
@@ -759,6 +807,7 @@ export class ExploreCombatScene extends Phaser.Scene {
       ...this.runState,
       gold: this.runState.gold + res.refundGold,
       roster: nextRoster,
+      gearBag: reclaimLostGear(this.runState.roster, nextRoster, this.runState.gearBag),
     };
     const def = UNIT_MAP[target.definitionId];
     EventBus.emit('world:toast', {
@@ -1373,6 +1422,7 @@ export class ExploreCombatScene extends Phaser.Scene {
         enemy.x,
         enemy.y,
       );
+      this.dropFragments(GEAR_CONFIG.fragmentsPerElite, enemy.x, enemy.y);
       EventBus.emit('world:toast', { text: t('world.elite.drop', { name: t(enemy.archetype.nameKey) }), tone: 'loot' });
     }
     if (this.runEffects.corpseBlastPct > 0) {
@@ -1509,6 +1559,7 @@ export class ExploreCombatScene extends Phaser.Scene {
         clearedCampIds: [...this.runState.clearedCampIds, campId],
       };
 
+      this.dropFragments(GEAR_CONFIG.fragmentsPerCamp, camp.def.x, camp.def.y);
       if (Math.random() <= camp.def.lootChance) {
         const dropItem = rollLootDrop(
           this.lootStage,
@@ -1908,6 +1959,11 @@ export class ExploreCombatScene extends Phaser.Scene {
       } else if (drop.kind === 'exp') {
         gainedLevels += this.gainRunExp(drop.amount);
         EventBus.emit('loot:pickedUp', { gold: 0, exp: drop.amount });
+        stateDirty = true;
+      } else if (drop.kind === 'gear' && drop.gearId) {
+        this.runState = { ...this.runState, gearBag: [...this.runState.gearBag, drop.gearId] };
+        EventBus.emit('sfx:play', { id: 'exp' });
+        EventBus.emit('world:toast', { text: t('gear.found', { name: t(`gear.${drop.gearId}.name`) }), tone: 'loot' });
         stateDirty = true;
       } else if (drop.kind === 'item' && drop.item) {
         const tpl = ITEM_TEMPLATE_MAP[drop.item.templateId];

@@ -611,6 +611,31 @@ export class VfxSystem {
     this.healTouch(to, color, 0xd9f99d);
   }
 
+  /** A jagged bolt that jumps from one point to the next. */
+  lightning(through: Point[], color: number): void {
+    const bolt = this.scene.add.graphics().setDepth(AIR_DEPTH + 2).setBlendMode(Phaser.BlendModes.ADD);
+    for (const [width, tint, alpha] of [[7, color, 0.45], [2.5, 0xffffff, 0.95]] as const) {
+      bolt.lineStyle(width, tint, alpha).beginPath();
+      through.forEach((point, i) => {
+        const from = through[i - 1];
+        if (!from) {
+          bolt.moveTo(point.x, point.y);
+          return;
+        }
+        for (let step = 1; step <= 5; step += 1) {
+          const jitter = step === 5 ? 0 : 9;
+          bolt.lineTo(
+            from.x + ((point.x - from.x) * step) / 5 + (Math.random() * 2 - 1) * jitter,
+            from.y + ((point.y - from.y) * step) / 5 + (Math.random() * 2 - 1) * jitter,
+          );
+        }
+      });
+      bolt.strokePath();
+    }
+    for (const point of through.slice(1)) this.burst(point.x, point.y, [color, 0xffffff], 6, { speed: 140, lifeMs: 260 });
+    this.scene.tweens.add({ targets: bolt, alpha: 0, duration: 240, onComplete: () => bolt.destroy() });
+  }
+
   /** A mushroom bursts into a cloud. */
   sporeBlast(x: number, y: number, radius: number, color: number): void {
     this.glow(x, y, radius * 1.4, 0xfbbf24, 320);

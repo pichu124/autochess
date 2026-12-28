@@ -1,7 +1,8 @@
 import Phaser from 'phaser';
 import { computeManaGainOnHit } from '../../core/combat';
+import { NO_GEAR_EFFECTS } from '../../core/gear';
 import { type Facing, turnToward } from '../../core/facing';
-import type { StarLevel, UnitDefinition, UnitEffectiveStats, UnitInstance } from '../../core/types';
+import type { GearEffects, StarLevel, UnitDefinition, UnitEffectiveStats, UnitInstance } from '../../core/types';
 import { RIG_CONFIG, VFX_CONFIG, t } from '../../data';
 import { EventBus } from '../EventBus';
 import { TEXT_RESOLUTION } from '../renderScale';
@@ -44,6 +45,12 @@ export class AutoUnit {
   attackTimer = 0.25;
   /** Time left in a leap or a chain of strikes; the unit does nothing else meanwhile. */
   busySec = 0;
+  gear: GearEffects = NO_GEAR_EFFECTS;
+  /** Basic attacks landed in this fight. */
+  hits = 0;
+  /** Soaks up damage before health does; only lasts for the fight. */
+  private shield = 0;
+  private readonly shieldFill: Phaser.GameObjects.Rectangle;
   private regenAccum = 0;
   private facing: Facing = 1;
 
@@ -97,6 +104,7 @@ export class AutoUnit {
 
     const hpBg = scene.add.rectangle(0, -34, 34, 5, 0x0f172a, 0.9);
     this.hpFill = scene.add.rectangle(-16, -34, 32, 3, 0x38bdf8, 1).setOrigin(0, 0.5);
+    this.shieldFill = scene.add.rectangle(-16, -34, 0, 3, 0xf8fafc, 0.95).setOrigin(0, 0.5);
     const manaBg = scene.add.rectangle(0, -29, 34, 3, 0x0f172a, 0.85);
     this.manaFill = scene.add.rectangle(-16, -29, 32, 2, 0xc084fc, 1).setOrigin(0, 0.5);
 
@@ -111,6 +119,7 @@ export class AutoUnit {
         this.starLabel,
         hpBg,
         this.hpFill,
+        this.shieldFill,
         manaBg,
         this.manaFill,
       ])
@@ -327,10 +336,38 @@ export class AutoUnit {
     this.updateManaBar();
   }
 
+  /** What gear hands out when a fight starts. */
+  openFight(): void {
+    this.hits = 0;
+    this.shield = Math.round((this.maxHp * this.gear.openingShieldPct) / 100);
+    if (this.gear.openingManaPct > 0) this.gainMana((this.maxMana * this.gear.openingManaPct) / 100);
+    this.updateHpBar();
+  }
+
+  closeFight(): void {
+    this.shield = 0;
+    this.updateHpBar();
+  }
+
+  showDodge(): void {
+    this.spawnFloatingText(t('combat.dodged'), '#5eead4', 11);
+  }
+
+  /** Health won back from a blow, without a number for each one. */
+  drain(amount: number): number {
+    if (!this.alive) return 0;
+    const actual = Math.min(this.maxHp - this.hp, Math.max(0, amount));
+    this.hp += actual;
+    this.updateHpBar();
+    return actual;
+  }
+
   takeDamage(amount: number, isCrit = false): void {
     if (!this.alive) return;
     const dealt = Math.max(1, Math.round(amount));
-    this.hp = Math.max(0, this.hp - dealt);
+    const soaked = Math.min(this.shield, dealt);
+    this.shield -= soaked;
+    this.hp = Math.max(0, this.hp - (dealt - soaked));
     this.updateHpBar();
     this.gainMana(computeManaGainOnHit(dealt, this.maxHp, this.effectiveStats.manaRegenPct));
     this.spawnFloatingText(isCrit ? `-${dealt}!` : `-${dealt}`, isCrit ? '#fb7185' : '#fda4af', isCrit ? 13 : 11);
@@ -371,12 +408,12 @@ export class AutoUnit {
   }
 
   /** Stands back up in the middle of a fight. */
-  secondWind(hpPct: number): void {
+  secondWind(hpPct: number, callout = t('combat.secondWind')): void {
     this.alive = true;
     this.hp = Math.max(1, Math.round((this.maxHp * Math.min(100, hpPct)) / 100));
     this.standUp();
     this.updateHpBar();
-    this.spawnFloatingText(t('combat.secondWind'), '#fde047', 13);
+    this.spawnFloatingText(callout, '#fde047', 13);
   }
 
   setHasteAura(active: boolean): void {
@@ -437,6 +474,7 @@ export class AutoUnit {
   private updateHpBar(): void {
     const pct = Phaser.Math.Clamp(this.hp / Math.max(1, this.maxHp), 0, 1);
     this.hpFill.width = 32 * pct;
+    this.shieldFill.width = 32 * Phaser.Math.Clamp(this.shield / Math.max(1, this.maxHp), 0, 1);
   }
 
   private updateManaBar(): void {

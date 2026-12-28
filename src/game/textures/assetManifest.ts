@@ -1,6 +1,7 @@
 import {
   ACTIVE_SKILLS,
   ENEMY_ARCHETYPES,
+  GEAR_CONFIG,
   ITEM_TEMPLATES,
   RARITY_LIST,
   SCENERY_CONFIG,
@@ -159,6 +160,15 @@ const itemIconEntries: AssetManifestEntry[] = ITEM_TEMPLATES.map((tpl) => ({
     tpl.slot === 'weapon' ? '#f87171' : tpl.slot === 'armor' ? '#60a5fa' : '#fbbf24',
 }));
 
+/** What lies on the ground after a fight; finished gear only shows in menus. */
+const fragmentEntries: AssetManifestEntry[] = GEAR_CONFIG.fragments.map(({ iconKey, color }) => ({
+  key: iconKey,
+  category: 'item_icon',
+  width: 36,
+  height: 36,
+  fallbackColor: color,
+}));
+
 /** Powers of two, so that WebGL can shrink them smoothly. */
 const effectEntries: AssetManifestEntry[] = (
   [
@@ -182,6 +192,7 @@ export const ASSET_MANIFEST: readonly AssetManifestEntry[] = [
   ...staticEntries,
   ...unitEntries,
   ...enemyEntries,
+  ...fragmentEntries,
   ...beamEntries,
   ...effectEntries,
   ...propEntries,

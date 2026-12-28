@@ -16,7 +16,7 @@ import { type Lane, isInsideLane, ringAngles, tickBossPhase } from '../../core/b
 import { blocksFromFront, pickHealTarget } from '../../core/enemyBehavior';
 import type { BossAbility, EnemyBehavior, RunEffects } from '../../core/types';
 import { buildSummon, landBehind, pickLeapTarget, weakestTargets } from '../../core/roles';
-import { ASSASSIN_CONFIG, CONTROL_CONFIG, FORMATION_CONFIG, PROGRESSION_CONFIG, STAR_SCALING, SUMMON_MAP, VFX_CONFIG, t } from '../../data';
+import { ASSASSIN_CONFIG, CONTROL_CONFIG, FORMATION_CONFIG, GEAR_CONFIG, PROGRESSION_CONFIG, STAR_SCALING, SUMMON_MAP, VFX_CONFIG, t } from '../../data';
 import { EventBus } from '../EventBus';
 import { AutoUnit } from '../entities/AutoUnit';
 import type { Commander } from '../entities/Commander';
@@ -86,8 +86,11 @@ export class AutoChessCombatSystem {
   private arenaCenterX = 0;
   private arenaCenterY = 0;
   private statusTimer = 0;
+  private fightSec = 0;
   /** Units that already used their second wind in this fight. */
   private readonly secondWindUsed = new Set<string>();
+  /** Units whose gear already brought them back in this fight. */
+  private readonly revived = new Set<string>();
 
   constructor(
     scene: Phaser.Scene,
@@ -131,7 +134,10 @@ export class AutoChessCombatSystem {
     const before = new Set(this.squad.map((u) => u.instance.instanceId));
     this.squad = squad;
     for (const unit of squad) {
-      if (unit.alive && !before.has(unit.instance.instanceId)) this.snapToCell(unit);
+      if (unit.alive && !before.has(unit.instance.instanceId)) {
+        this.snapToCell(unit);
+        unit.openFight();
+      }
     }
   }
 
@@ -150,7 +156,9 @@ export class AutoChessCombatSystem {
     this.mapWidth = params.mapWidth;
     this.mapHeight = params.mapHeight;
     this.statusTimer = 0;
+    this.fightSec = 0;
     this.secondWindUsed.clear();
+    this.revived.clear();
 
     const center = clampArenaCenter(
       params.arenaX,
@@ -167,6 +175,7 @@ export class AutoChessCombatSystem {
       .forEach((unit, idx) => {
         this.snapToCell(unit);
         unit.attackTimer = 0.2 + idx * 0.08;
+        unit.openFight();
       });
     this.snapEnemiesToGrid(center.x, center.y);
     this.later(ASSASSIN_CONFIG.leapDelaySec, () => this.sendAssassins());
@@ -268,6 +277,7 @@ export class AutoChessCombatSystem {
       }
     }
     this.projectiles = remainingProj;
+    this.fightSec += dtSec;
     this.updateScheduled(dtSec);
     this.updateBullets(dtSec, commander);
 
@@ -294,7 +304,8 @@ export class AutoChessCombatSystem {
       unit.aimAt(target.x);
       unit.attackTimer -= dtSec;
       if (unit.attackTimer <= 0) {
-        const atkSpeed = Math.max(0.25, unit.effectiveStats.attackSpeed * hasteMult);
+        const openingHaste = this.fightSec < GEAR_CONFIG.openingHasteSec ? unit.gear.openingHastePct / 100 : 0;
+        const atkSpeed = Math.max(0.25, unit.effectiveStats.attackSpeed * (hasteMult + openingHaste));
         unit.attackTimer = 1 / atkSpeed;
 
         if (unit.mana >= unit.maxMana) {
@@ -397,22 +408,28 @@ export class AutoChessCombatSystem {
   private performUnitBasicAttack(unit: AutoUnit, target: Enemy): void {
     const dealHit = () => {
       if (!target.alive) return;
-      const { damage, isCrit } = computeAttackDamage({
+      const { damage: blow, isCrit } = computeAttackDamage({
         atk: unit.effectiveStats.atk,
         critChancePct: unit.effectiveStats.critChancePct,
         critDamagePct: unit.effectiveStats.critDamagePct,
         targetDef: target.def,
       });
+      const { gear } = unit;
+      const giantPct = gear.giantHitPct * (target.isBoss ? GEAR_CONFIG.giantHitBossPct / 100 : 1);
+      const damage = blow + (target.maxHp * giantPct) / 100;
       const killed = this.hurtEnemy(target, damage, isCrit, unit, unit);
+      if (gear.splashPct > 0) this.splash(unit, target, (damage * gear.splashPct) / 100);
+      unit.hits += 1;
+      if (gear.chainPct > 0 && unit.hits % GEAR_CONFIG.chainEvery === 0) this.strikeLightning(unit, target);
       EventBus.emit('sfx:play', { id: isCrit ? 'crit' : 'hit' });
       if (isCrit) this.bounceCrit(unit, target, damage);
-      if (!killed && Math.random() * 100 < this.callbacks.getEffects().freezeChancePct) {
+      if (!killed && Math.random() * 100 < this.callbacks.getEffects().freezeChancePct + gear.freezeChancePct) {
         this.freeze(target, CONTROL_CONFIG.attackFreezeSec);
       }
     };
 
     unit.playAttack();
-    unit.gainMana(computeManaGainOnAttack(unit.effectiveStats.manaRegenPct));
+    unit.gainMana(computeManaGainOnAttack(unit.effectiveStats.manaRegenPct) + unit.gear.manaPerHit);
 
     const color = hexColor(unit.definition.visual.accentColor);
     if (unit.effectiveStats.range > MELEE_RANGE) {
@@ -442,7 +459,7 @@ export class AutoChessCombatSystem {
    * Every blow of the player's side goes through here. `from` is set for aimed blows, which a raised shield can
    * catch; blasts and magic have none.
    */
-  private hurtEnemy(enemy: Enemy, damage: number, isCrit: boolean, _by: AutoUnit, from?: { x: number; y: number }): boolean {
+  private hurtEnemy(enemy: Enemy, damage: number, isCrit: boolean, by: AutoUnit, from?: { x: number; y: number }): boolean {
     let dealt = damage;
     const behavior = enemy.archetype.behavior;
     if (behavior?.kind === 'shield' && from && enemy.stunRemainingSec <= 0 && blocksFromFront(enemy, enemy.watching, from)) {
@@ -450,7 +467,13 @@ export class AutoChessCombatSystem {
       enemy.showBlock();
       this.vfx.shieldSpark(enemy.x, enemy.y, Math.atan2(from.y - enemy.y, from.x - enemy.x), enemy.archetype.radius);
     }
-    const killed = enemy.takeDamage(dealt, isCrit);
+    const { executePct, lifestealPct } = by.gear;
+    if (lifestealPct > 0) by.drain((Math.min(dealt, enemy.hp) * lifestealPct) / 100);
+    let killed = enemy.takeDamage(dealt, isCrit);
+    if (!killed && !enemy.isBoss && (enemy.hp / enemy.maxHp) * 100 < executePct) {
+      this.vfx.crossCut(enemy.x, enemy.y, 0xef4444);
+      killed = enemy.takeDamage(enemy.hp, true);
+    }
     if (killed) this.callbacks.onEnemyKilled(enemy);
     return killed;
   }
@@ -480,9 +503,39 @@ export class AutoChessCombatSystem {
     );
   }
 
+  /** The blow also reaches whoever stands next to the target. */
+  private splash(by: AutoUnit, target: Enemy, damage: number): void {
+    this.vfx.ring(target.x, target.y, GEAR_CONFIG.splashRadius * 0.8, 0xfbbf24, 220);
+    for (const enemy of this.getAliveEnemies()) {
+      if (enemy === target || Math.hypot(enemy.x - target.x, enemy.y - target.y) > GEAR_CONFIG.splashRadius) continue;
+      this.hurtEnemy(enemy, damage, false, by);
+    }
+  }
+
+  private strikeLightning(by: AutoUnit, target: Enemy): void {
+    const reached = this.getAliveEnemies()
+      .sort((a, b) => Math.hypot(a.x - target.x, a.y - target.y) - Math.hypot(b.x - target.x, b.y - target.y))
+      .slice(0, GEAR_CONFIG.chainTargets);
+    this.vfx.lightning([by, ...reached], 0xc084fc);
+    const power = (by.effectiveStats.atk * by.gear.chainPct) / 100;
+    for (const enemy of reached) this.hurtEnemy(enemy, computeMitigatedDamage(power, enemy.def), false, by);
+  }
+
+  /** How much the friends standing next to a unit take off a blow. */
+  private guardPct(unit: AutoUnit): number {
+    const guards = this.fighters.filter(
+      (ally) => ally !== unit && ally.alive && Math.hypot(ally.x - unit.x, ally.y - unit.y) <= DEFAULT_CELL_W * 1.5,
+    );
+    return Math.max(0, ...guards.map((ally) => ally.gear.guardPct));
+  }
+
   private damageUnit(unit: AutoUnit, damage: number, isCrit: boolean): void {
     if (!unit.alive) return;
-    unit.takeDamage(damage, isCrit);
+    if (Math.random() * 100 < unit.gear.dodgePct) {
+      unit.showDodge();
+      return;
+    }
+    unit.takeDamage(damage * (1 - this.guardPct(unit) / 100), isCrit);
     if (unit.alive) return;
     EventBus.emit('sfx:play', { id: 'unitDown' });
 
@@ -496,6 +549,12 @@ export class AutoChessCombatSystem {
       return;
     }
     const id = unit.instance.instanceId;
+    if (unit.gear.revivePct > 0 && !this.revived.has(id)) {
+      this.revived.add(id);
+      unit.secondWind(unit.gear.revivePct, t('combat.revived'));
+      this.vfx.helperArrive(unit.x, unit.y, 0x22c55e);
+      return;
+    }
     if (effects.secondWindPct > 0 && !this.secondWindUsed.has(id)) {
       this.secondWindUsed.add(id);
       unit.secondWind(effects.secondWindPct);
@@ -505,6 +564,10 @@ export class AutoChessCombatSystem {
   private castUnitUltimate(unit: AutoUnit, primaryTarget: Enemy, commander: Commander): void {
     unit.consumeMana();
     const ult = unit.definition.ultimate;
+    if (unit.gear.castHealPct > 0) {
+      for (const ally of this.fighters) ally.heal((ally.maxHp * unit.gear.castHealPct) / 100);
+      this.vfx.ring(unit.x, unit.y, 110, 0xfcd34d, 480);
+    }
     const starKey = String(unit.instance.star) as '1' | '2' | '3';
     const starMult = STAR_SCALING[starKey].skillMult;
     const skillPowerMult = 1 + unit.effectiveStats.skillPowerPct / 100;
@@ -682,6 +745,9 @@ export class AutoChessCombatSystem {
           targetUnit.effectiveStats.damageReductionPct,
         );
         this.damageUnit(targetUnit, dmg, false);
+        if (targetUnit.gear.thornsPct > 0 && enemy.range <= MELEE_RANGE && enemy.alive) {
+          this.hurtEnemy(enemy, (dmg * targetUnit.gear.thornsPct) / 100, false, targetUnit);
+        }
       } else if (commander.alive) {
         commander.takeDamage(enemy.atk, false);
       }
@@ -1024,6 +1090,7 @@ export class AutoChessCombatSystem {
   private finishCombat(campId: string, victory: boolean, isBoss: boolean): void {
     this.clearVisuals();
     for (const unit of this.squad) {
+      unit.closeFight();
       unit.setHasteAura(false);
     }
     this.activeCampId = null;

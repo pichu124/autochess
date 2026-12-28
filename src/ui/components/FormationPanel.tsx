@@ -1,9 +1,12 @@
 import React, { useEffect, useState } from 'react';
 import { COMBAT_GRID_COLS, COMBAT_GRID_ROWS } from '../../core/combat';
 import type { UnitInstance } from '../../core/types';
-import { FORMATION_CONFIG, SHOP_CONFIG, UNIT_MAP, t } from '../../data';
+import { previewEquip } from '../../core/gear';
+import { FORMATION_CONFIG, GEAR_CONFIG, SHOP_CONFIG, UNIT_MAP, t } from '../../data';
 import { EventBus } from '../../game/EventBus';
 import { useGameStore } from '../store/useGameStore';
+import { gearName } from '../gearText';
+import { GearIcon, GearTray } from './GearTray';
 import { SpriteArt } from './SpriteArt';
 
 /** Finger travel that turns a tap into a drag, in pixels. */
@@ -29,6 +32,7 @@ export function FormationPanel(): React.ReactElement | null {
   const setOpen = useGameStore((s) => s.setFormationOpen);
   const runState = useGameStore((s) => s.runState);
   const [picked, setPicked] = useState<string | null>(null);
+  const [pickedGear, setPickedGear] = useState<string | null>(null);
   const [drag, setDrag] = useState<Drag | null>(null);
 
   const place = (unitId: string, cell: { col: number; row: number }) => {
@@ -83,6 +87,26 @@ export function FormationPanel(): React.ReactElement | null {
       y: event.clientY,
       moved: false,
     });
+  // The last piece of a kind may just have been used up.
+  const gear = pickedGear && runState.gearBag.includes(pickedGear) ? pickedGear : null;
+  const giveGear = (unitId: string) => gear && EventBus.emit('gear:equipRequested', { unitId, gearId: gear });
+  const worn = (unit: UnitInstance) => (
+    <span className="flex gap-0.5">
+      {(unit.gear ?? []).map((id, i) => (
+        <GearIcon key={`${id}${i}`} id={id} className="h-5 w-5 rounded bg-[#0b101d]/80" />
+      ))}
+    </span>
+  );
+  /** What the unit would get from the chosen piece. */
+  const offer = (unit: UnitInstance) => {
+    if (!gear) return null;
+    const result = previewEquip(unit, gear, GEAR_CONFIG);
+    return (
+      <span className="absolute inset-x-0.5 bottom-0.5 truncate rounded bg-amber-400 px-0.5 text-[9px] font-bold text-slate-900">
+        {result === null ? t('gear.full') : result === gear ? `+ ${gearName(gear)}` : t('gear.becomes', { name: gearName(result) })}
+      </span>
+    );
+  };
   const face = (unit: UnitInstance, size: string) => {
     const visual = UNIT_MAP[unit.definitionId]?.visual;
     return (
@@ -135,7 +159,9 @@ export function FormationPanel(): React.ReactElement | null {
                   }
                   onPointerDown={unit && startDrag(unit.instanceId)}
                   onClick={() => {
-                    if (picked && picked !== unit?.instanceId) place(picked, cell);
+                    if (gear) {
+                      if (unit) giveGear(unit.instanceId);
+                    } else if (picked && picked !== unit?.instanceId) place(picked, cell);
                     else setPicked(active ? null : (unit?.instanceId ?? null));
                   }}
                   style={{ touchAction: 'none' }}
@@ -153,6 +179,8 @@ export function FormationPanel(): React.ReactElement | null {
                     <>
                       <span className={ghost === unit ? 'opacity-30' : ''}>{face(unit, 'h-14 w-14')}</span>
                       <span className="text-[10px] leading-none text-amber-300">{'★'.repeat(unit.star)}</span>
+                      <span className="absolute right-1 top-1">{worn(unit)}</span>
+                      {offer(unit)}
                       {covered(unit) && (
                         <span className="absolute left-1 top-1 rounded bg-sky-500/80 px-1 text-[9px] font-bold text-white">
                           {t('formation.covered')}
@@ -165,6 +193,16 @@ export function FormationPanel(): React.ReactElement | null {
             })}
           </div>
         </div>
+
+        <GearTray
+          bag={runState.gearBag}
+          picked={gear}
+          onPick={(id) => {
+            setPickedGear(id);
+            setPicked(null);
+          }}
+          unit={runState.roster.find((unit) => unit.instanceId === picked)}
+        />
 
         <ul className="space-y-0.5 text-[11px] leading-relaxed text-slate-300">
           <li>{t('formation.cover', { pct: FORMATION_CONFIG.coverReductionPct })}</li>
@@ -181,13 +219,15 @@ export function FormationPanel(): React.ReactElement | null {
               type="button"
               aria-label={nameOf(unit)}
               onPointerDown={startDrag(unit.instanceId)}
-              onClick={() => setPicked(picked === unit.instanceId ? null : unit.instanceId)}
+              onClick={() => (gear ? giveGear(unit.instanceId) : setPicked(picked === unit.instanceId ? null : unit.instanceId))}
               style={{ touchAction: 'none' }}
-              className={`flex flex-col items-center rounded-lg border p-1 ${
+              className={`relative flex flex-col items-center rounded-lg border p-1 ${
                 picked === unit.instanceId ? 'border-amber-300 bg-amber-500/20' : 'border-[#24324f] bg-[#0f172a]'
               }`}
             >
               {face(unit, 'h-10 w-10')}
+              <span className="absolute right-0.5 top-0.5">{worn(unit)}</span>
+              {offer(unit)}
               <span className="text-[9px] leading-none text-amber-300">{'★'.repeat(unit.star)}</span>
             </button>
           ))}

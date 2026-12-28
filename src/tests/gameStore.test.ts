@@ -46,6 +46,7 @@ function makeRun(unitIds: string[]): RunState {
       star: 1,
       deployed: true,
     })),
+    gearBag: [],
     shop: { slots: [], rerollCost: 2 },
     skillLevels: {},
     squadBuffs: {},

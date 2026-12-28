@@ -1,0 +1,34 @@
+{
+  "slotsPerUnit": 2,
+  "fragmentsPerCamp": 2,
+  "fragmentsPerElite": 1,
+  "splashRadius": 85,
+  "chainEvery": 4,
+  "chainTargets": 3,
+  "giantHitBossPct": 35,
+  "openingHasteSec": 6,
+  "fragments": [
+    { "id": "blade", "iconKey": "gear_blade", "color": "#f87171", "modifiers": { "flatAtk": 12 } },
+    { "id": "string", "iconKey": "gear_string", "color": "#fbbf24", "modifiers": { "attackSpeedPct": 14 } },
+    { "id": "plate", "iconKey": "gear_plate", "color": "#94a3b8", "modifiers": { "flatDef": 14 } },
+    { "id": "heart", "iconKey": "gear_heart", "color": "#4ade80", "modifiers": { "flatHp": 150 } },
+    { "id": "crystal", "iconKey": "gear_crystal", "color": "#60a5fa", "modifiers": { "skillPowerPct": 14, "manaRegenPct": 14 } }
+  ],
+  "crafted": [
+    { "id": "great_sword", "from": ["blade", "blade"], "iconKey": "gear_great_sword", "color": "#ef4444", "modifiers": { "flatAtk": 24, "atkPct": 22 }, "effects": { "executePct": 14 } },
+    { "id": "spread_bow", "from": ["blade", "string"], "iconKey": "gear_spread_bow", "color": "#f59e0b", "modifiers": { "flatAtk": 12, "attackSpeedPct": 22 }, "effects": { "splashPct": 45 } },
+    { "id": "blood_axe", "from": ["blade", "plate"], "iconKey": "gear_blood_axe", "color": "#dc2626", "modifiers": { "flatAtk": 18, "flatDef": 14 }, "effects": { "lifestealPct": 24 } },
+    { "id": "giant_hammer", "from": ["blade", "heart"], "iconKey": "gear_giant_hammer", "color": "#a16207", "modifiers": { "flatAtk": 14, "flatHp": 220 }, "effects": { "giantHitPct": 3 } },
+    { "id": "spell_blade", "from": ["blade", "crystal"], "iconKey": "gear_spell_blade", "color": "#818cf8", "modifiers": { "flatAtk": 16, "skillPowerPct": 22 }, "effects": { "manaPerHit": 9 } },
+    { "id": "storm_gloves", "from": ["string", "string"], "iconKey": "gear_storm_gloves", "color": "#facc15", "modifiers": { "attackSpeedPct": 45 }, "effects": { "openingHastePct": 60 } },
+    { "id": "wind_mail", "from": ["string", "plate"], "iconKey": "gear_wind_mail", "color": "#5eead4", "modifiers": { "attackSpeedPct": 16, "flatDef": 18 }, "effects": { "dodgePct": 24 } },
+    { "id": "frost_whip", "from": ["string", "heart"], "iconKey": "gear_frost_whip", "color": "#7dd3fc", "modifiers": { "attackSpeedPct": 18, "flatHp": 180 }, "effects": { "freezeChancePct": 16 } },
+    { "id": "thunder_crossbow", "from": ["string", "crystal"], "iconKey": "gear_thunder_crossbow", "color": "#c084fc", "modifiers": { "attackSpeedPct": 24, "skillPowerPct": 16 }, "effects": { "chainPct": 80 } },
+    { "id": "thorn_mail", "from": ["plate", "plate"], "iconKey": "gear_thorn_mail", "color": "#65a30d", "modifiers": { "flatDef": 42 }, "effects": { "thornsPct": 45 } },
+    { "id": "bastion_shield", "from": ["plate", "heart"], "iconKey": "gear_bastion_shield", "color": "#38bdf8", "modifiers": { "flatDef": 20, "flatHp": 260 }, "effects": { "guardPct": 14 } },
+    { "id": "guardian_seal", "from": ["plate", "crystal"], "iconKey": "gear_guardian_seal", "color": "#fde68a", "modifiers": { "flatDef": 18, "manaRegenPct": 25 }, "effects": { "openingShieldPct": 35 } },
+    { "id": "undying_heart", "from": ["heart", "heart"], "iconKey": "gear_undying_heart", "color": "#22c55e", "modifiers": { "flatHp": 340 }, "effects": { "revivePct": 45 } },
+    { "id": "holy_grail", "from": ["heart", "crystal"], "iconKey": "gear_holy_grail", "color": "#fcd34d", "modifiers": { "flatHp": 160, "skillPowerPct": 20 }, "effects": { "castHealPct": 12 } },
+    { "id": "archmage_staff", "from": ["crystal", "crystal"], "iconKey": "gear_archmage_staff", "color": "#6366f1", "modifiers": { "skillPowerPct": 55, "manaRegenPct": 20 }, "effects": { "openingManaPct": 60 } }
+  ]
+}

@@ -1,8 +1,8 @@
 import Phaser from 'phaser';
 import type { ItemInstance } from '../../core/types';
-import { ITEM_TEMPLATE_MAP } from '../../data';
+import { GEAR_MAP, ITEM_TEMPLATE_MAP } from '../../data';
 
-export type LootDropKind = 'gold' | 'exp' | 'item';
+export type LootDropKind = 'gold' | 'exp' | 'item' | 'gear';
 
 export interface LootDropConfig {
   kind: LootDropKind;
@@ -10,12 +10,14 @@ export interface LootDropConfig {
   y: number;
   amount?: number;
   item?: ItemInstance;
+  gearId?: string;
 }
 
 export class LootDrop {
   readonly kind: LootDropKind;
   readonly amount: number;
   readonly item?: ItemInstance;
+  readonly gearId?: string;
   readonly container: Phaser.GameObjects.Container;
   private readonly icon: Phaser.GameObjects.Image;
   private readonly beam: Phaser.GameObjects.Image | null = null;
@@ -26,6 +28,7 @@ export class LootDrop {
     this.kind = config.kind;
     this.amount = config.amount ?? 0;
     this.item = config.item;
+    this.gearId = config.gearId;
 
     const children: Phaser.GameObjects.GameObject[] = [];
 
@@ -38,6 +41,12 @@ export class LootDrop {
 
       const tpl = ITEM_TEMPLATE_MAP[config.item.templateId];
       this.icon = scene.add.image(0, 0, tpl?.iconKey ?? 'loot_gold').setDisplaySize(28, 28);
+      children.push(this.icon);
+    } else if (config.kind === 'gear' && config.gearId) {
+      const { iconKey = '', color = '#ffffff' } = GEAR_MAP[config.gearId] ?? {};
+      const tint = Phaser.Display.Color.HexStringToColor(color).color;
+      children.push(scene.add.image(0, 0, 'fx_glow').setDisplaySize(58, 58).setTint(tint).setAlpha(0.55).setBlendMode(Phaser.BlendModes.ADD));
+      this.icon = scene.add.image(0, 0, iconKey).setDisplaySize(36, 36);
       children.push(this.icon);
     } else if (config.kind === 'gold') {
       this.icon = scene.add.image(0, 0, 'loot_gold').setDisplaySize(18, 18);

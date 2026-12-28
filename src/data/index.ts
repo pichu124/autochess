@@ -5,6 +5,7 @@ import itemsJson from './items.json';
 import stagesJson from './stages.json';
 import eventsJson from './events.json';
 import feelJson from './feel.json';
+import gearJson from './gear.json';
 import goalsJson from './goals.json';
 import rigsJson from './rigs.json';
 import sceneryJson from './scenery.json';
@@ -14,6 +15,9 @@ import type {
   EnemyArchetype,
   EventsConfigFile,
   FeelConfig,
+  GearConfig,
+  GearDefinition,
+  CraftedGear,
   GoalsConfigFile,
   ItemTemplate,
   ItemsConfigFile,
@@ -50,6 +54,10 @@ export type SoundId = keyof typeof feelJson.sounds;
 export const FEEL_CONFIG = feelJson as unknown as FeelConfig;
 export const VFX_CONFIG = vfxJson as unknown as VfxConfig;
 export const RIG_CONFIG = rigsJson as unknown as RigConfig;
+export const GEAR_CONFIG = gearJson as unknown as GearConfig;
+export const GEAR_MAP: Record<string, GearDefinition | CraftedGear | undefined> = Object.fromEntries(
+  [...GEAR_CONFIG.fragments, ...GEAR_CONFIG.crafted].map((piece) => [piece.id, piece]),
+);
 export const SCENERY_CONFIG = sceneryJson as unknown as Record<string, StageScenery>;
 export const SOUNDS = feelJson.sounds as Record<SoundId, SoundDefinition>;
 

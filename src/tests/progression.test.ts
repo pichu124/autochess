@@ -21,6 +21,7 @@ function makeRunState(overrides: Partial<RunState> = {}): RunState {
     runExp: 0,
     maxSquadSlots: PROGRESSION_CONFIG.startingMaxSquadSlots,
     roster: [],
+    gearBag: [],
     shop: { slots: [], rerollCost: 2 },
     skillLevels: {
       rally_heal: 1,

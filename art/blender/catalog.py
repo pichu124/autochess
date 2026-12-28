@@ -7,6 +7,7 @@ import brood
 import recruits
 import scenery
 import squad
+import trinkets
 import warden
 
 UNIT_STARS = (1, 2, 3)
@@ -128,6 +129,7 @@ CHARACTERS = {
 
 PICTURES = {
     **effects.PICTURES,
+    **trinkets.PICTURES,
     "prop_forest_tree": scenery.pine,
     "prop_forest_oak": scenery.oak,
     "prop_forest_bush": scenery.bush,

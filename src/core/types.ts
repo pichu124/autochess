@@ -129,6 +129,68 @@ export interface UnitInstance {
   deployed: boolean;
   gridCol?: number;
   gridRow?: number;
+  /** Fragments and finished gear it wears, for this run only. */
+  gear?: string[];
+}
+
+/** What finished gear does beyond stats; every number is a sum over the pieces worn. */
+export interface GearEffects {
+  /** Kills targets left with less than this share of health. Not bosses. */
+  executePct: number;
+  /** Share of each hit that also reaches the neighbours of the target. */
+  splashPct: number;
+  /** Share of the damage dealt that comes back as health. */
+  lifestealPct: number;
+  /** Extra damage per hit, as a share of the target's full health. */
+  giantHitPct: number;
+  manaPerHit: number;
+  /** Attack speed for the first seconds of a fight. */
+  openingHastePct: number;
+  /** Chance to take nothing from a blow. */
+  dodgePct: number;
+  freezeChancePct: number;
+  /** Power of the lightning that every few hits send out. */
+  chainPct: number;
+  /** Share of a melee blow thrown back at the attacker. */
+  thornsPct: number;
+  /** Damage taken by friends standing next to the wearer is cut by this much. */
+  guardPct: number;
+  /** Shield at the start of a fight, as a share of full health. */
+  openingShieldPct: number;
+  /** Gets up once per fight with this share of health. */
+  revivePct: number;
+  /** Each ultimate heals the whole squad by this share of its health. */
+  castHealPct: number;
+  /** Mana at the start of a fight, as a share of the full bar. */
+  openingManaPct: number;
+}
+
+export interface GearDefinition {
+  id: string;
+  iconKey: string;
+  color: string;
+  modifiers: StatModifier;
+  effects?: Partial<GearEffects>;
+}
+
+export interface CraftedGear extends GearDefinition {
+  from: [string, string];
+  effects: Partial<GearEffects>;
+}
+
+export interface GearConfig {
+  slotsPerUnit: number;
+  fragmentsPerCamp: number;
+  fragmentsPerElite: number;
+  splashRadius: number;
+  /** Every how many hits the lightning strikes, and how many enemies it reaches. */
+  chainEvery: number;
+  chainTargets: number;
+  /** How much of `giantHitPct` still counts against bosses. */
+  giantHitBossPct: number;
+  openingHasteSec: number;
+  fragments: GearDefinition[];
+  crafted: CraftedGear[];
 }
 
 export interface UnitEffectiveStats {
@@ -649,6 +711,8 @@ export interface RunState {
   runExp: number;
   maxSquadSlots: number;
   roster: UnitInstance[];
+  /** Fragments and gear nobody wears. */
+  gearBag: string[];
   shop: ShopState;
   skillLevels: Record<string, number>;
   squadBuffs: StatModifier;
