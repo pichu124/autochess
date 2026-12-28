@@ -52,6 +52,8 @@ export class AutoUnit {
   shield = 0;
   private readonly shieldFill: Phaser.GameObjects.Rectangle;
   private regenAccum = 0;
+  /** Set for whoever came back from the dead: their colour at rest. */
+  private restTint: number | null = null;
   /** A curse can take this away for a fight. */
   private canHeal = true;
   private facing: Facing = 1;
@@ -393,7 +395,7 @@ export class AutoUnit {
     this.rig.flinch();
     this.rig.setTint(0xfca5a5);
     this.scene.time.delayedCall(75, () => {
-      if (this.alive) this.rig.clearTint();
+      if (this.alive) this.restoreTint();
     });
 
     if (this.hp <= 0) {
@@ -461,7 +463,19 @@ export class AutoUnit {
   private standUp(): void {
     this.container.setAlpha(1);
     this.rig.relax();
-    this.rig.clearTint();
+    this.restoreTint();
+  }
+
+  /** Looks like a ghost from now on. */
+  becomeGhost(tint: number, alpha: number): void {
+    this.restTint = tint;
+    this.rig.view.setAlpha(alpha);
+    this.restoreTint();
+  }
+
+  private restoreTint(): void {
+    if (this.restTint === null) this.rig.clearTint();
+    else this.rig.setTint(this.restTint);
   }
 
   private updateStarLook(): void {

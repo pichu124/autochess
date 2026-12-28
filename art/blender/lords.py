@@ -154,6 +154,75 @@ def frost_king(s, star=1):
         s.ball((x + 0.01, y, 0.98), 0.16, armor)
 
 
+def shadow_lord(s, star=1):
+    """Calls the fallen back: a torn hood, a crown of bone and a staff with a burning skull."""
+    robe, deep = s.mat("#3d2a6e", 0.72), s.mat("#1d1240", 0.8)
+    lining, skin = s.mat("#8e2f8f", 0.7), s.mat("#cfe3d8", 0.6)
+    bone, ink = s.mat("#f3ead2", 0.6), s.mat("#0c0718", 0.9)
+    fire, gem = s.mat("#6dffb0", 0.15, 0, 1.9), s.mat("#c86bff", 0.1, 0, 1.2)
+    gold, wood = s.mat("#d9a531", 0.3, 0.6), s.mat("#4a3550", 0.75)
+    hair = s.mat("#f1f5ff", 0.5)
+
+    with s.part("cloak", (0, 0.3, 1.38)):
+
+        def cape(u, v):
+            a = (u - 0.5) * 2
+            torn = 0.2 * abs(math.sin(u * math.pi * 4.5)) * v * v
+            return a * (0.44 + 0.5 * v) - 0.12 * v, 0.34 + 0.42 * v - 0.16 * a * a, 1.5 - 1.3 * v + torn
+
+        s.cloth(cape, deep, nu=34)
+    for name, x in (("legB", -0.2), ("legF", 0.2)):
+        with s.part(name, (x, 0, 0.34)):
+            s.limb((x, 0, 0.4), (x, -0.03, 0.18), 0.14, 0.13, deep)
+            s.ball((x, -0.16, 0.1), (0.15, 0.25, 0.12), ink)
+    with s.part("body", (0, 0, 0.4)):
+
+        def hem(a, i):
+            return 1 + 0.07 * math.sin(a * 9) * (i < 2), 0.05 * math.sin(a * 9) * (i < 2)
+
+        s.lathe([(0.62, 0.2), (0.6, 0.3), (0.46, 0.66), (0.35, 0.92), (0.42, 1.16), (0.35, 1.34), (0.17, 1.44)], robe, squash=0.84, wave=hem, seg=72)
+        s.plate([(-0.09, 0.0), (0.09, 0.0), (0.2, -0.56), (0, -0.7), (-0.2, -0.56)], 0.05, lining, (0, -0.34, 0.92), (-20, 0, 0), line=0.045)
+        s.lathe([(0.36, 0), (0.4, 0.03), (0.4, 0.1), (0.36, 0.13)], gold, (0, 0, 0.84), squash=0.88, line=0.04)
+        s.ball((0, -0.4, 0.92), (0.1, 0.08, 0.1), bone, line=0.035)
+        for x in (-1, 1):
+            s.ball((x * 0.036, -0.475, 0.93), (0.022, 0.02, 0.026), ink, line=0)
+            for i in range(2):
+                s.limb((x * 0.05, -0.38 + 0.02 * i, 1.24 - 0.13 * i), (x * 0.27, -0.27, 1.29 - 0.13 * i), 0.03, 0.022, bone, line=0.03)
+        s.lathe([(0.24, 0), (0.44, 0.1), (0.4, 0.2), (0.24, 0.24)], lining, (0, 0.03, 1.24), squash=0.92, line=0.05)
+    with s.part("head", (0, 0, 1.42)):
+        c, r = (0, -0.03, 1.9), (0.53, 0.5, 0.49)
+        s.ball(c, r, skin, shape=lambda v: (v.x * (1 - 0.16 * max(0, -v.z)), v.y, v.z))
+        for x0, x1, z1 in [(-0.04, -0.46, 1.9), (0.0, -0.18, 2.06), (0.06, 0.3, 2.1), (0.1, 0.47, 1.84)]:
+            s.tube([(x0, -0.34, 2.36), ((x0 + x1) / 2, -0.52, 2.26), (x1, -0.5 + abs(x1) * 0.34, z1)], [0.11, 0.12, 0.012], hair, line=0.04)
+        s.ball((0, 0.1, 1.97), (0.66, 0.62, 0.61), robe, shape=lambda v: (v.x, max(v.y, -0.5 + 0.62 * max(0, 0.5 - v.z)), v.z + 0.34 * max(0, v.z) ** 3))
+        s.tube([(0, 0.3, 2.52), (0.04, 0.52, 2.72), (0.2, 0.66, 2.62)], [0.2, 0.14, 0.012], robe)
+        _eyes(s, c, r, 25, -4, s.mat("#1fbf78", 0.15, 0, 0.8), 1.08, brow=deep)
+        s.on(c, r, 6, -29, (0.1, 0.022, 0.03), s.mat("#5b3560", 0.5), line=0)
+        for i in range(7):
+            a = math.radians(-160 + 140 * i / 6)
+            at = (0.6 * math.cos(a), 0.06 + 0.57 * math.sin(a), 2.22)
+            s.lathe([(0.07, 0), (0.065, 0.1), (0.008, 0.36 if i % 2 else 0.24)], bone, at, aim((0.5 * math.cos(a), 0.4 * math.sin(a), 1)), seg=8, line=0.04)
+        s.ball((0, -0.56, 2.24), (0.09, 0.06, 0.1), gem, line=0.035)
+    with s.part("armB", (-0.38, 0, 1.24)):
+        s.lathe([(0.12, 0), (0.17, 0.2), (0.26, 0.5)], robe, (-0.36, 0, 1.24), aim((-0.62, -0.42, -0.5)))
+        s.ball((-0.72, -0.26, 0.96), (0.12, 0.12, 0.12), skin)
+        for i, (dx, dz, size) in enumerate(((0, 0.2, 0.13), (-0.05, 0.36, 0.09), (0.03, 0.48, 0.05))):
+            s.ball((-0.74 + dx, -0.3, 0.98 + dz), (size, size, size * 1.35), fire, line=0.035 if i == 0 else 0.025)
+    with s.part("armF", (0.38, 0, 1.24)):
+        x, y = 0.78, -0.46
+        s.tube([(x, y, 0.02), (x - 0.03, y, 0.7), (x + 0.03, y, 1.4), (x, y, 1.96)], [0.05, 0.055, 0.055, 0.06], wood)
+        for turn in (-1, 1):
+            s.tube([(x, y, 1.86), (x + turn * 0.25, y, 1.96), (x + turn * 0.33, y, 2.24), (x + turn * 0.24, y, 2.5)], [0.05, 0.055, 0.045, 0.01], bone, line=0.045)
+        s.ball((x, y - 0.02, 2.2), (0.2, 0.19, 0.19), bone)
+        s.box((x, y - 0.08, 2.02), (0.17, 0.16, 0.1), bone, bevel=0.03, line=0.035)
+        for turn in (-1, 1):
+            s.ball((x + turn * 0.075, y - 0.18, 2.2), (0.05, 0.035, 0.06), fire, line=0)
+        for dx, dz, size in ((0, 0.24, 0.15), (-0.09, 0.4, 0.09), (0.08, 0.46, 0.08), (0, 0.62, 0.05)):
+            s.ball((x + dx, y + 0.02, 2.18 + dz), (size, size * 0.9, size * 1.4), fire, line=0.035)
+        s.lathe([(0.12, 0), (0.17, 0.2), (0.27, 0.46)], robe, (0.36, 0, 1.24), aim((0.62, -0.5, -0.36)))
+        s.ball((x, y, 1.02), 0.125, skin)
+
+
 # ---- skill icons -------------------------------------------------------------
 def icon_sprouts(s):
     leaf, deep = s.mat("#7be05a", 0.45, 0, 0.15), s.mat("#2f9e44", 0.55)
@@ -250,6 +319,68 @@ def icon_turret(s):
     s.ball((-0.07, -0.6, -0.24), 0.06, pale, line=0)
 
 
+def _skull(s, at, size, bone, eyes, line=0.08):
+    x, y, z = at
+    s.ball((x, y, z), (0.62 * size, 0.56 * size, 0.56 * size), bone, line=line)
+    s.box((x, y - 0.12 * size, z - 0.52 * size), (0.6 * size, 0.5 * size, 0.34 * size), bone, bevel=0.09 * size, line=line * 0.8)
+    for turn in (-1, 1):
+        s.ball((x + turn * 0.24 * size, y - 0.47 * size, z - 0.02 * size), (0.17 * size, 0.1 * size, 0.19 * size), eyes, line=0)
+        s.box((x + turn * 0.1 * size, y - 0.39 * size, z - 0.58 * size), (0.04 * size, 0.06 * size, 0.2 * size), eyes, bevel=0.005, line=0)
+
+
+def icon_raise(s):
+    bone, fire = s.mat("#f3ead2", 0.6), s.mat("#6dffb0", 0.15, 0, 1.6)
+    soil, stone = s.mat("#4a3550", 0.85), s.mat("#7d7396", 0.8)
+    s.ball((0, 0.1, -1.1), (1.05, 0.7, 0.32), soil, line=0.09)
+    s.tube([(0, 0, -1.0), (-0.02, -0.05, -0.4), (0.02, -0.1, 0.1)], [0.17, 0.14, 0.15], bone, line=0.08)
+    s.ball((0.02, -0.12, 0.26), (0.33, 0.2, 0.3), bone, line=0.08)
+    for x, tilt, top in ((-0.28, -26, 0.92), (-0.1, -8, 1.08), (0.12, 8, 1.06), (0.32, 24, 0.9)):
+        s.tube([(x * 0.9, -0.14, 0.42), (x * 1.2, -0.2, 0.7), (x * 1.45, -0.34, top)], [0.09, 0.08, 0.05], bone, line=0.07)
+    s.tube([(-0.26, -0.18, 0.18), (-0.56, -0.26, 0.32), (-0.62, -0.38, 0.56)], [0.09, 0.08, 0.05], bone, line=0.07)
+    for x, z, size in ((-0.78, -0.62, 0.17), (0.72, -0.5, 0.2), (0.62, -0.12, 0.1), (-0.72, -0.24, 0.09)):
+        s.ball((x, -0.2, z), (size, size, size * 1.4), fire, line=0.05)
+    s.rock((0.5, -0.45, -1.0), (0.24, 0.2, 0.17), stone, seed=4, line=0.06)
+
+
+def icon_drain(s):
+    soul, pale = s.mat("#b45cff", 0.12, 0, 0.9), s.mat("#f0dcff", 0.1, 0, 1.2)
+    bone, ink = s.mat("#f3ead2", 0.6), s.mat("#170b2c", 0.9)
+    points = []
+    for i in range(26):
+        t = i / 25
+        a = 0.4 + t * math.tau * 1.35
+        points.append(((0.3 + 0.86 * t) * math.cos(a), 0.12, (0.3 + 0.86 * t) * math.sin(a)))
+    s.tube(points, [0.05 + 0.2 * math.sin(math.pi * (i / 25) ** 0.7) for i in range(26)], soul, seg=12, steps=3, line=0.08)
+    _skull(s, (0, -0.25, 0.1), 0.8, bone, ink)
+    for x, z, size in ((0.94, 0.82, 0.13), (-0.98, -0.62, 0.11), (0.86, -0.86, 0.09)):
+        s.ball((x, -0.1, z), size, pale, line=0.05)
+
+
+def icon_curse(s):
+    cloth, trim = s.mat("#4b2f88", 0.6), s.mat("#d9a531", 0.3, 0.6)
+    eye, ink = s.mat("#ff5c8a", 0.12, 0, 1.3), s.mat("#170b2c", 0.9)
+    white = s.mat("#ffe9f2", 0.4)
+    s.lathe([(0, -0.12), (1.02, -0.1), (1.08, 0), (1.02, 0.1), (0, 0.12)], cloth, (0, 0.1, 0), (90, 0, 0), seg=48, line=0.09)
+    s.lathe([(0.98, -0.16), (1.1, -0.1), (1.1, 0.1), (0.98, 0.16)], trim, (0, 0.1, 0), (90, 0, 0), seg=48, line=0.05)
+    lid = [(0.84 * math.cos(math.tau * i / 28), 0.46 * math.sin(math.tau * i / 28) * abs(math.sin(math.tau * i / 28)) ** 0.35) for i in range(28)]
+    s.plate(lid, 0.14, white, (0, -0.12, 0), line=0.07)
+    s.ball((0, -0.22, 0), (0.34, 0.12, 0.36), eye, line=0.05)
+    s.ball((0, -0.34, 0), (0.1, 0.06, 0.28), ink, line=0)
+    for i in range(3):
+        x = -0.5 + 0.5 * i
+        s.lathe([(0.02, 0), (0.12, 0.16), (0.004, 0.46)], eye, (x, -0.16, -0.5 - 0.12 * (i == 1)), (180, 0, 0), line=0.05)
+
+
+def icon_pact(s):
+    blood, dark = s.mat("#e11d48", 0.16, 0.05, 0.25), s.mat("#7a1232", 0.3)
+    gold, shine = s.mat("#d9a531", 0.3, 0.6), s.mat("#ffd5df", 0.1, 0, 0.8)
+    s.lathe([(0.02, -0.86), (0.44, -0.72), (0.62, -0.36), (0.5, 0.06), (0.24, 0.5), (0.015, 1.0)], blood, (0, 0, 0.12), line=0.09)
+    s.ball((-0.24, -0.5, -0.24), (0.1, 0.06, 0.2), shine, line=0)
+    for turn in (-1, 1):
+        s.tube([(turn * 0.2, -0.05, -0.92), (turn * 0.86, -0.1, -0.66), (turn * 0.98, -0.1, 0.06), (turn * 0.66, -0.1, 0.6)], [0.1, 0.16, 0.13, 0.012], gold, line=0.07)
+    s.ball((0, -0.2, -0.96), (0.28, 0.24, 0.2), dark, line=0.07)
+
+
 # ---- the app's icon ----------------------------------------------------------
 def portrait(width, size=768):
     """The Commander's head and shoulders, in a picture `width` metres wide."""
@@ -271,4 +402,8 @@ PICTURES = {
     "skill_frost_nova": thing(icon_nova, 160, 2.9, yaw=10),
     "skill_ice_armor": thing(icon_ice_armor, 160, 2.8, yaw=14),
     "skill_frost_turret": thing(icon_turret, 160, 2.85),
+    "skill_raise_dead": thing(icon_raise, 160, 3.1),
+    "skill_soul_drain": thing(icon_drain, 160, 2.85),
+    "skill_dark_curse": thing(icon_curse, 160, 2.75, yaw=12),
+    "skill_blood_pact": thing(icon_pact, 160, 2.8),
 }

@@ -8,7 +8,7 @@ describe('pictures rendered in Blender', () => {
   const rigs = Object.entries(BAKED_RIGS);
 
   it('cover every character in the game', () => {
-    const everyone = [...COMMANDERS.map((c) => c.textureKey), ...UNITS.map((u) => u.visual.textureKey), ...ENEMY_ARCHETYPES.map((e) => `enemy_${e.id}`), ...SUMMONS.map((s) => s.visual.textureKey)];
+    const everyone = [...COMMANDERS.map((c) => c.textureKey), ...UNITS.map((u) => u.visual.textureKey), ...ENEMY_ARCHETYPES.map((e) => `enemy_${e.id}`), ...SUMMONS.filter((s) => !s.ghost).map((s) => s.visual.textureKey)];
     expect(Object.keys(BAKED_RIGS).sort()).toEqual(everyone.sort());
   });
 

@@ -16,6 +16,7 @@ export interface EnemyScaling {
   cooldownPct: number;
 }
 
+const CURSE_TINT = 0xc9a0ff;
 const MIN_FLASH_GAP_MS = 350;
 
 export class Enemy {
@@ -27,6 +28,8 @@ export class Enemy {
   private readonly rig: CharacterRig;
   private readonly hpFill: Phaser.GameObjects.Rectangle;
   private readonly hpBack: Phaser.GameObjects.Rectangle;
+  private cursePct = 0;
+  private curseRemainingSec = 0;
   private readonly stunBadge: Phaser.GameObjects.Text;
   private readonly barWidth: number;
 
@@ -225,6 +228,7 @@ export class Enemy {
   }
 
   tickStun(dtSec: number): boolean {
+    this.tickCurse(dtSec);
     if (this.stunRemainingSec <= 0) {
       this.freezeImmuneSec = Math.max(0, this.freezeImmuneSec - dtSec);
       return false;
@@ -288,8 +292,25 @@ export class Enemy {
     }
   }
 
+  /** Every blow hurts more for a while. The stronger curse counts. */
+  applyCurse(pct: number, durationSec: number): void {
+    if (!this.alive) return;
+    this.cursePct = Math.max(this.cursePct, pct);
+    this.curseRemainingSec = Math.max(this.curseRemainingSec, durationSec);
+    this.resetTint();
+  }
+
+  private tickCurse(dtSec: number): void {
+    if (this.curseRemainingSec <= 0) return;
+    this.curseRemainingSec -= dtSec;
+    if (this.curseRemainingSec > 0) return;
+    this.cursePct = 0;
+    if (this.stunRemainingSec <= 0) this.resetTint();
+  }
+
   private resetTint(): void {
-    if (this.enraged) this.rig.setTint(0xff9a8a);
+    if (this.cursePct > 0) this.rig.setTint(CURSE_TINT);
+    else if (this.enraged) this.rig.setTint(0xff9a8a);
     else this.rig.clearTint();
   }
 
@@ -362,7 +383,7 @@ export class Enemy {
 
   takeDamage(amount: number, isCrit = false): boolean {
     if (!this.alive) return false;
-    const dealt = Math.max(1, Math.round(amount));
+    const dealt = Math.max(1, Math.round(amount * (1 + this.cursePct / 100)));
     this.hp = Math.max(0, this.hp - dealt);
     this.updateHpBar();
     this.spawnFloatingText(isCrit ? `${dealt}!` : `${dealt}`, isCrit ? '#fde047' : '#f8fafc', isCrit ? 15 : 12);

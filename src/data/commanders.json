@@ -27,5 +27,15 @@
     "skills": ["ice_lance", "frost_nova", "ice_armor", "frost_turret"],
     "modifiers": { "atkPct": 8 },
     "effects": { "freezeChancePct": 5 }
+  },
+  {
+    "id": "shadow",
+    "textureKey": "commander_shadow",
+    "color": "#a78bfa",
+    "cloth": { "hue": 258, "range": 22 },
+    "unlockStage": 3,
+    "skills": ["raise_dead", "soul_drain", "dark_curse", "blood_pact"],
+    "modifiers": { "hpPct": 4, "atkPct": 6 },
+    "effects": { "corpseBlastPct": 6 }
   }
 ]

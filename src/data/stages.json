@@ -1696,6 +1696,54 @@
         "weight": 14
       },
       {
+        "id": "draft_skill_raise_dead",
+        "kind": "skill_upgrade",
+        "nameKey": "draft.skill_raise_dead.name",
+        "descriptionKey": "draft.skill_raise_dead.desc",
+        "skillId": "raise_dead",
+        "maxPicks": 4,
+        "weight": 14
+      },
+      {
+        "id": "draft_skill_soul_drain",
+        "kind": "skill_upgrade",
+        "nameKey": "draft.skill_soul_drain.name",
+        "descriptionKey": "draft.skill_soul_drain.desc",
+        "skillId": "soul_drain",
+        "maxPicks": 4,
+        "weight": 14
+      },
+      {
+        "id": "draft_skill_dark_curse",
+        "kind": "skill_upgrade",
+        "nameKey": "draft.skill_dark_curse.name",
+        "descriptionKey": "draft.skill_dark_curse.desc",
+        "skillId": "dark_curse",
+        "maxPicks": 4,
+        "weight": 14
+      },
+      {
+        "id": "draft_skill_blood_pact",
+        "kind": "skill_upgrade",
+        "nameKey": "draft.skill_blood_pact.name",
+        "descriptionKey": "draft.skill_blood_pact.desc",
+        "skillId": "blood_pact",
+        "maxPicks": 4,
+        "weight": 14
+      },
+      {
+        "id": "draft_fx_more_risen",
+        "kind": "run_effect",
+        "nameKey": "draft.fx_more_risen.name",
+        "descriptionKey": "draft.fx_more_risen.desc",
+        "skillId": "raise_dead",
+        "effects": {
+          "extraSummons": 1
+        },
+        "maxPicks": 2,
+        "weight": 12
+      },
+      {
         "id": "draft_fx_more_helpers",
         "kind": "run_effect",
         "nameKey": "draft.fx_more_helpers.name",

@@ -1,6 +1,6 @@
 import type Phaser from 'phaser';
 import { computeMitigatedDamage, segmentDistance } from '../../core/combat';
-import type { ActiveSkillDefinition, UltimateLook } from '../../core/types';
+import type { ActiveSkillDefinition, EnemyArchetype, UltimateLook } from '../../core/types';
 import { VFX_CONFIG } from '../../data';
 import type { AutoUnit } from '../entities/AutoUnit';
 import type { Commander } from '../entities/Commander';
@@ -29,6 +29,8 @@ export interface SpellHost {
   squad: () => AutoUnit[];
   enemies: () => Enemy[];
   nearestEnemy: () => Enemy | null;
+  /** The enemies that fell last. */
+  fallen: () => readonly EnemyArchetype[];
   /** Deals damage in the Commander's name; true when it kills. */
   strike: (enemy: Enemy, damage: number, isCrit: boolean) => boolean;
 }
@@ -59,6 +61,18 @@ export class CommanderSpells {
         break;
       case 'ice_lance':
         this.lance(skill, power);
+        break;
+      case 'raise_fallen':
+        this.host.combat.raiseForCommander(this.host.fallen(), skill.summonId ?? '', skill.count ?? 1, power);
+        break;
+      case 'soul_drain':
+        this.drain(skill, power);
+        break;
+      case 'curse':
+        this.curse(skill, power);
+        break;
+      case 'blood_pact':
+        this.pact(skill, power);
         break;
       default:
         return false;
@@ -99,6 +113,43 @@ export class CommanderSpells {
     for (const enemy of this.host.enemies()) {
       if (Math.hypot(enemy.x - x, enemy.y - y) > skill.radius) continue;
       if (!this.hit(enemy, power)) enemy.applyStun(skill.durationSec);
+    }
+  }
+
+  private around(target: { x: number; y: number }, radius: number): Enemy[] {
+    return this.host.enemies().filter((enemy) => Math.hypot(enemy.x - target.x, enemy.y - target.y) <= radius);
+  }
+
+  private drain(skill: ActiveSkillDefinition, power: number): void {
+    const target = this.host.nearestEnemy() ?? this.host.commander();
+    const { x, y } = target;
+    const commander = this.host.commander();
+    const look = VFX_CONFIG.skills[skill.id];
+    this.show(skill, { x, y });
+    let dealt = 0;
+    for (const enemy of this.around({ x, y }, skill.radius)) {
+      const before = enemy.hp;
+      if (look) this.host.vfx.soulStream(enemy, commander, look);
+      this.hit(enemy, power);
+      dealt += before - enemy.hp;
+    }
+    this.host.combat.creditCommander('healed', commander.heal((dealt * (skill.healPct ?? 0)) / 100));
+  }
+
+  private curse(skill: ActiveSkillDefinition, power: number): void {
+    const { x, y } = this.host.nearestEnemy() ?? this.host.commander();
+    this.show(skill, { x, y });
+    for (const enemy of this.around({ x, y }, skill.radius)) enemy.applyCurse(power, skill.durationSec);
+  }
+
+  private pact(skill: ActiveSkillDefinition, power: number): void {
+    const { vfx } = this.host;
+    const look = VFX_CONFIG.skills[skill.id];
+    const commander = this.host.commander();
+    if (look) vfx.runeCircle(commander.x, commander.y + 12, 70, hexColor(look.color), 800);
+    for (const unit of this.allies) {
+      unit.gainMana((unit.maxMana * power) / 100);
+      if (look) vfx.soulStream(commander, unit, look);
     }
   }
 

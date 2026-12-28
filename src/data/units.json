@@ -1038,6 +1038,20 @@
         "accentColor": "#ff7af0",
         "shape": "diamond"
       }
+    },
+    {
+      "id": "risen",
+      "nameKey": "summon.risen.name",
+      "hpPct": 45,
+      "atkPct": 75,
+      "def": 10,
+      "attackSpeed": 1.0,
+      "range": 60,
+      "moveSpeed": 140,
+      "maxAlive": 4,
+      "size": 42,
+      "ghost": true,
+      "visual": { "textureKey": "ally_shade", "primaryColor": "#2f5d4b", "accentColor": "#6dffb0", "shape": "circle" }
     }
   ],
   "control": {

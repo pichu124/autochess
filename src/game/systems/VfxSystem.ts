@@ -508,6 +508,38 @@ export class VfxSystem {
     this.rise(x, y + 10, 16, [color, hexColor(look.glow)], 6);
   }
 
+  /** A few wisps drifting from one to the other. */
+  soulStream(from: Point, to: Point, look: SkillLook): void {
+    const [color, glow] = [hexColor(look.color), hexColor(look.glow)];
+    this.glow(from.x, from.y, 36, color, 300);
+    const wisps = 4;
+    for (let i = 0; i < wisps; i += 1) {
+      const wisp = this.scene.add
+        .image(from.x, from.y, 'fx_glow')
+        .setBlendMode(Phaser.BlendModes.ADD)
+        .setTint(i % 2 ? glow : color)
+        .setDisplaySize(22, 22)
+        .setDepth(AIR_DEPTH);
+      const side = (i - (wisps - 1) / 2) * 26;
+      const end = { x: to.x, y: to.y };
+      this.scene.tweens.addCounter({
+        from: 0,
+        to: 1,
+        duration: 460,
+        delay: i * 45,
+        ease: 'Sine.easeInOut',
+        onUpdate: (tween) => {
+          const k = tween.getValue() ?? 0;
+          wisp.setPosition(from.x + (end.x - from.x) * k + side * Math.sin(k * Math.PI), from.y + (end.y - from.y) * k);
+        },
+        onComplete: () => {
+          wisp.destroy();
+          this.glow(end.x, end.y, 26, glow, 220);
+        },
+      });
+    }
+  }
+
   springPulse(x: number, y: number, radius: number, look: SkillLook): void {
     const colors = [hexColor(look.color), hexColor(look.glow)];
     this.ring(x, y, radius, colors[0]!, 480);

@@ -120,7 +120,8 @@ const commanderEntries: AssetManifestEntry[] = COMMANDERS.map(({ textureKey, col
   fallbackColor: color,
 }));
 
-const unitEntries: AssetManifestEntry[] = [...UNITS, ...SUMMONS].map((unit) => ({
+// A ghost wears the picture of whoever fell.
+const unitEntries: AssetManifestEntry[] = [...UNITS, ...SUMMONS.filter(({ ghost }) => !ghost)].map((unit) => ({
   key: unit.visual.textureKey,
   category: 'unit',
   width: 44,

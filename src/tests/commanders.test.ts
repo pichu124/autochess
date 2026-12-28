@@ -5,8 +5,9 @@ import { computeCommanderSkillPower } from '../core/commander';
 import { generateDraftOptions } from '../core/progression';
 import { collectRunEffects } from '../core/runEffects';
 import { createDefaultSaveState, migrateSaveState } from '../core/saveManager';
-import type { RunState } from '../core/types';
-import { ACTIVE_SKILLS, COMMANDERS, COMMANDER_BASE_STATS, PROGRESSION_CONFIG, SKILL_MAP, SUMMON_MAP, VFX_CONFIG, vi } from '../data';
+import { pickRisen, rememberFallen, risenFrom } from '../core/risen';
+import type { EnemyArchetype, RunState } from '../core/types';
+import { ACTIVE_SKILLS, COMMANDERS, COMMANDER_BASE_STATS, ENEMY_MAP, PROGRESSION_CONFIG, SKILL_MAP, SUMMON_MAP, VFX_CONFIG, vi } from '../data';
 import { ASSET_MANIFEST_MAP } from '../game/textures/assetManifest';
 
 const run = (commanderId?: string) =>
@@ -91,5 +92,40 @@ describe('commander data', () => {
     const lance = SKILL_MAP['ice_lance']!;
     expect(computeCommanderSkillPower(shield, 1, stats, COMMANDER_BASE_STATS)).toBe(shield.powerValue);
     expect(computeCommanderSkillPower(lance, 1, stats, COMMANDER_BASE_STATS)).toBe(lance.powerValue * 2);
+  });
+});
+
+describe('the shadow commander', () => {
+  const wolf = ENEMY_MAP['forest_wolf']!;
+  const boss = Object.values(ENEMY_MAP).find((enemy) => enemy.role === 'boss')!;
+  const base = SUMMON_MAP['risen']!;
+
+  it('remembers the enemies that fell last, never a boss', () => {
+    const others = Object.values(ENEMY_MAP).filter((enemy) => enemy.role !== 'boss').slice(0, 5);
+    const fallen = others.reduce<EnemyArchetype[]>((list, enemy) => rememberFallen(list, enemy, 3), []);
+    expect(fallen).toEqual(others.slice(2));
+    expect(rememberFallen(fallen, boss, 3)).toBe(fallen);
+  });
+
+  it('raises the last ones first, and repeats them when there are too few', () => {
+    const [a, b, c] = Object.values(ENEMY_MAP);
+    expect(pickRisen([a!, b!, c!], 2)).toEqual([c, b]);
+    expect(pickRisen([a!], 2)).toEqual([a, a]);
+    expect(pickRisen([], 2)).toEqual([]);
+  });
+
+  it('gives the risen the looks and the reach of the fallen', () => {
+    const risen = risenFrom(base, wolf);
+    expect(risen.visual.textureKey).toBe('enemy_forest_wolf');
+    expect(risen.nameKey).toBe(wolf.nameKey);
+    expect(risen.range).toBe(base.range);
+    expect(risenFrom(base, { ...wolf, range: 260 }).range).toBe(260);
+    expect(risenFrom(base, { ...wolf, textureKey: 'unit_x' }).visual.textureKey).toBe('unit_x');
+  });
+
+  it('pays with blood for calling the dead, and gets some back by draining', () => {
+    expect(SKILL_MAP['raise_dead']!.hpCostPct).toBeGreaterThan(0);
+    expect(SKILL_MAP['blood_pact']!.hpCostPct).toBeGreaterThan(0);
+    expect(SKILL_MAP['soul_drain']!.healPct).toBeGreaterThan(0);
   });
 });

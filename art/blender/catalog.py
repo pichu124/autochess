@@ -33,6 +33,11 @@ CHARACTERS = {
         "scale": 0.96,
         "order": ["cloak", "legB", "legF", "armF.shoulder", "body", "head", "armB", "armF"],
     },
+    "commander_shadow": {
+        "model": lords.shadow_lord,
+        "scale": 0.95,
+        "order": ["cloak", "legB", "legF", "body", "head", "armB", "armF"],
+    },
     "unit_iron_vanguard": {
         "model": heroes.iron_vanguard,
         "stars": UNIT_STARS,

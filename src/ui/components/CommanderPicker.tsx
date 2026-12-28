@@ -16,8 +16,8 @@ function OutfitRow({ commanderId }: { commanderId: string }): React.ReactElement
 
   return (
     <div className="space-y-1">
-      <div className="flex items-center gap-1.5">
-        <span className="mr-1 text-[11px] text-slate-300">{t('outfit.title')}</span>
+      <span className="text-[11px] text-slate-300">{t('outfit.title')}</span>
+      <div className="flex flex-wrap items-center gap-1.5">
         {OUTFITS.map((outfit) => {
           const unlocked = isOutfitUnlocked(outfit.id, saveState, ACHIEVEMENTS);
           return (
@@ -63,7 +63,7 @@ export function CommanderPicker(): React.ReactElement {
         <h3 className="text-sm font-bold text-slate-50">{t('commander.title')}</h3>
         <span className="text-[10px] text-slate-400">{t('commander.nextRun')}</span>
       </div>
-      <div className="grid grid-cols-3 gap-2">
+      <div className="grid grid-cols-4 gap-1.5">
         {COMMANDERS.map((commander) => {
           const unlocked = isCommanderUnlocked(commander, highestStageCleared);
           const isChosen = commander.id === chosenId;
@@ -84,9 +84,9 @@ export function CommanderPicker(): React.ReactElement {
             >
               <CommanderPortrait
                 commander={commander}
-                className={`h-16 w-16 ${unlocked ? '' : 'opacity-40 grayscale'}`}
+                className={`h-14 w-14 ${unlocked ? '' : 'opacity-40 grayscale'}`}
               />
-              <span className="text-[11px] font-bold text-slate-100">{t(commander.nameKey)}</span>
+              <span className="text-[11px] font-bold leading-tight text-slate-100">{t(commander.nameKey)}</span>
               <span className={`text-[10px] ${isChosen ? 'text-amber-300' : 'text-slate-400'}`}>
                 {isChosen ? t('commander.chosen') : unlocked ? '\u00a0' : t('commander.locked', { index: commander.unlockStage })}
               </span>

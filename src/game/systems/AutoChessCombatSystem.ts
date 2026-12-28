@@ -26,7 +26,10 @@ import type {
   UltimateLook,
   UltimateMastery,
   UnitUltimateConfig,
+  EnemyArchetype,
+  SummonDefinition,
 } from '../../core/types';
+import { pickRisen, risenFrom } from '../../core/risen';
 import { buildSummon, jumpTargets, landBehind, pickLeapTarget, strongestTargets, weakestTargets } from '../../core/roles';
 import { ARMY_CONFIG, ASSASSIN_CONFIG, COMMANDER_BASE_STATS, CONTROL_CONFIG, FORMATION_CONFIG, GEAR_CONFIG, RELIC_CONFIG, PROGRESSION_CONFIG, STAR_SCALING, SUMMON_MAP, VFX_CONFIG, t } from '../../data';
 import { EventBus } from '../EventBus';
@@ -93,6 +96,8 @@ export interface CombatCallbacks {
 
 /** Where the Commander's helpers appear, below the middle of the fight. */
 const HELPER_ROW_Y = 60;
+const GHOST_TINT = 0x9dffd0;
+const GHOST_ALPHA = 0.8;
 
 /** Rest before the next group once the field is empty. */
 const NEXT_GROUP_SEC = 0.8;
@@ -905,10 +910,20 @@ export class AutoChessCombatSystem {
   /** Helpers of the Commander, `power` percent as strong as the Commander without gear would call. */
   callForCommander(summonId: string, count: number, power: number): void {
     if (!this.commander) return;
-    // They stand with the squad, not with the Commander, who may be far behind.
-    const at = { x: this.arenaCenterX, y: this.arenaCenterY + HELPER_ROW_Y };
-    const { hp, atk } = COMMANDER_BASE_STATS;
-    this.placeHelpers(summonId, count, COMMANDER_ROW, at, { hp, atk, powerPct: power - 100 });
+    this.placeHelpers(summonId, count, COMMANDER_ROW, this.helperRow, { ...COMMANDER_BASE_STATS, powerPct: power - 100 });
+  }
+
+  /** Enemies that fell before get up again, on the other side. */
+  raiseForCommander(fallen: readonly EnemyArchetype[], summonId: string, count: number, power: number): void {
+    const base = SUMMON_MAP[summonId];
+    if (!this.commander || !base) return;
+    const risen = pickRisen(fallen, count + this.callbacks.getEffects().extraSummons).map((enemy) => risenFrom(base, enemy));
+    this.placeEach(risen, COMMANDER_ROW, this.helperRow, { ...COMMANDER_BASE_STATS, powerPct: power - 100 });
+  }
+
+  /** Helpers of the Commander stand with the squad, not with the Commander, who may be far behind. */
+  private get helperRow(): { x: number; y: number } {
+    return { x: this.arenaCenterX, y: this.arenaCenterY + HELPER_ROW_Y };
   }
 
   private placeHelpers(
@@ -916,16 +931,27 @@ export class AutoChessCombatSystem {
     count: number,
     ownerId: string,
     at: { x: number; y: number },
-    { hp, atk, powerPct }: { hp: number; atk: number; powerPct: number },
+    caller: { hp: number; atk: number; powerPct: number },
     giantScale?: number,
   ): void {
     const summon = SUMMON_MAP[summonId];
     if (!summon) return;
-    const { summonPowerPct, extraSummons } = this.callbacks.getEffects();
-    const { definition, stats } = buildSummon(summon, { hp, atk }, summonPowerPct + powerPct);
-    const total = giantScale ? 1 : count + extraSummons;
-    const maxAlive = giantScale ? 1 : summon.maxAlive;
-    for (let i = 0; i < total; i += 1) {
+    const total = giantScale ? 1 : count + this.callbacks.getEffects().extraSummons;
+    this.placeEach(Array.from({ length: total }, () => summon), ownerId, at, caller, giantScale);
+  }
+
+  private placeEach(
+    summons: readonly SummonDefinition[],
+    ownerId: string,
+    at: { x: number; y: number },
+    { hp, atk, powerPct }: { hp: number; atk: number; powerPct: number },
+    giantScale?: number,
+  ): void {
+    const { summonPowerPct } = this.callbacks.getEffects();
+    const total = summons.length;
+    for (const [i, summon] of summons.entries()) {
+      const { definition, stats } = buildSummon(summon, { hp, atk }, summonPowerPct + powerPct);
+      const maxAlive = giantScale ? 1 : summon.maxAlive;
       const own = this.helpers.filter((helper) => helper.ownerId === ownerId);
       if (own.length >= maxAlive) this.dismissHelpers((unit) => unit === own[0]!.unit);
       const x = Phaser.Math.Clamp(at.x + (i - (total - 1) / 2) * 46, 24, this.mapWidth - 24);
@@ -941,6 +967,7 @@ export class AutoChessCombatSystem {
         0,
         summon.size * (giantScale ?? 1),
       );
+      if (summon.ghost) unit.becomeGhost(GHOST_TINT, GHOST_ALPHA);
       this.helpers.push({ unit, ownerId });
       this.vfx.helperArrive(x, y, hexColor(summon.visual.accentColor));
     }

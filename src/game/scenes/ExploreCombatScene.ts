@@ -40,6 +40,7 @@ import { outfitOf } from '../../core/outfits';
 import { commanderOf } from '../../core/commanders';
 import { NO_RUN_EFFECTS, collectRunEffects } from '../../core/runEffects';
 import { equipGear, gearEffects, gearModifiers, reclaimLostGear, rollFragment, unequipGear } from '../../core/gear';
+import { rememberFallen } from '../../core/risen';
 import { NO_RELIC_RULES, applyRelicStats, collectRelicRules, damageTakenMult, rollRelicOptions } from '../../core/relics';
 import { countSpawns, fightPower, rateFight } from '../../core/scout';
 import { advanceSecret, secretSpot } from '../../core/secrets';
@@ -62,6 +63,8 @@ import type {
   JourneyCarry,
   JourneyPlace,
   ActiveSkillDefinition,
+  CommanderSkillEffect,
+  EnemyArchetype,
   CampDefinition,
   CampEnemySpawn,
   ChallengeRule,
@@ -278,6 +281,10 @@ interface Finale {
   summary: GameEvents['run:ended'];
 }
 
+/** How many of the last fallen the shadow Commander can call back. */
+const FALLEN_KEPT = 6;
+const NEEDS_FIGHT: ReadonlySet<CommanderSkillEffect> = new Set(['summon', 'raise_fallen', 'blood_pact']);
+
 export class ExploreCombatScene extends Phaser.Scene {
   private stage!: StageDefinition;
   private eventPoints: WorldEventPoint[] = [];
@@ -334,6 +341,7 @@ export class ExploreCombatScene extends Phaser.Scene {
   /** Who leads this run, and their skills. */
   private leader: CommanderDefinition = COMMANDERS[0]!;
   private skills: ActiveSkillDefinition[] = [];
+  private fallen: EnemyArchetype[] = [];
   private spells!: CommanderSpells;
   private runEffects: RunEffects = NO_RUN_EFFECTS;
   private relicRules: RelicRules = NO_RELIC_RULES;
@@ -415,6 +423,7 @@ export class ExploreCombatScene extends Phaser.Scene {
     this.extraFight = null;
     this.squad = [];
     this.lootDrops = [];
+    this.fallen = [];
     this.unsubscribers = [];
     this.skillCooldowns = {};
     this.hasteRemainingSec = 0;
@@ -505,6 +514,7 @@ export class ExploreCombatScene extends Phaser.Scene {
       enemies: () => this.getAllAliveEnemies(),
       nearestEnemy: () => this.findNearestActiveEnemy(this.commander.x, this.commander.y),
       strike: (enemy, damage, isCrit) => this.strikeByCommander(enemy, damage, isCrit),
+      fallen: () => this.fallen,
     });
 
     // Entities
@@ -2246,6 +2256,7 @@ export class ExploreCombatScene extends Phaser.Scene {
 
   private handleEnemyKilled(enemy: Enemy): void {
     EventBus.emit('sfx:play', { id: 'kill' });
+    this.fallen = rememberFallen(this.fallen, enemy.archetype, FALLEN_KEPT);
     const tone = hexColor(enemy.archetype.color);
     this.vfx.defeat(enemy.x, enemy.y, enemy.archetype.radius, tone, enemy.isBoss);
     if (enemy.isBoss) {
@@ -2519,7 +2530,7 @@ export class ExploreCombatScene extends Phaser.Scene {
     if (this.runEnded || this.isPaused || this.bossIntro || !this.commander.alive) return;
     const skill: ActiveSkillDefinition | undefined = SKILL_MAP[skillId];
     if (!skill || !this.skills.includes(skill)) return;
-    if (skill.effect === 'summon' && !this.combat.isActive) {
+    if (NEEDS_FIGHT.has(skill.effect) && !this.combat.isActive) {
       EventBus.emit('world:toast', { text: t('combat.skillNeedsFight', { name: t(skill.nameKey) }), tone: 'info' });
       return;
     }
@@ -2532,6 +2543,12 @@ export class ExploreCombatScene extends Phaser.Scene {
       });
       return;
     }
+
+    if (skill.effect === 'raise_fallen' && this.fallen.length === 0) {
+      EventBus.emit('world:toast', { text: t('combat.nobodyFell'), tone: 'info' });
+      return;
+    }
+    if (skill.hpCostPct) this.commander.payHp(skill.hpCostPct);
 
     const level = this.runState.skillLevels[skillId] ?? 1;
     const power = computeCommanderSkillPower(

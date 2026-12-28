@@ -60,6 +60,10 @@
     "ice_lance": {"color": "#67e8f9", "glow": "#ffffff", "particles": 14},
     "frost_nova": {"color": "#38bdf8", "glow": "#e0f2fe", "particles": 24, "style": "blizzard"},
     "ice_armor": {"color": "#93c5fd", "glow": "#ffffff", "particles": 14},
-    "frost_turret": {"color": "#a5f3fc", "glow": "#ffffff", "particles": 14, "style": "blueprint"}
+    "frost_turret": {"color": "#a5f3fc", "glow": "#ffffff", "particles": 14, "style": "blueprint"},
+    "raise_dead": {"color": "#6dffb0", "glow": "#eafff4", "particles": 16},
+    "soul_drain": {"color": "#a855f7", "glow": "#f0dcff", "particles": 16, "style": "implosion"},
+    "dark_curse": {"color": "#8b3fd6", "glow": "#ff5c8a", "particles": 14, "style": "shadow_blades"},
+    "blood_pact": {"color": "#e11d48", "glow": "#ffd5df", "particles": 14}
   }
 }

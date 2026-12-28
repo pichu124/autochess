@@ -121,6 +121,8 @@ export interface SummonDefinition {
   maxAlive: number;
   size: number;
   visual: UnitVisualConfig;
+  /** Pale and see-through. */
+  ghost?: boolean;
 }
 
 export interface ControlConfig {
@@ -341,7 +343,15 @@ export type CommanderSkillEffect =
   /** Pierces everyone on a line towards the nearest enemy and freezes them. */
   | 'ice_lance'
   /** Hurts and freezes everyone around the Commander. */
-  | 'freeze_nova';
+  | 'freeze_nova'
+  /** Calls the enemies that fell last to fight for the squad. */
+  | 'raise_fallen'
+  /** Hurts everyone around the nearest enemy and heals the Commander with it. */
+  | 'soul_drain'
+  /** Enemies around the nearest one suffer more from every blow; power is how much, in percent. */
+  | 'curse'
+  /** Fills a share of every unit's mana. */
+  | 'blood_pact';
 
 export interface CommanderDefinition {
   cloth: ClothColor;
@@ -377,6 +387,10 @@ export interface ActiveSkillDefinition {
   width?: number;
   /** Enemies this close to a shielded unit freeze for `durationSec`. */
   freezeRadius?: number;
+  /** Paid with the Commander's own health, in percent of the most they can have. */
+  hpCostPct?: number;
+  /** Share of the damage dealt that heals the Commander. */
+  healPct?: number;
 }
 
 export interface PassiveTalentDefinition {
