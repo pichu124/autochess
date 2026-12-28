@@ -142,3 +142,8 @@ export function generateRunStage(
   const terrain = placeTerrain(base, [...base.chests, ...base.shrines], config.terrain, rng);
   return { stage: base, eventPoints: [], eliteCampId, terrain };
 }
+
+/** How strong a camp is beside the others of its stage. */
+export function campStrength(index: number, count: number, [first, last]: [number, number]): number {
+  return count < 2 ? first : first + ((last - first) * index) / (count - 1);
+}

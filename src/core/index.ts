@@ -14,6 +14,7 @@ export * from './collection';
 export * from './quests';
 export * from './rng';
 export * from './runEffects';
+export * from './resolve';
 export * from './stageGen';
 export * from './tiers';
 export * from './tutorial';

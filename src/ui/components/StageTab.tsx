@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
 import { isStageUnlocked } from '../../core/progression';
 import { getHighestSelectableTier, getTierModifiers } from '../../core/tiers';
-import { STAGES, TIER_CONFIG, TOWER_CONFIG, TOWER_STAGE, t } from '../../data';
+import { resolveModifiers, resolveStacks } from '../../core/resolve';
+import { PROGRESSION_CONFIG, STAGES, TIER_CONFIG, TOWER_CONFIG, TOWER_STAGE, t } from '../../data';
 import { useGameStore } from '../store/useGameStore';
 
 interface TierPickerProps {
@@ -125,6 +126,8 @@ export function StageTab(): React.ReactElement {
       {STAGES.map((stage) => {
         const unlocked = isStageUnlocked(stage.index, highestStageCleared);
         const isCurrent = stage.id === currentStageId && tier === currentTier;
+        const losses = resolveStacks(saveState.losses, stage.id, tier);
+        const { hpPct = 0, atkPct = 0 } = resolveModifiers(losses, PROGRESSION_CONFIG.resolve);
 
         return (
           <div
@@ -144,6 +147,11 @@ export function StageTab(): React.ReactElement {
               )}
             </div>
             <p className="text-[11px] leading-relaxed text-slate-300">{t(stage.descriptionKey)}</p>
+            {losses > 0 && (
+              <p className="text-[11px] font-semibold text-emerald-300">
+                {t('resolve.stage', { count: losses, hpPct, atkPct })}
+              </p>
+            )}
             <button
               type="button"
               id={`btn-start-${stage.id}`}

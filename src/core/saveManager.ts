@@ -15,6 +15,7 @@ export function createDefaultSaveState(nowTimestamp: number = Date.now()): SaveS
     highestStageCleared: 0,
     highestTierCleared: 0,
     towerBest: 0,
+    losses: {},
     commander: {
       level: 1,
       exp: 0,
@@ -138,6 +139,7 @@ export function migrateSaveState(raw: unknown, nowTimestamp: number = Date.now()
     highestStageCleared: Math.floor(toFiniteNonNegative(raw['highestStageCleared'], 0)),
     highestTierCleared: Math.floor(toFiniteNonNegative(raw['highestTierCleared'], 0)),
     towerBest: Math.floor(toFiniteNonNegative(raw['towerBest'], 0)),
+    losses: sanitizeNumberMap(raw['losses'], {}, 1),
     commander: {
       level: Math.max(1, Math.floor(toFiniteNonNegative(rawCommander['level'], 1))),
       exp: Math.floor(toFiniteNonNegative(rawCommander['exp'], 0)),

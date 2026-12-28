@@ -546,6 +546,8 @@
       "themeColor": "#132a20",
       "fogColor": "#070d16",
       "enemyStatScale": 1.0,
+      "campRamp": [1, 1.3],
+      "bossStatMult": 1,
       "elite": {
         "archetypeId": "gold_champion",
         "chancePct": 45
@@ -734,6 +736,8 @@
       "themeColor": "#27201a",
       "fogColor": "#0c0a12",
       "enemyStatScale": 1.15,
+      "campRamp": [0.88, 1.3],
+      "bossStatMult": 0.92,
       "elite": {
         "archetypeId": "gold_champion",
         "chancePct": 60
@@ -969,6 +973,8 @@
       "themeColor": "#1b1838",
       "fogColor": "#080916",
       "enemyStatScale": 1.35,
+      "campRamp": [0.66, 1.3],
+      "bossStatMult": 0.92,
       "elite": {
         "archetypeId": "gold_champion",
         "chancePct": 75
@@ -1013,6 +1019,7 @@
     "commanderExpOverflowStep": 300,
     "draftOptionsCount": 3,
     "lockedChestCampsRequired": 3,
+    "resolve": { "maxStacks": 3, "hpPct": 12, "atkPct": 10 },
     "runEffectTuning": {
       "burnDurationSec": 5,
       "burnTickSec": 0.5,

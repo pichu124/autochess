@@ -47,6 +47,8 @@
     "themeColor": "#1a1f33",
     "fogColor": "#070d16",
     "enemyStatScale": 1,
+    "campRamp": [1, 1],
+    "bossStatMult": 1,
     "elite": { "archetypeId": "gold_champion", "chancePct": 0 }
   }
 }

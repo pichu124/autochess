@@ -16,6 +16,7 @@ import { applyStageCompletion, isStageUnlocked, upgradePassiveTalent } from '../
 import { LocalStorageSaveAdapter } from '../../core/saveManager';
 import { claimQuest, getDailyQuests, getDayKey, isQuestDone, recordQuestProgress, refreshDaily } from '../../core/quests';
 import { decodeSave } from '../../core/saveCode';
+import { recordRunResult } from '../../core/resolve';
 import { applyTowerFloor } from '../../core/tower';
 import { getHighestSelectableTier, getIdleStageIndex } from '../../core/tiers';
 import { getTutorialStep } from '../../core/tutorial';
@@ -614,6 +615,10 @@ export function bindGameEvents(): () => void {
     }),
     EventBus.on('run:ended', (summary) => {
       useGameStore.setState({ runEnded: summary, shopOpen: false, draftOptions: null, relicOptions: null });
+      if (summary.stageId === TOWER_STAGE.id) return;
+      const { saveState, commitSave } = useGameStore.getState();
+      const { stageId, tier, victory } = summary;
+      commitSave({ ...saveState, losses: recordRunResult(saveState.losses, stageId, tier, victory, PROGRESSION_CONFIG.resolve) });
     }),
     EventBus.on('draft:opened', ({ options }) => {
       useGameStore.setState({ draftOptions: options, relicOptions: null, shopOpen: false, activeMobileDrawer: 'none' });

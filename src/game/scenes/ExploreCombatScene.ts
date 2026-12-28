@@ -14,6 +14,7 @@ import {
   generateDraftOptions,
 } from '../../core/progression';
 import { arrangeFormation, placeUnit } from '../../core/formation';
+import { resolveModifiers, resolveStacks } from '../../core/resolve';
 import { createSeededRng } from '../../core/rng';
 import { createDefaultSaveState } from '../../core/saveManager';
 import {
@@ -27,7 +28,7 @@ import {
 import { NO_RUN_EFFECTS, collectRunEffects } from '../../core/runEffects';
 import { equipGear, gearEffects, gearModifiers, reclaimLostGear, rollFragment, unequipGear } from '../../core/gear';
 import { NO_RELIC_RULES, applyRelicStats, collectRelicRules, damageTakenMult, rollRelicOptions } from '../../core/relics';
-import { generateRunStage } from '../../core/stageGen';
+import { campStrength, generateRunStage } from '../../core/stageGen';
 import {
   calculateSynergies,
   computeUnitEffectiveStats,
@@ -481,6 +482,9 @@ export class ExploreCombatScene extends Phaser.Scene {
       tier: this.tier,
       seed: this.layoutSeed,
     });
+    if (this.resolve > 0) {
+      EventBus.emit('world:toast', { text: t('resolve.toast', this.runState.squadBuffs as Record<string, number>), tone: 'heal' });
+    }
   }
 
   private initRunState(): void {
@@ -503,7 +507,7 @@ export class ExploreCombatScene extends Phaser.Scene {
       relics: [],
       shop: createInitialShop(1, UNITS, SHOP_CONFIG),
       skillLevels: { ...this.saveState.commander.skillLevels },
-      squadBuffs: {},
+      squadBuffs: resolveModifiers(this.resolve, PROGRESSION_CONFIG.resolve),
       draftPickCounts: {},
       clearedCampIds: [],
       openedChestIds: [],
@@ -513,6 +517,10 @@ export class ExploreCombatScene extends Phaser.Scene {
         tower: { floor: 1, bossId: null, fighting: false, bestBefore: this.saveState.towerBest, gold: 0, exp: 0 },
       }),
     };
+  }
+
+  private get resolve(): number {
+    return resolveStacks(this.saveState.losses, this.stage.id, this.tier);
   }
 
   private getMetaModifiers(targetId: string): StatModifier[] {
@@ -958,10 +966,11 @@ export class ExploreCombatScene extends Phaser.Scene {
     this.openNextDraft();
   }
 
-  private get enemyScaling(): EnemyScaling {
+  /** `strength` is how much stronger than usual for the stage; the tower scales by floor alone. */
+  private enemyScaling(strength: number): EnemyScaling {
     const floor = this.towerFloor;
     return {
-      stat: floor ? floor.statScale : this.stage.enemyStatScale * this.tierMods.enemyStatMult,
+      stat: floor ? floor.statScale : this.stage.enemyStatScale * strength * this.tierMods.enemyStatMult,
       reward: floor ? 1 + (floor.floor * TOWER_CONFIG.runRewardPctPerFloor) / 100 : this.stage.enemyStatScale,
       attackSpeedPct: this.tierMods.enemyAttackSpeedPct,
       cooldownPct: this.tierMods.bossCooldownPct,
@@ -1000,6 +1009,7 @@ export class ExploreCombatScene extends Phaser.Scene {
       .setDepth(26);
 
     const enemies: Enemy[] = [];
+    const scaling = this.enemyScaling(campStrength(index, this.stage.camps.length, this.stage.campRamp));
     let spawnIdx = 0;
     const groups = hasElite ? [...def.enemies, { archetypeId: this.stage.elite.archetypeId, count: 1 }] : def.enemies;
     for (const group of groups) {
@@ -1010,7 +1020,7 @@ export class ExploreCombatScene extends Phaser.Scene {
         const dist = 28 + (spawnIdx % 2) * 18;
         const ex = def.x + Math.cos(angle) * dist;
         const ey = def.y + Math.sin(angle) * dist;
-        const enemy = new Enemy(this, arch, ex, ey, this.enemyScaling, spawnIdx * 1.4, false);
+        const enemy = new Enemy(this, arch, ex, ey, scaling, spawnIdx * 1.4, false);
         enemies.push(enemy);
         spawnIdx += 1;
       }
@@ -1275,7 +1285,7 @@ export class ExploreCombatScene extends Phaser.Scene {
       .setDepth(8);
     dangerRing.setStrokeStyle(3, 0xef4444, 0.6);
 
-    const enemy = new Enemy(this, arch, bossDef.x, bossDef.y, this.enemyScaling, 0, true);
+    const enemy = new Enemy(this, arch, bossDef.x, bossDef.y, this.enemyScaling(this.stage.bossStatMult), 0, true);
 
     this.bossZone = {
       enemy,
@@ -1605,7 +1615,7 @@ export class ExploreCombatScene extends Phaser.Scene {
   private spawnMinion(archetypeId: string, x: number, y: number): Enemy | null {
     const archetype = ENEMY_MAP[archetypeId];
     if (!archetype) return null;
-    const minion = new Enemy(this, archetype, x, y, this.enemyScaling, 0, false);
+    const minion = new Enemy(this, archetype, x, y, this.enemyScaling(1), 0, false);
     this.minions.push(minion);
     return minion;
   }

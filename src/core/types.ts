@@ -530,6 +530,10 @@ export interface StageDefinition {
   themeColor: string;
   fogColor: string;
   enemyStatScale: number;
+  /** Strength of the first and the last camp, on top of enemyStatScale. */
+  campRamp: [number, number];
+  /** Strength of the boss, on top of enemyStatScale. */
+  bossStatMult: number;
 }
 
 /** Rules for rearranging a stage at the start of a run. Distances are in world pixels. */
@@ -690,6 +694,13 @@ export interface DraftOption {
   slotDelta?: number;
 }
 
+/** Help after losing a stage, per loss in a row. */
+export interface ResolveConfig {
+  maxStacks: number;
+  hpPct: number;
+  atkPct: number;
+}
+
 export interface ProgressionConfig {
   startingGold: number;
   startingMaxSquadSlots: number;
@@ -705,6 +716,7 @@ export interface ProgressionConfig {
   draftOptionsCount: number;
   lockedChestCampsRequired: number;
   runEffectTuning: RunEffectTuning;
+  resolve: ResolveConfig;
   draftUpgrades: DraftUpgradeDefinition[];
 }
 
@@ -1201,6 +1213,8 @@ export interface SaveState {
   highestTierCleared: number;
   /** Highest floor ever cleared in the endless tower. */
   towerBest: number;
+  /** Losses in a row by stage and tier. */
+  losses: Record<string, number>;
   commander: CommanderSaveState;
   inventory: ItemInstance[];
   totalRunsCompleted: number;
