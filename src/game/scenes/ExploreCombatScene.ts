@@ -45,7 +45,7 @@ import {
   mergeStatModifiers,
 } from '../../core/synergy';
 import { getTierModifiers } from '../../core/tiers';
-import { buildTowerFloor, slotsAfterFloor, towerFloorReward } from '../../core/tower';
+import { buildTowerFloor, prizeGold, rollDoor, slotsAfterFloor, towerFloorReward } from '../../core/tower';
 import type {
   ActiveSkillDefinition,
   CampDefinition,
@@ -75,6 +75,7 @@ import type {
   WorldEventDefinition,
   TerrainPatch,
   TowerFloor,
+  TowerPrize,
   TowerProgress,
   WorldEventPoint,
 } from '../../core/types';
@@ -467,7 +468,7 @@ export class ExploreCombatScene extends Phaser.Scene {
       EventBus.on('game:resetStage', ({ stageId, tier, challenge }) => {
         this.scene.restart({ stageId, tier, challenge });
       }),
-      EventBus.on('tower:enterFloor', () => this.enterTowerFloor()),
+      EventBus.on('tower:enterFloor', ({ hard }) => this.enterTowerFloor(hard === true)),
       EventBus.on('skill:castRequested', ({ skillId }) => {
         this.tryCastSkill(skillId);
       }),
@@ -1118,7 +1119,7 @@ export class ExploreCombatScene extends Phaser.Scene {
     return {
       stat: floor ? floor.statScale : this.stage.enemyStatScale * strength * this.tierMods.enemyStatMult * (1 + (this.rule?.enemyStatPct ?? 0) / 100),
       reward: floor ? 1 + (floor.floor * TOWER_CONFIG.runRewardPctPerFloor) / 100 : this.stage.enemyStatScale,
-      attackSpeedPct: this.tierMods.enemyAttackSpeedPct + (this.rule?.enemyAttackSpeedPct ?? 0),
+      attackSpeedPct: this.tierMods.enemyAttackSpeedPct + (floor?.attackSpeedPct ?? 0) + (this.rule?.enemyAttackSpeedPct ?? 0),
       cooldownPct: this.tierMods.bossCooldownPct,
     };
   }
@@ -1185,7 +1186,7 @@ export class ExploreCombatScene extends Phaser.Scene {
   }
 
   /** Fills the arena with the next floor and starts the fight at once. */
-  private enterTowerFloor(): void {
+  private enterTowerFloor(hard: boolean): void {
     const { tower } = this.runState;
     if (!tower || tower.fighting || this.runEnded || this.isPaused) return;
     for (const camp of this.camps) {
@@ -1198,9 +1199,10 @@ export class ExploreCombatScene extends Phaser.Scene {
     this.bossZone?.dangerRing.destroy();
     this.bossZone = null;
 
-    const floor = buildTowerFloor(tower.floor, TOWER_CONFIG, Math.random);
+    const tookDoor = hard && Boolean(tower.door);
+    const floor = buildTowerFloor(tower.floor, TOWER_CONFIG, Math.random, tookDoor ? tower.door!.riskId : null);
     this.towerFloor = floor;
-    this.runState = { ...this.runState, tower: { ...tower, fighting: true } };
+    this.runState = { ...this.runState, tower: { ...tower, fighting: true, tookDoor } };
     this.emitRunState();
     this.commander.container.setPosition(this.stage.spawnPoint.x, this.stage.spawnPoint.y);
     this.cameras.main.flash(260, 7, 13, 22);
@@ -1251,6 +1253,8 @@ export class ExploreCombatScene extends Phaser.Scene {
         floor: next,
         bossId: buildTowerFloor(next, TOWER_CONFIG, Math.random).bossId,
         fighting: false,
+        door: rollDoor(next, TOWER_CONFIG, Math.random),
+        tookDoor: false,
         gold: tower.gold + reward.gold,
         exp: tower.exp + reward.exp,
       },
@@ -1258,8 +1262,9 @@ export class ExploreCombatScene extends Phaser.Scene {
     this.commander.heal((this.commander.maxHp * TOWER_CONFIG.healPct) / 100);
     for (const unit of this.squad) unit.heal((unit.maxHp * TOWER_CONFIG.healPct) / 100);
     this.dropFragments(GEAR_CONFIG.fragmentsPerCamp, boss.x, boss.y);
-    if (floor % TOWER_CONFIG.relicEvery === 0) {
-      this.pendingRelics += 1;
+    if (floor % TOWER_CONFIG.relicEvery === 0) this.pendingRelics += 1;
+    if (tower.tookDoor && tower.door) this.givePrize(tower.door.prizeId, floor);
+    if (this.pendingRelics > 0 || this.pendingDraftLevels > 0) {
       this.time.delayedCall(700, () => {
         if (!this.isDraftPaused) this.openNextDraft();
       });
@@ -1273,6 +1278,29 @@ export class ExploreCombatScene extends Phaser.Scene {
     }
     if (floor > tower.bestBefore) EventBus.emit('world:toast', { text: t('tower.record', { floor }), tone: 'loot' });
     this.emitRunState();
+  }
+
+  /** What was promised behind the hard door. */
+  private givePrize(id: TowerPrize['id'], floor: number): void {
+    const prize = TOWER_CONFIG.doors.prizes.find((entry) => entry.id === id);
+    if (!prize) return;
+    const { x, y } = this.stage.boss;
+    const gold = prizeGold(prize, floor);
+    if (id === 'gold') this.lootDrops.push(new LootDrop(this, { kind: 'gold', x, y, amount: gold }));
+    if (id === 'relic') this.pendingRelics += 1;
+    if (id === 'draft') this.pendingDraftLevels += 1;
+    if (id === 'item') {
+      this.dropItem(
+        rollLootDrop(this.lootStage, ITEM_TEMPLATES, ITEM_RARITIES, this.nextItemId, Math.random, prize.minRarity),
+        x,
+        y,
+      );
+    }
+    if (prize.healPct) {
+      this.commander.heal((this.commander.maxHp * prize.healPct) / 100);
+      for (const unit of this.squad) unit.heal((unit.maxHp * prize.healPct) / 100);
+    }
+    EventBus.emit('world:toast', { text: t('tower.door.won', { prize: t(`tower.prize.${id}`, { gold }) }), tone: 'loot' });
   }
 
   private spawnChests(): void {

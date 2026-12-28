@@ -59,7 +59,7 @@ export interface GameEvents {
   'cinematic:skip': undefined;
   /** What everyone did in the fight that just ended. */
   'combat:report': { report: FightReport };
-  'tower:enterFloor': Record<string, never>;
+  'tower:enterFloor': { hard?: boolean };
   'tower:floorCleared': { floor: number };
   'stage:completed': { stageId: string; tier: number; goldEarned: number; expEarned: number };
   'exploration:telemetry': {

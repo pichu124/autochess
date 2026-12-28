@@ -927,6 +927,10 @@ export interface TowerProgress {
   floor: number;
   bossId: string | null;
   fighting: boolean;
+  /** The hard way into this floor; a boss has none. */
+  door?: TowerDoor | null;
+  /** Set while fighting behind the hard door. */
+  tookDoor?: boolean;
   /** Record when this climb began. */
   bestBefore: number;
   /** Already banked in this climb. */
@@ -939,6 +943,32 @@ export interface TowerFloor {
   bossId: string | null;
   enemies: Array<{ archetypeId: string; count: number }>;
   statScale: number;
+  attackSpeedPct: number;
+}
+
+/** What makes the floor behind the hard door harder. */
+export interface TowerRisk {
+  id: string;
+  budgetPct?: number;
+  /** Room for more monsters than usual. */
+  extraEnemies?: number;
+  statPct?: number;
+  attackSpeedPct?: number;
+  extra?: { archetypeId: string; count: number };
+}
+
+/** What clearing the hard way gives. Relic and draft prizes need no numbers. */
+export interface TowerPrize {
+  id: 'gold' | 'relic' | 'draft' | 'item' | 'heal';
+  gold?: number;
+  goldPerFloor?: number;
+  minRarity?: Rarity;
+  healPct?: number;
+}
+
+export interface TowerDoor {
+  riskId: string;
+  prizeId: TowerPrize['id'];
 }
 
 export interface TowerConfig {
@@ -962,6 +992,7 @@ export interface TowerConfig {
   healPct: number;
   floorsPerLootStage: number;
   itemMinRarityOnBoss: Rarity;
+  doors: { risks: TowerRisk[]; prizes: TowerPrize[] };
   reward: { goldBase: number; goldPerFloor: number; expBase: number; expPerFloor: number; bossMult: number };
   pool: Array<{ archetypeId: string; cost: number; minFloor: number; limit?: number }>;
 }

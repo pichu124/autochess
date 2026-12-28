@@ -1,21 +1,25 @@
 import { addCommanderExp } from './progression';
-import type { ProgressionConfig, SaveState, TowerConfig, TowerFloor } from './types';
+import type { ProgressionConfig, SaveState, TowerConfig, TowerDoor, TowerFloor, TowerPrize } from './types';
 
 export function isBossFloor(floor: number, config: TowerConfig): boolean {
   return floor % config.bossEvery === 0;
 }
 
 /** Who waits on a floor. Bosses take turns; elsewhere a budget is spent on the monsters met so far. */
-export function buildTowerFloor(floor: number, config: TowerConfig, rng: () => number): TowerFloor {
-  const statScale = config.statBase * (1 + config.statGrowthPct / 100) ** (floor - 1);
+export function buildTowerFloor(floor: number, config: TowerConfig, rng: () => number, riskId: string | null = null): TowerFloor {
+  const risk = config.doors.risks.find((entry) => entry.id === riskId);
+  const attackSpeedPct = risk?.attackSpeedPct ?? 0;
+  const statScale = config.statBase * (1 + config.statGrowthPct / 100) ** (floor - 1) * (1 + (risk?.statPct ?? 0) / 100);
   if (isBossFloor(floor, config)) {
     const turn = (floor / config.bossEvery - 1) % config.bosses.length;
-    return { floor, bossId: config.bosses[turn]!, enemies: [], statScale: statScale * config.bossStatMult };
+    return { floor, bossId: config.bosses[turn]!, enemies: [], statScale: statScale * config.bossStatMult, attackSpeedPct };
   }
 
   const counts = new Map<string, number>();
   let budget = config.baseBudget + config.budgetPerFloor * floor;
-  for (let i = 0; i < config.maxEnemies; i += 1) {
+  budget *= 1 + (risk?.budgetPct ?? 0) / 100;
+  const room = config.maxEnemies + (risk?.extraEnemies ?? 0);
+  for (let i = 0; i < room; i += 1) {
     const open = config.pool.filter(
       ({ archetypeId, cost, minFloor, limit }) =>
         minFloor <= floor && cost <= budget && (counts.get(archetypeId) ?? 0) < (limit ?? Infinity),
@@ -25,8 +29,23 @@ export function buildTowerFloor(floor: number, config: TowerConfig, rng: () => n
     counts.set(pick.archetypeId, (counts.get(pick.archetypeId) ?? 0) + 1);
     budget -= pick.cost;
   }
+  if (risk?.extra) counts.set(risk.extra.archetypeId, (counts.get(risk.extra.archetypeId) ?? 0) + risk.extra.count);
   const enemies = [...counts].map(([archetypeId, count]) => ({ archetypeId, count }));
-  return { floor, bossId: null, enemies, statScale };
+  return { floor, bossId: null, enemies, statScale, attackSpeedPct };
+}
+
+/** The hard way into a floor, or null before a boss. */
+export function rollDoor(floor: number, config: TowerConfig, rng: () => number): TowerDoor | null {
+  if (isBossFloor(floor, config)) return null;
+  const { risks, prizes } = config.doors;
+  return {
+    riskId: risks[Math.floor(rng() * risks.length)]!.id,
+    prizeId: prizes[Math.floor(rng() * prizes.length)]!.id,
+  };
+}
+
+export function prizeGold({ gold = 0, goldPerFloor = 0 }: Omit<TowerPrize, 'id'> & { id: string }, floor: number): number {
+  return Math.round(gold + goldPerFloor * floor);
 }
 
 /** What a cleared floor puts into the save, at once and for good. */

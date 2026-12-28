@@ -21,6 +21,7 @@ import { EventBus } from '../../game/EventBus';
 import { useGameStore } from '../store/useGameStore';
 import { TutorialHint } from './TutorialHint';
 import { RelicIcon } from './RelicModal';
+import { TowerDoors } from './TowerDoors';
 import { ReportChip } from './FightReport';
 import { SpriteArt } from './SpriteArt';
 
@@ -140,7 +141,7 @@ export function HUD(): React.ReactElement {
           <div className="min-w-0">
             <div className="flex items-center gap-1.5">
               <span className="truncate text-xs font-bold text-slate-50">{t(stage.nameKey)}</span>
-              <span className="rounded bg-amber-400/20 px-1.5 py-0.5 text-[10px] font-semibold text-amber-300">
+              <span className="shrink-0 rounded bg-amber-400/20 px-1.5 py-0.5 text-[10px] font-semibold text-amber-300">
                 {t('hud.level', { level: runLevel })}
               </span>
               {tower && (
@@ -300,7 +301,8 @@ export function HUD(): React.ReactElement {
 
       {/* Bottom Bar */}
       <div className="space-y-2">
-        {tower && !tower.fighting && (
+        {tower && !tower.fighting && !runEnded && tower.door && <TowerDoors floor={tower.floor} door={tower.door} />}
+        {tower && !tower.fighting && !tower.door && (
           <button
             type="button"
             id="btn-tower-enter"

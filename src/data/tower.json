@@ -16,6 +16,21 @@
     "healPct": 25,
     "floorsPerLootStage": 8,
     "itemMinRarityOnBoss": "uncommon",
+    "doors": {
+      "risks": [
+        { "id": "crowd", "budgetPct": 45, "extraEnemies": 3 },
+        { "id": "strong", "statPct": 24 },
+        { "id": "champion", "extra": { "archetypeId": "gold_champion", "count": 1 } },
+        { "id": "fast", "attackSpeedPct": 45 }
+      ],
+      "prizes": [
+        { "id": "gold", "gold": 18, "goldPerFloor": 1 },
+        { "id": "relic" },
+        { "id": "draft" },
+        { "id": "item", "minRarity": "uncommon" },
+        { "id": "heal", "healPct": 100 }
+      ]
+    },
     "reward": { "goldBase": 4, "goldPerFloor": 2, "expBase": 8, "expPerFloor": 3, "bossMult": 3 },
     "pool": [
       { "archetypeId": "mist_slime", "cost": 1, "minFloor": 1 },

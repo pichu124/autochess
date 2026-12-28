@@ -789,6 +789,21 @@ export const vi = {
   'outfit.snow': 'Áo Tuyết Trắng',
   'outfit.jade': 'Áo Ngọc Bích',
   'outfit.rose': 'Áo Hoa Hồng',
+  // Tower doors
+  'tower.door.easy': 'Cửa thường',
+  'tower.door.hard': 'Cửa khó',
+  'tower.door.easyDesc': 'Đánh như bình thường',
+  'tower.door.prize': 'Thưởng: {prize}',
+  'tower.door.won': 'Vượt cửa khó! {prize}',
+  'tower.risk.crowd': 'Quái đông hơn hẳn',
+  'tower.risk.strong': 'Quái mạnh hơn 24%',
+  'tower.risk.champion': 'Thêm một Tinh Anh',
+  'tower.risk.fast': 'Quái đánh nhanh hơn 45%',
+  'tower.prize.gold': '+{gold} vàng',
+  'tower.prize.relic': '1 cổ vật',
+  'tower.prize.draft': '1 thẻ nâng cấp',
+  'tower.prize.item': '1 trang bị',
+  'tower.prize.heal': 'Hồi đầy máu',
 } as const;
 
 export type I18nKey = keyof typeof vi;

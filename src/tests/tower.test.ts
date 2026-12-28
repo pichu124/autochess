@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { createSeededRng } from '../core/rng';
 import { createDefaultSaveState, migrateSaveState } from '../core/saveManager';
-import { applyTowerFloor, buildTowerFloor, slotsAfterFloor, towerFloorReward } from '../core/tower';
-import { ENEMY_MAP, PROGRESSION_CONFIG, STAGES, STAGE_MAP, SCENERY_CONFIG, TOWER_CONFIG, TOWER_STAGE } from '../data';
+import { applyTowerFloor, buildTowerFloor, prizeGold, rollDoor, slotsAfterFloor, towerFloorReward } from '../core/tower';
+import { ENEMY_MAP, PROGRESSION_CONFIG, STAGES, STAGE_MAP, SCENERY_CONFIG, TOWER_CONFIG, TOWER_STAGE, vi as texts } from '../data';
 
 const build = (floor: number, seed = 1) => buildTowerFloor(floor, TOWER_CONFIG, createSeededRng(seed));
 const cost = (id: string) => TOWER_CONFIG.pool.find((entry) => entry.archetypeId === id)!.cost;
@@ -79,5 +79,54 @@ describe('tower stage', () => {
     expect(STAGE_MAP[TOWER_STAGE.id]).toBe(TOWER_STAGE);
     expect(STAGES).not.toContain(TOWER_STAGE);
     expect(SCENERY_CONFIG[TOWER_STAGE.id]).toBeDefined();
+  });
+});
+
+describe('tower doors', () => {
+  const { doors, bossEvery, maxEnemies } = TOWER_CONFIG;
+  const enemiesOf = (floor: number, riskId: string | null, seed: number) =>
+    buildTowerFloor(floor, TOWER_CONFIG, createSeededRng(seed), riskId);
+  const count = (built: { enemies: Array<{ count: number }> }) => built.enemies.reduce((sum, entry) => sum + entry.count, 0);
+
+  it('offer a hard way on every floor but those of bosses', () => {
+    expect(rollDoor(bossEvery, TOWER_CONFIG, Math.random)).toBeNull();
+    const seen = new Set<string>();
+    for (let seed = 1; seed < 200; seed += 1) {
+      const door = rollDoor(2, TOWER_CONFIG, createSeededRng(seed))!;
+      seen.add(door.riskId).add(door.prizeId);
+    }
+    for (const { id } of [...doors.risks, ...doors.prizes]) expect(seen.has(id), id).toBe(true);
+  });
+
+  it('make the floor harder in the way they say', () => {
+    for (let floor = 2; floor < 30; floor += 1) {
+      if (floor % bossEvery === 0) continue;
+      const plain = enemiesOf(floor, null, floor);
+      for (const risk of doors.risks) {
+        const hard = enemiesOf(floor, risk.id, floor);
+        expect(count(hard), `${risk.id} ${floor}`).toBeLessThanOrEqual(maxEnemies + (risk.extra?.count ?? 0) + (risk.extraEnemies ?? 0));
+        expect(hard.statScale).toBeCloseTo(plain.statScale * (1 + (risk.statPct ?? 0) / 100));
+        expect(hard.attackSpeedPct).toBe(risk.attackSpeedPct ?? 0);
+        if (risk.extra) expect(hard.enemies.some((entry) => entry.archetypeId === risk.extra!.archetypeId)).toBe(true);
+      }
+    }
+  });
+
+  it('bring more monsters behind the crowded door', () => {
+    const crowd = doors.risks.find((risk) => risk.budgetPct)!;
+    const total = (riskId: string | null) => Array.from({ length: 40 }, (_, seed) => count(enemiesOf(4, riskId, seed + 1))).reduce((a, b) => a + b);
+    expect(total(crowd.id)).toBeGreaterThan(total(null) * 1.2);
+  });
+
+  it('pay more gold higher up', () => {
+    const prize = doors.prizes.find((entry) => entry.gold)!;
+    expect(prizeGold(prize, 20)).toBeGreaterThan(prizeGold(prize, 2));
+    expect(prizeGold({ id: 'relic' }, 9)).toBe(0);
+  });
+
+  it('are explained', () => {
+    for (const { id } of doors.risks) expect(texts).toHaveProperty([`tower.risk.${id}`]);
+    for (const { id } of doors.prizes) expect(texts).toHaveProperty([`tower.prize.${id}`]);
+    for (const { extra } of doors.risks) if (extra) expect(ENEMY_MAP[extra.archetypeId]).toBeDefined();
   });
 });
