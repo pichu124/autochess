@@ -23,6 +23,7 @@ import { claimQuest, getDailyQuests, getDayKey, isQuestDone, recordQuestProgress
 import { decodeSave } from '../../core/saveCode';
 import { recordRunResult } from '../../core/resolve';
 import { RunStorage, hasRunProgress } from '../../core/runSave';
+import { recordSecret } from '../../core/secrets';
 import { applyTowerFloor } from '../../core/tower';
 import { getHighestSelectableTier, getIdleStageIndex } from '../../core/tiers';
 import { getTutorialStep } from '../../core/tutorial';
@@ -743,6 +744,10 @@ export function bindGameEvents(): () => void {
       }
     }),
     EventBus.on('run:checkpoint', ({ snapshot }) => runStorage.save(snapshot)),
+    EventBus.on('secret:beaten', ({ stageId }) => {
+      const { saveState, commitSave } = useGameStore.getState();
+      commitSave(recordSecret(saveState, stageId));
+    }),
     EventBus.on('stage:completed', ({ stageId, tier, goldEarned, expEarned }) => {
       const { recordStageCompletion, runState } = useGameStore.getState();
       recordStageCompletion(stageId, tier, goldEarned, expEarned);

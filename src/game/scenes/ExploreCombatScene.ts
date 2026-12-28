@@ -42,6 +42,7 @@ import { NO_RUN_EFFECTS, collectRunEffects } from '../../core/runEffects';
 import { equipGear, gearEffects, gearModifiers, reclaimLostGear, rollFragment, unequipGear } from '../../core/gear';
 import { NO_RELIC_RULES, applyRelicStats, collectRelicRules, damageTakenMult, rollRelicOptions } from '../../core/relics';
 import { countSpawns, fightPower, rateFight } from '../../core/scout';
+import { advanceSecret, secretSpot } from '../../core/secrets';
 import { startSiege, waveGroups } from '../../core/siege';
 import { campStrength, generateRunStage } from '../../core/stageGen';
 import {
@@ -84,6 +85,7 @@ import type {
   TowerProgress,
   UnitDefinition,
   UnitInstance,
+  SecretMetric,
   WorldEventChoice,
   WorldEventDefinition,
   WorldEventPoint,
@@ -193,6 +195,7 @@ interface ShrineRuntime {
 }
 
 interface BossRuntime {
+  id: string;
   enemy: Enemy;
   dangerRing: Phaser.GameObjects.Arc;
   x: number;
@@ -239,6 +242,9 @@ const CAMERA_OFFSET_Y = -35;
 const HUD_ROOM = { top: 130, bottom: 170 };
 /** Fights are lit this far around the middle of the arena. */
 const ARENA_LIGHT_RADIUS = 240;
+/** How far from the Commander a hidden boss shows up. */
+const SECRET_DISTANCE = 250;
+const SECRET_COLOR = 0xa855f7;
 /** Height of a boss above its middle, as a multiple of its radius. */
 const BOSS_HEADROOM = 1.7;
 /** Where each grid cell walks around the Commander, who takes the middle. */
@@ -286,6 +292,10 @@ export class ExploreCombatScene extends Phaser.Scene {
   private extraFight: ExtraFight | null = null;
   /** Absent in the tower, except on a boss floor. */
   private bossZone: BossRuntime | null = null;
+  /** The hidden boss, once it is awake. */
+  private secretZone: BossRuntime | null = null;
+  /** How long the Commander has been standing still. */
+  private stillSec = 0;
   private minions: Enemy[] = [];
   private lootDrops: LootDrop[] = [];
   private unsubscribers: Array<() => void> = [];
@@ -326,7 +336,7 @@ export class ExploreCombatScene extends Phaser.Scene {
   private sharp = true;
   private zoom = 1;
   private zoomTarget = 1;
-  private bossIntro: { elapsedSec: number; roared: boolean } | null = null;
+  private bossIntro: { zone: BossRuntime; elapsedSec: number; roared: boolean } | null = null;
   private bossIntroSeen = false;
   private finale: Finale | null = null;
   private siege: SiegeDirector | null = null;
@@ -363,6 +373,8 @@ export class ExploreCombatScene extends Phaser.Scene {
   create(): void {
     this.camps = [];
     this.bossZone = null;
+    this.secretZone = null;
+    this.stillSec = 0;
     this.siege = null;
     this.towerFloor = null;
     this.minions = [];
@@ -502,7 +514,9 @@ export class ExploreCombatScene extends Phaser.Scene {
         this.scene.restart({ stageId, tier, challenge });
       }),
       EventBus.on('siege:callWave', () => {
-        if (!this.isPaused && !this.runEnded && !this.bossIntro) this.siege?.callWave();
+        if (this.isPaused || this.runEnded || this.bossIntro || !this.siege || this.combat.isActive) return;
+        this.siege.callWave();
+        this.noteSecret('earlyWaves', (this.runState.secret?.count ?? 0) + 1);
       }),
       EventBus.on('siege:repair', () => this.siege?.repair()),
       EventBus.on('tower:enterFloor', ({ hard }) => this.enterTowerFloor(hard === true)),
@@ -644,6 +658,7 @@ export class ExploreCombatScene extends Phaser.Scene {
       chest.sprite.setTexture('world_chest_open');
       chest.glow.setVisible(false);
     }
+    if (runState.secret?.at) this.wakeSecret(runState.secret.at);
     for (const { id, eventId, at } of runState.followUps ?? []) {
       if (at) this.placeWorldEvent({ id, eventId, ...at });
     }
@@ -1254,7 +1269,10 @@ export class ExploreCombatScene extends Phaser.Scene {
     const isTapped = (at: { x: number; y: number; aggroRadius: number }) => Math.hypot(at.x - x, at.y - y) <= at.aggroRadius && this.fog.isExplored(at.x, at.y);
     const camp = this.camps.find(({ cleared, def }) => !cleared && isTapped(def));
     if (camp) this.openScout(camp.name, [camp.enemies]);
-    else if (this.bossZone && !this.bossZone.defeated && isTapped(this.bossZone)) this.openScout(this.bossZone.name, [[this.bossZone.enemy]]);
+    else {
+      const boss = [this.secretZone, this.bossZone].find((zone) => zone && !zone.defeated && isTapped(zone));
+      if (boss) this.openScout(boss.name, [[boss.enemy]]);
+    }
   }
 
   /** The same for the next wave of a siege. */
@@ -1370,6 +1388,8 @@ export class ExploreCombatScene extends Phaser.Scene {
     this.bossZone?.enemy.destroy();
     this.bossZone?.dangerRing.destroy();
     this.bossZone = null;
+    this.secretZone = null;
+    this.stillSec = 0;
 
     const tookDoor = hard && Boolean(tower.door);
     const floor = buildTowerFloor(tower.floor, TOWER_CONFIG, Math.random, tookDoor ? tower.door!.riskId : null);
@@ -1708,25 +1728,74 @@ export class ExploreCombatScene extends Phaser.Scene {
   }
 
   private spawnBossZone(archetypeId: string): void {
-    const bossDef = this.stage.boss;
+    const { id, x, y, aggroRadius } = this.stage.boss;
+    this.bossZone = this.createBossZone(id, archetypeId, { x, y, aggroRadius }, 0xef4444);
+  }
+
+  private createBossZone(id: string, archetypeId: string, at: { x: number; y: number; aggroRadius: number }, color: number): BossRuntime {
+    const { x, y, aggroRadius } = at;
     const arch = ENEMY_MAP[archetypeId]!;
-    const dangerRing = this.add
-      .circle(bossDef.x, bossDef.y, bossDef.aggroRadius, 0xdc2626, 0.08)
-      .setDepth(8);
-    dangerRing.setStrokeStyle(3, 0xef4444, 0.6);
+    const dangerRing = this.add.circle(x, y, aggroRadius, color, 0.09).setDepth(8);
+    dangerRing.setStrokeStyle(3, color, 0.6);
+    const enemy = new Enemy(this, arch, x, y, this.enemyScaling(this.stage.bossStatMult), 0, true);
+    return { id, enemy, dangerRing, x, y, aggroRadius, name: t(arch.nameKey), defeated: false, inZone: false };
+  }
 
-    const enemy = new Enemy(this, arch, bossDef.x, bossDef.y, this.enemyScaling(this.stage.bossStatMult), 0, true);
+  /** Tells the hidden boss how far the player has come with the deed it waits for. */
+  private noteSecret(metric: SecretMetric, count: number): void {
+    const { secret } = this.stage;
+    if (secret?.metric !== metric || this.runEnded) return;
+    const before = this.runState.secret;
+    if (count === (before?.count ?? 0)) return;
+    const { progress, news } = advanceSecret(before, secret, metric, count);
+    if (progress === before) return;
+    this.runState = { ...this.runState, secret: progress };
+    if (news === 'stirs') {
+      EventBus.emit('world:toast', { text: t('secret.stirs'), tone: 'warning' });
+      EventBus.emit('fx:shake', { strength: 'light' });
+    } else if (news === 'wakes') {
+      const { mapWidth: width, mapHeight: height, boss, siege } = this.stage;
+      const taken = [boss, ...this.camps.filter(({ cleared }) => !cleared).map(({ def }) => def), ...(siege ? [siege.gate] : [])];
+      const at = secretSpot(this.commander, { width, height }, taken, { distance: SECRET_DISTANCE, margin: secret.aggroRadius });
+      this.runState = { ...this.runState, secret: { ...progress, at } };
+      this.wakeSecret(at);
+      const { name, enemy } = this.secretZone!;
+      this.vfx.helperArrive(at.x, at.y, SECRET_COLOR);
+      enemy.playRoar();
+      EventBus.emit('world:toast', { text: t('secret.wakes', { name }), tone: 'warning' });
+      EventBus.emit('sfx:play', { id: 'enrage' });
+      EventBus.emit('fx:shake', { strength: 'heavy' });
+      this.emitRunState();
+    }
+  }
 
-    this.bossZone = {
-      enemy,
-      dangerRing,
-      x: bossDef.x,
-      y: bossDef.y,
-      aggroRadius: bossDef.aggroRadius,
-      name: t(arch.nameKey),
-      defeated: false,
-      inZone: false,
-    };
+  private wakeSecret(at: { x: number; y: number }): void {
+    if (!this.stage.secret) return;
+    const { bossId, aggroRadius } = this.stage.secret;
+    this.secretZone = this.createBossZone(`${this.stage.id}_secret`, bossId, { ...at, aggroRadius }, SECRET_COLOR);
+    this.fog.lightArea(at.x, at.y, ARENA_LIGHT_RADIUS);
+  }
+
+  private winSecret(zone: BossRuntime): void {
+    if (!this.stage.secret) return;
+    zone.defeated = true;
+    zone.dangerRing.setVisible(false);
+    const { itemId, goldReward, expReward } = this.stage.secret;
+    this.runState = { ...this.runState, secret: { count: 0, beaten: true } };
+    this.lootDrops.push(
+      new LootDrop(this, { kind: 'gold', x: zone.x, y: zone.y, amount: this.goldWorth(goldReward) }),
+      new LootDrop(this, { kind: 'exp', x: zone.x, y: zone.y, amount: expReward }),
+    );
+    const rarity: Rarity = this.tier > 0 ? 'legendary' : 'epic';
+    this.dropItem({ instanceId: this.nextItemId(), templateId: itemId, rarity, enhanceLevel: 0, equippedBy: null }, zone.x, zone.y);
+    this.pendingRelics += 1;
+    this.time.delayedCall(700, () => {
+      if (!this.isDraftPaused) this.openNextDraft();
+    });
+    this.cheer();
+    EventBus.emit('secret:beaten', { stageId: this.stage.id });
+    EventBus.emit('world:toast', { text: t('secret.won', { name: zone.name, item: t(ITEM_TEMPLATE_MAP[itemId]!.nameKey) }), tone: 'loot' });
+    this.emitRunState();
   }
 
   update(_time: number, deltaMs: number): void {
@@ -1819,22 +1888,22 @@ export class ExploreCombatScene extends Phaser.Scene {
     }
 
     // Boss aggro check
-    const zone = this.bossZone;
-    const inBossZone =
-      zone !== null &&
-      !zone.defeated &&
-      Math.hypot(this.commander.x - zone.x, this.commander.y - zone.y) <= zone.aggroRadius;
-    if (zone && !zone.defeated) {
-      zone.inZone = inBossZone;
+    for (const zone of [this.bossZone, this.secretZone]) {
+      if (!zone || zone.defeated) continue;
+      zone.inZone = Math.hypot(this.commander.x - zone.x, this.commander.y - zone.y) <= zone.aggroRadius;
       zone.dangerRing.setAlpha(0.65 + Math.sin(this.worldTime * 3) * 0.25);
-      if (inBossZone && !this.combat.isActive) {
-        if (!this.bossIntroSeen) {
-          this.startBossIntro();
-          return;
-        }
-        this.startBossCombat();
+      if (!zone.inZone || this.combat.isActive) continue;
+      if (zone === this.bossZone && this.bossIntroSeen) {
+        this.startBossCombat(zone);
+      } else {
+        this.startBossIntro(zone);
+        return;
       }
     }
+    const inBossZone = this.bossZone?.inZone === true && !this.bossZone.defeated;
+    this.stillSec = this.combat.isActive || this.commander.isMoving ? 0 : this.stillSec + dtSec;
+    this.noteSecret('stillSec', Math.floor(this.stillSec));
+    this.noteSecret('goldHeld', Math.max(this.runState.secret?.count ?? 0, this.runState.gold));
 
     this.updateChests(dtSec);
     this.updateShrines(dtSec);
@@ -1877,12 +1946,11 @@ export class ExploreCombatScene extends Phaser.Scene {
     this.tweens.timeScale = scale;
   }
 
-  private startBossIntro(): void {
-    const zone = this.bossZone;
+  private startBossIntro(zone = this.bossZone): void {
     if (!zone) return;
-    this.bossIntroSeen = true;
+    if (zone === this.bossZone) this.bossIntroSeen = true;
     this.fog.lightArea(zone.x, zone.y, ARENA_LIGHT_RADIUS);
-    this.bossIntro = { elapsedSec: 0, roared: false };
+    this.bossIntro = { zone, elapsedSec: 0, roared: false };
     this.zoomTarget = VFX_CONFIG.cinematic.zoom;
     this.cameras.main.startFollow(zone.enemy.container, false, 0.09, 0.09);
     zone.enemy.aimAt(this.commander.x);
@@ -1890,10 +1958,11 @@ export class ExploreCombatScene extends Phaser.Scene {
   }
 
   private endBossIntro(): void {
+    const zone = this.bossIntro?.zone;
     this.bossIntro = null;
     this.followCommander();
     EventBus.emit('cinematic:bossIntro', { bossName: null });
-    this.startBossCombat();
+    if (zone) this.startBossCombat(zone);
   }
 
   private followCommander(): void {
@@ -1904,9 +1973,8 @@ export class ExploreCombatScene extends Phaser.Scene {
 
   /** Keeps the boss clear of the panels at the top while the Commander moves about. */
   private frameBossFight(): void {
-    const zone = this.bossZone;
-    const fighting = this.combat.isActive && this.combat.currentCampId === this.stage.boss.id && !this.finale;
-    if (!fighting || !zone) {
+    const zone = [this.bossZone, this.secretZone].find((boss) => boss && boss.id === this.combat.currentCampId);
+    if (!this.combat.isActive || this.finale || !zone) {
       if (this.fightFocus && !this.finale) this.followCommander();
       return;
     }
@@ -1940,7 +2008,7 @@ export class ExploreCombatScene extends Phaser.Scene {
       this.bossIntro.elapsedSec += realSec;
       if (!this.bossIntro.roared && this.bossIntro.elapsedSec >= cinematic.roarAtSec) {
         this.bossIntro.roared = true;
-        const { enemy } = this.bossZone!;
+        const { enemy } = this.bossIntro.zone;
         enemy.playRoar();
         this.vfx.ring(enemy.x, enemy.y, enemy.archetype.radius * 4, 0xfca5a5, 620, 260);
         EventBus.emit('sfx:play', { id: 'enrage' });
@@ -1987,16 +2055,14 @@ export class ExploreCombatScene extends Phaser.Scene {
     for (const unit of this.squad) unit.cheer(this.runEnded);
   }
 
-  private startBossCombat(): void {
-    const zone = this.bossZone;
-    if (!zone) return;
+  private startBossCombat(zone: BossRuntime): void {
     EventBus.emit('world:toast', {
       text: t('combat.startBoss', { name: zone.name }),
       tone: 'warning',
     });
     this.combat.startCombat({
       commander: this.commander,
-      campId: this.stage.boss.id,
+      campId: zone.id,
       isBoss: true,
       arenaX: zone.x,
       arenaY: zone.y,
@@ -2004,7 +2070,7 @@ export class ExploreCombatScene extends Phaser.Scene {
       mapHeight: this.stage.mapHeight,
       squad: this.squad,
       enemies: [zone.enemy],
-      ...(this.siege && { siege: { gate: this.siege.gate, groupGapSec: 0, groups: [] } }),
+      ...(this.siege && zone === this.bossZone && { siege: { gate: this.siege.gate, groupGapSec: 0, groups: [] } }),
     });
   }
 
@@ -2197,6 +2263,7 @@ export class ExploreCombatScene extends Phaser.Scene {
       return;
     }
 
+    const nobodyFell = this.squad.every((unit) => unit.alive);
     // Revive knocked-out squad units to 50% HP after winning
     for (const unit of this.squad) {
       unit.reviveAfterCombat();
@@ -2204,6 +2271,11 @@ export class ExploreCombatScene extends Phaser.Scene {
 
     if (this.runState.tower) {
       this.clearTowerFloor(this.runState.tower);
+      return;
+    }
+
+    if (this.secretZone?.id === campId) {
+      this.winSecret(this.secretZone);
       return;
     }
 
@@ -2291,6 +2363,7 @@ export class ExploreCombatScene extends Phaser.Scene {
 
       if (this.unlockChests()) EventBus.emit('world:toast', { text: t('combat.chestUnlocked'), tone: 'loot' });
 
+      this.noteSecret('flawlessCamps', nobodyFell ? (this.runState.secret?.count ?? 0) + 1 : 0);
       this.bringFollowUps();
       this.siege?.waveWon();
       this.cheer();
@@ -2499,6 +2572,7 @@ export class ExploreCombatScene extends Phaser.Scene {
     if (this.bossZone && !this.bossZone.defeated && this.bossZone.enemy.alive) {
       list.push(this.bossZone.enemy);
     }
+    if (this.secretZone && !this.secretZone.defeated && this.secretZone.enemy.alive) list.push(this.secretZone.enemy);
     return list;
   }
 
@@ -2836,6 +2910,7 @@ export class ExploreCombatScene extends Phaser.Scene {
       }
     }
     this.bossZone?.enemy?.destroy();
+    this.secretZone?.enemy.destroy();
     for (const minion of this.minions) minion.destroy();
     this.minions = [];
     for (const drop of this.lootDrops) {

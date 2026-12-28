@@ -43,7 +43,11 @@
     "enemy_boss_mist_treant": { "gait": "walk", "attack": "claws" },
     "enemy_siege_ram": { "gait": "walk", "attack": "bite" },
     "enemy_boss_frost_giant": { "gait": "walk", "attack": "hammer" },
-    "enemy_boss_ruin_warden": { "gait": "walk", "attack": "hammer" }
+    "enemy_boss_ruin_warden": { "gait": "walk", "attack": "hammer" },
+    "enemy_boss_mushroom_king": { "gait": "walk", "attack": "smash" },
+    "enemy_boss_mimic_king": { "gait": "hop", "attack": "bite" },
+    "enemy_boss_shade_knight": { "gait": "hover", "attack": "swing" },
+    "enemy_boss_snow_owl": { "gait": "walk", "attack": "claws" }
   },
   "attacks": {
     "swing": {

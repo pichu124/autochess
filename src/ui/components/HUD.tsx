@@ -64,7 +64,8 @@ export function HUD(): React.ReactElement {
   const nextStage = challenge ? undefined : STAGES.find((entry) => entry.index === stage.index + 1);
   const tower = runState?.tower;
   const campNumber = stage.camps.findIndex((camp) => camp.id === combatStatus.campId) + 1;
-  const bossArch = ENEMY_MAP[tower?.bossId ?? stage.boss.archetypeId];
+  const isSecret = Boolean(stage.secret) && combatStatus.campId === `${stage.id}_secret`;
+  const bossArch = ENEMY_MAP[tower?.bossId ?? (isSecret ? stage.secret!.bossId : stage.boss.archetypeId)];
   const bossName = bossArch ? t(bossArch.nameKey) : stage.boss.id;
   const towerCleared = (tower?.floor ?? 1) - 1;
   const tier = runState?.tier ?? 0;

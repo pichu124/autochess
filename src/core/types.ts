@@ -415,6 +415,8 @@ export interface ItemTemplate {
   slot: EquipmentSlot;
   baseStats: StatModifier;
   iconKey: string;
+  /** Only a hidden boss gives it. */
+  secret?: boolean;
 }
 
 export interface ItemInstance {
@@ -623,7 +625,38 @@ export interface SiegeProgress {
   restSec: number;
 }
 
+export type SecretMetric =
+  /** Seconds without a step, outside of fights. */
+  | 'stillSec'
+  | 'goldHeld'
+  /** Camps in a row without losing anyone. */
+  | 'flawlessCamps'
+  /** Siege waves called before their time. */
+  | 'earlyWaves';
+
+/** A boss the stage only shows to those who do the right thing. */
+export interface SecretDefinition {
+  metric: SecretMetric;
+  goal: number;
+  bossId: string;
+  /** Its prize, found nowhere else. */
+  itemId: string;
+  goldReward: number;
+  expReward: number;
+  aggroRadius: number;
+}
+
+export interface SecretProgress {
+  count: number;
+  /** The player already had a hint in this run. */
+  stirred?: boolean;
+  /** Where the boss waits. */
+  at?: { x: number; y: number };
+  beaten?: boolean;
+}
+
 export interface StageDefinition {
+  secret?: SecretDefinition;
   siege?: SiegeConfig;
   /** Special ground, spread anew each run. */
   terrain?: Array<{ kind: TerrainKind; count: number; size: [number, number] }>;
@@ -928,6 +961,7 @@ export interface RunState {
   openedChestIds: string[];
   resolvedEventIds: string[];
   followUps?: FollowUp[];
+  secret?: SecretProgress;
   bossDefeated: boolean;
   /** Only while climbing the endless tower. */
   tower?: TowerProgress;
@@ -1558,6 +1592,8 @@ export interface SaveState {
   /** Who leads the next run. */
   commanderId: string;
   challenge: ChallengeState;
+  /** Stages whose hidden boss was beaten. */
+  secretsBeaten: string[];
   /** Lifetime counters behind the achievements. */
   stats: Record<string, number>;
   /** Achievements whose reward was taken. */

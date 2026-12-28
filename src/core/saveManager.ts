@@ -19,6 +19,7 @@ export function createDefaultSaveState(nowTimestamp: number = Date.now()): SaveS
     challenge: { dayKey: '', best: 0, tries: 0, won: false, bestEver: 0 },
     stats: {},
     achievements: [],
+    secretsBeaten: [],
     outfits: {},
     losses: {},
     commander: {
@@ -163,6 +164,7 @@ export function migrateSaveState(raw: unknown, nowTimestamp: number = Date.now()
     challenge: sanitizeChallenge(raw['challenge']),
     stats: sanitizeNumberMap(raw['stats'], {}),
     achievements: sanitizeStrings(raw['achievements']),
+    secretsBeaten: sanitizeStrings(raw['secretsBeaten']),
     outfits: Object.fromEntries(
       Object.entries(isRecord(raw['outfits']) ? raw['outfits'] : {}).filter(
         (entry): entry is [string, string] => typeof entry[1] === 'string',

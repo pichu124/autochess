@@ -4,7 +4,7 @@ import { getDayKey } from '../../core/quests';
 import { isStageUnlocked } from '../../core/progression';
 import { getHighestSelectableTier, getTierModifiers } from '../../core/tiers';
 import { resolveModifiers, resolveStacks } from '../../core/resolve';
-import { CHALLENGE_CONFIG, PROGRESSION_CONFIG, STAGE_MAP, STAGES, TIER_CONFIG, TOWER_CONFIG, TOWER_STAGE, t } from '../../data';
+import { CHALLENGE_CONFIG, ENEMY_MAP, PROGRESSION_CONFIG, STAGE_MAP, STAGES, TIER_CONFIG, TOWER_CONFIG, TOWER_STAGE, t } from '../../data';
 import { CommanderPicker } from './CommanderPicker';
 import { useGameStore } from '../store/useGameStore';
 
@@ -193,6 +193,13 @@ export function StageTab(): React.ReactElement {
               )}
             </div>
             <p className="text-[11px] leading-relaxed text-slate-300">{t(stage.descriptionKey)}</p>
+            {unlocked && stage.secret && (
+              <p className="text-[11px] leading-relaxed text-violet-300">
+                {saveState.secretsBeaten.includes(stage.id)
+                  ? t('secret.beaten', { name: t(ENEMY_MAP[stage.secret.bossId]!.nameKey) })
+                  : t('secret.riddle', { riddle: t(`secret.${stage.id}.riddle`) })}
+              </p>
+            )}
             {losses > 0 && (
               <p className="text-[11px] font-semibold text-emerald-300">
                 {t('resolve.stage', { count: losses, hpPct, atkPct })}

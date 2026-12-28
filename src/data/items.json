@@ -83,6 +83,38 @@
       "slot": "accessory",
       "baseStats": { "atkPct": 8, "critDamagePct": 18 },
       "iconKey": "item_rift_emblem"
+    },
+    {
+      "id": "spore_crown",
+      "nameKey": "item.spore_crown.name",
+      "slot": "accessory",
+      "baseStats": { "flatHp": 95, "skillPowerPct": 16, "hpRegenPctPerSec": 1.4 },
+      "iconKey": "item_spore_crown",
+      "secret": true
+    },
+    {
+      "id": "fortune_coin",
+      "nameKey": "item.fortune_coin.name",
+      "slot": "accessory",
+      "baseStats": { "atkPct": 10, "critChancePct": 8, "critDamagePct": 24 },
+      "iconKey": "item_fortune_coin",
+      "secret": true
+    },
+    {
+      "id": "shade_blade",
+      "nameKey": "item.shade_blade.name",
+      "slot": "weapon",
+      "baseStats": { "flatAtk": 22, "attackSpeedPct": 10, "critChancePct": 5 },
+      "iconKey": "item_shade_blade",
+      "secret": true
+    },
+    {
+      "id": "owl_mantle",
+      "nameKey": "item.owl_mantle.name",
+      "slot": "armor",
+      "baseStats": { "flatHp": 165, "flatDef": 13, "damageReductionPct": 6 },
+      "iconKey": "item_owl_mantle",
+      "secret": true
     }
   ],
   "rarities": {

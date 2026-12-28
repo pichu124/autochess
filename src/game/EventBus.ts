@@ -70,6 +70,7 @@ export interface GameEvents {
   'siege:repair': undefined;
   'tower:enterFloor': { hard?: boolean };
   'tower:floorCleared': { floor: number };
+  'secret:beaten': { stageId: string };
   'stage:completed': { stageId: string; tier: number; goldEarned: number; expEarned: number };
   'exploration:telemetry': {
     commanderX: number;

@@ -11,6 +11,7 @@ export * from './combat';
 export * from './commander';
 export * from './bossPhase';
 export * from './collection';
+export * from './secrets';
 export * from './quests';
 export * from './rng';
 export * from './runEffects';

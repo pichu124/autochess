@@ -86,12 +86,16 @@ export class Commander {
     this.updateHpBar();
   }
 
+  get isMoving(): boolean {
+    return Math.hypot(this.speed.x, this.speed.y) > 3;
+  }
+
   update(dtSec: number, input: InputVector, worldWidth: number, worldHeight: number, onIce = false): void {
     if (!this.alive) return;
     this.tickRegen(dtSec);
     const wanted = { x: input.x * this.stats.moveSpeed, y: input.y * this.stats.moveSpeed };
     this.speed = onIce ? glide(this.speed, wanted, dtSec, TERRAIN_CONFIG.iceGrip) : wanted;
-    if (Math.hypot(this.speed.x, this.speed.y) > 3) {
+    if (this.isMoving) {
       const margin = 28;
       this.container.x = Phaser.Math.Clamp(
         this.container.x + this.speed.x * dtSec,

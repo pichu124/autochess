@@ -1059,6 +1059,24 @@ export const vi = {
   'relic.forbidden_book.name': 'Sách Cấm',
   'relic.forbidden_book.desc': 'Chiêu cuối của cả đội mạnh thêm 70%.',
   'relic.forbidden_book.price': 'Kỹ năng Chỉ huy hồi chậm hơn 60%.',
+  // Hidden bosses
+  'enemy.boss_mushroom_king.name': 'Vua Nấm Ngủ Quên',
+  'enemy.boss_mimic_king.name': 'Rương Chúa Tham Ăn',
+  'enemy.boss_shade_knight.name': 'Kỵ Sĩ Bóng Đêm',
+  'enemy.boss_snow_owl.name': 'Cú Chúa Bão Tuyết',
+  'item.spore_crown.name': 'Vương Miện Bào Tử',
+  'item.fortune_coin.name': 'Đồng Vàng Ngàn Năm',
+  'item.shade_blade.name': 'Kiếm Bóng Đêm',
+  'item.owl_mantle.name': 'Áo Lông Cú Chúa',
+  'secret.stage_1.riddle': 'Rừng chỉ lộ diện với ai biết đứng yên lắng nghe.',
+  'secret.stage_2.riddle': 'Túi vàng càng nặng, thứ ham vàng càng tới gần.',
+  'secret.stage_3.riddle': 'Hắn chỉ thách đấu đội quân thắng liên tiếp mà không ai ngã.',
+  'secret.stage_4.riddle': 'Kẻ nhiều lần gọi giặc trước giờ sẽ đánh thức thứ ngủ trên nóc thành.',
+  'secret.riddle': 'Bí mật: {riddle}',
+  'secret.beaten': 'Đã hạ trùm ẩn: {name}',
+  'secret.stirs': 'Có gì đó vừa cựa mình đâu đây...',
+  'secret.wakes': 'TRÙM ẨN: {name} đã thức giấc! Bước vào vòng tím để thách đấu.',
+  'secret.won': 'Hạ {name}! Nhận {item}, chỉ trùm ẩn mới có.',
 } as const;
 
 export type I18nKey = keyof typeof vi;

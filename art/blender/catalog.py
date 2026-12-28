@@ -10,6 +10,7 @@ import bastion
 import brood
 import recruits
 import scenery
+import secrets_of_stages as hidden
 import squad
 import tales
 import trinkets
@@ -183,6 +184,10 @@ CHARACTERS = {
         "scale": 0.77,
         "order": ["armB", "legB", "legF", "body", "head", "jaw", "armF"],
     },
+    "enemy_boss_mushroom_king": {"model": hidden.mushroom_king, "yaw": 14, "scale": 0.76, "order": ["armB", "legB", "legF", "body", "armF", "jaw", "head"]},
+    "enemy_boss_mimic_king": {"model": hidden.mimic_king, "yaw": 20, "scale": 0.8, "order": ["legB", "legF", "body", "head", "jaw"]},
+    "enemy_boss_shade_knight": {"model": hidden.shade_knight, "yaw": 16, "scale": 0.78, "order": ["cloak", "tail", "armB", "body", "head", "armF"]},
+    "enemy_boss_snow_owl": {"model": hidden.snow_owl, "yaw": 14, "scale": 0.68, "order": ["tail", "armB", "legB", "legF", "body", "armF", "head"]},
     "enemy_boss_mist_treant": {
         "model": monsters.mist_treant,
         "yaw": 18,

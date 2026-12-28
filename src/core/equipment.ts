@@ -371,8 +371,9 @@ export function rollLootDrop(
   rng: () => number = Math.random,
   minRarity: Rarity = 'common',
 ): ItemInstance {
-  const tplIndex = Math.min(templates.length - 1, Math.floor(rng() * templates.length));
-  const chosenTemplate = templates[Math.max(0, tplIndex)];
+  const pool = templates.filter(({ secret }) => !secret);
+  const tplIndex = Math.min(pool.length - 1, Math.floor(rng() * pool.length));
+  const chosenTemplate = pool[Math.max(0, tplIndex)];
   if (!chosenTemplate) {
     throw new Error('Cannot roll loot drop with empty item templates');
   }
