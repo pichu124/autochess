@@ -31,6 +31,7 @@ function snapshot(change: Partial<RunSnapshot['runState']> = {}): RunSnapshot {
     seed: 42,
     runState: {
       stageId: 'stage_2',
+      commanderId: 'grove',
       tier: 1,
       gold: 31,
       runLevel: 3,

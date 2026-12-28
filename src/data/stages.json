@@ -1073,6 +1073,16 @@
         "maxPicks": 4,
         "weight": 14
       },
+      { "id": "draft_skill_call_sprouts", "kind": "skill_upgrade", "nameKey": "draft.skill_call_sprouts.name", "descriptionKey": "draft.skill_call_sprouts.desc", "skillId": "call_sprouts", "maxPicks": 4, "weight": 14 },
+      { "id": "draft_skill_root_grasp", "kind": "skill_upgrade", "nameKey": "draft.skill_root_grasp.name", "descriptionKey": "draft.skill_root_grasp.desc", "skillId": "root_grasp", "maxPicks": 4, "weight": 14 },
+      { "id": "draft_skill_bark_shield", "kind": "skill_upgrade", "nameKey": "draft.skill_bark_shield.name", "descriptionKey": "draft.skill_bark_shield.desc", "skillId": "bark_shield", "maxPicks": 4, "weight": 14 },
+      { "id": "draft_skill_life_spring", "kind": "skill_upgrade", "nameKey": "draft.skill_life_spring.name", "descriptionKey": "draft.skill_life_spring.desc", "skillId": "life_spring", "maxPicks": 4, "weight": 14 },
+      { "id": "draft_skill_ice_lance", "kind": "skill_upgrade", "nameKey": "draft.skill_ice_lance.name", "descriptionKey": "draft.skill_ice_lance.desc", "skillId": "ice_lance", "maxPicks": 4, "weight": 14 },
+      { "id": "draft_skill_frost_nova", "kind": "skill_upgrade", "nameKey": "draft.skill_frost_nova.name", "descriptionKey": "draft.skill_frost_nova.desc", "skillId": "frost_nova", "maxPicks": 4, "weight": 14 },
+      { "id": "draft_skill_ice_armor", "kind": "skill_upgrade", "nameKey": "draft.skill_ice_armor.name", "descriptionKey": "draft.skill_ice_armor.desc", "skillId": "ice_armor", "maxPicks": 4, "weight": 14 },
+      { "id": "draft_skill_frost_turret", "kind": "skill_upgrade", "nameKey": "draft.skill_frost_turret.name", "descriptionKey": "draft.skill_frost_turret.desc", "skillId": "frost_turret", "maxPicks": 4, "weight": 14 },
+      {"id": "draft_fx_more_helpers", "kind": "run_effect", "nameKey": "draft.fx_more_helpers.name", "descriptionKey": "draft.fx_more_helpers.desc", "skillId": "call_sprouts", "effects": {"extraSummons": 1}, "maxPicks": 2, "weight": 12},
+      {"id": "draft_fx_deep_frost", "kind": "run_effect", "nameKey": "draft.fx_deep_frost.name", "descriptionKey": "draft.fx_deep_frost.desc", "skillId": "frost_nova", "effects": {"freezeChancePct": 6}, "maxPicks": 2, "weight": 12},
       {
         "id": "draft_buff_atk",
         "kind": "squad_buff",
@@ -1112,7 +1122,7 @@
         "id": "draft_fx_meteor_burn",
         "kind": "run_effect",
         "nameKey": "draft.fx_meteor_burn.name",
-        "descriptionKey": "draft.fx_meteor_burn.desc",
+        "descriptionKey": "draft.fx_meteor_burn.desc", "skillId": "meteor_strike",
         "effects": {
           "meteorBurnPct": 30
         },
@@ -1156,7 +1166,7 @@
         "id": "draft_fx_holy_fire",
         "kind": "run_effect",
         "nameKey": "draft.fx_holy_fire.name",
-        "descriptionKey": "draft.fx_holy_fire.desc",
+        "descriptionKey": "draft.fx_holy_fire.desc", "skillId": "rally_heal",
         "effects": {
           "holyFirePct": 80
         },
@@ -1167,7 +1177,7 @@
         "id": "draft_fx_order_mana",
         "kind": "run_effect",
         "nameKey": "draft.fx_order_mana.name",
-        "descriptionKey": "draft.fx_order_mana.desc",
+        "descriptionKey": "draft.fx_order_mana.desc", "skillId": "attack_order",
         "effects": {
           "orderManaPct": 50
         },

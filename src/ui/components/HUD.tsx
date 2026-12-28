@@ -1,9 +1,11 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useMemo } from 'react';
+import { commanderOf } from '../../core/commanders';
 import { getRunExpForNextLevel } from '../../core/progression';
 import { countClaimableQuests } from '../../core/quests';
 import { getHighestSelectableTier } from '../../core/tiers';
 import {
-  ACTIVE_SKILLS,
+  COMMANDERS,
+  SKILL_MAP,
   ENEMY_MAP,
   FEEL_CONFIG,
   PROGRESSION_CONFIG,
@@ -87,6 +89,9 @@ export function HUD(): React.ReactElement {
     );
   })();
 
+  const commanderId = runState?.commanderId ?? saveState.commanderId;
+  const skills = useMemo(() => commanderOf(commanderId, COMMANDERS).skills.flatMap((id) => SKILL_MAP[id] ?? []), [commanderId]);
+
   // Bind keyboard hotkeys 1-4 to cast Commander active skills (suppressed during draft/end modals)
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
@@ -96,8 +101,8 @@ export function HUD(): React.ReactElement {
       if (targetTag === 'INPUT' || targetTag === 'TEXTAREA') return;
 
       const idx = Number(event.key) - 1;
-      if (idx >= 0 && idx < ACTIVE_SKILLS.length) {
-        const skill = ACTIVE_SKILLS[idx];
+      if (idx >= 0 && idx < skills.length) {
+        const skill = skills[idx];
         if (skill) {
           EventBus.emit('skill:castRequested', { skillId: skill.id });
         }
@@ -106,7 +111,7 @@ export function HUD(): React.ReactElement {
 
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [draftOptions, relicOptions, activeEventId, runEnded]);
+  }, [draftOptions, relicOptions, activeEventId, runEnded, skills]);
 
   const handleReset = () => {
     startStage(stageId);
@@ -403,7 +408,7 @@ export function HUD(): React.ReactElement {
           </div>
 
           <div className="grid grid-cols-4 gap-1.5">
-            {ACTIVE_SKILLS.map((skill, idx) => {
+            {skills.map((skill, idx) => {
               const cd = skillCooldowns[skill.id];
               const remaining = cd?.remainingSec ?? 0;
               const cooling = remaining > 0;

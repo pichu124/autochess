@@ -117,3 +117,16 @@ export function computeGridSlotPosition(
 
   return { x, y };
 }
+
+/** How far a point is from the line between two others. */
+export function segmentDistance(
+  point: { x: number; y: number },
+  from: { x: number; y: number },
+  to: { x: number; y: number },
+): number {
+  const dx = to.x - from.x;
+  const dy = to.y - from.y;
+  const length2 = dx * dx + dy * dy;
+  const t = length2 === 0 ? 0 : Math.min(1, Math.max(0, ((point.x - from.x) * dx + (point.y - from.y) * dy) / length2));
+  return Math.hypot(point.x - from.x - dx * t, point.y - from.y - dy * t);
+}

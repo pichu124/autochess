@@ -18,7 +18,7 @@ import { blocksFromFront, pickHealTarget } from '../../core/enemyBehavior';
 import { damageDealtMult } from '../../core/relics';
 import type { BossAbility, EnemyBehavior, RelicRules, RunEffects } from '../../core/types';
 import { buildSummon, landBehind, pickLeapTarget, weakestTargets } from '../../core/roles';
-import { ASSASSIN_CONFIG, CONTROL_CONFIG, FORMATION_CONFIG, GEAR_CONFIG, RELIC_CONFIG, PROGRESSION_CONFIG, STAR_SCALING, SUMMON_MAP, VFX_CONFIG, t } from '../../data';
+import { ASSASSIN_CONFIG, COMMANDER_BASE_STATS, CONTROL_CONFIG, FORMATION_CONFIG, GEAR_CONFIG, RELIC_CONFIG, PROGRESSION_CONFIG, STAR_SCALING, SUMMON_MAP, VFX_CONFIG, t } from '../../data';
 import { EventBus } from '../EventBus';
 import { AutoUnit } from '../entities/AutoUnit';
 import type { Commander } from '../entities/Commander';
@@ -70,6 +70,9 @@ export interface CombatCallbacks {
   onEnemyKilled: (enemy: Enemy) => void;
   onCombatEnded: (campId: string, victory: boolean, isBoss: boolean) => void;
 }
+
+/** Where the Commander's helpers appear, below the middle of the fight. */
+const HELPER_ROW_Y = 60;
 
 export class AutoChessCombatSystem {
   private readonly scene: Phaser.Scene;
@@ -483,7 +486,7 @@ export class AutoChessCombatSystem {
     }
   }
 
-  private freeze(enemy: Enemy, seconds: number): void {
+  freeze(enemy: Enemy, seconds: number): void {
     if (enemy.applyFreeze(seconds)) this.vfx.iceTouch(enemy.x, enemy.y, enemy.archetype.radius);
   }
 
@@ -754,21 +757,39 @@ export class AutoChessCombatSystem {
 
   private callHelpers(caster: AutoUnit): void {
     const { summonId = '', count = 1 } = caster.definition.ultimate;
+    this.placeHelpers(summonId, count, caster.instance.instanceId, caster, {
+      hp: caster.maxHp,
+      atk: caster.effectiveStats.atk,
+      powerPct: caster.effectiveStats.skillPowerPct,
+    });
+  }
+
+  /** Helpers of the Commander, `power` percent as strong as the Commander without gear would call. */
+  callForCommander(summonId: string, count: number, power: number): void {
+    if (!this.commander) return;
+    // They stand with the squad, not with the Commander, who may be far behind.
+    const at = { x: this.arenaCenterX, y: this.arenaCenterY + HELPER_ROW_Y };
+    const { hp, atk } = COMMANDER_BASE_STATS;
+    this.placeHelpers(summonId, count, COMMANDER_ROW, at, { hp, atk, powerPct: power - 100 });
+  }
+
+  private placeHelpers(
+    summonId: string,
+    count: number,
+    ownerId: string,
+    at: { x: number; y: number },
+    { hp, atk, powerPct }: { hp: number; atk: number; powerPct: number },
+  ): void {
     const summon = SUMMON_MAP[summonId];
     if (!summon) return;
     const { summonPowerPct, extraSummons } = this.callbacks.getEffects();
-    const { definition, stats } = buildSummon(
-      summon,
-      { hp: caster.maxHp, atk: caster.effectiveStats.atk },
-      summonPowerPct + caster.effectiveStats.skillPowerPct,
-    );
-    const ownerId = caster.instance.instanceId;
+    const { definition, stats } = buildSummon(summon, { hp, atk }, summonPowerPct + powerPct);
     const total = count + extraSummons;
     for (let i = 0; i < total; i += 1) {
       const own = this.helpers.filter((helper) => helper.ownerId === ownerId);
       if (own.length >= summon.maxAlive) this.dismissHelpers((unit) => unit === own[0]!.unit);
-      const x = Phaser.Math.Clamp(caster.x + (i - (total - 1) / 2) * 46, 24, this.mapWidth - 24);
-      const y = Phaser.Math.Clamp(caster.y - 30, 24, this.mapHeight - 24);
+      const x = Phaser.Math.Clamp(at.x + (i - (total - 1) / 2) * 46, 24, this.mapWidth - 24);
+      const y = Phaser.Math.Clamp(at.y - 30, 24, this.mapHeight - 24);
       const unit = new AutoUnit(
         this.scene,
         { instanceId: `helper_${this.nextHelperId++}`, definitionId: summon.id, star: 1, deployed: true },
@@ -1189,6 +1210,7 @@ export class AutoChessCombatSystem {
     this.creditCommander('taken', (this.commander?.damageTaken ?? 0) - this.commanderHurtBefore);
     EventBus.emit('combat:report', { report: this.tally.report({ isBoss, victory, seconds: this.fightSec }) });
     this.clearVisuals();
+    this.commander?.dropShield();
     for (const unit of this.squad) {
       unit.closeFight();
       unit.setHasteAura(false);

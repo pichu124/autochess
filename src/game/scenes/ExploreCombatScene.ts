@@ -25,6 +25,7 @@ import {
   sellUnit,
   toggleUnitDeployment,
 } from '../../core/shop';
+import { commanderOf } from '../../core/commanders';
 import { NO_RUN_EFFECTS, collectRunEffects } from '../../core/runEffects';
 import { equipGear, gearEffects, gearModifiers, reclaimLostGear, rollFragment, unequipGear } from '../../core/gear';
 import { NO_RELIC_RULES, applyRelicStats, collectRelicRules, damageTakenMult, rollRelicOptions } from '../../core/relics';
@@ -40,6 +41,7 @@ import type {
   ActiveSkillDefinition,
   CampDefinition,
   ChestDefinition,
+  CommanderDefinition,
   CommanderEffectiveStats,
   DraftOption,
   GridCell,
@@ -66,7 +68,7 @@ import type {
 } from '../../core/types';
 import { canAffordChoice, resolveEventChoice } from '../../core/worldEvents';
 import {
-  ACTIVE_SKILLS,
+  COMMANDERS,
   COMMANDER_BASE_STATS,
   ENEMY_MAP,
   FEEL_CONFIG,
@@ -97,6 +99,7 @@ import {
   UNITS,
   WORLD_EVENT_MAP,
   WORLD_EVENTS,
+  type SoundId,
   t,
 } from '../../data';
 import { EventBus, type GameEvents } from '../EventBus';
@@ -111,6 +114,7 @@ import { AutoUnit } from '../entities/AutoUnit';
 import { Commander } from '../entities/Commander';
 import { Enemy, type EnemyScaling } from '../entities/Enemy';
 import { LootDrop } from '../entities/LootDrop';
+import { CommanderSpells } from '../systems/CommanderSpells';
 import { VfxSystem, hexColor } from '../systems/VfxSystem';
 import { AoETelegraphSystem } from '../systems/AoETelegraphSystem';
 import { isRareDrop } from '../systems/SoundSystem';
@@ -250,6 +254,10 @@ export class ExploreCombatScene extends Phaser.Scene {
   private fightFocus: { x: number; y: number } | null = null;
   private vortexRing: Phaser.GameObjects.Container | null = null;
   private burnZones: BurnZone[] = [];
+  /** Who leads this run, and their skills. */
+  private leader: CommanderDefinition = COMMANDERS[0]!;
+  private skills: ActiveSkillDefinition[] = [];
+  private spells!: CommanderSpells;
   private runEffects: RunEffects = NO_RUN_EFFECTS;
   private relicRules: RelicRules = NO_RELIC_RULES;
   /** Relic choices still owed to the player. */
@@ -340,10 +348,6 @@ export class ExploreCombatScene extends Phaser.Scene {
     this.finale = null;
     this.setTimeScale(1);
 
-    for (const skill of ACTIVE_SKILLS) {
-      this.skillCooldowns[skill.id] = 0;
-    }
-
     this.cameras.main.setBounds(
       0,
       -HUD_ROOM.top,
@@ -376,6 +380,10 @@ export class ExploreCombatScene extends Phaser.Scene {
     if (this.resume) this.runState = this.resume.runState;
     else this.initRunState();
 
+    this.leader = commanderOf(this.runState.commanderId, COMMANDERS);
+    this.skills = this.leader.skills.flatMap((id) => SKILL_MAP[id] ?? []);
+    for (const skill of this.skills) this.skillCooldowns[skill.id] = 0;
+
     // Systems
     this.vfx = new VfxSystem(this);
     this.terrain = new TerrainSystem(this, this.vfx, this.terrainPatches);
@@ -391,8 +399,19 @@ export class ExploreCombatScene extends Phaser.Scene {
       onCombatEnded: (campId, victory, isBoss) => this.handleCombatEnded(campId, victory, isBoss),
     });
 
+    this.spells = new CommanderSpells({
+      scene: this,
+      vfx: this.vfx,
+      combat: this.combat,
+      commander: () => this.commander,
+      squad: () => this.squad,
+      enemies: () => this.getAllAliveEnemies(),
+      nearestEnemy: () => this.findNearestActiveEnemy(this.commander.x, this.commander.y),
+      strike: (enemy, damage, isCrit) => this.strikeByCommander(enemy, damage, isCrit),
+    });
+
     // Entities
-    this.commander = new Commander(this, this.stage.spawnPoint.x, this.stage.spawnPoint.y, this.computeCommanderStats());
+    this.commander = new Commander(this, this.stage.spawnPoint.x, this.stage.spawnPoint.y, this.computeCommanderStats(), this.leader.textureKey);
     this.commander.onFatal = () => this.usePhoenix();
     this.syncSquadVisuals();
     this.spawnCamps();
@@ -496,7 +515,7 @@ export class ExploreCombatScene extends Phaser.Scene {
       this.resume = null;
       this.openNextDraft();
     } else if (this.resolve > 0) {
-      EventBus.emit('world:toast', { text: t('resolve.toast', this.runState.squadBuffs as Record<string, number>), tone: 'heal' });
+      EventBus.emit('world:toast', { text: t('resolve.toast', resolveModifiers(this.resolve, PROGRESSION_CONFIG.resolve) as Record<string, number>), tone: 'heal' });
     }
   }
 
@@ -508,8 +527,10 @@ export class ExploreCombatScene extends Phaser.Scene {
     ];
 
     const isTower = this.stage.id === TOWER_STAGE.id;
+    const leader = commanderOf(this.saveState.commanderId, COMMANDERS);
     this.runState = {
       stageId: this.stage.id,
+      commanderId: leader.id,
       tier: this.tier,
       gold: isTower ? TOWER_CONFIG.startingGold : PROGRESSION_CONFIG.startingGold,
       runLevel: 1,
@@ -520,7 +541,7 @@ export class ExploreCombatScene extends Phaser.Scene {
       relics: [],
       shop: createInitialShop(1, UNITS, SHOP_CONFIG),
       skillLevels: { ...this.saveState.commander.skillLevels },
-      squadBuffs: resolveModifiers(this.resolve, PROGRESSION_CONFIG.resolve),
+      squadBuffs: mergeStatModifiers(resolveModifiers(this.resolve, PROGRESSION_CONFIG.resolve), leader.modifiers ?? {}),
       draftPickCounts: {},
       clearedCampIds: [],
       openedChestIds: [],
@@ -718,6 +739,7 @@ export class ExploreCombatScene extends Phaser.Scene {
       PROGRESSION_CONFIG.draftUpgrades,
       synergies,
       SYNERGIES,
+      this.leader.effects,
     );
     const offsets = this.computeFormationOffsets(deployed);
 
@@ -1011,7 +1033,7 @@ export class ExploreCombatScene extends Phaser.Scene {
       return;
     }
 
-    const options = generateDraftOptions(this.runState, ACTIVE_SKILLS, PROGRESSION_CONFIG);
+    const options = generateDraftOptions(this.runState, this.skills, PROGRESSION_CONFIG);
     if (options.length === 0) {
       this.pendingDraftLevels = 0;
       this.isDraftPaused = false;
@@ -1419,6 +1441,7 @@ export class ExploreCombatScene extends Phaser.Scene {
 
     // Telegraphs update (both enemy slams & Commander meteor)
     this.telegraphs.update(dtSec);
+    this.spells.update(dtSec);
     this.updateBurnZones(dtSec);
 
     if (this.combat.isActive) {
@@ -1952,7 +1975,11 @@ export class ExploreCombatScene extends Phaser.Scene {
   private tryCastSkill(skillId: string): void {
     if (this.runEnded || this.isPaused || this.bossIntro || !this.commander.alive) return;
     const skill: ActiveSkillDefinition | undefined = SKILL_MAP[skillId];
-    if (!skill) return;
+    if (!skill || !this.skills.includes(skill)) return;
+    if (skill.effect === 'summon' && !this.combat.isActive) {
+      EventBus.emit('world:toast', { text: t('combat.skillNeedsFight', { name: t(skill.nameKey) }), tone: 'info' });
+      return;
+    }
 
     const remaining = this.skillCooldowns[skillId] ?? 0;
     if (remaining > 0) {
@@ -1980,12 +2007,12 @@ export class ExploreCombatScene extends Phaser.Scene {
       tone: 'info',
     });
 
-    if (skill.effect !== 'meteor_stun') {
-      const id =
-        skill.effect === 'aoe_heal' ? 'heal' : skill.effect === 'squad_haste' ? 'order' : 'vortex';
-      EventBus.emit('sfx:play', { id });
-    }
+    if (skill.sfx) EventBus.emit('sfx:play', { id: skill.sfx as SoundId });
 
+    if (this.spells.cast(skill, power)) {
+      this.emitSkillCooldowns();
+      return;
+    }
     if (skill.effect === 'aoe_heal') {
       this.combat.creditCommander('healed', this.commander.heal(power));
       const healed: Array<AutoUnit | Commander> = [this.commander];
@@ -2057,7 +2084,7 @@ export class ExploreCombatScene extends Phaser.Scene {
 
   private updateSkillsAndBuffs(dtSec: number): void {
     let cdDirty = false;
-    for (const skill of ACTIVE_SKILLS) {
+    for (const skill of this.skills) {
       const prev = this.skillCooldowns[skill.id] ?? 0;
       if (prev > 0) {
         this.skillCooldowns[skill.id] = Math.max(0, prev - dtSec);
@@ -2402,7 +2429,7 @@ export class ExploreCombatScene extends Phaser.Scene {
   }
 
   private emitSkillCooldowns(): void {
-    for (const skill of ACTIVE_SKILLS) {
+    for (const skill of this.skills) {
       EventBus.emit('skill:cooldownUpdated', {
         skillId: skill.id,
         remainingSec: this.skillCooldowns[skill.id] ?? 0,

@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { chooseCommander } from '../../core/commanders';
 import { recordItems, recordUnits } from '../../core/collection';
 import {
   createUniqueIdGenerator,
@@ -36,6 +37,7 @@ import type {
   TutorialSignal,
 } from '../../core/types';
 import {
+  COMMANDERS,
   ENHANCE_CONFIG,
   FUSION_CONFIG,
   IDLE_CONFIG,
@@ -163,6 +165,7 @@ interface GameStoreState {
   closeResumeOffer: () => void;
   /** Starts a run; without a tier it keeps the one of the current run. */
   startStage: (stageId: string, tier?: number) => void;
+  chooseCommander: (id: string) => void;
   checkIdleRewards: () => void;
   claimIdle: () => void;
   commitSave: (next: SaveState) => void;
@@ -407,6 +410,10 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
   },
 
   closeResumeOffer: () => set({ resumeOffer: null }),
+
+  chooseCommander: (id) => {
+    get().commitSave(chooseCommander(get().saveState, id, COMMANDERS));
+  },
 
   startStage: (stageId, tier = get().runState?.tier ?? 0) => {
     const { saveState } = get();

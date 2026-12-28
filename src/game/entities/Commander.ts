@@ -13,6 +13,7 @@ export class Commander {
   readonly container: Phaser.GameObjects.Container;
   private readonly rig: CharacterRig;
   private readonly hpFill: Phaser.GameObjects.Rectangle;
+  private readonly shieldFill: Phaser.GameObjects.Rectangle;
   private readonly magnetRing: Phaser.GameObjects.Arc;
   private readonly scene: Phaser.Scene;
 
@@ -26,7 +27,7 @@ export class Commander {
   /** World pixels per second; on ice it lags behind the stick. */
   private speed = { x: 0, y: 0 };
 
-  constructor(scene: Phaser.Scene, x: number, y: number, stats: CommanderEffectiveStats) {
+  constructor(scene: Phaser.Scene, x: number, y: number, stats: CommanderEffectiveStats, textureKey: string) {
     this.scene = scene;
     this.stats = stats;
     this.hp = stats.hp;
@@ -37,14 +38,16 @@ export class Commander {
     this.magnetRing = scene.add.circle(0, 0, this.magnetRadius, 0xfacc15, 0.03);
     this.magnetRing.setStrokeStyle(1, 0xfacc15, 0.16);
 
-    this.rig = new CharacterRig(scene, 'commander', VFX_CONFIG.sprites.commander);
+    this.rig = new CharacterRig(scene, textureKey, VFX_CONFIG.sprites.commander);
 
     const hpBg = scene.add.rectangle(0, -38, 46, 6, 0x0f172a, 0.9);
     hpBg.setStrokeStyle(1, 0x334155, 1);
     this.hpFill = scene.add.rectangle(-22, -38, 44, 4, 0x22c55e, 1).setOrigin(0, 0.5);
 
+    this.shieldFill = scene.add.rectangle(-22, -43, 0, 3, 0xf8fafc, 0.95).setOrigin(0, 0.5);
+
     this.container = scene.add
-      .container(x, y, [shadow, this.magnetRing, this.rig.view, hpBg, this.hpFill])
+      .container(x, y, [shadow, this.magnetRing, this.rig.view, hpBg, this.hpFill, this.shieldFill])
       .setDepth(35);
     this.updateHpBar();
   }
@@ -125,6 +128,19 @@ export class Commander {
     }
   }
 
+  /** Takes blows before health does. */
+  private shield = 0;
+
+  addShield(amount: number): void {
+    this.shield = Math.max(this.shield, Math.round(amount));
+    this.updateHpBar();
+  }
+
+  dropShield(): void {
+    this.shield = 0;
+    this.updateHpBar();
+  }
+
   /** Everything lost to blows so far in this run. */
   damageTaken = 0;
 
@@ -138,8 +154,11 @@ export class Commander {
       this.stats.def,
       this.stats.damageReductionPct,
     );
-    this.damageTaken += Math.min(this.hp, dealt);
-    this.hp = Math.max(0, this.hp - dealt);
+    const soaked = Math.min(this.shield, dealt);
+    this.shield -= soaked;
+    const lost = Math.min(this.hp, dealt - soaked);
+    this.damageTaken += lost;
+    this.hp -= lost;
     this.updateHpBar();
     this.spawnFloatingText(isCrit ? `-${dealt}!` : `-${dealt}`, '#f87171', isCrit ? 16 : 13);
 
@@ -217,6 +236,7 @@ export class Commander {
   private updateHpBar(): void {
     const pct = Phaser.Math.Clamp(this.hp / Math.max(1, this.maxHp), 0, 1);
     this.hpFill.width = 44 * pct;
+    this.shieldFill.width = 44 * Phaser.Math.Clamp(this.shield / Math.max(1, this.maxHp), 0, 1);
   }
 
   destroy(): void {

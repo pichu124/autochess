@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { BONES } from '../core/rigPose';
-import { ACTIVE_SKILLS, ENEMY_ARCHETYPES, SCENERY_CONFIG, SUMMONS, UNITS, VFX_CONFIG } from '../data';
+import { ACTIVE_SKILLS, COMMANDERS, ENEMY_ARCHETYPES, SCENERY_CONFIG, SUMMONS, UNITS, VFX_CONFIG } from '../data';
 import { BAKED_RIGS, bakedPortraitUrl, bakedSheetUrl, bakedUrl } from '../game/art/baked';
 import { ASSET_MANIFEST_MAP } from '../game/textures/assetManifest';
 
@@ -8,7 +8,7 @@ describe('pictures rendered in Blender', () => {
   const rigs = Object.entries(BAKED_RIGS);
 
   it('cover every character in the game', () => {
-    const everyone = ['commander', ...UNITS.map((u) => u.visual.textureKey), ...ENEMY_ARCHETYPES.map((e) => `enemy_${e.id}`), ...SUMMONS.map((s) => s.visual.textureKey)];
+    const everyone = [...COMMANDERS.map((c) => c.textureKey), ...UNITS.map((u) => u.visual.textureKey), ...ENEMY_ARCHETYPES.map((e) => `enemy_${e.id}`), ...SUMMONS.map((s) => s.visual.textureKey)];
     expect(Object.keys(BAKED_RIGS).sort()).toEqual(everyone.sort());
   });
 

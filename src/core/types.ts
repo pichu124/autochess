@@ -273,7 +273,37 @@ export interface SynergiesConfigFile {
   synergies: SynergyDefinition[];
 }
 
-export type CommanderSkillEffect = 'aoe_heal' | 'squad_haste' | 'loot_magnet_aoe' | 'meteor_stun';
+export type CommanderSkillEffect =
+  | 'aoe_heal'
+  | 'squad_haste'
+  | 'loot_magnet_aoe'
+  | 'meteor_stun'
+  /** Calls helpers into the fight; power is their strength in percent. */
+  | 'summon'
+  /** Hurts and holds everyone around the nearest enemy. */
+  | 'snare'
+  /** A shield for the whole squad; may freeze enemies standing next to it. */
+  | 'squad_shield'
+  /** A spring that keeps healing whoever stands near. */
+  | 'heal_zone'
+  /** Pierces everyone on a line towards the nearest enemy and freezes them. */
+  | 'ice_lance'
+  /** Hurts and freezes everyone around the Commander. */
+  | 'freeze_nova';
+
+export interface CommanderDefinition {
+  id: string;
+  nameKey: string;
+  descriptionKey: string;
+  textureKey: string;
+  color: string;
+  /** Campaign stage that has to be cleared first. */
+  unlockStage: number;
+  skills: string[];
+  /** For the whole squad, all run long. */
+  modifiers?: StatModifier;
+  effects?: Partial<RunEffects>;
+}
 
 export interface ActiveSkillDefinition {
   id: string;
@@ -287,6 +317,13 @@ export interface ActiveSkillDefinition {
   levelScalingPct: number;
   color: string;
   iconKey: string;
+  sfx?: string;
+  summonId?: string;
+  count?: number;
+  /** Width of a lance. */
+  width?: number;
+  /** Enemies this close to a shielded unit freeze for `durationSec`. */
+  freezeRadius?: number;
 }
 
 export interface PassiveTalentDefinition {
@@ -676,6 +713,7 @@ export interface DraftUpgradeDefinition {
   kind: DraftUpgradeKind;
   nameKey: string;
   descriptionKey: string;
+  /** Offered only to the Commander who has this skill. */
   skillId?: string;
   buffModifiers?: StatModifier;
   slotDelta?: number;
@@ -763,6 +801,8 @@ export interface MergeEvent {
 
 export interface RunState {
   stageId: string;
+  /** Who leads this run. */
+  commanderId: string;
   tier: number;
   gold: number;
   runLevel: number;
@@ -1241,7 +1281,8 @@ export interface VfxConfig {
   /** Shot shape by unit id; every other shot is an orb. */
   projectiles: Record<string, ProjectileStyle>;
   ultimates: Record<string, UltimateLook>;
-  skills: Record<string, SkillLook>;
+  /** With a style, the skill is drawn like a unit's ultimate. */
+  skills: Record<string, SkillLook & { style?: UltimateStyle }>;
 }
 
 export interface SaveState {
@@ -1251,6 +1292,8 @@ export interface SaveState {
   highestTierCleared: number;
   /** Highest floor ever cleared in the endless tower. */
   towerBest: number;
+  /** Who leads the next run. */
+  commanderId: string;
   /** Losses in a row by stage and tier. */
   losses: Record<string, number>;
   commander: CommanderSaveState;

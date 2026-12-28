@@ -18,7 +18,8 @@
       "powerValue": 180,
       "levelScalingPct": 25,
       "color": "#22c55e",
-      "iconKey": "skill_rally_heal"
+      "iconKey": "skill_rally_heal",
+      "sfx": "heal"
     },
     {
       "id": "attack_order",
@@ -31,7 +32,8 @@
       "powerValue": 40,
       "levelScalingPct": 20,
       "color": "#f59e0b",
-      "iconKey": "skill_attack_order"
+      "iconKey": "skill_attack_order",
+      "sfx": "order"
     },
     {
       "id": "loot_vortex",
@@ -44,7 +46,8 @@
       "powerValue": 95,
       "levelScalingPct": 22,
       "color": "#38bdf8",
-      "iconKey": "skill_loot_vortex"
+      "iconKey": "skill_loot_vortex",
+      "sfx": "vortex"
     },
     {
       "id": "meteor_strike",
@@ -58,6 +61,124 @@
       "levelScalingPct": 30,
       "color": "#ef4444",
       "iconKey": "skill_meteor_strike"
+    },
+    {
+      "id": "call_sprouts",
+      "nameKey": "skill.call_sprouts.name",
+      "descriptionKey": "skill.call_sprouts.desc",
+      "effect": "summon",
+      "cooldownSec": 11,
+      "radius": 60,
+      "durationSec": 0,
+      "powerValue": 210,
+      "levelScalingPct": 25,
+      "color": "#a3e635",
+      "iconKey": "skill_call_sprouts",
+      "sfx": "merge",
+      "summonId": "sprout",
+      "count": 2
+    },
+    {
+      "id": "root_grasp",
+      "nameKey": "skill.root_grasp.name",
+      "descriptionKey": "skill.root_grasp.desc",
+      "effect": "snare",
+      "cooldownSec": 12,
+      "radius": 120,
+      "durationSec": 2.0,
+      "powerValue": 280,
+      "levelScalingPct": 28,
+      "color": "#65a30d",
+      "iconKey": "skill_root_grasp",
+      "sfx": "boom"
+    },
+    {
+      "id": "bark_shield",
+      "nameKey": "skill.bark_shield.name",
+      "descriptionKey": "skill.bark_shield.desc",
+      "effect": "squad_shield",
+      "cooldownSec": 13,
+      "radius": 999,
+      "durationSec": 0,
+      "powerValue": 340,
+      "levelScalingPct": 25,
+      "color": "#d6a05c",
+      "iconKey": "skill_bark_shield",
+      "sfx": "order"
+    },
+    {
+      "id": "life_spring",
+      "nameKey": "skill.life_spring.name",
+      "descriptionKey": "skill.life_spring.desc",
+      "effect": "heal_zone",
+      "cooldownSec": 14,
+      "radius": 190,
+      "durationSec": 5.0,
+      "powerValue": 130,
+      "levelScalingPct": 25,
+      "color": "#34d399",
+      "iconKey": "skill_life_spring",
+      "sfx": "heal"
+    },
+    {
+      "id": "ice_lance",
+      "nameKey": "skill.ice_lance.name",
+      "descriptionKey": "skill.ice_lance.desc",
+      "effect": "ice_lance",
+      "cooldownSec": 7,
+      "radius": 430,
+      "durationSec": 1.0,
+      "powerValue": 310,
+      "levelScalingPct": 28,
+      "color": "#67e8f9",
+      "iconKey": "skill_ice_lance",
+      "sfx": "crit",
+      "width": 38
+    },
+    {
+      "id": "frost_nova",
+      "nameKey": "skill.frost_nova.name",
+      "descriptionKey": "skill.frost_nova.desc",
+      "effect": "freeze_nova",
+      "cooldownSec": 13,
+      "radius": 190,
+      "durationSec": 2.0,
+      "powerValue": 250,
+      "levelScalingPct": 28,
+      "color": "#38bdf8",
+      "iconKey": "skill_frost_nova",
+      "sfx": "boom"
+    },
+    {
+      "id": "ice_armor",
+      "nameKey": "skill.ice_armor.name",
+      "descriptionKey": "skill.ice_armor.desc",
+      "effect": "squad_shield",
+      "cooldownSec": 14,
+      "radius": 999,
+      "durationSec": 0.9,
+      "powerValue": 320,
+      "levelScalingPct": 25,
+      "color": "#93c5fd",
+      "iconKey": "skill_ice_armor",
+      "sfx": "order",
+      "freezeRadius": 75
+    },
+    {
+      "id": "frost_turret",
+      "nameKey": "skill.frost_turret.name",
+      "descriptionKey": "skill.frost_turret.desc",
+      "effect": "summon",
+      "cooldownSec": 13,
+      "radius": 60,
+      "durationSec": 0,
+      "powerValue": 260,
+      "levelScalingPct": 25,
+      "color": "#a5f3fc",
+      "iconKey": "skill_frost_turret",
+      "sfx": "merge",
+      "summonId": "frost_turret",
+      "count": 1
     }
   ],
   "passiveTalents": [
@@ -68,7 +189,10 @@
       "maxRank": 10,
       "baseCost": 1,
       "costGrowth": 1,
-      "effectPerRank": { "hpPct": 5, "flatHp": 30 }
+      "effectPerRank": {
+        "hpPct": 5,
+        "flatHp": 30
+      }
     },
     {
       "id": "talent_might",
@@ -77,7 +201,10 @@
       "maxRank": 10,
       "baseCost": 1,
       "costGrowth": 1,
-      "effectPerRank": { "atkPct": 5, "flatAtk": 4 }
+      "effectPerRank": {
+        "atkPct": 5,
+        "flatAtk": 4
+      }
     },
     {
       "id": "talent_bulwark",
@@ -86,7 +213,10 @@
       "maxRank": 8,
       "baseCost": 1,
       "costGrowth": 1,
-      "effectPerRank": { "flatDef": 5, "damageReductionPct": 2 }
+      "effectPerRank": {
+        "flatDef": 5,
+        "damageReductionPct": 2
+      }
     },
     {
       "id": "talent_tempo",
@@ -95,7 +225,9 @@
       "maxRank": 8,
       "baseCost": 2,
       "costGrowth": 1,
-      "effectPerRank": { "attackSpeedPct": 5 }
+      "effectPerRank": {
+        "attackSpeedPct": 5
+      }
     },
     {
       "id": "talent_arcana",
@@ -104,7 +236,10 @@
       "maxRank": 8,
       "baseCost": 2,
       "costGrowth": 1,
-      "effectPerRank": { "skillPowerPct": 8, "manaRegenPct": 6 }
+      "effectPerRank": {
+        "skillPowerPct": 8,
+        "manaRegenPct": 6
+      }
     },
     {
       "id": "talent_precision",
@@ -113,7 +248,10 @@
       "maxRank": 6,
       "baseCost": 2,
       "costGrowth": 2,
-      "effectPerRank": { "critChancePct": 3, "critDamagePct": 10 }
+      "effectPerRank": {
+        "critChancePct": 3,
+        "critDamagePct": 10
+      }
     }
   ]
 }

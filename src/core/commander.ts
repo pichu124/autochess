@@ -4,8 +4,11 @@ import type {
   ActiveSkillDefinition,
   CommanderBaseStats,
   CommanderEffectiveStats,
+  CommanderSkillEffect,
   StatModifier,
 } from './types';
+
+const GENTLE_EFFECTS: ReadonlySet<CommanderSkillEffect> = new Set(['aoe_heal', 'heal_zone', 'squad_shield']);
 
 export function computeCommanderEffectiveStats(
   base: CommanderBaseStats,
@@ -26,7 +29,7 @@ export function computeCommanderEffectiveStats(
 
 /**
  * Commander skill strength after gear and talents.
- * Damage scales with attack and skill power, healing with skill power only,
+ * Damage and helpers scale with attack and skill power, healing and shields with skill power only,
  * and the squad haste percentage only with the skill level.
  */
 export function computeCommanderSkillPower(
@@ -39,6 +42,6 @@ export function computeCommanderSkillPower(
   if (skill.effect === 'squad_haste') return value;
 
   const skillPowerMult = 1 + stats.skillPowerPct / 100;
-  const attackMult = skill.effect === 'aoe_heal' ? 1 : stats.atk / Math.max(1, base.atk);
+  const attackMult = GENTLE_EFFECTS.has(skill.effect) ? 1 : stats.atk / Math.max(1, base.atk);
   return Math.round(value * skillPowerMult * attackMult);
 }

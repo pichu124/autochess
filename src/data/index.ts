@@ -1,3 +1,4 @@
+import commandersJson from './commanders.json';
 import unitsJson from './units.json';
 import synergiesJson from './synergies.json';
 import skillsJson from './skills.json';
@@ -17,6 +18,7 @@ import vfxJson from './vfx.json';
 import type {
   RunContent,
   ActiveSkillDefinition,
+  CommanderDefinition,
   EnemyArchetype,
   EventsConfigFile,
   FeelConfig,
@@ -95,6 +97,12 @@ export const SYNERGIES: SynergyDefinition[] = SYNERGIES_CONFIG.synergies;
 
 export const COMMANDER_BASE_STATS = SKILLS_CONFIG.commanderBaseStats;
 export const ACTIVE_SKILLS: ActiveSkillDefinition[] = SKILLS_CONFIG.activeSkills;
+/** Who can lead a run; the first one from the start. */
+export const COMMANDERS: CommanderDefinition[] = commandersJson.map((commander) => ({
+  ...commander,
+  nameKey: `commander.${commander.id}.name`,
+  descriptionKey: `commander.${commander.id}.desc`,
+}));
 export const PASSIVE_TALENTS: PassiveTalentDefinition[] = SKILLS_CONFIG.passiveTalents;
 
 export const ITEM_TEMPLATES: ItemTemplate[] = ITEMS_CONFIG.templates;

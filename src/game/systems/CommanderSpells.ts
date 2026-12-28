@@ -1,0 +1,173 @@
+import type Phaser from 'phaser';
+import { computeMitigatedDamage, segmentDistance } from '../../core/combat';
+import type { ActiveSkillDefinition, UltimateLook } from '../../core/types';
+import { VFX_CONFIG } from '../../data';
+import type { AutoUnit } from '../entities/AutoUnit';
+import type { Commander } from '../entities/Commander';
+import type { Enemy } from '../entities/Enemy';
+import type { AutoChessCombatSystem } from './AutoChessCombatSystem';
+import { type VfxSystem, hexColor } from './VfxSystem';
+
+const SPRING_TICK_SEC = 0.5;
+
+interface HealSpring {
+  x: number;
+  y: number;
+  radius: number;
+  healPerTick: number;
+  remainingSec: number;
+  tickIn: number;
+  skillId: string;
+  ground: Phaser.GameObjects.Arc;
+}
+
+export interface SpellHost {
+  scene: Phaser.Scene;
+  vfx: VfxSystem;
+  combat: AutoChessCombatSystem;
+  commander: () => Commander;
+  squad: () => AutoUnit[];
+  enemies: () => Enemy[];
+  nearestEnemy: () => Enemy | null;
+  /** Deals damage in the Commander's name; true when it kills. */
+  strike: (enemy: Enemy, damage: number, isCrit: boolean) => boolean;
+}
+
+/** The skills of the Commanders other than the first. */
+export class CommanderSpells {
+  private springs: HealSpring[] = [];
+
+  constructor(private readonly host: SpellHost) {}
+
+  /** Returns false when the skill is not one of these. */
+  cast(skill: ActiveSkillDefinition, power: number): boolean {
+    switch (skill.effect) {
+      case 'summon':
+        this.host.combat.callForCommander(skill.summonId ?? '', skill.count ?? 1, power);
+        break;
+      case 'snare':
+        this.snare(skill, power);
+        break;
+      case 'freeze_nova':
+        this.nova(skill, power);
+        break;
+      case 'squad_shield':
+        this.shield(skill, power);
+        break;
+      case 'heal_zone':
+        this.openSpring(skill, power);
+        break;
+      case 'ice_lance':
+        this.lance(skill, power);
+        break;
+      default:
+        return false;
+    }
+    return true;
+  }
+
+  update(dtSec: number): void {
+    for (const spring of this.springs) {
+      spring.remainingSec -= dtSec;
+      spring.tickIn -= dtSec;
+      if (spring.tickIn <= 0) {
+        spring.tickIn += SPRING_TICK_SEC;
+        this.pulseSpring(spring);
+      }
+      if (spring.remainingSec <= 0) spring.ground.destroy();
+    }
+    this.springs = this.springs.filter((spring) => spring.remainingSec > 0);
+  }
+
+  private get allies(): AutoUnit[] {
+    return (this.host.combat.isActive ? this.host.combat.fighters : this.host.squad()).filter((unit) => unit.alive);
+  }
+
+  private hit(enemy: Enemy, power: number): boolean {
+    return this.host.strike(enemy, computeMitigatedDamage(power, enemy.def), true);
+  }
+
+  private show(skill: ActiveSkillDefinition, target: { x: number; y: number }): void {
+    const look = VFX_CONFIG.skills[skill.id] as UltimateLook | undefined;
+    if (look?.style) this.host.vfx.ultimate(look, { caster: this.host.commander(), target, radius: skill.radius, allies: [] });
+  }
+
+  private snare(skill: ActiveSkillDefinition, power: number): void {
+    const target = this.host.nearestEnemy() ?? this.host.commander();
+    const { x, y } = target;
+    this.show(skill, { x, y });
+    for (const enemy of this.host.enemies()) {
+      if (Math.hypot(enemy.x - x, enemy.y - y) > skill.radius) continue;
+      if (!this.hit(enemy, power)) enemy.applyStun(skill.durationSec);
+    }
+  }
+
+  private nova(skill: ActiveSkillDefinition, power: number): void {
+    const { x, y } = this.host.commander();
+    this.show(skill, { x, y });
+    for (const enemy of this.host.enemies()) {
+      if (Math.hypot(enemy.x - x, enemy.y - y) > skill.radius) continue;
+      if (!this.hit(enemy, power)) this.host.combat.freeze(enemy, skill.durationSec);
+    }
+  }
+
+  private shield(skill: ActiveSkillDefinition, power: number): void {
+    const { vfx, combat } = this.host;
+    const look = VFX_CONFIG.skills[skill.id];
+    const allies = this.allies;
+    this.host.commander().addShield(power);
+    for (const unit of allies) {
+      unit.addShield(power);
+      if (look) vfx.shieldUp(unit.x, unit.y, look);
+    }
+    const { x, y } = this.host.commander();
+    if (look) vfx.runeCircle(x, y + 12, 60, hexColor(look.color), 700);
+    const { freezeRadius = 0 } = skill;
+    if (freezeRadius <= 0) return;
+    for (const enemy of this.host.enemies()) {
+      if (allies.some((unit) => Math.hypot(enemy.x - unit.x, enemy.y - unit.y) <= freezeRadius)) {
+        combat.freeze(enemy, skill.durationSec);
+      }
+    }
+  }
+
+  private openSpring(skill: ActiveSkillDefinition, power: number): void {
+    const { x, y } = this.host.commander();
+    const color = hexColor(skill.color);
+    const ground = this.host.scene.add.circle(x, y, skill.radius, color, 0.16).setDepth(11).setStrokeStyle(2, color, 0.7);
+    this.springs.push({
+      x,
+      y,
+      radius: skill.radius,
+      healPerTick: power * SPRING_TICK_SEC,
+      remainingSec: skill.durationSec,
+      tickIn: 0,
+      skillId: skill.id,
+      ground,
+    });
+  }
+
+  private pulseSpring(spring: HealSpring): void {
+    const { x, y, radius, healPerTick } = spring;
+    const isNear = (who: { x: number; y: number }) => Math.hypot(who.x - x, who.y - y) <= radius;
+    const commander = this.host.commander();
+    const healed = [commander, ...this.allies].filter(isNear);
+    for (const ally of healed) this.host.combat.creditCommander('healed', ally.heal(healPerTick));
+    const look = VFX_CONFIG.skills[spring.skillId];
+    if (look) this.host.vfx.springPulse(x, y, radius, look);
+  }
+
+  private lance(skill: ActiveSkillDefinition, power: number): void {
+    const from = this.host.commander();
+    const target = this.host.nearestEnemy();
+    const angle = target ? Math.atan2(target.y - from.y, target.x - from.x) : -Math.PI / 2;
+    const start = { x: from.x, y: from.y };
+    const end = { x: start.x + Math.cos(angle) * skill.radius, y: start.y + Math.sin(angle) * skill.radius };
+    const look = VFX_CONFIG.skills[skill.id];
+    if (look) this.host.vfx.iceLance(start, end, look);
+    for (const enemy of this.host.enemies()) {
+      if (segmentDistance(enemy, start, end) > (skill.width ?? 30) + enemy.archetype.radius) continue;
+      if (!this.hit(enemy, power)) this.host.combat.freeze(enemy, skill.durationSec);
+    }
+  }
+}

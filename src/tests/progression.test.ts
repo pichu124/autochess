@@ -15,6 +15,7 @@ import { ACTIVE_SKILLS, PASSIVE_TALENTS, PROGRESSION_CONFIG } from '../data';
 function makeRunState(overrides: Partial<RunState> = {}): RunState {
   return {
     stageId: 'stage_1',
+    commanderId: 'knight',
     tier: 0,
     gold: 10,
     runLevel: 1,

@@ -602,7 +602,7 @@ export function generateProceduralTextures(scene: Phaser.Scene): void {
   for (const entry of ASSET_MANIFEST) {
     if (scene.textures.exists(entry.key)) continue;
 
-    if (entry.key === 'commander') {
+    if (entry.category === 'commander') {
       drawCommander(scene, entry);
     } else if (entry.key === 'world_chest_closed') {
       drawChest(scene, entry.key, 'closed', entry.width, entry.height);

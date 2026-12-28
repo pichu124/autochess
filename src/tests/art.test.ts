@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { turnToward } from '../core/facing';
-import { ACTIVE_SKILLS, ENEMY_ARCHETYPES, UNITS, VFX_CONFIG } from '../data';
+import { ACTIVE_SKILLS, COMMANDERS, ENEMY_ARCHETYPES, UNITS, VFX_CONFIG } from '../data';
 import { SPRITE_ART, artDataUrl } from '../game/art';
-import { BAKED_RIGS } from '../game/art/baked';
+import { BAKED_RIGS, bakedUrl } from '../game/art/baked';
 import { ASSET_MANIFEST_MAP } from '../game/textures/assetManifest';
 
 const FORBIDDEN =
@@ -10,7 +10,7 @@ const FORBIDDEN =
 
 describe('sprite art', () => {
   const required = [
-    'commander',
+    ...COMMANDERS.map((commander) => commander.textureKey),
     ...UNITS.map((unit) => unit.visual.textureKey),
     ...ENEMY_ARCHETYPES.map((enemy) => `enemy_${enemy.id}`),
     ...ACTIVE_SKILLS.map((skill) => skill.iconKey),
@@ -18,7 +18,7 @@ describe('sprite art', () => {
 
   it.each(required)('has a drawing or a rendered picture for %s', (key) => {
     if (SPRITE_ART[key]) expect(SPRITE_ART[key]).toMatch(/^<svg/);
-    else expect(BAKED_RIGS[key], key).toBeDefined();
+    else expect(BAKED_RIGS[key] ?? bakedUrl(key), key).toBeTruthy();
   });
 
   it.each(Object.keys(SPRITE_ART))('%s is self-contained and listed in the manifest', (key) => {

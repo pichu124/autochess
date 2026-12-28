@@ -3,6 +3,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import {
   ACTIVE_SKILLS,
+  COMMANDERS,
   ENEMY_ARCHETYPES,
   ENEMY_MAP,
   ITEM_RARITIES,
@@ -63,9 +64,8 @@ describe('data integrity & architectural rules', () => {
     }
   });
 
-  it('defines 4 commander active skills and passive talents with valid i18n keys', () => {
-    expect(ACTIVE_SKILLS).toHaveLength(4);
-    expect(ACTIVE_SKILLS.map((s) => s.id)).toEqual([
+  it('defines active skills of the first Commander and passive talents with valid i18n keys', () => {
+    expect(COMMANDERS[0]!.skills).toEqual([
       'rally_heal',
       'attack_order',
       'loot_vortex',

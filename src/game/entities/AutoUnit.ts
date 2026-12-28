@@ -339,9 +339,15 @@ export class AutoUnit {
   /** What gear hands out when a fight starts. */
   openFight(extraManaPct = 0): void {
     this.hits = 0;
-    this.shield = Math.round((this.maxHp * this.gear.openingShieldPct) / 100);
+    this.shield = Math.max(this.shield, Math.round((this.maxHp * this.gear.openingShieldPct) / 100));
     const manaPct = this.gear.openingManaPct + extraManaPct;
     if (manaPct > 0) this.gainMana((this.maxMana * manaPct) / 100);
+    this.updateHpBar();
+  }
+
+  /** The stronger shield counts; they do not add up. */
+  addShield(amount: number): void {
+    this.shield = Math.max(this.shield, Math.round(amount));
     this.updateHpBar();
   }
 

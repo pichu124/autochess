@@ -475,6 +475,48 @@ export class VfxSystem {
     this.burst(x, y, [color, 0xc7b8a6], 16, { speed: 300, lifeMs: 900, scale: 1.3, gravityY: 420, texture: 'fx_rock' });
   }
 
+  /** A shield closing around one unit. */
+  shieldUp(x: number, y: number, look: SkillLook): void {
+    const color = hexColor(look.color);
+    this.emblem('fx_shield', x, y - 14, 46, 14);
+    this.ring(x, y, 34, color, 420);
+    this.glow(x, y, 38, color, 420);
+    this.rise(x, y + 10, 16, [color, hexColor(look.glow)], 6);
+  }
+
+  springPulse(x: number, y: number, radius: number, look: SkillLook): void {
+    const colors = [hexColor(look.color), hexColor(look.glow)];
+    this.ring(x, y, radius, colors[0]!, 480);
+    this.rise(x, y, radius * 0.8, colors, look.particles, 'fx_plus');
+    this.rise(x, y, radius * 0.8, colors, Math.ceil(look.particles / 2), 'fx_leaf');
+  }
+
+  /** Spikes of ice shooting up one after the other along a line. */
+  iceLance(from: Point, to: Point, look: SkillLook): void {
+    const color = hexColor(look.color);
+    const glow = hexColor(look.glow);
+    const angle = Math.atan2(to.y - from.y, to.x - from.x);
+    this.glow(from.x, from.y, 50, color, 300);
+    const steps = 9;
+    for (let i = 1; i <= steps; i += 1) {
+      const x = from.x + ((to.x - from.x) * i) / steps;
+      const y = from.y + ((to.y - from.y) * i) / steps;
+      this.scene.time.delayedCall(i * 18, () => {
+        this.growIce(x, y, 34, color);
+        this.glow(x, y, 40, color, 260);
+        this.burst(x, y, [color, glow], 4, { speed: 150, lifeMs: 380, texture: 'fx_shard', scale: 0.8 });
+      });
+    }
+    if (!this.has('fx_shard')) return;
+    const lance = this.scene.add
+      .image(from.x, from.y, 'fx_shard')
+      .setTint(glow)
+      .setRotation(angle + Math.PI / 2)
+      .setDepth(AIR_DEPTH + 2);
+    lance.setScale(34 / lance.width, 110 / lance.height);
+    this.scene.tweens.add({ targets: lance, x: to.x, y: to.y, duration: 190, onComplete: () => lance.destroy() });
+  }
+
   // --- Unit ultimates ------------------------------------------------------
 
   ultimate(look: UltimateLook, at: UltimateScene): void {

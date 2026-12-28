@@ -1,5 +1,6 @@
 import {
   ACTIVE_SKILLS,
+  COMMANDERS,
   ENEMY_ARCHETYPES,
   GEAR_CONFIG,
   ITEM_TEMPLATES,
@@ -38,13 +39,6 @@ export interface AssetManifestEntry {
 }
 
 const staticEntries: AssetManifestEntry[] = [
-  {
-    key: 'commander',
-    category: 'commander',
-    width: 48,
-    height: 48,
-    fallbackColor: '#facc15',
-  },
   {
     key: 'world_chest_closed',
     category: 'world',
@@ -109,6 +103,14 @@ const staticEntries: AssetManifestEntry[] = [
     fallbackColor: '#38bdf8',
   },
 ];
+
+const commanderEntries: AssetManifestEntry[] = COMMANDERS.map(({ textureKey, color }) => ({
+  key: textureKey,
+  category: 'commander',
+  width: 48,
+  height: 48,
+  fallbackColor: color,
+}));
 
 const unitEntries: AssetManifestEntry[] = [...UNITS, ...SUMMONS].map((unit) => ({
   key: unit.visual.textureKey,
@@ -190,6 +192,7 @@ const propEntries: AssetManifestEntry[] = [
 
 export const ASSET_MANIFEST: readonly AssetManifestEntry[] = [
   ...staticEntries,
+  ...commanderEntries,
   ...unitEntries,
   ...enemyEntries,
   ...fragmentEntries,

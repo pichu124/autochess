@@ -35,6 +35,7 @@ function seed(overrides: Partial<SaveState> = {}, commander: Partial<SaveState['
 function makeRun(unitIds: string[]): RunState {
   return {
     stageId: 'stage_1',
+    commanderId: 'knight',
     tier: 0,
     gold: 0,
     runLevel: 1,

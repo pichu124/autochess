@@ -3,6 +3,7 @@ import { isStageUnlocked } from '../../core/progression';
 import { getHighestSelectableTier, getTierModifiers } from '../../core/tiers';
 import { resolveModifiers, resolveStacks } from '../../core/resolve';
 import { PROGRESSION_CONFIG, STAGES, TIER_CONFIG, TOWER_CONFIG, TOWER_STAGE, t } from '../../data';
+import { CommanderPicker } from './CommanderPicker';
 import { useGameStore } from '../store/useGameStore';
 
 interface TierPickerProps {
@@ -118,6 +119,8 @@ export function StageTab(): React.ReactElement {
   return (
     <div className="space-y-2 overflow-y-auto">
       <p className="text-[11px] text-slate-400">{t('stage.restartHint')}</p>
+
+      <CommanderPicker />
 
       <TowerCard />
 

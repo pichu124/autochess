@@ -4,6 +4,8 @@
   "smoothing": 38,
   "profiles": {
     "commander": { "gait": "walk", "attack": "swing" },
+    "commander_grove": { "gait": "walk", "attack": "cast" },
+    "commander_frost": { "gait": "walk", "attack": "hammer" },
     "unit_iron_vanguard": { "gait": "walk", "attack": "bash" },
     "unit_bark_guardian": { "gait": "walk", "attack": "bash" },
     "unit_forest_ranger": { "gait": "walk", "attack": "bow" },

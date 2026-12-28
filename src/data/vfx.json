@@ -45,6 +45,14 @@
     "rally_heal": { "color": "#22c55e", "glow": "#bbf7d0", "particles": 24 },
     "attack_order": { "color": "#f59e0b", "glow": "#fef08a", "particles": 20 },
     "loot_vortex": { "color": "#38bdf8", "glow": "#e0f2fe", "particles": 12 },
-    "meteor_strike": { "color": "#f97316", "glow": "#fef08a", "particles": 28 }
+    "meteor_strike": { "color": "#f97316", "glow": "#fef08a", "particles": 28 },
+    "call_sprouts": {"color": "#a3e635", "glow": "#fef9c3", "particles": 16, "style": "spores"},
+    "root_grasp": {"color": "#65a30d", "glow": "#d9f99d", "particles": 16, "style": "thorns"},
+    "bark_shield": {"color": "#d6a05c", "glow": "#fef3c7", "particles": 14},
+    "life_spring": {"color": "#34d399", "glow": "#d1fae5", "particles": 12},
+    "ice_lance": {"color": "#67e8f9", "glow": "#ffffff", "particles": 14},
+    "frost_nova": {"color": "#38bdf8", "glow": "#e0f2fe", "particles": 24, "style": "blizzard"},
+    "ice_armor": {"color": "#93c5fd", "glow": "#ffffff", "particles": 14},
+    "frost_turret": {"color": "#a5f3fc", "glow": "#ffffff", "particles": 14, "style": "blueprint"}
   }
 }

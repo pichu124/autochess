@@ -126,6 +126,7 @@ function isUpgradeEligible(
 ): boolean {
   const picks = runState.draftPickCounts[upgrade.id] ?? 0;
   if (picks >= upgrade.maxPicks) return false;
+  if (upgrade.skillId && !skillIds.has(upgrade.skillId)) return false;
 
   if (upgrade.kind === 'max_slots') {
     const delta = upgrade.slotDelta ?? 1;
@@ -133,7 +134,7 @@ function isUpgradeEligible(
   }
 
   if (upgrade.kind === 'skill_upgrade') {
-    return upgrade.skillId !== undefined && skillIds.has(upgrade.skillId);
+    return upgrade.skillId !== undefined;
   }
 
   if (upgrade.kind === 'run_effect') return upgrade.effects !== undefined;

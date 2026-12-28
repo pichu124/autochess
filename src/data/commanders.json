@@ -1,0 +1,28 @@
+[
+  {
+    "id": "knight",
+    "textureKey": "commander",
+    "color": "#facc15",
+    "unlockStage": 0,
+    "skills": ["rally_heal", "attack_order", "loot_vortex", "meteor_strike"],
+    "modifiers": { "hpPct": 5, "atkPct": 5 }
+  },
+  {
+    "id": "grove",
+    "textureKey": "commander_grove",
+    "color": "#4ade80",
+    "unlockStage": 1,
+    "skills": ["call_sprouts", "root_grasp", "bark_shield", "life_spring"],
+    "modifiers": { "hpPct": 8 },
+    "effects": { "summonPowerPct": 30 }
+  },
+  {
+    "id": "frost",
+    "textureKey": "commander_frost",
+    "color": "#7dd3fc",
+    "unlockStage": 2,
+    "skills": ["ice_lance", "frost_nova", "ice_armor", "frost_turret"],
+    "modifiers": { "atkPct": 8 },
+    "effects": { "freezeChancePct": 5 }
+  }
+]
