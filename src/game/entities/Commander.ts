@@ -24,6 +24,8 @@ export class Commander {
   alive = true;
   private facing: Facing = 1;
   private regenAccum = 0;
+  /** A curse can take this away. */
+  canHeal = true;
   /** World pixels per second; on ice it lags behind the stick. */
   private speed = { x: 0, y: 0 };
 
@@ -75,7 +77,7 @@ export class Commander {
   }
 
   private tickRegen(dtSec: number): void {
-    if (this.stats.hpRegenPctPerSec <= 0 || this.hp >= this.maxHp) return;
+    if (!this.canHeal || this.stats.hpRegenPctPerSec <= 0 || this.hp >= this.maxHp) return;
     this.regenAccum += dtSec;
     if (this.regenAccum < 1) return;
     this.regenAccum -= 1;
@@ -197,7 +199,7 @@ export class Commander {
   }
 
   heal(amount: number): number {
-    if (!this.alive) return 0;
+    if (!this.alive || !this.canHeal) return 0;
     const actual = Math.max(0, Math.min(this.maxHp - this.hp, Math.round(amount)));
     this.hp += actual;
     this.updateHpBar();

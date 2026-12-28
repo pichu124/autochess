@@ -14,10 +14,14 @@ function RelicText({ id }: { id: string }): React.ReactElement | null {
   if (!relic) return null;
   return (
     <span className="min-w-0 flex-1">
-      <span className="block text-sm font-bold" style={{ color: relic.color }}>
+      <span className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-sm font-bold" style={{ color: relic.color }}>
         {t(relic.nameKey)}
+        {relic.cursed && (
+          <span className="rounded bg-rose-600 px-1.5 py-0.5 text-[9px] font-extrabold text-white">{t('relic.cursed')}</span>
+        )}
       </span>
       <span className="mt-0.5 block text-[12px] leading-snug text-slate-200">{t(relic.descriptionKey)}</span>
+      {relic.cursed && <span className="mt-0.5 block text-[12px] font-semibold leading-snug text-rose-300">{t(`relic.${id}.price`)}</span>}
     </span>
   );
 }
@@ -47,7 +51,9 @@ export function RelicModal(): React.ReactElement | null {
               type="button"
               data-relic={id}
               onClick={() => EventBus.emit('relic:selected', { relicId: id })}
-              className="flex w-full items-center gap-3 rounded-xl border border-[#334155] bg-[#162038] p-2.5 text-left transition hover:border-violet-300 hover:bg-[#1e2d4f]"
+              className={`flex w-full items-center gap-3 rounded-xl border p-2.5 text-left transition ${
+                RELIC_MAP[id]?.cursed ? 'border-rose-500/70 bg-[#2a1226] hover:bg-[#3a1833]' : 'border-[#334155] bg-[#162038] hover:border-violet-300 hover:bg-[#1e2d4f]'
+              }`}
             >
               <RelicIcon id={id} className="h-16 w-16 shrink-0" />
               <RelicText id={id} />

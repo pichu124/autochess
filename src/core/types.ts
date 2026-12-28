@@ -1134,6 +1134,19 @@ export interface RelicRules {
   goldPct: number;
   /** How much sooner the Commander's skills are ready. */
   commandHastePct: number;
+  /** Above 0: nothing heals the Commander any more. */
+  commanderNoHeal: number;
+  /** Above 0: nobody in the squad heals during a fight. */
+  squadNoHeal: number;
+  squadHpPct: number;
+  hastePct: number;
+  skillPowerPct: number;
+  /** Health the squad loses every second of a fight, never the last bit. */
+  bleedPctPerSec: number;
+  /** Gold added to the price of refreshing the shop. */
+  rerollExtra: number;
+  /** Places in the squad, once, beyond the usual limit. */
+  extraSlots: number;
 }
 
 export interface RelicDefinition {
@@ -1142,10 +1155,14 @@ export interface RelicDefinition {
   descriptionKey: string;
   iconKey: string;
   color: string;
+  /** Stronger than others, at a price. */
+  cursed?: boolean;
   rules: Partial<RelicRules>;
 }
 
 export interface RelicConfig {
+  /** Chance that one of the relics offered is a cursed one. */
+  cursedPct: number;
   optionsPerCamp: number;
   smallSquadMax: number;
   cheapCost: number;

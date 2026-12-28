@@ -818,6 +818,7 @@ export class ExploreCombatScene extends Phaser.Scene {
     const deployed = this.runState.roster.filter((u) => u.deployed);
     const deployedIds = new Set(deployed.map((u) => u.instanceId));
     this.relicRules = collectRelicRules(this.runState.relics, RELIC_MAP);
+    this.commander.canHeal = this.relicRules.commanderNoHeal <= 0;
     const synergies = this.computeSynergies();
     this.runEffects = collectRunEffects(
       this.runState.draftPickCounts,
@@ -1078,7 +1079,7 @@ export class ExploreCombatScene extends Phaser.Scene {
   /** Relics come before level-up cards when both are waiting. */
   private openRelicChoice(): boolean {
     if (this.pendingRelics <= 0 || this.runEnded) return false;
-    const options = rollRelicOptions(RELICS, this.runState.relics, RELIC_CONFIG.optionsPerCamp);
+    const options = rollRelicOptions(RELICS, this.runState.relics, RELIC_CONFIG.optionsPerCamp, Math.random, RELIC_CONFIG.cursedPct);
     if (options.length === 0) {
       this.pendingRelics = 0;
       return false;
@@ -1093,7 +1094,14 @@ export class ExploreCombatScene extends Phaser.Scene {
     const relic = RELIC_MAP[relicId];
     if (!relic || this.pendingRelics <= 0 || this.runState.relics.includes(relicId)) return;
     this.pendingRelics -= 1;
-    this.runState = { ...this.runState, relics: [...this.runState.relics, relicId] };
+    const { rerollExtra = 0, extraSlots = 0 } = relic.rules;
+    const { relics, shop, maxSquadSlots } = this.runState;
+    this.runState = {
+      ...this.runState,
+      relics: [...relics, relicId],
+      shop: { ...shop, rerollCost: shop.rerollCost + rerollExtra },
+      maxSquadSlots: maxSquadSlots + extraSlots,
+    };
     EventBus.emit('world:toast', { text: t('relic.pickedToast', { name: t(relic.nameKey) }), tone: 'loot' });
     EventBus.emit('sfx:play', { id: 'rareDrop' });
     this.syncSquadVisuals();

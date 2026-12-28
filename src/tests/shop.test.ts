@@ -51,6 +51,13 @@ describe('shop economy & 3-to-1 star-up merges', () => {
     expect(legends(9)).toBeLessThan(0.3);
   });
 
+  it('keeps a higher price for refreshing once it was raised', () => {
+    const shop = { ...createInitialShop(1, UNITS, SHOP_CONFIG), rerollCost: 4 };
+    const next = rerollShop(shop, 10, 1, UNITS, SHOP_CONFIG);
+    expect(next.gold).toBe(6);
+    expect(next.shop.rerollCost).toBe(4);
+  });
+
   it('prevents reroll when gold is insufficient and deducts cost otherwise', () => {
     const initial = createInitialShop(1, UNITS, SHOP_CONFIG, seqRng([0.1]));
     const fail = rerollShop(initial, 1, 1, UNITS, SHOP_CONFIG, seqRng([0.5]));

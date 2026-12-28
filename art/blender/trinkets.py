@@ -434,9 +434,94 @@ def war_horn(s, m):
     s.tube([(-0.5, -0.1, -0.35), (-0.1, -0.2, -0.95), (0.25, -0.1, -0.65)], [0.045] * 3, m["grip"], line=0.05)
 
 
+@tilted(0)
+def tyrant_crown(s, m):
+    s.lathe([(0.82, -0.55), (0.86, -0.5), (0.9, -0.1), (0.8, -0.05), (0.76, -0.5)], m["dark"], squash=0.75, line=0.09)
+    for i in range(7):
+        a = math.tau * i / 7 - math.pi / 2
+        h = 1.25 if i == 0 else 0.85
+        s.lathe([(0.2, 0), (0.15, 0.35), (0.004, h)], m["dark"], (0.83 * math.cos(a), 0.62 * math.sin(a), -0.15), aim((0.4 * math.cos(a), 0.3 * math.sin(a), 1)), seg=5, smooth=False, line=0.075)
+    _gem(s, (0, -0.72, -0.28), 0.24, 0.34, m["red"], line=0.06)
+    for x in (-0.5, 0.5):
+        _gem(s, (x, -0.58, -0.3), 0.12, 0.17, m["red"], line=0.045)
+    for x, z in ((0.05, -0.85), (0.5, -0.78)):
+        s.ball((x, -0.66, z), (0.08, 0.05, 0.14), m["red"], line=0.04)
+
+
+@tilted(10)
+def borrowed_time(s, m):
+    for z in (-1.0, 1.0):
+        s.lathe([(0.004, -0.1), (0.75, -0.1), (0.78, 0.0), (0.75, 0.1), (0.004, 0.1)], m["grip"], (0, 0, z), line=0.085)
+    s.lathe([(0.004, -0.92), (0.55, -0.88), (0.56, -0.5), (0.1, 0.0), (0.56, 0.5), (0.55, 0.88), (0.004, 0.92)], m["ice"], line=0.08)
+    s.lathe([(0.004, -0.6), (0.46, -0.6), (0.3, -0.36), (0.004, -0.2)], m["red"], (0, -0.2, 0), line=0)
+    s.lathe([(0.004, 0.08), (0.36, 0.42), (0.004, 0.44)], m["red"], (0, -0.24, 0), line=0)
+    for x in (-0.68, 0.68):
+        s.limb((x, 0, -0.95), (x, 0, 0.95), 0.08, 0.08, m["gold"], line=0.06)
+    s.ball((0, -0.72, 1.0), (0.17, 0.08, 0.13), m["red"], line=0.045)
+
+
+@tilted(0)
+def greedy_idol(s, m):
+    s.lathe([(0.75, -1.1), (0.72, -0.9), (0.55, -0.85)], m["dark"], line=0.08)
+    s.ball((0, 0, -0.38), (0.72, 0.62, 0.58), m["gold"], line=0.09)
+    s.ball((0, -0.05, 0.42), (0.6, 0.55, 0.52), m["gold"], line=0.09)
+    for x in (-1, 1):
+        s.ball((x * 0.24, -0.52, 0.55), (0.15, 0.1, 0.15), m["red"], line=0.05)
+        s.ball((x * 0.24, -0.61, 0.55), (0.05, 0.04, 0.1), m["dark"], line=0)
+        s.lathe([(0.15, 0), (0.004, 0.42)], m["gold"], (x * 0.42, 0, 0.78), (0, x * 28, 0), line=0.065)
+        s.limb((x * 0.68, -0.15, -0.2), (x * 0.3, -0.6, -0.4), 0.17, 0.14, m["gold"], line=0.07)
+    s.box((0, -0.52, 0.22), (0.6, 0.12, 0.16), m["dark"], bevel=0.05, line=0.05)
+    for x in (-0.18, 0, 0.18):
+        s.box((x, -0.6, 0.24), (0.11, 0.05, 0.12), m["cord"], bevel=0.01, line=0)
+    _gem(s, (0, -0.72, -0.42), 0.18, 0.26, m["green"], line=0.055)
+
+
+@tilted(-8)
+def soul_contract(s, m):
+    paper = s.mat("#e9d5b0", 0.8)
+    s.plate([(-0.72, 0.85), (0.72, 0.85), (0.7, -0.75), (0.35, -0.62), (0.0, -0.82), (-0.38, -0.64), (-0.7, -0.8)], 0.08, paper, bevel=0.02, line=0.085)
+    s.limb((-0.85, -0.02, 0.9), (0.85, -0.02, 0.9), 0.15, 0.15, paper, line=0.08)
+    for z, w in ((0.5, 0.95), (0.26, 0.8), (0.02, 0.9)):
+        s.box((-0.02, -0.08, z), (w, 0.03, 0.06), m["dark"], bevel=0, line=0)
+    s.ball((0.3, -0.12, -0.42), (0.27, 0.08, 0.27), m["red"], line=0.06)
+    s.ball((0.3, -0.2, -0.38), (0.13, 0.04, 0.13), m["dark"], line=0)
+    s.lathe([(0.004, -0.1), (0.05, 0), (0.12, 0.3), (0.05, 0.95), (0.004, 1.15)], m["violet"], (-0.15, -0.35, -0.55), (0, -38, 0), squash=0.3, line=0.06)
+
+
+@tilted(0)
+def hollow_heart(s, m):
+    s.ball((0, 0, -0.05), (1.05, 0.9, 1.0), m["iron"], shape=_heart, line=0.09)
+    s.ball((0.05, -0.55, -0.02), (0.5, 0.42, 0.5), m["dark"], shape=_heart, line=0.06)
+    s.ball((0.05, -0.86, -0.05), (0.2, 0.12, 0.2), m["violet"], shape=_heart, line=0)
+    for path in ([(-0.55, -0.62, 0.62), (-0.42, -0.72, 0.4), (-0.58, -0.7, 0.2)], [(0.62, -0.6, 0.5), (0.5, -0.72, 0.22), (0.66, -0.6, 0.02)], [(-0.1, -0.6, -0.68), (-0.2, -0.66, -0.5), (-0.02, -0.72, -0.42)]):
+        s.tube(path, [0.03, 0.045, 0.02], m["violet"], line=0)
+    chain = [math.radians(d) for d in range(-38, 40, 13)]
+    for k, a in enumerate(chain):
+        s.ball((1.12 * math.sin(a), -0.92 * math.cos(a) - 0.05, -0.42 + 0.12 * math.sin(a)), (0.13, 0.06, 0.08), m["steel"], (0, 0, math.degrees(a)), line=0.045)
+
+
+@tilted(12)
+def forbidden_book(s, m):
+    s.box((0, 0.05, 0), (1.5, 0.5, 1.95), m["cord"], bevel=0.05, line=0.06)
+    for y in (-0.24, 0.34):
+        s.box((0, y, 0), (1.66, 0.12, 2.1), m["violet"] if y > 0 else s.mat("#3d2470", 0.5), bevel=0.05, line=0.085)
+    s.ball((0.02, -0.34, 0.12), (0.42, 0.14, 0.32), m["cord"], line=0.06)
+    s.ball((0.02, -0.45, 0.12), (0.2, 0.08, 0.22), m["red"], line=0)
+    s.ball((0.02, -0.52, 0.12), (0.06, 0.03, 0.17), m["dark"], line=0)
+    for x in (-0.7, 0.7):
+        for z in (-0.92, 0.92):
+            s.ball((x, -0.32, z), 0.14, m["gold"], line=0.05)
+    for z in (-0.5, 0.72):
+        s.box((0.0, -0.33, z), (1.0, 0.06, 0.09), m["gold"], bevel=0.02, line=0.035)
+
+
 RELICS = [
     hasty_coin, blood_fury, lone_wolf, glass_blade, opening_bell, golden_hide, echo_shell, vengeance, winter_crown, twin_banner,
     mana_flask, phoenix_feather, giant_brew, treasure_map, war_horn,
+    tyrant_crown, borrowed_time, greedy_idol, soul_contract, hollow_heart, forbidden_book,
 ]  # fmt: skip
-RELIC_NAMES = "hasty_coin blood_fury lone_wolf glass_blade opening_bell golden_hide echo_shell vengeance winter_crown twin_banner mana_flask phoenix_feather giant_brew treasure_map war_horn".split()
+RELIC_NAMES = (
+    "hasty_coin blood_fury lone_wolf glass_blade opening_bell golden_hide echo_shell vengeance winter_crown twin_banner mana_flask phoenix_feather giant_brew treasure_map war_horn "
+    "tyrant_crown borrowed_time greedy_idol soul_contract hollow_heart forbidden_book"
+).split()
 PICTURES.update({f"relic_{name}": thing(build, 128, 3.0, yaw=14) for name, build in zip(RELIC_NAMES, RELICS)})

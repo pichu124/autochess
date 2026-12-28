@@ -99,7 +99,6 @@ export function rerollShop(
     shop: {
       ...shopState,
       slots: fresh.map((slot, i) => (stays(shopState.slots[i]) ? shopState.slots[i]! : slot)),
-      rerollCost: shopConfig.rerollCost,
     },
   };
 }

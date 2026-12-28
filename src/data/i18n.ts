@@ -1039,6 +1039,26 @@ export const vi = {
   'event.old_battlefield.pray': 'Thắp nén hương, hồi 60% máu',
   'event.old_battlefield.pray.result': 'Gió nhẹ thổi qua, vết thương dịu lại.',
   'hud.combat.extra': 'Trận dọc đường',
+  // Cursed relics
+  'relic.cursed': 'NGUYỀN RỦA',
+  'relic.tyrant_crown.name': 'Vương Miện Bạo Chúa',
+  'relic.tyrant_crown.desc': 'Cả đội gây thêm 40% sát thương.',
+  'relic.tyrant_crown.price': 'Chỉ huy không hồi máu được nữa.',
+  'relic.borrowed_time.name': 'Đồng Hồ Vay Nợ',
+  'relic.borrowed_time.desc': 'Cả đội đánh nhanh hơn 45%.',
+  'relic.borrowed_time.price': 'Trong trận, mỗi giây cả đội mất 1,5% HP.',
+  'relic.greedy_idol.name': 'Tượng Tham Lam',
+  'relic.greedy_idol.desc': 'Vàng rơi từ quái và rương tăng thêm 150%.',
+  'relic.greedy_idol.price': 'Làm mới cửa hàng tốn thêm 2 vàng.',
+  'relic.soul_contract.name': 'Khế Ước Linh Hồn',
+  'relic.soul_contract.desc': 'Thêm 1 ô ra trận, vượt cả giới hạn.',
+  'relic.soul_contract.price': 'Cả đội mất 20% HP tối đa.',
+  'relic.hollow_heart.name': 'Trái Tim Rỗng',
+  'relic.hollow_heart.desc': 'Cả đội có thêm 60% HP.',
+  'relic.hollow_heart.price': 'Quân không hồi máu được trong trận.',
+  'relic.forbidden_book.name': 'Sách Cấm',
+  'relic.forbidden_book.desc': 'Chiêu cuối của cả đội mạnh thêm 70%.',
+  'relic.forbidden_book.price': 'Kỹ năng Chỉ huy hồi chậm hơn 60%.',
 } as const;
 
 export type I18nKey = keyof typeof vi;

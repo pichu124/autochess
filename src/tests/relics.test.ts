@@ -45,6 +45,43 @@ describe('rollRelicOptions', () => {
   });
 });
 
+describe('cursed relics', () => {
+  const cursed = RELICS.filter((relic) => relic.cursed);
+  const isCursed = (id: string) => cursed.some((relic) => relic.id === id);
+  const rolls = (cursedPct: number, owned: string[] = []) =>
+    Array.from({ length: 300 }, (_, seed) => rollRelicOptions(RELICS, owned, 3, createSeededRng(seed + 1), cursedPct));
+
+  it('come alone, now and then, among ordinary ones', () => {
+    expect(cursed.length).toBeGreaterThanOrEqual(6);
+    const offers = rolls(30);
+    const counts = offers.map((options) => options.filter(isCursed).length);
+    expect(Math.max(...counts)).toBe(1);
+    const share = counts.filter((n) => n > 0).length / counts.length;
+    expect(share).toBeGreaterThan(0.2);
+    expect(share).toBeLessThan(0.4);
+    expect(offers.every((options) => options.length === 3)).toBe(true);
+    expect(rolls(0).flat().some(isCursed)).toBe(false);
+  });
+
+  it('are not offered twice', () => {
+    expect(rolls(100, cursed.map((relic) => relic.id)).flat().some(isCursed)).toBe(false);
+  });
+
+  it('have a price as well as a gift', () => {
+    const isPrice = { commanderNoHeal: 1, squadNoHeal: 1, bleedPctPerSec: 1, rerollExtra: 1, squadHpPct: -1, commandHastePct: -1 } as Record<string, number>;
+    for (const { id, rules: change } of cursed) {
+      const parts = Object.entries(change).map(([key, value]) => Math.sign(value) === isPrice[key]);
+      expect(parts, id).toContain(true);
+      expect(parts, id).toContain(false);
+    }
+  });
+
+  it('change health, speed and skills of the whole squad', () => {
+    const changed = applyRelicStats(stats, { cost: 2 }, 5, rules({ squadHpPct: -20, hastePct: 45, skillPowerPct: 70 }), RELIC_CONFIG);
+    expect(changed).toMatchObject({ hp: 800, attackSpeed: 1.45, skillPowerPct: 70 });
+  });
+});
+
 describe('relic rules', () => {
   it('add up over the relics owned', () => {
     const [a, b] = [{ id: 'a', rules: { goldPct: 50 } }, { id: 'b', rules: { goldPct: 25, dealtPct: 10 } }];

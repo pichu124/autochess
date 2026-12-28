@@ -192,7 +192,7 @@ export class AutoChessCombatSystem {
       this.enlist(unit);
       if (unit.alive && !before.has(unit.instance.instanceId)) {
         this.snapToCell(unit);
-        unit.openFight(this.callbacks.getRelicRules().openingManaPct);
+        unit.openFight(this.callbacks.getRelicRules());
       }
     }
   }
@@ -250,7 +250,7 @@ export class AutoChessCombatSystem {
       .forEach((unit, idx) => {
         this.snapToCell(unit);
         unit.attackTimer = 0.2 + idx * 0.08;
-        unit.openFight(this.callbacks.getRelicRules().openingManaPct);
+        unit.openFight(this.callbacks.getRelicRules());
       });
     this.siege = params.siege ?? null;
     this.nextGroupIn = this.siege?.groupGapSec ?? 0;
@@ -361,11 +361,13 @@ export class AutoChessCombatSystem {
     this.updateGroups(dtSec);
 
     // Squad AI
+    const bleed = this.callbacks.getRelicRules().bleedPctPerSec;
     const hasteMult = 1 + Math.max(0, squadHastePct) / 100;
     for (const unit of this.fighters) {
       if (!unit.alive) continue;
       unit.setHasteAura(squadHastePct > 0);
       unit.tickRegen(dtSec);
+      if (bleed > 0 && !unit.isHelper) unit.wither(bleed * dtSec);
       if (unit.busySec > 0) {
         unit.busySec -= dtSec;
         continue;

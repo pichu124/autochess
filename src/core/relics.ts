@@ -17,16 +17,31 @@ export const NO_RELIC_RULES: Readonly<RelicRules> = {
   costlyHpPct: 0,
   goldPct: 0,
   commandHastePct: 0,
+  commanderNoHeal: 0,
+  squadNoHeal: 0,
+  squadHpPct: 0,
+  hastePct: 0,
+  skillPowerPct: 0,
+  bleedPctPerSec: 0,
+  rerollExtra: 0,
+  extraSlots: 0,
 };
 
-/** Different relics the player does not own yet; fewer when not enough are left. */
+/** Different relics the player does not own yet; fewer when not enough are left. At most one is cursed, the last. */
 export function rollRelicOptions(
-  relics: readonly Pick<RelicDefinition, 'id'>[],
+  relics: readonly Pick<RelicDefinition, 'id' | 'cursed'>[],
   owned: readonly string[],
   count: number,
   rng: () => number = Math.random,
+  cursedPct = 0,
 ): string[] {
-  const pool = relics.map(({ id }) => id).filter((id) => !owned.includes(id));
+  const fresh = relics.filter(({ id }) => !owned.includes(id));
+  const curses = fresh.filter(({ cursed }) => cursed);
+  if (cursedPct > 0 && curses.length > 0 && rng() * 100 < cursedPct) {
+    const curse = curses[Math.floor(rng() * curses.length)]!.id;
+    return [...rollRelicOptions(relics, owned, count - 1, rng), curse];
+  }
+  const pool = fresh.filter(({ cursed }) => !cursed).map(({ id }) => id);
   const picked: string[] = [];
   while (picked.length < count && pool.length > 0) {
     picked.push(...pool.splice(Math.min(pool.length - 1, Math.floor(rng() * pool.length)), 1));
@@ -59,9 +74,10 @@ export function applyRelicStats(
   const haste = unit.cost <= config.cheapCost ? rules.cheapHastePct : 0;
   return {
     ...stats,
-    hp: Math.round(stats.hp * (1 + (small + costly) / 100)),
+    hp: Math.round(stats.hp * (1 + (small + costly + rules.squadHpPct) / 100)),
     atk: Math.round(stats.atk * (1 + small / 100)),
-    attackSpeed: Number((stats.attackSpeed * (1 + haste / 100)).toFixed(3)),
+    skillPowerPct: stats.skillPowerPct + rules.skillPowerPct,
+    attackSpeed: Number((stats.attackSpeed * (1 + (haste + rules.hastePct) / 100)).toFixed(3)),
   };
 }
 

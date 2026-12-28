@@ -1,5 +1,6 @@
 {
   "optionsPerCamp": 3,
+  "cursedPct": 35,
   "smallSquadMax": 3,
   "cheapCost": 1,
   "costlyCost": 3,
@@ -22,6 +23,12 @@
     { "id": "phoenix_feather", "color": "#fb923c", "rules": { "commanderRevivePct": 50 } },
     { "id": "giant_brew", "color": "#a3e635", "rules": { "costlyHpPct": 70 } },
     { "id": "treasure_map", "color": "#d6a05c", "rules": { "goldPct": 100 } },
-    { "id": "war_horn", "color": "#e9c46a", "rules": { "commandHastePct": 40 } }
+    { "id": "war_horn", "color": "#e9c46a", "rules": { "commandHastePct": 40 } },
+    { "id": "tyrant_crown", "color": "#ff5468", "cursed": true, "rules": { "dealtPct": 40, "commanderNoHeal": 1 } },
+    { "id": "borrowed_time", "color": "#ff9f5a", "cursed": true, "rules": { "hastePct": 45, "bleedPctPerSec": 1.5 } },
+    { "id": "greedy_idol", "color": "#ffd23f", "cursed": true, "rules": { "goldPct": 150, "rerollExtra": 2 } },
+    { "id": "soul_contract", "color": "#c58bff", "cursed": true, "rules": { "extraSlots": 1, "squadHpPct": -20 } },
+    { "id": "hollow_heart", "color": "#ff7ac0", "cursed": true, "rules": { "squadHpPct": 60, "squadNoHeal": 1 } },
+    { "id": "forbidden_book", "color": "#8fa0ff", "cursed": true, "rules": { "skillPowerPct": 70, "commandHastePct": -60 } }
   ]
 }

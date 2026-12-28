@@ -2,7 +2,7 @@ import Phaser from 'phaser';
 import { computeManaGainOnHit } from '../../core/combat';
 import { NO_GEAR_EFFECTS } from '../../core/gear';
 import { type Facing, turnToward } from '../../core/facing';
-import type { GearEffects, StarLevel, UnitDefinition, UnitEffectiveStats, UnitInstance } from '../../core/types';
+import type { RelicRules, GearEffects, StarLevel, UnitDefinition, UnitEffectiveStats, UnitInstance } from '../../core/types';
 import { RIG_CONFIG, VFX_CONFIG, t } from '../../data';
 import { EventBus } from '../EventBus';
 import { TEXT_RESOLUTION } from '../renderScale';
@@ -52,6 +52,8 @@ export class AutoUnit {
   shield = 0;
   private readonly shieldFill: Phaser.GameObjects.Rectangle;
   private regenAccum = 0;
+  /** A curse can take this away for a fight. */
+  private canHeal = true;
   private facing: Facing = 1;
 
   constructor(
@@ -315,7 +317,7 @@ export class AutoUnit {
   }
 
   tickRegen(dtSec: number): void {
-    if (!this.alive || this.effectiveStats.hpRegenPctPerSec <= 0 || this.hp >= this.maxHp) return;
+    if (!this.alive || !this.canHeal || this.effectiveStats.hpRegenPctPerSec <= 0 || this.hp >= this.maxHp) return;
     this.regenAccum += dtSec;
     if (this.regenAccum >= 1) {
       this.regenAccum -= 1;
@@ -337,10 +339,11 @@ export class AutoUnit {
   }
 
   /** What gear hands out when a fight starts. */
-  openFight(extraManaPct = 0): void {
+  openFight({ openingManaPct, squadNoHeal }: RelicRules): void {
+    this.canHeal = squadNoHeal <= 0;
     this.hits = 0;
     this.shield = Math.max(this.shield, Math.round((this.maxHp * this.gear.openingShieldPct) / 100));
-    const manaPct = this.gear.openingManaPct + extraManaPct;
+    const manaPct = this.gear.openingManaPct + openingManaPct;
     if (manaPct > 0) this.gainMana((this.maxMana * manaPct) / 100);
     this.updateHpBar();
   }
@@ -352,6 +355,7 @@ export class AutoUnit {
   }
 
   closeFight(): void {
+    this.canHeal = true;
     this.shield = 0;
     this.updateHpBar();
   }
@@ -361,8 +365,15 @@ export class AutoUnit {
   }
 
   /** Health won back from a blow, without a number for each one. */
+  /** Slowly lost health; it never takes the last bit. */
+  wither(pct: number): void {
+    if (!this.alive) return;
+    this.hp = Math.max(1, this.hp - (this.maxHp * pct) / 100);
+    this.updateHpBar();
+  }
+
   drain(amount: number): number {
-    if (!this.alive) return 0;
+    if (!this.alive || !this.canHeal) return 0;
     const actual = Math.min(this.maxHp - this.hp, Math.max(0, amount));
     this.hp += actual;
     this.updateHpBar();
@@ -395,7 +406,7 @@ export class AutoUnit {
   }
 
   heal(amount: number): number {
-    if (!this.alive) return 0;
+    if (!this.alive || !this.canHeal) return 0;
     const actual = Math.max(0, Math.min(this.maxHp - this.hp, Math.round(amount)));
     this.hp += actual;
     this.updateHpBar();
