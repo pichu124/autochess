@@ -1,6 +1,6 @@
 import type Phaser from 'phaser';
 import { dye } from '../../core/outfits';
-import type { BoneName, CommanderDefinition, OutfitDefinition, StarLevel } from '../../core/types';
+import type { BoneName, ClothColor, OutfitDefinition, StarLevel } from '../../core/types';
 import { SCENERY_CONFIG, TERRAIN_CONFIG, VFX_CONFIG } from '../../data';
 import { artDataUrl, rigLayers, rigSheetSvg, rigSheetUrl } from '../art';
 import { BAKED_RIGS, bakedSheetUrl, bakedUrl } from '../art/baked';
@@ -126,13 +126,19 @@ export function plainKey(key: string): string {
   return key.split(OUTFIT_MARK)[0]!;
 }
 
-/** Makes the parts of a Commander in another colour. Returns the key to draw with. */
-export function dressCommander(scene: Phaser.Scene, { textureKey, cloth }: CommanderDefinition, outfit: OutfitDefinition): string {
-  const plain = rigTextureKey(textureKey, 1);
+/** Makes the parts of a character in another colour. Returns the key to draw with. */
+export function dressCharacter(
+  scene: Phaser.Scene,
+  textureKey: string,
+  cloth: ClothColor,
+  outfit: Pick<OutfitDefinition, 'id' | 'dye'>,
+  star: StarLevel = 1,
+): string {
+  const plain = rigTextureKey(textureKey, star);
   const shape = rigShape(scene, plain);
   if (!outfit.dye || !shape) return textureKey;
   const key = `${textureKey}${OUTFIT_MARK}${outfit.id}`;
-  const sheet = rigTextureKey(key, 1);
+  const sheet = rigTextureKey(key, star);
   if (scene.textures.exists(sheet)) return key;
   const source = scene.textures.get(plain).getSourceImage() as HTMLCanvasElement;
   const texture = scene.textures.createCanvas(sheet, source.width, source.height);

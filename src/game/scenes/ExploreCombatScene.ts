@@ -43,6 +43,7 @@ import { equipGear, gearEffects, gearModifiers, reclaimLostGear, rollFragment, u
 import { NO_RELIC_RULES, applyRelicStats, collectRelicRules, damageTakenMult, rollRelicOptions } from '../../core/relics';
 import { countSpawns, fightPower, rateFight } from '../../core/scout';
 import { advanceSecret, secretSpot } from '../../core/secrets';
+import { bondModifiers, lookOf } from '../../core/bonds';
 import { startSiege, waveGroups } from '../../core/siege';
 import { campStrength, generateRunStage } from '../../core/stageGen';
 import {
@@ -107,6 +108,7 @@ import {
   GEAR_MAP,
   RELICS,
   RELIC_CONFIG,
+  BOND_CONFIG,
   RELIC_MAP,
   ITEM_TEMPLATE_MAP,
   ITEM_TEMPLATES,
@@ -139,7 +141,7 @@ import { RIG_TICK } from '../entities/CharacterRig';
 import { TerrainSystem } from '../systems/TerrainSystem';
 import { WorldScenery } from '../systems/WorldScenery';
 import { AutoUnit } from '../entities/AutoUnit';
-import { dressCommander } from '../textures/artTextures';
+import { dressCharacter } from '../textures/artTextures';
 import { Commander } from '../entities/Commander';
 import { Enemy, type EnemyScaling } from '../entities/Enemy';
 import { LootDrop } from '../entities/LootDrop';
@@ -477,7 +479,7 @@ export class ExploreCombatScene extends Phaser.Scene {
     });
 
     // Entities
-    const look = dressCommander(this, this.leader, outfitOf(this.saveState, this.leader.id, OUTFITS));
+    const look = dressCharacter(this, this.leader.textureKey, this.leader.cloth, outfitOf(this.saveState, this.leader.id, OUTFITS));
     this.commander = new Commander(this, this.stage.spawnPoint.x, this.stage.spawnPoint.y, this.computeCommanderStats(), look);
     this.commander.onFatal = () => this.usePhoenix();
     this.syncSquadVisuals();
@@ -825,6 +827,14 @@ export class ExploreCombatScene extends Phaser.Scene {
     }
   }
 
+  /** The unit in the colours the player gave it. */
+  private dressUnit(def: UnitDefinition, star: StarLevel): UnitDefinition {
+    const look = lookOf(this.saveState, def.id, BOND_CONFIG);
+    if (!look) return def;
+    const textureKey = dressCharacter(this, def.visual.textureKey, BOND_CONFIG.units[def.id]!.cloth, look, star);
+    return { ...def, visual: { ...def.visual, textureKey } };
+  }
+
   private syncSquadVisuals(mergedStars?: ReadonlyMap<string, StarLevel>): void {
     this.runState = {
       ...this.runState,
@@ -866,11 +876,16 @@ export class ExploreCombatScene extends Phaser.Scene {
         starScaling: STAR_SCALING,
         synergyStatuses: synergies,
         synergyDefs: SYNERGIES,
-        equipmentModifiers: [...this.getMetaModifiers(inst.instanceId), ...gearModifiers(inst, GEAR_MAP)],
+        equipmentModifiers: [
+          ...this.getMetaModifiers(inst.instanceId),
+          bondModifiers(this.saveState.bonds[def.id] ?? 0, BOND_CONFIG),
+          ...gearModifiers(inst, GEAR_MAP),
+        ],
         runBuffModifiers: this.runState.squadBuffs,
       });
       const stats = applyRelicStats(baseStats, def, deployed.length, this.relicRules, RELIC_CONFIG);
 
+      const look = this.dressUnit(def, inst.star);
       const existing = existingById.get(inst.instanceId);
       if (existing) {
         existing.syncUnitData(inst, stats, offset.x, offset.y);
@@ -884,7 +899,7 @@ export class ExploreCombatScene extends Phaser.Scene {
         const created = new AutoUnit(
           this,
           inst,
-          def,
+          look,
           stats,
           this.commander.x,
           this.commander.y,

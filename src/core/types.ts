@@ -1264,6 +1264,26 @@ export interface OutfitDye {
   lightness: number;
 }
 
+export type UnitLookId = 'fresh' | 'gold';
+
+export interface BondRank {
+  points: number;
+  /** Opens this part of the unit's story. */
+  story?: 1 | 2;
+  look?: UnitLookId;
+  modifiers?: StatModifier;
+}
+
+/** What a unit gives to a player who often fights with it. */
+export interface BondConfig {
+  campPoints: number;
+  bossPoints: number;
+  ranks: BondRank[];
+  looks: { gold: OutfitDye };
+  /** The coloured part of each unit, and its second colour. */
+  units: Record<string, { cloth: ClothColor; fresh: OutfitDye }>;
+}
+
 export interface OutfitDefinition {
   id: string;
   nameKey: string;
@@ -1594,6 +1614,8 @@ export interface SaveState {
   challenge: ChallengeState;
   /** Stages whose hidden boss was beaten. */
   secretsBeaten: string[];
+  /** Points of friendship per kind of unit. */
+  bonds: Record<string, number>;
   /** Lifetime counters behind the achievements. */
   stats: Record<string, number>;
   /** Achievements whose reward was taken. */

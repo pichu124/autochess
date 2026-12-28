@@ -1,15 +1,19 @@
-import React, { useState } from 'react';
-import { ITEM_RARITIES, ITEM_TEMPLATES, SYNERGY_MAP, UNITS, UNIT_MAP, t } from '../../data';
+import React, { useEffect, useRef, useState } from 'react';
+import { bondRank } from '../../core/bonds';
+import { BOND_CONFIG, ITEM_RARITIES, ITEM_TEMPLATES, SYNERGY_MAP, UNITS, UNIT_MAP, t } from '../../data';
 import { useGameStore } from '../store/useGameStore';
 import type { StarLevel } from '../../core/types';
-import { SpriteArt } from './SpriteArt';
+import { BondPanel, UnitPortrait } from './BondPanel';
 
 const CELL = 'min-h-[62px] rounded-lg border px-1.5 py-2 text-center text-[11px]';
 const UNKNOWN = `${CELL} border-dashed border-[#24324f] bg-[#0f172a] text-slate-500`;
 
 export function CollectionTab(): React.ReactElement {
   const collection = useGameStore((s) => s.saveState.collection);
+  const bonds = useGameStore((s) => s.saveState.bonds);
   const [openUnitId, setOpenUnitId] = useState<string | null>(null);
+  const details = useRef<HTMLDivElement>(null);
+  useEffect(() => details.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }), [openUnitId]);
   const openUnit = openUnitId ? UNIT_MAP[openUnitId] : undefined;
 
   const seenUnits = UNITS.filter((unit) => collection.units[unit.id]).length;
@@ -41,21 +45,19 @@ export function CollectionTab(): React.ReactElement {
                 openUnitId === unit.id ? 'border-violet-400' : 'border-[#334155]'
               }`}
             >
-              <SpriteArt
-                artKey={unit.visual.textureKey}
-                color={unit.visual.primaryColor}
-                star={Math.min(star, 3) as StarLevel}
-                className="mx-auto mb-1 block h-12 w-12"
-              />
+              <UnitPortrait unit={unit} star={Math.min(star, 3) as StarLevel} className="mx-auto mb-1 block h-12 w-12" />
               <span className="block leading-tight">{t(unit.nameKey)}</span>
               <span className="text-amber-300">{'★'.repeat(star)}</span>
+              {bondRank(bonds[unit.id] ?? 0, BOND_CONFIG) > 0 && (
+                <span className="ml-1 text-rose-300">♥{bondRank(bonds[unit.id] ?? 0, BOND_CONFIG)}</span>
+              )}
             </button>
           );
         })}
       </div>
 
       {openUnit ? (
-        <div className="space-y-1 rounded-xl border border-violet-400/50 bg-[#121a2d] p-3 text-[11px] text-slate-300">
+        <div ref={details} className="space-y-1 rounded-xl border border-violet-400/50 bg-[#121a2d] p-3 text-[11px] text-slate-300">
           <p className="text-xs font-bold text-slate-50">{t(openUnit.nameKey)}</p>
           <p>
             {[...openUnit.origins, ...openUnit.classes]
@@ -74,6 +76,7 @@ export function CollectionTab(): React.ReactElement {
               {t(openUnit.ultimate.mastery.descriptionKey)}
             </p>
           )}
+          <BondPanel unit={openUnit} star={Math.min(collection.units[openUnit.id] ?? 1, 3) as StarLevel} />
         </div>
       ) : (
         <p className="text-[11px] text-slate-400">{t('collection.unitHint')}</p>

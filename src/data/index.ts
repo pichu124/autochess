@@ -10,6 +10,7 @@ import eventsJson from './events.json';
 import feelJson from './feel.json';
 import gearJson from './gear.json';
 import goalsJson from './goals.json';
+import bondsJson from './bonds.json';
 import relicsJson from './relics.json';
 import rigsJson from './rigs.json';
 import scoutingJson from './scouting.json';
@@ -19,6 +20,7 @@ import terrainJson from './terrain.json';
 import towerJson from './tower.json';
 import vfxJson from './vfx.json';
 import type {
+  BondConfig,
   RunContent,
   ActiveSkillDefinition,
   AchievementDefinition,
@@ -80,6 +82,7 @@ export const GEAR_CONFIG = gearJson as unknown as GearConfig;
 export const GEAR_MAP: Record<string, GearDefinition | CraftedGear | undefined> = Object.fromEntries(
   [...GEAR_CONFIG.fragments, ...GEAR_CONFIG.crafted].map((piece) => [piece.id, piece]),
 );
+export const BOND_CONFIG: BondConfig = bondsJson as BondConfig;
 export const RELIC_CONFIG: RelicConfig = relicsJson;
 export const RELICS: RelicDefinition[] = relicsJson.relics.map((relic) => ({
   ...relic,

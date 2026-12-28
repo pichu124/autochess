@@ -12,6 +12,7 @@ export * from './commander';
 export * from './bossPhase';
 export * from './collection';
 export * from './secrets';
+export * from './bonds';
 export * from './quests';
 export * from './rng';
 export * from './runEffects';

@@ -23,6 +23,7 @@ import { claimQuest, getDailyQuests, getDayKey, isQuestDone, recordQuestProgress
 import { decodeSave } from '../../core/saveCode';
 import { recordRunResult } from '../../core/resolve';
 import { RunStorage, hasRunProgress } from '../../core/runSave';
+import { addBonds, chooseLook } from '../../core/bonds';
 import { recordSecret } from '../../core/secrets';
 import { applyTowerFloor } from '../../core/tower';
 import { getHighestSelectableTier, getIdleStageIndex } from '../../core/tiers';
@@ -41,9 +42,11 @@ import type {
   ScoutReport,
   SynergyStatus,
   TutorialSignal,
+  UnitLookId,
 } from '../../core/types';
 import {
   ACHIEVEMENTS,
+  BOND_CONFIG,
   CHALLENGE_CONFIG,
   FEAT_LIMITS,
   COMMANDERS,
@@ -180,6 +183,7 @@ interface GameStoreState {
   addStat: (key: string) => void;
   claimAchievement: (id: string) => void;
   chooseOutfit: (commanderId: string, outfitId: string) => void;
+  chooseLook: (unitId: string, look: UnitLookId | null) => void;
   commitSave: (next: SaveState) => void;
   /** Replaces the progress with the one in a save code. Returns false, changing nothing, for a bad code. */
   restoreSave: (code: string) => boolean;
@@ -278,6 +282,8 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
   chooseOutfit: (commanderId, outfitId) => {
     get().commitSave(chooseOutfit(get().saveState, commanderId, outfitId, ACHIEVEMENTS));
   },
+
+  chooseLook: (unitId, look) => get().commitSave(chooseLook(get().saveState, unitId, look, BOND_CONFIG)),
 
   commitSave: (next) => {
     const done = newlyDone(get().saveState, next, ACHIEVEMENTS);
@@ -676,6 +682,13 @@ export function bindGameEvents(): () => void {
     EventBus.on('combat:ended', (outcome) => {
       const { victory, isBoss } = outcome;
       if (victory) track(isBoss ? 'bossesBeaten' : 'campsCleared');
+      if (victory) {
+        const { saveState, runState, commitSave, pushToast } = useGameStore.getState();
+        const fought = (runState?.roster ?? []).filter((unit) => unit.deployed).map((unit) => unit.definitionId);
+        const grown = addBonds(saveState, fought, isBoss ? BOND_CONFIG.bossPoints : BOND_CONFIG.campPoints, BOND_CONFIG);
+        commitSave(grown.saveState);
+        for (const { unitId, rank } of grown.raised) pushToast(t('bond.raised', { name: t(UNIT_MAP[unitId]!.nameKey), rank }), 'loot');
+      }
       for (const feat of countFeats(outcome, FEAT_LIMITS)) useGameStore.getState().addStat(feat);
     }),
     EventBus.on('world:chestOpened', () => track('chestsOpened')),
