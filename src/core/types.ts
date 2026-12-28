@@ -785,9 +785,23 @@ export interface CinematicConfig {
   zoom: number;
   killSlowmoSec: number;
   killSlowmoScale: number;
+  fight: FightFraming;
+}
+
+/** Screen margins that panels cover during a boss fight, on the 540x960 game area. */
+export interface FightFraming {
+  top: number;
+  bottom: number;
+  side: number;
+  /** Smallest zoom used to keep the boss and the Commander in view together. */
+  minZoom: number;
 }
 
 export interface VfxConfig {
+  /** Rendered effect pictures, by file name. */
+  pictures: string[];
+  /** Rendered animations: square frames, left to right and top to bottom. */
+  sheets: Record<string, { cell: number; frames: number }>;
   cinematic: CinematicConfig;
   sprites: {
     commander: number;

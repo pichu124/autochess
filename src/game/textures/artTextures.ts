@@ -1,6 +1,6 @@
 import type Phaser from 'phaser';
 import type { BoneName, StarLevel } from '../../core/types';
-import { SCENERY_CONFIG } from '../../data';
+import { SCENERY_CONFIG, VFX_CONFIG } from '../../data';
 import { artDataUrl, rigLayers, rigSheetSvg, rigSheetUrl } from '../art';
 import { BAKED_RIGS, bakedSheetUrl, bakedUrl } from '../art/baked';
 import { ASSET_MANIFEST, type AssetManifestEntry } from './assetManifest';
@@ -54,9 +54,15 @@ async function draw(
   }
 }
 
-function cutSheet(texture: Phaser.Textures.Texture, cell: number, shape: RigShape): void {
+function cutFrames(texture: Phaser.Textures.Texture, cell: number, count: number): void {
   const columns = Math.round(texture.source[0]!.width / cell);
-  shape.layers.forEach((_, i) => texture.add(i, 0, (i % columns) * cell, Math.floor(i / columns) * cell, cell, cell));
+  for (let i = 0; i < count; i += 1) {
+    texture.add(i, 0, (i % columns) * cell, Math.floor(i / columns) * cell, cell, cell);
+  }
+}
+
+function cutSheet(texture: Phaser.Textures.Texture, cell: number, shape: RigShape): void {
+  cutFrames(texture, cell, shape.layers.length);
   (texture.customData as Record<string, RigShape>)[SHAPE] = shape;
 }
 
@@ -97,10 +103,15 @@ export async function createArtTextures(scene: Phaser.Scene): Promise<void> {
     }
     jobs.push(drawPicture(scene, entry));
   }
-  for (const { ground } of Object.values(SCENERY_CONFIG)) {
-    for (const key of Object.values(ground.tiles ?? {})) {
-      const url = bakedUrl(key);
-      if (url && !scene.textures.exists(key)) jobs.push(draw(scene, key, url));
+  const tiles = Object.values(SCENERY_CONFIG).flatMap(({ ground }) => Object.values(ground.tiles ?? {}));
+  for (const key of [...tiles, ...VFX_CONFIG.pictures]) {
+    const url = bakedUrl(key);
+    if (url && !scene.textures.exists(key)) jobs.push(draw(scene, key, url));
+  }
+  for (const [key, { cell, frames }] of Object.entries(VFX_CONFIG.sheets)) {
+    const url = bakedUrl(key);
+    if (url && !scene.textures.exists(key)) {
+      jobs.push(draw(scene, key, url).then((texture) => texture && cutFrames(texture, cell, frames)));
     }
   }
   await Promise.all(jobs);

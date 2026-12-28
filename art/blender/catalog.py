@@ -1,5 +1,6 @@
 """What to render: characters by texture key, with their parts in drawing order, and still pictures."""
 
+import effects
 import heroes
 import monsters
 import scenery
@@ -86,6 +87,7 @@ CHARACTERS = {
 }
 
 PICTURES = {
+    **effects.PICTURES,
     "prop_forest_tree": scenery.pine,
     "prop_forest_oak": scenery.oak,
     "prop_forest_bush": scenery.bush,

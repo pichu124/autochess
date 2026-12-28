@@ -80,8 +80,9 @@ import {
   t,
 } from '../../data';
 import { EventBus, type GameEvents } from '../EventBus';
-import { TEXT_RESOLUTION, applyRenderScale, getRenderScale, giveUpSharpness } from '../renderScale';
+import { GAME_HEIGHT, GAME_WIDTH, TEXT_RESOLUTION, applyRenderScale, getRenderScale, giveUpSharpness } from '../renderScale';
 import { FrameGuard } from '../../core/display';
+import { frameFight } from '../../core/fightView';
 import { RIG_TICK } from '../entities/CharacterRig';
 import { WorldScenery } from '../systems/WorldScenery';
 import { AutoUnit } from '../entities/AutoUnit';
@@ -167,6 +168,8 @@ const CAMERA_OFFSET_Y = -35;
 const HUD_ROOM = { top: 130, bottom: 170 };
 /** Fights are lit this far around the middle of the arena. */
 const ARENA_LIGHT_RADIUS = 240;
+/** Height of a boss above its middle, as a multiple of its radius. */
+const BOSS_HEADROOM = 1.7;
 const DEFEAT_FINALE_SEC = 0.9;
 const CHEER_SEC = 1.1;
 
@@ -209,6 +212,8 @@ export class ExploreCombatScene extends Phaser.Scene {
   private vortexTickAccum = 0;
   private vortexDamage = 0;
   private vortexRadius = 240;
+  /** What the camera follows while a boss is being fought. */
+  private fightFocus: { x: number; y: number } | null = null;
   private vortexRing: Phaser.GameObjects.Container | null = null;
   private burnZones: BurnZone[] = [];
   private runEffects: RunEffects = NO_RUN_EFFECTS;
@@ -283,6 +288,7 @@ export class ExploreCombatScene extends Phaser.Scene {
     this.zoomTarget = 1;
     this.bossIntro = null;
     this.bossIntroSeen = false;
+    this.fightFocus = null;
     this.finale = null;
     this.setTimeScale(1);
 
@@ -1161,12 +1167,38 @@ export class ExploreCombatScene extends Phaser.Scene {
   }
 
   private followCommander(): void {
+    this.fightFocus = null;
     this.zoomTarget = 1;
     this.cameras.main.startFollow(this.commander.container, false, 0.12, 0.12, 0, CAMERA_OFFSET_Y);
   }
 
+  /** Keeps the boss clear of the panels at the top while the Commander moves about. */
+  private frameBossFight(): void {
+    const fighting = this.combat.isActive && this.combat.currentCampId === this.stage.boss.id && !this.finale;
+    if (!fighting) {
+      if (this.fightFocus && !this.finale) this.followCommander();
+      return;
+    }
+    const { enemy } = this.bossZone;
+    const { fight } = VFX_CONFIG.cinematic;
+    const shot = frameFight(
+      this.commander,
+      { x: enemy.x, y: enemy.y, headroom: enemy.archetype.radius * BOSS_HEADROOM },
+      { width: GAME_WIDTH, height: GAME_HEIGHT, ...fight },
+    );
+    this.zoomTarget = shot.zoom;
+    if (this.fightFocus) {
+      this.fightFocus.x = shot.x;
+      this.fightFocus.y = shot.y;
+    } else {
+      this.fightFocus = { x: shot.x, y: shot.y };
+      this.cameras.main.startFollow(this.fightFocus, false, 0.09, 0.09);
+    }
+  }
+
   /** Runs on real time, so slow motion does not slow the camera down as well. */
   private updateCinematics(realSec: number): void {
+    this.frameBossFight();
     if (Math.abs(this.zoomTarget - this.zoom) > 0.001) {
       this.zoom += (this.zoomTarget - this.zoom) * (1 - Math.exp(-5 * realSec));
       this.applyZoom();
@@ -1295,12 +1327,7 @@ export class ExploreCombatScene extends Phaser.Scene {
   private handleEnemyKilled(enemy: Enemy): void {
     EventBus.emit('sfx:play', { id: 'kill' });
     const tone = hexColor(enemy.archetype.color);
-    this.vfx.glow(enemy.x, enemy.y, enemy.archetype.radius * 2.4, tone, 320);
-    this.vfx.burst(enemy.x, enemy.y, [tone, 0xffffff], enemy.isBoss ? 40 : 12, {
-      speed: enemy.isBoss ? 320 : 170,
-      lifeMs: enemy.isBoss ? 800 : 480,
-      scale: enemy.isBoss ? 1.6 : 1.1,
-    });
+    this.vfx.defeat(enemy.x, enemy.y, enemy.archetype.radius, tone, enemy.isBoss);
     if (enemy.isBoss) {
       EventBus.emit('fx:shake', { strength: 'heavy' });
       this.playStarBurst(enemy.x, enemy.y, 0xfbbf24, 40);
@@ -1336,6 +1363,7 @@ export class ExploreCombatScene extends Phaser.Scene {
   private blast(x: number, y: number, radius: number, rawDamage: number, color: number): void {
     this.vfx.glow(x, y, radius * 1.2, color, 320);
     this.vfx.ring(x, y, radius, color, 320);
+    this.vfx.puff(x, y, radius * 1.8, color, 400);
     this.vfx.burst(x, y, [color, 0xffffff], 10, { speed: 200, lifeMs: 380 });
     this.damageEnemiesAround(x, y, radius, rawDamage);
   }

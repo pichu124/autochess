@@ -94,7 +94,7 @@ export class AoETelegraphSystem {
     const meteorSprite = this.scene.add
       .image(params.x + METEOR_DRIFT_X, params.y - METEOR_HEIGHT, 'fx_meteor')
       .setOrigin(44 / 128, 84 / 128)
-      .setDisplaySize(118, 118)
+      .setDisplaySize(150, 150)
       .setDepth(75);
 
     this.telegraphs.push({

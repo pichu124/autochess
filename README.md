@@ -24,9 +24,9 @@ Bật một lần: Settings > Pages > Build and deployment > Source: **GitHub Ac
 
 Muốn chỉnh cân bằng, sửa các file trong `src/data/`: `stages.json` (màn, trùm, bậc khó, thẻ), `events.json` (sự kiện), `goals.json` (nhiệm vụ, hướng dẫn), `feel.json` (âm thanh, rung), `vfx.json` (cỡ hình, màu và kiểu hiệu ứng kỹ năng, cảnh trùm ra mắt), `rigs.json` (tư thế và nhịp cử động của nhân vật), `scenery.json` (nền đất, cây cối, sương và đom đóm của từng màn).
 
-Hiệu ứng, biểu tượng kỹ năng và bản dự phòng của nhân vật là các file SVG trong `src/game/art/`, tên file trùng với mã hình trong game. Muốn đổi hình, ghi đè file đó (nhân vật vẽ quay mặt sang phải). Nếu một hình bị lỗi, game tự vẽ hình đơn giản thay thế.
+Bản dự phòng của nhân vật, hiệu ứng và biểu tượng kỹ năng là các file SVG trong `src/game/art/`, tên file trùng với mã hình trong game. Muốn đổi hình, ghi đè file đó (nhân vật vẽ quay mặt sang phải). Nếu một hình bị lỗi, game tự vẽ hình đơn giản thay thế.
 
-Nhân vật, quái, trùm và cảnh vật của cả hai màn dùng hình dựng 3D bằng Blender, để trong `src/game/art/baked/`. Hình ở đây được ưu tiên hơn file SVG cùng tên; file SVG là bản dự phòng khi hình không tải được. Muốn sửa, chỉnh mô hình trong `art/blender/` (`heroes.py`, `squad.py`, `monsters.py`, `warden.py`, `scenery.py`) rồi dựng lại, không cần cài phần mềm Blender (cần Python 3.13):
+Nhân vật, quái, trùm, cảnh vật của cả hai màn, biểu tượng kỹ năng và hiệu ứng chiêu dùng hình dựng 3D bằng Blender, để trong `src/game/art/baked/`. Hình ở đây được ưu tiên hơn file SVG cùng tên; file SVG là bản dự phòng khi hình không tải được. Muốn sửa, chỉnh mô hình trong `art/blender/` (`heroes.py`, `squad.py`, `monsters.py`, `warden.py`, `scenery.py`, `effects.py`) rồi dựng lại, không cần cài phần mềm Blender (cần Python 3.13):
 
 ```bash
 pip install -r art/blender/requirements.txt

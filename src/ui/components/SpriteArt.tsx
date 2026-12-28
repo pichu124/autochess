@@ -1,6 +1,6 @@
 import type { StarLevel } from '../../core/types';
 import { artDataUrl } from '../../game/art';
-import { bakedPortraitUrl } from '../../game/art/baked';
+import { bakedPortraitUrl, bakedUrl } from '../../game/art/baked';
 
 const cache = new Map<string, string | null>();
 
@@ -8,7 +8,7 @@ function cachedUrl(key: string, star: StarLevel): string | null {
   const id = `${key}_${star}`;
   const known = cache.get(id);
   if (known !== undefined) return known;
-  const url = bakedPortraitUrl(key, star) ?? artDataUrl(key, 128, 128, star);
+  const url = bakedPortraitUrl(key, star) ?? bakedUrl(key) ?? artDataUrl(key, 128, 128, star);
   cache.set(id, url);
   return url;
 }

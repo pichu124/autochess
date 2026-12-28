@@ -333,8 +333,16 @@ export function HUD(): React.ReactElement {
                   className={`relative flex flex-col items-center overflow-hidden rounded-lg border px-1 py-1.5 text-center transition ${
                     cooling
                       ? 'border-[#1e293b] bg-[#0f172a]/90 opacity-75 cursor-not-allowed'
-                      : 'border-[#334155] bg-[#162038]/95 hover:border-amber-300/60 hover:bg-[#1f2d4f]'
+                      : 'border-[#334155] bg-[#162038]/95 hover:border-amber-300/60 active:scale-95'
                   }`}
+                  style={
+                    cooling
+                      ? undefined
+                      : {
+                          backgroundImage: `radial-gradient(circle at 50% 32%, ${skill.color}66, ${skill.color}14 62%, transparent)`,
+                          borderColor: `${skill.color}88`,
+                        }
+                  }
                 >
                   {cooling && (
                     <div
@@ -353,9 +361,9 @@ export function HUD(): React.ReactElement {
                   <SpriteArt
                     artKey={skill.iconKey}
                     color={skill.color}
-                    className="relative z-10 h-7 w-7"
+                    className="relative z-10 -mt-0.5 h-9 w-9 drop-shadow-[0_2px_2px_rgba(0,0,0,0.55)]"
                   />
-                  <span className="relative z-10 mt-1 whitespace-nowrap text-[10px] font-semibold text-slate-100">
+                  <span className="relative z-10 mt-0.5 whitespace-nowrap text-[10px] font-semibold text-slate-100">
                     {t(`skill.${skill.id}.short`)}
                   </span>
                   <span className="relative z-10 text-[9px] text-slate-300">

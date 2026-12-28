@@ -1,4 +1,9 @@
 {
+  "pictures": ["fx_rock", "fx_shard", "fx_plus", "fx_flower", "fx_sword", "fx_hole", "fx_crater", "fx_wave"],
+  "sheets": {
+    "fx_blast": { "cell": 256, "frames": 16 },
+    "fx_puff": { "cell": 128, "frames": 16 }
+  },
   "sprites": {
     "commander": 60,
     "unitByStar": { "1": 48, "2": 54, "3": 61 },
@@ -6,7 +11,14 @@
     "bossScale": 2.9,
     "turnDeadZone": 2
   },
-  "cinematic": { "introSec": 2, "roarAtSec": 0.55, "zoom": 1.22, "killSlowmoSec": 1.1, "killSlowmoScale": 0.25 },
+  "cinematic": {
+    "introSec": 2,
+    "roarAtSec": 0.55,
+    "zoom": 1.22,
+    "killSlowmoSec": 1.1,
+    "killSlowmoScale": 0.25,
+    "fight": { "top": 190, "bottom": 250, "side": 50, "minZoom": 0.82 }
+  },
   "warCryRadius": 130,
   "projectiles": {
     "forest_ranger": "arrow",
