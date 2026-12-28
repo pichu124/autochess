@@ -991,7 +991,7 @@
       "fogColor": "#0c0a12",
       "enemyStatScale": 1.15,
       "campRamp": [0.88, 1.3],
-      "bossStatMult": 0.92,
+      "bossStatMult": 0.84,
       "elite": {
         "archetypeId": "gold_champion",
         "chancePct": 60
@@ -1223,7 +1223,7 @@
       "fogColor": "#080916",
       "enemyStatScale": 1.35,
       "campRamp": [0.66, 1.3],
-      "bossStatMult": 0.92,
+      "bossStatMult": 0.88,
       "elite": {
         "archetypeId": "gold_champion",
         "chancePct": 75
@@ -1540,7 +1540,7 @@
       ],
       "themeColor": "#33465f",
       "fogColor": "#0b1422",
-      "enemyStatScale": 1.48,
+      "enemyStatScale": 1.35,
       "campRamp": [0.62, 1.3],
       "bossStatMult": 0.9,
       "elite": {

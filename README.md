@@ -21,20 +21,26 @@ Bật một lần: Settings > Pages > Build and deployment > Source: **GitHub Ac
 - **Bốn màn chơi:** Rừng Sương Mù, Di Tích Cổ, Vực Tinh Thể, Ải Tuyết. Màn 3 có mặt băng trơn trượt và vũng dung nham đốt bất cứ ai đứng trong. Màn 4 là thủ thành: quái kéo tới từng đợt, cổng vỡ là thua, giữa hai đợt có thời gian nhặt rương và sửa cổng.
 - **Ba Chỉ huy:** mỗi người có bộ chiêu và lợi thế riêng, chọn ở Doanh Trại.
 - **Thử thách hằng ngày:** mỗi ngày một bản đồ và một luật lạ, ai chơi cũng gặp y như nhau, tính điểm để tự phá kỷ lục.
+- **Thi với bạn bè:** tạo mã hoặc liên kết gửi cho bạn bè để chơi cùng bản đồ, cùng luật rồi so điểm. Không cần tài khoản, mã chứa sẵn mọi thứ.
+- **Trùm ẩn:** mỗi màn giấu một trùm, chỉ hiện khi làm đúng điều câu đố trong tab Màn Chơi gợi ý. Hạ được thì nhận trang bị riêng.
+- **Sự kiện có chuyện kể:** nhiều sự kiện trên bản đồ có lựa chọn, có trận đánh và phần tiếp theo ở chỗ khác.
+- **Thân thiết với tướng:** cùng thắng trận thì mở tiểu sử, áo mới, áo vàng và cộng chút chỉ số, xem trong Sổ Tay.
+- **Thống kê:** 20 lượt gần nhất, tướng dùng nhiều nhất, tỷ lệ thắng theo Chỉ huy, xem trong Sổ Tay.
 - **Thành tựu:** nhận vàng và mở màu áo cho Chỉ huy.
 - **Chơi tiếp:** tắt game giữa chừng, mở lại vẫn chơi tiếp được. Thua nhiều lần liền ở một màn thì được tiếp sức.
 - **Khoe kết quả:** cuối lượt có nút tạo ảnh đội hình để gửi bạn bè.
 - **Cài như ứng dụng:** trang web cài được lên màn hình chính và chơi được khi mất mạng.
-- **14 tướng và 15 loại quái, trùm.** Tướng 3★ có tuyệt chiêu riêng, đổi hẳn cách đánh. Trong bảng Đội Hình có nút tự xếp.
+- **20 tướng từ 1 đến 4 vàng, 19 loại quái và trùm.** Tướng 3★ có tuyệt chiêu riêng, đổi hẳn cách đánh. Trong bảng Đội Hình có nút tự xếp.
 - **Trang bị ghép trong lượt:** hạ trại nhặt mảnh, ghép hai mảnh thành trang bị rồi đeo cho từng quân ở bảng Đội Hình.
-- **Di vật:** hạ xong mỗi trại được chọn 1 trong 3 di vật đổi luật chơi tới hết lượt.
+- **Di vật:** hạ xong mỗi trại được chọn 1 trong 3 di vật đổi luật chơi tới hết lượt. Đôi khi có di vật nguyền rủa: lợi rất lớn nhưng phải trả giá.
 - **Tháp vô tận:** mở sau khi qua màn 1. Leo từng tầng, cứ 5 tầng gặp trùm, các tầng khác được chọn cửa thường hoặc cửa khó có thưởng thêm, thưởng của tầng đã dọn được giữ ngay cả khi thua, lưu kỷ lục.
-- **Giao tranh:** nút x2 tăng tốc; sau mỗi trận có bảng sát thương, đỡ đòn, hồi máu của từng quân.
+- **Cửa hàng:** khóa ô nào thì ô đó giữ nguyên khi làm mới, và chọn được vài tướng đang tìm để cửa hàng ra họ nhiều hơn.
+- **Giao tranh:** chạm vào trại để xem trước quái và mức nguy hiểm; nút x2 tăng tốc; sau mỗi trận có bảng sát thương, đỡ đòn, hồi máu của từng quân.
 - **Thẻ thăng cấp:** ngoài thẻ cộng chỉ số còn có thẻ đổi cách đánh, ví dụ xác quái nổ dây chuyền.
 - **Trùm:** mất máu thì nổi giận, gọi quái, lao thẳng hoặc bắn đạn vòng tròn. Rồng Tinh Thể ở màn 3 đổi chiêu hai lần và phun dung nham.
 - **Doanh trại (nút Chỉ Huy):** trang bị, thiên phú, chọn màn và bậc, 3 nhiệm vụ mỗi ngày, sổ tay tướng và trang bị, nút tắt âm thanh, nhạc và rung. Nút Sao lưu tạo mã để mang tiến trình sang máy khác.
 
-Muốn chỉnh cân bằng, sửa các file trong `src/data/`: `stages.json` (màn, trùm, bậc khó, thẻ), `events.json` (sự kiện), `goals.json` (nhiệm vụ, hướng dẫn), `units.json` (tướng, phần `mastery` là chiêu 3★), `commanders.json`, `challenge.json`, `achievements.json`, `feel.json` (âm thanh, rung), `vfx.json` (cỡ hình, màu và kiểu hiệu ứng kỹ năng, cảnh trùm ra mắt), `rigs.json` (tư thế và nhịp cử động của nhân vật), `gear.json` (trang bị ghép trong lượt), `relics.json` (di vật), `terrain.json` (băng, dung nham), `tower.json` (tháp vô tận), `music.json` (nhạc nền viết bằng nốt), `scenery.json` (nền đất, cây cối, sương và đom đóm của từng màn).
+Muốn chỉnh cân bằng, sửa các file trong `src/data/`: `stages.json` (màn, trùm, bậc khó, thẻ), `events.json` (sự kiện), `goals.json` (nhiệm vụ, hướng dẫn), `units.json` (tướng, phần `mastery` là chiêu 3★), `commanders.json`, `challenge.json`, `achievements.json`, `feel.json` (âm thanh, rung), `vfx.json` (cỡ hình, màu và kiểu hiệu ứng kỹ năng, cảnh trùm ra mắt), `rigs.json` (tư thế và nhịp cử động của nhân vật), `gear.json` (trang bị ghép trong lượt), `relics.json` (di vật), `bonds.json` (thân thiết, màu áo của tướng), `terrain.json` (băng, dung nham), `tower.json` (tháp vô tận), `music.json` (nhạc nền viết bằng nốt), `scenery.json` (nền đất, cây cối, sương và đom đóm của từng màn).
 
 Bản dự phòng của nhân vật, hiệu ứng và biểu tượng kỹ năng là các file SVG trong `src/game/art/`, tên file trùng với mã hình trong game. Muốn đổi hình, ghi đè file đó (nhân vật vẽ quay mặt sang phải). Nếu một hình bị lỗi, game tự vẽ hình đơn giản thay thế.
 
