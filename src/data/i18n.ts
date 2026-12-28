@@ -1285,6 +1285,19 @@ export const vi = {
   'draft.fx_more_risen.desc': 'Mỗi lần gọi trợ thủ có thêm 1 con.',
   'summon.risen.name': 'Hồn Ma',
   'combat.nobodyFell': 'Chưa có con quái nào ngã xuống để gọi dậy',
+  'stage.stage_5.name': 'Thành Phố Trên Mây',
+  'stage.stage_5.desc': 'Các hòn đảo nối nhau bằng cầu. Gặp ngã rẽ chỉ được chọn một bên: đường hiểm khó hơn nhưng thưởng nhiều hơn. Gió lớn thổi lệch đạn bắn xa.',
+  'enemy.cloud_ram.name': 'Cừu Mây',
+  'enemy.wind_hawk.name': 'Ưng Gió',
+  'enemy.boss_storm_lord.name': 'Chúa Tể Bão',
+  'enemy.boss_sun_lion.name': 'Sư Tử Mặt Trời',
+  'item.sun_mane.name': 'Bờm Mặt Trời',
+  'secret.stage_5.riddle': 'Kẻ chọn đường hiểm ở mọi ngã rẽ sẽ được mặt trời để mắt tới.',
+  'sky.easy': 'Đường yên',
+  'sky.risky': 'Đường hiểm · thưởng lớn',
+  'sky.fell': 'Cầu bên kia đã sập, không quay lại được nữa',
+  'sky.gust': 'Gió lớn! Đạn bắn xa dễ bay lệch',
+  'sky.miss': 'Trượt',
 } as const;
 
 export type I18nKey = keyof typeof vi;

@@ -48,7 +48,11 @@
     "enemy_boss_mushroom_king": { "gait": "walk", "attack": "smash" },
     "enemy_boss_mimic_king": { "gait": "hop", "attack": "bite" },
     "enemy_boss_shade_knight": { "gait": "hover", "attack": "swing" },
-    "enemy_boss_snow_owl": { "gait": "walk", "attack": "claws" }
+    "enemy_boss_snow_owl": { "gait": "walk", "attack": "claws" },
+    "enemy_cloud_ram": { "gait": "walk", "attack": "bite" },
+    "enemy_wind_hawk": { "gait": "hover", "attack": "cast" },
+    "enemy_boss_storm_lord": { "gait": "hover", "attack": "smash" },
+    "enemy_boss_sun_lion": { "gait": "walk", "attack": "claws" }
   },
   "attacks": {
     "swing": {

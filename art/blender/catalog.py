@@ -10,6 +10,7 @@ import bastion
 import brood
 import recruits
 import scenery
+import sky
 import secrets_of_stages as hidden
 import squad
 import tales
@@ -193,6 +194,10 @@ CHARACTERS = {
     "enemy_boss_mimic_king": {"model": hidden.mimic_king, "yaw": 20, "scale": 0.8, "order": ["legB", "legF", "body", "head", "jaw"]},
     "enemy_boss_shade_knight": {"model": hidden.shade_knight, "yaw": 16, "scale": 0.78, "order": ["cloak", "tail", "armB", "body", "head", "armF"]},
     "enemy_boss_snow_owl": {"model": hidden.snow_owl, "yaw": 14, "scale": 0.68, "order": ["tail", "armB", "legB", "legF", "body", "armF", "head"]},
+    "enemy_cloud_ram": {"model": sky.cloud_ram, "scale": 0.94, "order": ["legB", "legF", "body", "head"]},
+    "enemy_wind_hawk": {"model": sky.wind_hawk, "scale": 0.9, "order": ["tail", "wingB", "legB", "legF", "wingF", "body", "head", "orb"]},
+    "enemy_boss_storm_lord": {"model": sky.storm_lord, "yaw": 16, "scale": 0.72, "order": ["armB", "tail", "body", "jaw", "head", "armF"]},
+    "enemy_boss_sun_lion": {"model": sky.sun_lion, "yaw": 18, "scale": 0.74, "order": ["tail", "armB", "legB", "legF", "body", "cloak", "head", "armF"]},
     "enemy_boss_mist_treant": {
         "model": monsters.mist_treant,
         "yaw": 18,
@@ -216,6 +221,9 @@ PICTURES = {
     **abyss.GROUND,
     **bastion.PROPS,
     **bastion.GROUND,
+    **sky.PROPS,
+    **sky.GROUND,
+    **sky.ITEMS,
     "prop_forest_tree": scenery.pine,
     "prop_forest_oak": scenery.oak,
     "prop_forest_bush": scenery.bush,

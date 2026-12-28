@@ -115,6 +115,14 @@
       "baseStats": { "flatHp": 165, "flatDef": 13, "damageReductionPct": 6 },
       "iconKey": "item_owl_mantle",
       "secret": true
+    },
+    {
+      "id": "sun_mane",
+      "nameKey": "item.sun_mane.name",
+      "slot": "accessory",
+      "baseStats": { "atkPct": 14, "hpPct": 8, "damageReductionPct": 4 },
+      "iconKey": "item_sun_mane",
+      "secret": true
     }
   ],
   "rarities": {

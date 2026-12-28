@@ -20,6 +20,8 @@ export interface ScatterOptions {
   zones: ReadonlyArray<Point & { radius: number }>;
   path: readonly Point[];
   random: () => number;
+  /** Where props may stand at all; everywhere when left out. */
+  allows?: (spot: Point, kind: SceneryKind) => boolean;
 }
 
 const TRIES_PER_PROP = 12;
@@ -40,12 +42,13 @@ export function distanceToPath(point: Point, path: readonly Point[]): number {
 }
 
 /** Places props at random. Solid ones keep clear of fights, the path and each other; one that finds no room is left out. */
-export function scatterScenery({ width, height, kinds, zones, path, random }: ScatterOptions): PlacedProp[] {
+export function scatterScenery({ width, height, kinds, zones, path, random, allows }: ScatterOptions): PlacedProp[] {
   const placed: PlacedProp[] = [];
   for (const kind of kinds) {
     for (let i = 0; i < kind.count; i += 1) {
       for (let attempt = 0; attempt < TRIES_PER_PROP; attempt += 1) {
         const spot = { x: random() * width, y: random() * height };
+        if (allows && !allows(spot, kind)) continue;
         if (kind.solid) {
           if (zones.some((zone) => Math.hypot(spot.x - zone.x, spot.y - zone.y) <= zone.radius)) continue;
           if (distanceToPath(spot, path) < kind.pathGap) continue;

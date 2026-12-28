@@ -566,6 +566,8 @@ export type EnemyBehavior =
 export interface EnemyArchetype {
   /** Walks through lava unharmed. */
   lavaProof?: boolean;
+  /** Its shots fly straight in any wind. */
+  windProof?: boolean;
   id: string;
   nameKey: string;
   role: 'melee' | 'ranged' | 'tank' | 'boss';
@@ -599,6 +601,8 @@ export interface CampDefinition {
   y: number;
   aggroRadius: number;
   enemies: CampEnemySpawn[];
+  /** On the dangerous side of a fork, where there is more to gain. */
+  risky?: boolean;
   /** Groups that arrive later in the same fight. */
   later?: CampEnemySpawn[][];
   lootChance: number;
@@ -660,7 +664,9 @@ export type SecretMetric =
   /** Camps in a row without losing anyone. */
   | 'flawlessCamps'
   /** Siege waves called before their time. */
-  | 'earlyWaves';
+  | 'earlyWaves'
+  /** Camps beaten on the dangerous side of a fork. */
+  | 'riskyCamps';
 
 /** A boss the stage only shows to those who do the right thing. */
 export interface SecretDefinition {
@@ -683,7 +689,39 @@ export interface SecretProgress {
   beaten?: boolean;
 }
 
+/** A piece of ground in the sky, seen from above as an ellipse. */
+export interface Island {
+  id: string;
+  x: number;
+  y: number;
+  rx: number;
+  ry: number;
+}
+
+export interface IslandLayout {
+  bridgeWidth: number;
+  islands: Island[];
+  /** Pairs of island ids. */
+  bridges: Array<[string, string]>;
+  /** Entering one route makes the others fall. */
+  forks: Array<{ routes: string[][] }>;
+  /** Where travellers may wait. */
+  eventSpots: Array<{ x: number; y: number }>;
+}
+
+export interface WindConfig {
+  calmSec: number;
+  gustSec: number;
+  /** Chance that a gust carries off a shot flying `fullRange` or further. */
+  missPct: number;
+  fullRange: number;
+  /** How far beside its target such a shot lands. */
+  driftPx: number;
+}
+
 export interface StageDefinition {
+  islands?: IslandLayout;
+  wind?: WindConfig;
   secret?: SecretDefinition;
   siege?: SiegeConfig;
   /** Special ground, spread anew each run. */
@@ -1001,6 +1039,8 @@ export interface RunState {
   journey?: JourneyPlace;
   /** Only in a stage with a gate to hold. */
   siege?: SiegeProgress;
+  /** Islands that fell when the player chose another way. */
+  closedIslands?: string[];
 }
 
 /** Something left lying on the ground. */
@@ -1632,6 +1672,8 @@ export interface StageScenery {
     /** Rendered pictures that repeat over the ground and the path, by file name. */
     tiles?: { floor: string; path: string };
   };
+  /** Set for a stage of islands: what lies between and under them. */
+  sky?: { top: string; bottom: string; clouds: number; islets: number; rock: [string, string] };
   motes: { count: number; color: string; size: [number, number]; speed: number; rise: number };
   mist: { count: number; color: string; alpha: number };
   props: SceneryKind[];

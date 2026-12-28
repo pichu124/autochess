@@ -1,3 +1,4 @@
+import { mirrorIslands } from './islands';
 import { placeTerrain } from './terrain';
 import { offeredEvents } from './worldEvents';
 import type {
@@ -144,6 +145,13 @@ export function generateRunStage(
   config: RunVariationConfig,
   rng: () => number = Math.random,
 ): RunStage {
+  if (base.islands) {
+    const stage = mirrorIslands(base, rng);
+    const picked = pickWeighted(offeredEvents(events), config.eventsPerRun, rng);
+    const spots = pickWeighted(stage.islands!.eventSpots.map((spot) => ({ ...spot, weight: 1 })), picked.length, rng);
+    const eventPoints = spots.map(({ x, y }, i) => ({ id: `event_${picked[i]!.id}`, eventId: picked[i]!.id, x, y }));
+    return { stage, eventPoints, eliteCampId: rollEliteCamp(stage, rng), terrain: [] };
+  }
   for (let i = 0; i < config.layoutTries; i += 1) {
     const layout = tryLayout(base, events, config, rng);
     if (layout) return layout;

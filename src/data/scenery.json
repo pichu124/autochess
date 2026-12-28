@@ -54,6 +54,20 @@
       { "key": "prop_snow_drift", "count": 60, "size": [40, 66], "pathGap": 30, "gap": 0 }
     ]
   },
+  "stage_5": {
+    "ground": { "base": "#3f8f77", "patches": ["#4aa586", "#36806a", "#58b594"], "path": ["#6d7f9d", "#93a6c4", "#d9c48a"], "pebble": "#b9c6da", "tiles": { "floor": "ground_sky", "path": "ground_sky_path" } },
+    "sky": { "top": "#2f5fa8", "bottom": "#8fc4ee", "clouds": 34, "islets": 14, "rock": ["#7d72a8", "#3d3666"] },
+    "motes": { "count": 20, "color": "#ffffff", "size": [4, 9], "speed": 20, "rise": 6 },
+    "mist": { "count": 3, "color": "#ffffff", "alpha": 0.05 },
+    "props": [
+      { "key": "prop_sky_blossom", "count": 40, "size": [92, 128], "solid": true, "tall": true, "pathGap": 74, "gap": 78, "sway": 1.2 },
+      { "key": "prop_sky_column", "count": 40, "size": [84, 112], "solid": true, "tall": true, "pathGap": 70, "gap": 84 },
+      { "key": "prop_sky_lamp", "count": 26, "size": [54, 66], "solid": true, "pathGap": 58, "gap": 110, "glow": "#ffe79a" },
+      { "key": "prop_sky_puff", "count": 30, "size": [44, 66], "solid": true, "pathGap": 54, "gap": 60 },
+      { "key": "prop_sky_rubble", "count": 26, "size": [32, 48], "solid": true, "pathGap": 50, "gap": 46 },
+      { "key": "prop_sky_flowers", "count": 200, "size": [18, 28], "pathGap": 44, "gap": 0, "sway": 6 }
+    ]
+  },
   "tower": {
     "ground": { "base": "#23273a", "patches": ["#2b3048", "#1b1e2e", "#323854"], "path": ["#1d2032", "#3a4060", "#5d6690"], "pebble": "#59608a", "tiles": { "floor": "ground_abyss_path", "path": "ground_ruin_path" } },
     "motes": { "count": 16, "color": "#9ec5ff", "size": [4, 9], "speed": 8, "rise": 16 },

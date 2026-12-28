@@ -28,6 +28,7 @@ import type {
   UnitUltimateConfig,
   EnemyArchetype,
   SummonDefinition,
+  WindConfig,
 } from '../../core/types';
 import { pickRisen, risenFrom } from '../../core/risen';
 import { buildSummon, jumpTargets, landBehind, pickLeapTarget, strongestTargets, weakestTargets } from '../../core/roles';
@@ -38,7 +39,8 @@ import type { Gate } from '../entities/Gate';
 import { MasterUltimates } from './MasterUltimates';
 import type { Commander } from '../entities/Commander';
 import type { Enemy } from '../entities/Enemy';
-import { Projectile } from '../entities/Projectile';
+import { Projectile, type ProjectileTarget } from '../entities/Projectile';
+import { missesInWind } from '../../core/wind';
 import type { AoETelegraphSystem } from './AoETelegraphSystem';
 import { type VfxSystem, hexColor } from './VfxSystem';
 
@@ -85,6 +87,8 @@ export interface CombatCallbacks {
   getRelicRules: () => RelicRules;
   /** What relics do to every blow the squad takes. */
   damageTakenMult: () => number;
+  /** Which way a gust blows, 0 for none. */
+  getGust: () => number;
   /** Leaves burning ground behind for a while. */
   addLavaPool: (x: number, y: number, radius: number, seconds: number) => void;
   /** Explosion that hurts every enemy in range. */
@@ -120,6 +124,8 @@ export class AutoChessCombatSystem {
   private gridGraphics: Phaser.GameObjects.Graphics | null = null;
   private projectiles: Projectile[] = [];
   private bullets: EnemyBullet[] = [];
+  /** Set by the stage. */
+  wind?: WindConfig;
   /** Things that happen a little later in the same fight. */
   private readonly masters: MasterUltimates;
   private scheduled: Array<{ delaySec: number; fire: () => void }> = [];
@@ -537,11 +543,10 @@ export class AutoChessCombatSystem {
         new Projectile(this.scene, this.vfx, {
           startX: unit.x,
           startY: unit.y,
-          target,
           color,
           style: VFX_CONFIG.projectiles[unit.definition.id],
           speed: 480,
-          onHit: dealHit,
+          ...this.throughWind(unit, target, dealHit),
         }),
       );
     } else {
@@ -549,6 +554,16 @@ export class AutoChessCombatSystem {
       this.vfx.slash(target.x, target.y, Math.atan2(target.y - unit.y, target.x - unit.x), color, 58);
       dealHit();
     }
+  }
+
+  /** A gust may carry a shot past its target. */
+  private throughWind(from: { x: number; y: number }, target: ProjectileTarget, onHit: () => void): { target: ProjectileTarget; onHit: () => void } {
+    const { wind } = this;
+    const gust = this.callbacks.getGust();
+    const distance = Math.hypot(target.x - from.x, target.y - from.y);
+    if (!wind || !missesInWind(wind, gust, distance, Math.random)) return { target, onHit };
+    const spot = { x: target.x + gust * wind.driftPx, y: target.y - 10, alive: true };
+    return { target: spot, onHit: () => this.vfx.callout(spot.x, spot.y - 16, t('sky.miss')) };
   }
 
   freeze(enemy: Enemy, seconds: number): void {
@@ -1053,11 +1068,10 @@ export class AutoChessCombatSystem {
         new Projectile(this.scene, this.vfx, {
           startX: enemy.x,
           startY: enemy.y,
-          target: targetPos,
           color: 0xc084fc,
           speed: 380,
           radius: 5,
-          onHit: dealHit,
+          ...(enemy.archetype.windProof ? { target: targetPos, onHit: dealHit } : this.throughWind(enemy, targetPos, dealHit)),
         }),
       );
     } else {

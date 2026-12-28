@@ -40,6 +40,9 @@ import { outfitOf } from '../../core/outfits';
 import { commanderOf } from '../../core/commanders';
 import { NO_RUN_EFFECTS, collectRunEffects } from '../../core/runEffects';
 import { equipGear, gearEffects, gearModifiers, reclaimLostGear, rollFragment, unequipGear } from '../../core/gear';
+import { islandAt, secretIsland } from '../../core/islands';
+import { gustAt } from '../../core/wind';
+import { SkySystem } from '../systems/SkySystem';
 import { rememberFallen } from '../../core/risen';
 import { NO_RELIC_RULES, applyRelicStats, collectRelicRules, damageTakenMult, rollRelicOptions } from '../../core/relics';
 import { countSpawns, fightPower, rateFight } from '../../core/scout';
@@ -342,6 +345,9 @@ export class ExploreCombatScene extends Phaser.Scene {
   private leader: CommanderDefinition = COMMANDERS[0]!;
   private skills: ActiveSkillDefinition[] = [];
   private fallen: EnemyArchetype[] = [];
+  /** Only above the clouds. */
+  private sky: SkySystem | null = null;
+  private gust = 0;
   private spells!: CommanderSpells;
   private runEffects: RunEffects = NO_RUN_EFFECTS;
   private relicRules: RelicRules = NO_RELIC_RULES;
@@ -462,10 +468,13 @@ export class ExploreCombatScene extends Phaser.Scene {
 
     this.applyZoom();
     this.scale.on(Phaser.Scale.Events.RESIZE, this.applyZoom, this);
+    const look = SCENERY_CONFIG[this.stage.id];
+    this.sky = this.stage.islands && look?.sky ? new SkySystem(this, this.stage, look.sky, this.resume?.runState.closedIslands ?? []) : null;
+    this.gust = 0;
     this.scenery = new WorldScenery(
       this,
       this.stage,
-      SCENERY_CONFIG[this.stage.id] ?? SCENERY_CONFIG['stage_1']!,
+      look ?? SCENERY_CONFIG['stage_1']!,
       this.layoutSeed,
       this.eventPoints,
       this.terrainPatches,
@@ -499,11 +508,14 @@ export class ExploreCombatScene extends Phaser.Scene {
       getRelicRules: () => this.relicRules,
       addLavaPool: (x, y, radius, seconds) => this.terrain.addPool(x, y, radius, seconds),
       damageTakenMult: () => damageTakenMult(this.relicRules, this.runState.gold, RELIC_CONFIG),
+      getGust: () => this.gust,
       onBlast: (x, y, radius, rawDamage, color) => this.blast(x, y, radius, rawDamage, color),
       spawnMinion: (archetypeId, x, y) => this.spawnMinion(archetypeId, x, y),
       onEnemyKilled: (enemy) => this.handleEnemyKilled(enemy),
       onCombatEnded: (campId, victory, isBoss) => this.handleCombatEnded(campId, victory, isBoss),
     });
+
+    this.combat.wind = this.stage.wind;
 
     this.spells = new CommanderSpells({
       scene: this,
@@ -518,8 +530,8 @@ export class ExploreCombatScene extends Phaser.Scene {
     });
 
     // Entities
-    const look = dressCharacter(this, this.leader.textureKey, this.leader.cloth, outfitOf(this.saveState, this.leader.id, OUTFITS));
-    this.commander = new Commander(this, this.stage.spawnPoint.x, this.stage.spawnPoint.y, this.computeCommanderStats(), look);
+    const clothes = dressCharacter(this, this.leader.textureKey, this.leader.cloth, outfitOf(this.saveState, this.leader.id, OUTFITS));
+    this.commander = new Commander(this, this.stage.spawnPoint.x, this.stage.spawnPoint.y, this.computeCommanderStats(), clothes);
     this.commander.onFatal = () => this.usePhoenix();
     if (carry) this.commander.setHpPct(carry.hpPct);
     this.syncSquadVisuals();
@@ -760,6 +772,7 @@ export class ExploreCombatScene extends Phaser.Scene {
       chest.sprite.setTexture('world_chest_open');
       chest.glow.setVisible(false);
     }
+    this.clearFallenIslands();
     if (runState.secret?.at) this.wakeSecret(runState.secret.at);
     for (const { id, eventId, at } of runState.followUps ?? []) {
       if (at) this.placeWorldEvent({ id, eventId, ...at });
@@ -1881,7 +1894,9 @@ export class ExploreCombatScene extends Phaser.Scene {
     } else if (news === 'wakes') {
       const { mapWidth: width, mapHeight: height, boss, siege } = this.stage;
       const taken = [boss, ...this.camps.filter(({ cleared }) => !cleared).map(({ def }) => def), ...(siege ? [siege.gate] : [])];
-      const at = secretSpot(this.commander, { width, height }, taken, { distance: SECRET_DISTANCE, margin: secret.aggroRadius });
+      const at = this.sky
+        ? secretIsland(this.sky.open, this.commander, [...taken, this.commander])
+        : secretSpot(this.commander, { width, height }, taken, { distance: SECRET_DISTANCE, margin: secret.aggroRadius });
       this.runState = { ...this.runState, secret: { ...progress, at } };
       this.wakeSecret(at);
       const { name, enemy } = this.secretZone!;
@@ -1954,6 +1969,7 @@ export class ExploreCombatScene extends Phaser.Scene {
     const onIce = this.terrain.at(this.commander) === 'ice';
     this.commander.update(dtSec, inputDir, this.stage.mapWidth, this.stage.mapHeight, onIce);
     this.updateTerrain(dtSec);
+    this.updateSky(dtSec);
 
     // Tick skill cooldowns & active buffs
     this.updateSkillsAndBuffs(dtSec);
@@ -1974,6 +1990,7 @@ export class ExploreCombatScene extends Phaser.Scene {
           this.stage.mapWidth,
           this.stage.mapHeight,
         );
+        if (this.sky) unit.container.copyPosition(this.sky.ground(unit));
         unit.setHasteAura(this.hasteRemainingSec > 0);
       }
     }
@@ -2045,6 +2062,50 @@ export class ExploreCombatScene extends Phaser.Scene {
     if (this.telemetryTimer >= 0.12) {
       this.telemetryTimer = 0;
       this.emitTelemetry(nearbyCampId, inBossZone);
+    }
+  }
+
+  /** Keeps the Commander on solid ground, lets the other way fall once one is taken, and turns the wind. */
+  private updateSky(dtSec: number): void {
+    const { sky, commander } = this;
+    if (!sky) return;
+    commander.container.copyPosition(sky.ground(commander));
+    const falling = sky.takeWay(commander);
+    if (falling.length > 0) this.closeIslands(falling);
+    const gust = gustAt(this.stage.wind, this.worldTime);
+    if (gust !== 0 && this.gust === 0 && this.combat.isActive) EventBus.emit('world:toast', { text: t('sky.gust'), tone: 'warning' });
+    this.gust = gust;
+    sky.update(dtSec, gust);
+  }
+
+  private closeIslands(falling: readonly string[]): void {
+    this.runState = { ...this.runState, closedIslands: [...(this.runState.closedIslands ?? []), ...falling] };
+    this.clearFallenIslands();
+    EventBus.emit('world:toast', { text: t('sky.fell'), tone: 'warning' });
+    EventBus.emit('fx:shake', { strength: 'light' });
+    EventBus.emit('sfx:play', { id: 'boom' });
+    this.emitRunState();
+  }
+
+  /** Whoever and whatever was on the islands that can no longer be reached is gone. */
+  private clearFallenIslands(): void {
+    const { closedIslands } = this.runState;
+    const { islands } = this.stage;
+    if (!closedIslands || !islands) return;
+    const isGone = (at: { x: number; y: number }) => closedIslands.includes(islandAt(islands, at)?.id ?? '');
+    for (const camp of this.camps) {
+      if (camp.cleared || !isGone(camp.def)) continue;
+      camp.cleared = true;
+      camp.ring.setVisible(false);
+      camp.label.setVisible(false);
+      for (const enemy of camp.enemies) enemy.destroy();
+      camp.enemies = [];
+    }
+    for (const chest of this.chests) {
+      if (chest.opened || !isGone(chest.def)) continue;
+      chest.opened = true;
+      chest.sprite.setVisible(false);
+      chest.glow.setVisible(false);
     }
   }
 
@@ -2502,6 +2563,7 @@ export class ExploreCombatScene extends Phaser.Scene {
       if (this.unlockChests()) EventBus.emit('world:toast', { text: t('combat.chestUnlocked'), tone: 'loot' });
 
       this.noteSecret('flawlessCamps', nobodyFell ? (this.runState.secret?.count ?? 0) + 1 : 0);
+      if (def.risky) this.noteSecret('riskyCamps', (this.runState.secret?.count ?? 0) + 1);
       this.bringFollowUps();
       this.siege?.waveWon();
       this.cheer();

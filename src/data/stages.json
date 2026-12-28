@@ -530,6 +530,9 @@
         ]
       }
     },
+    {"id": "cloud_ram", "nameKey": "enemy.cloud_ram.name", "role": "tank", "hp": 1280, "atk": 80, "def": 22, "attackSpeed": 0.75, "range": 60, "moveSpeed": 112, "goldReward": 15, "expReward": 28, "color": "#c4d6f2", "radius": 23, "behavior": {"kind": "shield", "blockPct": 40}},
+    {"id": "wind_hawk", "nameKey": "enemy.wind_hawk.name", "role": "ranged", "hp": 600, "atk": 94, "def": 10, "attackSpeed": 0.9, "range": 215, "moveSpeed": 128, "goldReward": 13, "expReward": 24, "color": "#38bdf8", "radius": 17, "windProof": true},
+    {"id": "boss_storm_lord", "nameKey": "enemy.boss_storm_lord.name", "role": "boss", "hp": 23500, "atk": 255, "def": 46, "attackSpeed": 0.8, "range": 108, "moveSpeed": 100, "goldReward": 320, "expReward": 460, "color": "#5b6ee0", "radius": 50, "windProof": true, "bossConfig": {"slamCooldownSec": 5, "slamTelegraphSec": 1.3, "slamRadius": 150, "slamDamageMult": 2.0, "phases": [{"hpPct": 100, "firstDelaySec": 3.5, "intervalSec": 6, "abilities": [{"kind": "row_strike", "telegraphSec": 1.25, "damageMult": 1.35}, {"kind": "summon", "telegraphSec": 0.9, "archetypeId": "wind_hawk", "count": 1, "maxAlive": 2}]}, {"hpPct": 65, "firstDelaySec": 1.4, "intervalSec": 5, "abilities": [{"kind": "bullet_ring", "telegraphSec": 1.0, "bullets": 12, "waves": 2, "waveGapSec": 0.5, "speed": 175, "range": 520, "bulletRadius": 9, "damageMult": 0.6}, {"kind": "charge", "telegraphSec": 1.1, "width": 100, "length": 430, "damageMult": 1.5}, {"kind": "summon", "telegraphSec": 0.9, "archetypeId": "cloud_ram", "count": 1, "maxAlive": 2}]}, {"hpPct": 30, "firstDelaySec": 1.6, "intervalSec": 4, "abilities": [{"kind": "bullet_ring", "telegraphSec": 1.0, "bullets": 16, "waves": 3, "waveGapSec": 0.5, "speed": 185, "range": 520, "bulletRadius": 9, "damageMult": 0.58}, {"kind": "row_strike", "telegraphSec": 1.25, "damageMult": 1.45}, {"kind": "summon", "telegraphSec": 0.9, "archetypeId": "wind_hawk", "count": 2, "maxAlive": 3}]}]}},
     {
       "id": "boss_mushroom_king",
       "nameKey": "enemy.boss_mushroom_king.name",
@@ -658,7 +661,8 @@
           ] }
         ]
       }
-    }
+    },
+    {"id": "boss_sun_lion", "nameKey": "enemy.boss_sun_lion.name", "role": "boss", "hp": 23000, "atk": 255, "def": 44, "attackSpeed": 0.9, "range": 105, "moveSpeed": 112, "goldReward": 320, "expReward": 460, "color": "#ff8a2b", "radius": 48, "lavaProof": true, "bossConfig": {"slamCooldownSec": 5, "slamTelegraphSec": 1.3, "slamRadius": 150, "slamDamageMult": 2.0, "phases": [{"hpPct": 100, "firstDelaySec": 3.5, "intervalSec": 5.8, "abilities": [{"kind": "charge", "telegraphSec": 1.1, "width": 104, "length": 450, "damageMult": 1.5}, {"kind": "eruption", "telegraphSec": 1.3, "count": 3, "radius": 60, "damageMult": 1.15, "poolSec": 5}]}, {"hpPct": 50, "firstDelaySec": 1.4, "intervalSec": 4.4, "abilities": [{"kind": "bullet_ring", "telegraphSec": 1.0, "bullets": 16, "waves": 3, "waveGapSec": 0.5, "speed": 190, "range": 520, "bulletRadius": 9, "damageMult": 0.55}, {"kind": "eruption", "telegraphSec": 1.2, "count": 5, "radius": 60, "damageMult": 1.2, "poolSec": 6}, {"kind": "charge", "telegraphSec": 1.1, "width": 104, "length": 470, "damageMult": 1.6}]}]}}
   ],
   "stages": [
     {
@@ -1547,6 +1551,49 @@
         "archetypeId": "gold_champion",
         "chancePct": 75
       }
+    },
+    {
+      "id": "stage_5",
+      "index": 5,
+      "nameKey": "stage.stage_5.name",
+      "descriptionKey": "stage.stage_5.desc",
+      "recommendedPower": 680,
+      "mapWidth": 1632,
+      "mapHeight": 3710,
+      "tileSize": 48,
+      "secret": {"metric": "riskyCamps", "goal": 2, "bossId": "boss_sun_lion", "itemId": "sun_mane", "goldReward": 70, "expReward": 230, "aggroRadius": 130},
+      "spawnPoint": {"x": 816, "y": 3540},
+      "islands": {"bridgeWidth": 74, "islands": [{"id": "gate", "x": 816, "y": 3480, "rx": 260, "ry": 165}, {"id": "market", "x": 816, "y": 2950, "rx": 335, "ry": 222}, {"id": "garden", "x": 400, "y": 2420, "rx": 300, "ry": 215}, {"id": "ramparts", "x": 1232, "y": 2420, "rx": 320, "ry": 225}, {"id": "square", "x": 816, "y": 1890, "rx": 335, "ry": 222}, {"id": "library", "x": 400, "y": 1350, "rx": 300, "ry": 215}, {"id": "forge", "x": 1232, "y": 1350, "rx": 320, "ry": 225}, {"id": "stairs", "x": 816, "y": 880, "rx": 250, "ry": 148}, {"id": "throne", "x": 816, "y": 350, "rx": 400, "ry": 270}], "bridges": [["gate", "market"], ["market", "garden"], ["market", "ramparts"], ["garden", "square"], ["ramparts", "square"], ["square", "library"], ["square", "forge"], ["library", "stairs"], ["forge", "stairs"], ["stairs", "throne"]], "forks": [{"routes": [["garden"], ["ramparts"]]}, {"routes": [["library"], ["forge"]]}], "eventSpots": [{"x": 660, "y": 3460}, {"x": 970, "y": 3490}, {"x": 690, "y": 850}, {"x": 930, "y": 850}]},
+      "wind": {"calmSec": 9, "gustSec": 6, "missPct": 55, "fullRange": 230, "driftPx": 95},
+      "camps": [
+        {"id": "s5_camp_1", "x": 816, "y": 2950, "aggroRadius": 180, "enemies": [{"archetypeId": "cloud_ram", "count": 1}, {"archetypeId": "wind_hawk", "count": 2}], "lootChance": 0.65},
+        {"id": "s5_camp_2", "x": 400, "y": 2420, "aggroRadius": 180, "enemies": [{"archetypeId": "cloud_ram", "count": 2}, {"archetypeId": "wind_hawk", "count": 1}], "lootChance": 0.6},
+        {"id": "s5_camp_3", "x": 1232, "y": 2420, "aggroRadius": 180, "enemies": [{"archetypeId": "cloud_ram", "count": 2}, {"archetypeId": "wind_hawk", "count": 2}, {"archetypeId": "gold_champion", "count": 1}], "lootChance": 1, "risky": true},
+        {"id": "s5_camp_4", "x": 816, "y": 1890, "aggroRadius": 180, "enemies": [{"archetypeId": "shield_guard", "count": 2}, {"archetypeId": "wind_hawk", "count": 2}], "lootChance": 0.75},
+        {"id": "s5_camp_5", "x": 400, "y": 1350, "aggroRadius": 180, "enemies": [{"archetypeId": "cloud_ram", "count": 2}, {"archetypeId": "void_wraith", "count": 2}], "lootChance": 0.7},
+        {"id": "s5_camp_6", "x": 1232, "y": 1350, "aggroRadius": 180, "enemies": [{"archetypeId": "cloud_ram", "count": 2}, {"archetypeId": "wind_hawk", "count": 2}, {"archetypeId": "moss_witch", "count": 1}, {"archetypeId": "gold_champion", "count": 1}], "lootChance": 1, "risky": true}
+      ],
+      "chests": [
+        {"id": "s5_chest_1", "x": 1070, "y": 2950, "gold": 60, "exp": 50, "guaranteedItem": true, "locked": false},
+        {"id": "s5_chest_2", "x": 180, "y": 2420, "gold": 55, "exp": 45, "guaranteedItem": true, "locked": false},
+        {"id": "s5_chest_3", "x": 1470, "y": 2420, "gold": 130, "exp": 110, "guaranteedItem": true, "locked": false},
+        {"id": "s5_chest_4", "x": 560, "y": 1890, "gold": 75, "exp": 65, "guaranteedItem": true, "locked": false},
+        {"id": "s5_chest_5", "x": 180, "y": 1350, "gold": 65, "exp": 60, "guaranteedItem": true, "locked": false},
+        {"id": "s5_chest_6", "x": 1470, "y": 1350, "gold": 160, "exp": 140, "guaranteedItem": true, "locked": false},
+        {"id": "s5_chest_7", "x": 816, "y": 810, "gold": 120, "exp": 100, "guaranteedItem": true, "locked": true}
+      ],
+      "shrines": [
+        {"id": "s5_shrine_1", "x": 816, "y": 3410, "healPct": 50, "cooldownSec": 30},
+        {"id": "s5_shrine_2", "x": 1070, "y": 1890, "healPct": 60, "cooldownSec": 30},
+        {"id": "s5_shrine_3", "x": 816, "y": 930, "healPct": 75, "cooldownSec": 30}
+      ],
+      "boss": {"id": "s5_boss", "archetypeId": "boss_storm_lord", "x": 816, "y": 330, "aggroRadius": 225, "goldReward": 340, "expReward": 500, "guaranteedRarityMin": "epic"},
+      "themeColor": "#3a6fae",
+      "fogColor": "#0b1730",
+      "enemyStatScale": 1.3,
+      "campRamp": [0.72, 1.28],
+      "bossStatMult": 0.8,
+      "elite": {"archetypeId": "gold_champion", "chancePct": 35}
     }
   ],
   "progressionConfig": {

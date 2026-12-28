@@ -1,9 +1,11 @@
 import Phaser from 'phaser';
-import { type PlacedProp, scatterScenery } from '../../core/scenery';
+import { bridgeLines, islandAt } from '../../core/islands';
+import { type PlacedProp, distanceToPath, scatterScenery } from '../../core/scenery';
 import { createSeededRng } from '../../core/rng';
 import { stagePath } from '../../core/terrain';
-import type { StageDefinition, StageScenery, TerrainPatch } from '../../core/types';
+import type { SceneryKind, StageDefinition, StageScenery, TerrainPatch } from '../../core/types';
 import { getRenderScale } from '../renderScale';
+import { paintIslands } from './SkySystem';
 import { paintPatch } from './TerrainSystem';
 import { hexColor } from './VfxSystem';
 
@@ -12,6 +14,8 @@ const GROUND_DEPTH = 0;
 /** World pixels along one side of a repeating ground tile. */
 const TILE_SIZE = 340;
 const GROUND_DENSITY = 1.5;
+/** The longest picture that every phone can hold. */
+const GROUND_MAX_PX = 4096;
 const PROP_DEPTH = 4;
 /** In front of the characters, for someone standing behind a tree. */
 const FRONT_DEPTH = 38;
@@ -21,6 +25,8 @@ const VIEW_MARGIN = 70;
 const REFRESH_SEC = 0.15;
 /** The squad lines up just outside the fight, where trees would hide it. */
 const ARENA_ROOM = 70;
+/** On an island there is no room to spare. */
+const ISLAND_ARENA_ROOM = -20;
 
 interface Point {
   x: number;
@@ -54,15 +60,23 @@ export class WorldScenery {
     this.scene = scene;
     const random = createSeededRng(seed);
     const { spawnPoint, camps, shrines, chests, boss, mapWidth, mapHeight } = stage;
-    const path = stagePath(stage);
+    const { islands } = stage;
+    // Nobody walks from camp to camp in the sky; the bridges are the only way.
+    const path = islands ? [spawnPoint] : stagePath(stage);
+    const arenaRoom = islands ? ISLAND_ARENA_ROOM : ARENA_ROOM;
+    const lines = islands ? bridgeLines(islands) : [];
+    const onIsland = (spot: Point, kind: SceneryKind) =>
+      islandAt({ ...islands!, islands: islands!.islands.map((island) => ({ ...island, rx: island.rx - 6, ry: island.ry - 6 })) }, spot) !== null &&
+      lines.every((line) => distanceToPath(spot, line) >= kind.pathGap);
     const props = scatterScenery({
+      allows: islands && onIsland,
       width: mapWidth,
       height: mapHeight,
       kinds: scenery.props,
       path,
       zones: [
-        ...camps.map(({ x, y, aggroRadius }) => ({ x, y, radius: aggroRadius + ARENA_ROOM })),
-        { x: boss.x, y: boss.y, radius: boss.aggroRadius + ARENA_ROOM },
+        ...camps.map(({ x, y, aggroRadius }) => ({ x, y, radius: aggroRadius + arenaRoom })),
+        { x: boss.x, y: boss.y, radius: boss.aggroRadius + arenaRoom },
         { ...spawnPoint, radius: 110 },
         ...terrain.map(({ x, y, rx }) => ({ x, y, radius: rx + 12 })),
         ...[...shrines, ...chests, ...extraZones].map(({ x, y }) => ({ x, y, radius: 64 })),
@@ -70,7 +84,7 @@ export class WorldScenery {
       random,
     });
 
-    this.drawGround(stage, scenery.ground, path, props, terrain, random);
+    this.drawGround(stage, scenery, path, props, terrain, random);
     this.props = props.map((prop) => this.addProp(prop));
     this.addDrifters(scenery);
   }
@@ -196,8 +210,8 @@ export class WorldScenery {
 
   /** The ground is one picture painted once, so it costs next to nothing to show. */
   private drawGround(
-    { mapWidth, mapHeight }: StageDefinition,
-    ground: StageScenery['ground'],
+    { mapWidth, mapHeight, islands }: StageDefinition,
+    { ground, sky }: StageScenery,
     path: readonly Point[],
     props: readonly PlacedProp[],
     terrain: readonly TerrainPatch[],
@@ -205,7 +219,7 @@ export class WorldScenery {
   ): void {
     if (this.scene.textures.exists(GROUND_KEY)) this.scene.textures.remove(GROUND_KEY);
     // Rendered tiles have finer detail than one pixel per world pixel can hold.
-    const density = ground.tiles && getRenderScale() > 1 ? GROUND_DENSITY : 1;
+    const density = ground.tiles && getRenderScale() > 1 ? Math.min(GROUND_DENSITY, GROUND_MAX_PX / mapHeight) : 1;
     const texture = this.scene.textures.createCanvas(GROUND_KEY, mapWidth * density, mapHeight * density);
     if (!texture) return;
     const ctx = texture.getContext();
@@ -219,8 +233,10 @@ export class WorldScenery {
     };
     const floor = tile(ground.tiles?.floor);
     const dirt = tile(ground.tiles?.path);
-    ctx.fillStyle = floor ?? ground.base;
-    ctx.fillRect(0, 0, mapWidth, mapHeight);
+    if (!islands) {
+      ctx.fillStyle = floor ?? ground.base;
+      ctx.fillRect(0, 0, mapWidth, mapHeight);
+    }
 
     const blob = (x: number, y: number, rx: number, ry: number, color: string, alpha: number) => {
       ctx.save();
@@ -235,6 +251,26 @@ export class WorldScenery {
       ctx.fillRect(-rx, -rx, rx * 2, rx * 2);
       ctx.restore();
     };
+
+    const show = () => {
+      texture.refresh();
+      texture.setFilter(Phaser.Textures.FilterMode.LINEAR);
+      this.scene.add.image(0, 0, GROUND_KEY).setOrigin(0, 0).setScale(1 / density).setDepth(GROUND_DEPTH);
+    };
+    // Shadows belong to the ground, so they are painted on it.
+    const paintShadows = () => {
+      for (const { kind, x, y, size } of props) {
+        if (kind.solid) blob(x + size * 0.06, y, size * 0.52, size * 0.2, '#04070d', islands ? 0.38 : 0.6);
+      }
+      ctx.globalAlpha = 1;
+    };
+    if (islands) {
+      const look = { rock: sky?.rock ?? ground.path, floor: floor ?? ground.base, plaza: dirt ?? ground.path[1]!, rim: '#a7e3c6', patches: ground.patches };
+      paintIslands(ctx, islands, look, random);
+      paintShadows();
+      show();
+      return;
+    }
 
     for (let i = 0; i < 230; i += 1) {
       const rx = 40 + random() * 130;
@@ -286,12 +322,7 @@ export class WorldScenery {
       for (const patch of terrain) if (patch.kind === kind) paintPatch(this.scene, ctx, patch);
     }
 
-    // Shadows belong to the ground, so they are painted on it.
-    for (const { kind, x, y, size } of props) {
-      if (kind.solid) blob(x + size * 0.06, y, size * 0.52, size * 0.2, '#04070d', 0.6);
-    }
-
-    ctx.globalAlpha = 1;
+    paintShadows();
     const edge = 90;
     for (const [x0, y0, x1, y1] of [
       [0, 0, edge, 0],
@@ -305,8 +336,6 @@ export class WorldScenery {
       ctx.fillStyle = fade;
       ctx.fillRect(0, 0, mapWidth, mapHeight);
     }
-    texture.refresh();
-    texture.setFilter(Phaser.Textures.FilterMode.LINEAR);
-    this.scene.add.image(0, 0, GROUND_KEY).setOrigin(0, 0).setScale(1 / density).setDepth(GROUND_DEPTH);
+    show();
   }
 }
