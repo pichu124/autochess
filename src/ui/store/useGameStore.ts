@@ -15,6 +15,7 @@ import { calculateIdleRewards, claimIdleRewards } from '../../core/idle';
 import { applyStageCompletion, isStageUnlocked, upgradePassiveTalent } from '../../core/progression';
 import { LocalStorageSaveAdapter } from '../../core/saveManager';
 import { claimQuest, getDailyQuests, getDayKey, isQuestDone, recordQuestProgress, refreshDaily } from '../../core/quests';
+import { decodeSave } from '../../core/saveCode';
 import { applyTowerFloor } from '../../core/tower';
 import { getHighestSelectableTier, getIdleStageIndex } from '../../core/tiers';
 import { getTutorialStep } from '../../core/tutorial';
@@ -155,6 +156,8 @@ interface GameStoreState {
   checkIdleRewards: () => void;
   claimIdle: () => void;
   commitSave: (next: SaveState) => void;
+  /** Replaces the progress with the one in a save code. Returns false, changing nothing, for a bad code. */
+  restoreSave: (code: string) => boolean;
   setActiveMobileDrawer: (tab: MobileDrawerTab) => void;
   setShopOpen: (open: boolean) => void;
   setFormationOpen: (open: boolean) => void;
@@ -227,6 +230,16 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
    * Persists and announces a new save. While idle rewards wait to be claimed the last-active
    * time stays frozen, so closing the app before claiming does not lose them.
    */
+  restoreSave: (code) => {
+    const { saveState, commitSave } = get();
+    const restored = decodeSave(code, Date.now());
+    if (!restored) return false;
+    commitSave({ ...restored, settings: saveState.settings });
+    set({ hubTab: null, selectedItemId: null, runEnded: null });
+    EventBus.emit('game:resetStage', { stageId: STAGES[0]!.id, tier: 0 });
+    return true;
+  },
+
   commitSave: (next) => {
     const saveState: SaveState = {
       ...next,

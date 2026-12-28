@@ -632,6 +632,19 @@ export const vi = {
   'report.chip': '{amount} sát thương',
   'report.open': 'Xem tổng kết trận cuối',
   'hud.speed': 'Tốc độ giao tranh',
+  'backup.open': 'Sao lưu',
+  'backup.title': 'Sao lưu tiến trình',
+  'backup.code': 'Mã sao lưu',
+  'backup.copyHint': 'Chép mã này và cất ở nơi an toàn, ví dụ gửi cho chính mình. Mã chứa toàn bộ tiến trình đến lúc này.',
+  'backup.copy': 'Chép mã',
+  'backup.copied': 'Đã chép mã',
+  'backup.pasteHint': 'Đổi máy hoặc cài lại? Dán mã đã cất vào đây.',
+  'backup.placeholder': 'Dán mã sao lưu',
+  'backup.invalid': 'Mã không đúng hoặc bị thiếu. Hãy chép lại toàn bộ mã.',
+  'backup.found': 'Tìm thấy: Chỉ huy cấp {level}, {gold} vàng, đã qua {stage} màn, tháp tầng {floor}, {items} trang bị.',
+  'backup.restore': 'Thay tiến trình hiện tại',
+  'backup.warning': 'Tiến trình đang có trên máy này sẽ mất và lượt chơi bắt đầu lại.',
+  'backup.restored': 'Đã khôi phục tiến trình!',
 } as const;
 
 export type I18nKey = keyof typeof vi;

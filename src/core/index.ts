@@ -31,3 +31,4 @@ export * from './tower';
 export * from './music';
 export * from './fightReport';
 export * from './pace';
+export * from './saveCode';

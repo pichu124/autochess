@@ -1,9 +1,10 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import type { GameSettings } from '../../core/types';
 import { getCommanderExpForNextLevel } from '../../core/progression';
 import { countClaimableQuests } from '../../core/quests';
 import { PROGRESSION_CONFIG, QUEST_CONFIG, t } from '../../data';
 import { type HubTab, useGameStore } from '../store/useGameStore';
+import { BackupPanel } from './BackupPanel';
 import { CollectionTab } from './CollectionTab';
 import { EquipmentTab } from './EquipmentTab';
 import { QuestTab } from './QuestTab';
@@ -23,6 +24,11 @@ export function HubModal(): React.ReactElement | null {
   const settings = useGameStore((s) => s.saveState.settings);
   const toggleSetting = useGameStore((s) => s.toggleSetting);
 
+  const [backupOpen, setBackupOpen] = useState(false);
+  useEffect(() => {
+    if (!hubTab) setBackupOpen(false);
+  }, [hubTab]);
+
   if (!hubTab) return null;
 
   const badges: Partial<Record<HubTab, number>> = {
@@ -40,10 +46,19 @@ export function HubModal(): React.ReactElement | null {
       aria-labelledby="hub-title"
       className="pointer-events-auto absolute inset-0 z-[60] flex flex-col gap-3 bg-[#0b101d] p-3"
     >
+      {backupOpen && <BackupPanel onClose={() => setBackupOpen(false)} />}
       <div className="flex items-center justify-between gap-2">
         <h2 id="hub-title" className="text-base font-extrabold text-violet-200">
           {t('hub.title')}
         </h2>
+        <button
+          type="button"
+          id="btn-open-backup"
+          onClick={() => setBackupOpen(true)}
+          className="ml-auto rounded-lg border border-[#334155] bg-[#162038] px-3 py-1.5 text-xs font-semibold text-slate-200 hover:bg-[#1e2c4d]"
+        >
+          {t('backup.open')}
+        </button>
         <button
           type="button"
           id="btn-hub-close"
