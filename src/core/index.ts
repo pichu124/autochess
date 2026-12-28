@@ -22,3 +22,4 @@ export * from './facing';
 export * from './display';
 export * from './rigPose';
 export * from './scenery';
+export * from './roles';

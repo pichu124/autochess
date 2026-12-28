@@ -160,6 +160,87 @@
           }
         }
       ]
+    },
+    {
+      "id": "bang_tinh",
+      "kind": "origin",
+      "nameKey": "synergy.bang_tinh.name",
+      "descriptionKey": "synergy.bang_tinh.desc",
+      "color": "#67e8f9",
+      "appliesTo": "all",
+      "thresholds": [
+        {
+          "count": 2,
+          "labelKey": "synergy.bang_tinh.t2",
+          "modifiers": {
+            "flatDef": 12
+          },
+          "effects": {
+            "freezeChancePct": 9
+          }
+        },
+        {
+          "count": 4,
+          "labelKey": "synergy.bang_tinh.t4",
+          "modifiers": {
+            "flatDef": 28,
+            "attackSpeedPct": 15
+          },
+          "effects": {
+            "freezeChancePct": 20
+          }
+        }
+      ]
+    },
+    {
+      "id": "sat_thu",
+      "kind": "class",
+      "nameKey": "synergy.sat_thu.name",
+      "descriptionKey": "synergy.sat_thu.desc",
+      "color": "#fb7185",
+      "appliesTo": "trait_units",
+      "thresholds": [
+        {
+          "count": 2,
+          "labelKey": "synergy.sat_thu.t2",
+          "modifiers": {
+            "critChancePct": 25,
+            "critDamagePct": 45,
+            "atkPct": 15
+          }
+        }
+      ]
+    },
+    {
+      "id": "trieu_hoi",
+      "kind": "class",
+      "nameKey": "synergy.trieu_hoi.name",
+      "descriptionKey": "synergy.trieu_hoi.desc",
+      "color": "#a3e635",
+      "appliesTo": "trait_units",
+      "thresholds": [
+        {
+          "count": 2,
+          "labelKey": "synergy.trieu_hoi.t2",
+          "modifiers": {
+            "manaRegenPct": 25
+          },
+          "effects": {
+            "summonPowerPct": 40
+          }
+        },
+        {
+          "count": 3,
+          "labelKey": "synergy.trieu_hoi.t3",
+          "modifiers": {
+            "manaRegenPct": 50
+          },
+          "effects": {
+            "summonPowerPct": 80,
+            "extraSummons": 1
+          }
+        }
+      ]
     }
   ]
 }

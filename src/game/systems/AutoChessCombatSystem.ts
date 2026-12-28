@@ -14,9 +14,10 @@ import {
 import { MELEE_RANGE, isCovered, pickCrowdedRow } from '../../core/formation';
 import { type Lane, isInsideLane, ringAngles, tickBossPhase } from '../../core/bossPhase';
 import type { BossAbility, RunEffects } from '../../core/types';
-import { FORMATION_CONFIG, PROGRESSION_CONFIG, STAR_SCALING, VFX_CONFIG, t } from '../../data';
+import { buildSummon, landBehind, pickLeapTarget, weakestTargets } from '../../core/roles';
+import { ASSASSIN_CONFIG, CONTROL_CONFIG, FORMATION_CONFIG, PROGRESSION_CONFIG, STAR_SCALING, SUMMON_MAP, VFX_CONFIG, t } from '../../data';
 import { EventBus } from '../EventBus';
-import type { AutoUnit } from '../entities/AutoUnit';
+import { AutoUnit } from '../entities/AutoUnit';
 import type { Commander } from '../entities/Commander';
 import type { Enemy } from '../entities/Enemy';
 import { Projectile } from '../entities/Projectile';
@@ -47,6 +48,9 @@ interface EnemyBullet {
 const COMMANDER_HIT_RADIUS = 15;
 const CHARGE_DASH_SEC = 0.22;
 
+/** Time between the strikes of one assassination. */
+const STRIKE_GAP_SEC = 0.26;
+
 const FX = PROGRESSION_CONFIG.runEffectTuning;
 
 export interface CombatCallbacks {
@@ -67,12 +71,16 @@ export class AutoChessCombatSystem {
   private gridGraphics: Phaser.GameObjects.Graphics | null = null;
   private projectiles: Projectile[] = [];
   private bullets: EnemyBullet[] = [];
-  private pendingRings: Array<{ delaySec: number; fire: () => void }> = [];
+  /** Things that happen a little later in the same fight. */
+  private scheduled: Array<{ delaySec: number; fire: () => void }> = [];
   private mapWidth = 0;
   private mapHeight = 0;
   private activeCampId: string | null = null;
   private activeIsBoss = false;
   private squad: AutoUnit[] = [];
+  /** Called in by Summoners; gone once the fight is over. */
+  private helpers: Array<{ unit: AutoUnit; ownerId: string }> = [];
+  private nextHelperId = 1;
   private enemies: Enemy[] = [];
   private arenaCenterX = 0;
   private arenaCenterY = 0;
@@ -106,6 +114,15 @@ export class AutoChessCombatSystem {
 
   getAliveEnemies(): Enemy[] {
     return this.enemies.filter((e) => e.alive);
+  }
+
+  /** Everyone on the player's side, summoned helpers included. */
+  get fighters(): AutoUnit[] {
+    return [...this.squad, ...this.helpers.map(({ unit }) => unit)];
+  }
+
+  private later(delaySec: number, fire: () => void): void {
+    this.scheduled.push({ delaySec, fire });
   }
 
   syncActiveSquad(squad: AutoUnit[]): void {
@@ -151,12 +168,33 @@ export class AutoChessCombatSystem {
         unit.attackTimer = 0.2 + idx * 0.08;
       });
     this.snapEnemiesToGrid(center.x, center.y);
+    this.later(ASSASSIN_CONFIG.leapDelaySec, () => this.sendAssassins());
 
     EventBus.emit('combat:started', {
       campId: params.campId,
       isBoss: params.isBoss,
     });
     this.emitStatus();
+  }
+
+  private sendAssassins(): void {
+    for (const unit of this.squad) {
+      if (!unit.alive || !unit.definition.classes.includes('sat_thu')) continue;
+      const target = pickLeapTarget(unit, this.getAliveEnemies());
+      if (!target) return;
+      this.leapBehind(unit, target, ASSASSIN_CONFIG.leapSec);
+      unit.attackTimer = 0;
+    }
+  }
+
+  private leapBehind(unit: AutoUnit, target: Enemy, sec: number): void {
+    const color = hexColor(unit.definition.visual.accentColor);
+    const gap = ASSASSIN_CONFIG.landGap + (target.isBoss ? target.archetype.radius * 0.5 : 0);
+    const spot = landBehind(target, gap, { width: this.mapWidth, height: this.mapHeight });
+    this.vfx.puff(unit.x, unit.y, 60, color, 320);
+    this.vfx.afterimage(unit.rig, unit.x, unit.y, color);
+    unit.leapTo(spot.x, spot.y, sec);
+    this.later(sec / 2, () => this.vfx.afterimage(unit.rig, unit.x, unit.y - 40, color));
   }
 
   private drawTacticalGrid(centerX: number, centerY: number): void {
@@ -229,14 +267,19 @@ export class AutoChessCombatSystem {
       }
     }
     this.projectiles = remainingProj;
+    this.updateScheduled(dtSec);
     this.updateBullets(dtSec, commander);
 
     // Squad AI
     const hasteMult = 1 + Math.max(0, squadHastePct) / 100;
-    for (const unit of this.squad) {
+    for (const unit of this.fighters) {
       if (!unit.alive) continue;
       unit.setHasteAura(squadHastePct > 0);
       unit.tickRegen(dtSec);
+      if (unit.busySec > 0) {
+        unit.busySec -= dtSec;
+        continue;
+      }
 
       const target = this.findNearestEnemy(unit.x, unit.y);
       if (!target) continue;
@@ -355,8 +398,9 @@ export class AutoChessCombatSystem {
       const killed = target.takeDamage(damage, isCrit);
       EventBus.emit('sfx:play', { id: isCrit ? 'crit' : 'hit' });
       if (isCrit) this.bounceCrit(target, damage);
-      if (killed) {
-        this.callbacks.onEnemyKilled(target);
+      if (killed) this.callbacks.onEnemyKilled(target);
+      else if (Math.random() * 100 < this.callbacks.getEffects().freezeChancePct) {
+        this.freeze(target, CONTROL_CONFIG.attackFreezeSec);
       }
     };
 
@@ -381,6 +425,10 @@ export class AutoChessCombatSystem {
       this.vfx.slash(target.x, target.y, Math.atan2(target.y - unit.y, target.x - unit.x), color, 58);
       dealHit();
     }
+  }
+
+  private freeze(enemy: Enemy, seconds: number): void {
+    if (enemy.applyFreeze(seconds)) this.vfx.iceTouch(enemy.x, enemy.y, enemy.archetype.radius);
   }
 
   private bounceCrit(from: Enemy, damage: number): void {
@@ -419,6 +467,10 @@ export class AutoChessCombatSystem {
       const rawDamage = (unit.maxHp * effects.deathBlastPct) / 100;
       this.callbacks.onBlast(unit.x, unit.y, FX.deathBlastRadius, rawDamage, 0xf97316);
     }
+    if (unit.isHelper) {
+      this.dismissHelpers((helper) => helper === unit);
+      return;
+    }
     const id = unit.instance.instanceId;
     if (effects.secondWindPct > 0 && !this.secondWindUsed.has(id)) {
       this.secondWindUsed.add(id);
@@ -445,7 +497,7 @@ export class AutoChessCombatSystem {
     if (ult.effect === 'aoe_heal') {
       const healAmount = Math.round(basePower * 1.4);
       const healed: Array<AutoUnit | Commander> = [];
-      for (const ally of this.squad) {
+      for (const ally of this.fighters) {
         if (ally.alive && Math.hypot(ally.x - unit.x, ally.y - unit.y) <= ult.radius + 60) {
           ally.heal(healAmount);
           healed.push(ally);
@@ -499,6 +551,25 @@ export class AutoChessCombatSystem {
       return;
     }
 
+    if (ult.effect === 'assassinate') {
+      this.assassinate(unit, ult.count ?? 1, basePower);
+      return;
+    }
+
+    if (ult.effect === 'summon') {
+      this.callHelpers(unit);
+      return;
+    }
+
+    if (ult.effect === 'freeze_nova') {
+      for (const enemy of this.getAliveEnemies()) {
+        if (Math.hypot(enemy.x - primaryTarget.x, enemy.y - primaryTarget.y) > ult.radius) continue;
+        if (enemy.takeDamage(computeMitigatedDamage(basePower, enemy.def), true)) this.callbacks.onEnemyKilled(enemy);
+        else this.freeze(enemy, ult.durationSec ?? CONTROL_CONFIG.attackFreezeSec);
+      }
+      return;
+    }
+
     // void_burst
     for (const enemy of this.getAliveEnemies()) {
       if (Math.hypot(enemy.x - primaryTarget.x, enemy.y - primaryTarget.y) <= ult.radius) {
@@ -509,10 +580,80 @@ export class AutoChessCombatSystem {
     }
   }
 
+  /** Jumps to the weakest enemy, strikes, and goes on to the next. */
+  private assassinate(unit: AutoUnit, strikes: number, power: number): void {
+    const struck = new Set<Enemy>();
+    const color = hexColor(unit.definition.visual.accentColor);
+    unit.busySec = strikes * STRIKE_GAP_SEC + 0.1;
+    for (let i = 0; i < strikes; i += 1) {
+      this.later(i * STRIKE_GAP_SEC, () => {
+        if (!unit.alive) return;
+        const alive = this.getAliveEnemies();
+        const fresh = alive.filter((enemy) => !struck.has(enemy));
+        const target = weakestTargets(fresh.length > 0 ? fresh : alive, 1)[0];
+        if (!target) return;
+        struck.add(target);
+        const leapSec = STRIKE_GAP_SEC * 0.7;
+        this.leapBehind(unit, target, leapSec);
+        this.later(leapSec, () => {
+          if (!unit.alive || !target.alive) return;
+          unit.aimAt(target.x);
+          unit.playAttack();
+          this.vfx.crossCut(target.x, target.y, color);
+          EventBus.emit('sfx:play', { id: 'crit' });
+          if (target.takeDamage(computeMitigatedDamage(power, target.def), true)) this.callbacks.onEnemyKilled(target);
+        });
+      });
+    }
+  }
+
+  private callHelpers(caster: AutoUnit): void {
+    const { summonId = '', count = 1 } = caster.definition.ultimate;
+    const summon = SUMMON_MAP[summonId];
+    if (!summon) return;
+    const { summonPowerPct, extraSummons } = this.callbacks.getEffects();
+    const { definition, stats } = buildSummon(
+      summon,
+      { hp: caster.maxHp, atk: caster.effectiveStats.atk },
+      summonPowerPct + caster.effectiveStats.skillPowerPct,
+    );
+    const ownerId = caster.instance.instanceId;
+    const total = count + extraSummons;
+    for (let i = 0; i < total; i += 1) {
+      const own = this.helpers.filter((helper) => helper.ownerId === ownerId);
+      if (own.length >= summon.maxAlive) this.dismissHelpers((unit) => unit === own[0]!.unit);
+      const x = Phaser.Math.Clamp(caster.x + (i - (total - 1) / 2) * 46, 24, this.mapWidth - 24);
+      const y = Phaser.Math.Clamp(caster.y - 30, 24, this.mapHeight - 24);
+      const unit = new AutoUnit(
+        this.scene,
+        { instanceId: `helper_${this.nextHelperId++}`, definitionId: summon.id, star: 1, deployed: true },
+        definition,
+        stats,
+        x,
+        y,
+        0,
+        0,
+        summon.size,
+      );
+      this.helpers.push({ unit, ownerId });
+      this.vfx.helperArrive(x, y, hexColor(summon.visual.accentColor));
+    }
+  }
+
+  private dismissHelpers(which: (unit: AutoUnit) => boolean): void {
+    this.helpers = this.helpers.filter(({ unit }) => {
+      if (!which(unit)) return true;
+      this.vfx.puff(unit.x, unit.y, 54, hexColor(unit.definition.visual.accentColor), 360);
+      unit.alive = false;
+      unit.destroy();
+      return false;
+    });
+  }
+
   private performEnemyAttack(enemy: Enemy, targetUnit: AutoUnit | null, commander: Commander): void {
     const dealHit = () => {
       if (targetUnit && targetUnit.alive) {
-        const covered = enemy.range > MELEE_RANGE && isCovered(targetUnit, this.squad.filter((u) => u.alive));
+        const covered = enemy.range > MELEE_RANGE && isCovered(targetUnit, this.fighters.filter((u) => u.alive));
         const dmg = computeMitigatedDamage(
           covered ? enemy.atk * (1 - FORMATION_CONFIG.coverReductionPct / 100) : enemy.atk,
           targetUnit.effectiveStats.def,
@@ -585,7 +726,7 @@ export class AutoChessCombatSystem {
         const damage = Math.round(boss.atk * ability.damageMult);
         if (isInsideLane(commander, lane)) commander.takeDamage(damage, true);
         else commander.showDodgeText();
-        for (const unit of this.squad) {
+        for (const unit of this.fighters) {
           if (unit.alive && isInsideLane(unit, lane)) this.hitUnit(unit, damage);
         }
       });
@@ -608,11 +749,8 @@ export class AutoChessCombatSystem {
         if (ability.kind === 'summon') this.summonMinions(boss, ability);
         else {
           for (let wave = 0; wave < ability.waves; wave += 1) {
-            this.pendingRings.push({
-              delaySec: wave * ability.waveGapSec,
-              fire: () => {
-                if (boss.alive) this.fireBulletRing(boss, ability, wave);
-              },
+            this.later(wave * ability.waveGapSec, () => {
+              if (boss.alive) this.fireBulletRing(boss, ability, wave);
             });
           }
         }
@@ -648,7 +786,7 @@ export class AutoChessCombatSystem {
         this.vfx.slamImpact(lane.x + (col + 0.5) * DEFAULT_CELL_W, lane.y, DEFAULT_CELL_H * 0.6);
       }
       if (isInsideLane(commander, lane)) commander.takeDamage(damage, true);
-      for (const unit of this.squad) {
+      for (const unit of this.fighters) {
         if (unit.alive && isInsideLane(unit, lane)) this.hitUnit(unit, damage);
       }
     });
@@ -726,14 +864,19 @@ export class AutoChessCombatSystem {
     }
   }
 
+  private updateScheduled(dtSec: number): void {
+    const waiting = this.scheduled;
+    this.scheduled = [];
+    for (const event of waiting) {
+      event.delaySec -= dtSec;
+      // Firing can schedule more, which lands in the fresh list.
+      if (event.delaySec <= 0) event.fire();
+      else this.scheduled.push(event);
+    }
+  }
+
   /** Ring bullets fly through units and only threaten the Commander. */
   private updateBullets(dtSec: number, commander: Commander): void {
-    for (const ring of this.pendingRings) {
-      ring.delaySec -= dtSec;
-      if (ring.delaySec <= 0) ring.fire();
-    }
-    this.pendingRings = this.pendingRings.filter((ring) => ring.delaySec > 0);
-
     this.bullets = this.bullets.filter((bullet) => {
       bullet.sprite.x += bullet.vx * dtSec;
       bullet.sprite.y += bullet.vy * dtSec;
@@ -778,7 +921,7 @@ export class AutoChessCombatSystem {
           commander.showDodgeText();
         }
 
-        for (const unit of this.squad) {
+        for (const unit of this.fighters) {
           if (!unit.alive) continue;
           if (Math.hypot(unit.x - slamX, unit.y - slamY) <= cfg.slamRadius) {
             this.hitUnit(unit, rawDamage);
@@ -805,7 +948,7 @@ export class AutoChessCombatSystem {
   private findNearestAliveUnit(x: number, y: number): AutoUnit | null {
     let best: AutoUnit | null = null;
     let bestDist = Infinity;
-    for (const unit of this.squad) {
+    for (const unit of this.fighters) {
       if (!unit.alive) continue;
       const dist = Math.hypot(unit.x - x, unit.y - y);
       if (dist < bestDist) {
@@ -861,7 +1004,8 @@ export class AutoChessCombatSystem {
       bullet.sprite.destroy();
     }
     this.bullets = [];
-    this.pendingRings = [];
+    this.scheduled = [];
+    this.dismissHelpers(() => true);
     this.telegraphs.clear();
   }
 

@@ -34,7 +34,9 @@ export function rollShopSlots(
   unitDefs: readonly UnitDefinition[],
   shopConfig: ShopConfig,
   rng: () => number = Math.random,
+  ownedIds: readonly string[] = [],
 ): ShopSlot[] {
+  const weightOf = (def: UnitDefinition) => (ownedIds.includes(def.id) ? shopConfig.ownedWeight : 1);
   const weights = pickTierWeights(playerLevel, shopConfig);
   const byCost = new Map<number, UnitDefinition[]>();
   for (const def of unitDefs) {
@@ -48,8 +50,8 @@ export function rollShopSlots(
     const rolledCost = rollTierCost(weights, rng);
     const pool = byCost.get(rolledCost);
     const candidatePool = pool && pool.length > 0 ? pool : unitDefs;
-    const chosenIndex = candidatePool.length > 0 ? Math.min(candidatePool.length - 1, Math.floor(rng() * candidatePool.length)) : 0;
-    const chosen = candidatePool[chosenIndex];
+    let left = rng() * candidatePool.reduce((sum, def) => sum + weightOf(def), 0);
+    const chosen = candidatePool.find((def) => (left -= weightOf(def)) < 0) ?? candidatePool.at(-1);
 
     slots.push({
       slotIndex: i,
@@ -88,6 +90,7 @@ export function rerollShop(
   unitDefs: readonly UnitDefinition[],
   shopConfig: ShopConfig,
   rng: () => number = Math.random,
+  ownedIds: readonly string[] = [],
 ): RerollShopResult {
   if (gold < shopState.rerollCost) {
     return {
@@ -102,7 +105,7 @@ export function rerollShop(
     ok: true,
     gold: gold - shopState.rerollCost,
     shop: {
-      slots: rollShopSlots(playerLevel, unitDefs, shopConfig, rng),
+      slots: rollShopSlots(playerLevel, unitDefs, shopConfig, rng, ownedIds),
       rerollCost: shopConfig.rerollCost,
     },
   };

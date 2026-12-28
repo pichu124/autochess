@@ -1,5 +1,5 @@
-export type OriginId = 'thiet_giap' | 'rung_sau' | 'hu_khong';
-export type ClassId = 'do_don' | 'xa_thu' | 'phap_su';
+export type OriginId = 'thiet_giap' | 'rung_sau' | 'hu_khong' | 'bang_tinh';
+export type ClassId = 'do_don' | 'xa_thu' | 'phap_su' | 'sat_thu' | 'trieu_hoi';
 export type SynergyId = OriginId | ClassId;
 export type SynergyKind = 'origin' | 'class';
 
@@ -35,7 +35,17 @@ export interface UnitBaseStats {
   critDamagePct: number;
 }
 
-export type UnitUltimateEffect = 'shield_bash' | 'aoe_heal' | 'pierce_volley' | 'void_burst';
+export type UnitUltimateEffect =
+  | 'shield_bash'
+  | 'aoe_heal'
+  | 'pierce_volley'
+  | 'void_burst'
+  /** Jumps to the weakest enemies, one after the other. */
+  | 'assassinate'
+  /** Calls helpers that fight until the end or until they fall. */
+  | 'summon'
+  /** Damages and freezes everyone around the target. */
+  | 'freeze_nova';
 
 export interface UnitUltimateConfig {
   id: string;
@@ -45,6 +55,42 @@ export interface UnitUltimateConfig {
   powerMultiplier: number;
   radius: number;
   durationSec?: number;
+  /** Enemies struck by an assassination, or helpers called by a summon. */
+  count?: number;
+  summonId?: string;
+}
+
+/** A helper that a Summoner calls into the fight. */
+export interface SummonDefinition {
+  id: string;
+  nameKey: string;
+  /** Shares of the caller's own health and attack. */
+  hpPct: number;
+  atkPct: number;
+  def: number;
+  attackSpeed: number;
+  range: number;
+  moveSpeed: number;
+  /** Most helpers of one caller at the same time; the oldest makes room. */
+  maxAlive: number;
+  size: number;
+  visual: UnitVisualConfig;
+}
+
+export interface ControlConfig {
+  /** Share of a freeze that a boss feels. */
+  bossFreezePct: number;
+  /** After thawing, nobody can be frozen for this long. */
+  freezeImmuneSec: number;
+  /** How long the freeze of a basic attack lasts. */
+  attackFreezeSec: number;
+}
+
+/** What a Sát Thủ does as a fight starts. */
+export interface AssassinConfig {
+  leapDelaySec: number;
+  leapSec: number;
+  landGap: number;
 }
 
 export interface UnitVisualConfig {
@@ -120,6 +166,8 @@ export interface ShopConfig {
   rerollCost: number;
   sellRefundRatio: number;
   benchCapacity: number;
+  /** How much likelier a unit the player already has is than another of its cost. */
+  ownedWeight: number;
   tierWeightsByLevel: TierWeightEntry[];
 }
 
@@ -128,6 +176,9 @@ export interface UnitsConfigFile {
   starScaling: StarScalingTable;
   shopConfig: ShopConfig;
   formation: FormationConfig;
+  summons: SummonDefinition[];
+  control: ControlConfig;
+  assassin: AssassinConfig;
 }
 
 export interface SynergyThreshold {
@@ -460,7 +511,7 @@ export interface TierModifiers {
 
 export type DraftUpgradeKind = 'skill_upgrade' | 'squad_buff' | 'max_slots' | 'run_effect';
 
-/** Effects that change how a run plays instead of raising a stat. All are percentages. */
+/** Effects that change how a run plays instead of raising a stat. Percentages unless said otherwise. */
 export interface RunEffects {
   /** Meteor leaves burning ground: share of its damage dealt every second. */
   meteorBurnPct: number;
@@ -476,6 +527,12 @@ export interface RunEffects {
   orderManaPct: number;
   /** Once per fight a fallen unit stands up with this share of its HP. */
   secondWindPct: number;
+  /** Chance that a unit's basic attack freezes its target. */
+  freezeChancePct: number;
+  /** Extra health and attack of summoned helpers. */
+  summonPowerPct: number;
+  /** Helpers added to every summon. A number, not a percentage. */
+  extraSummons: number;
 }
 
 /** Sizes and timings shared by the run effects. */
@@ -684,7 +741,13 @@ export type UltimateStyle =
   | 'laser'
   | 'thorns'
   | 'quake_bloom'
-  | 'black_hole';
+  | 'black_hole'
+  | 'ice_blades'
+  | 'shadow_blades'
+  | 'spores'
+  | 'blueprint'
+  | 'blizzard'
+  | 'glacier';
 
 export type ProjectileStyle = 'orb' | 'arrow' | 'bolt';
 

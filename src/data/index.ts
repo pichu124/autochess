@@ -25,6 +25,7 @@ import type {
   StageDefinition,
   StageScenery,
   StagesConfigFile,
+  SummonDefinition,
   SynergiesConfigFile,
   SynergyDefinition,
   SynergyId,
@@ -56,6 +57,9 @@ export const UNITS: UnitDefinition[] = UNITS_CONFIG.units;
 export const STAR_SCALING = UNITS_CONFIG.starScaling;
 export const SHOP_CONFIG = UNITS_CONFIG.shopConfig;
 export const FORMATION_CONFIG = UNITS_CONFIG.formation;
+export const CONTROL_CONFIG = UNITS_CONFIG.control;
+export const ASSASSIN_CONFIG = UNITS_CONFIG.assassin;
+export const SUMMONS: SummonDefinition[] = UNITS_CONFIG.summons;
 
 export const SYNERGIES: SynergyDefinition[] = SYNERGIES_CONFIG.synergies;
 
@@ -78,6 +82,10 @@ export const WORLD_EVENTS: WorldEventDefinition[] = EVENTS_CONFIG.events;
 
 export const UNIT_MAP: Record<string, UnitDefinition> = Object.fromEntries(
   UNITS.map((unit) => [unit.id, unit]),
+);
+
+export const SUMMON_MAP: Record<string, SummonDefinition> = Object.fromEntries(
+  SUMMONS.map((summon) => [summon.id, summon]),
 );
 
 export const SYNERGY_MAP: Record<SynergyId, SynergyDefinition> = Object.fromEntries(

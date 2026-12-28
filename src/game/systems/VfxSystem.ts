@@ -530,10 +530,119 @@ export class VfxSystem {
       case 'thorns':
         this.growThorns(target.x, target.y, radius, color, glow, look.particles);
         break;
+      case 'ice_blades':
+      case 'shadow_blades':
+        // The strikes follow the caster; this is where it vanishes.
+        this.puff(caster.x, caster.y, 72, color, 360);
+        this.burst(caster.x, caster.y, [color, glow], look.particles, { speed: 180, lifeMs: 420, texture: 'fx_shard', scale: 0.8 });
+        break;
+      case 'spores':
+        this.runeCircle(caster.x, caster.y + 6, radius, color, 900);
+        this.puff(caster.x, caster.y, radius * 1.5, glow, 520, { alpha: 0.7 });
+        this.rise(caster.x, caster.y, radius * 0.7, [color, glow], look.particles, 'fx_leaf');
+        this.bloomRing(caster.x, caster.y, radius * 0.6, 6);
+        break;
+      case 'blueprint':
+        this.runeCircle(caster.x, caster.y + 6, radius, color, 1000);
+        this.runeCircle(caster.x, caster.y + 6, radius * 0.6, glow, 800);
+        this.gather(caster.x, caster.y - 20, radius, [color, glow, 0xffffff], look.particles, 320);
+        this.glow(caster.x, caster.y - 20, radius * 0.8, color, 420);
+        break;
+      case 'blizzard':
+        this.blizzard(target.x, target.y, radius, color, glow, look.particles);
+        break;
+      case 'glacier':
+        this.dustRing(target.x, target.y + 10, radius * 0.7, 8, 0xe0f2fe);
+        this.ring(target.x, target.y, radius, glow, 420);
+        this.glow(target.x, target.y, radius * 1.1, color, 380);
+        this.growIce(target.x, target.y, radius, color);
+        this.burst(target.x, target.y, [color, glow], look.particles, { speed: 260, lifeMs: 560, gravityY: 260, texture: 'fx_shard' });
+        break;
       case 'black_hole':
         this.openBlackHole(target.x, target.y, radius, color, glow, look.particles);
         break;
     }
+  }
+
+  /** Two crossing cuts and splinters, where an assassin strikes. */
+  crossCut(x: number, y: number, color: number): void {
+    this.slash(x, y, Math.PI / 4, color, 96);
+    this.slash(x, y, (Math.PI * 3) / 4, 0xffffff, 84);
+    this.glow(x, y, 46, color, 260);
+    this.burst(x, y, [color, 0xffffff], 9, { speed: 230, lifeMs: 380, texture: 'fx_shard', scale: 0.8 });
+  }
+
+  helperArrive(x: number, y: number, color: number): void {
+    this.runeCircle(x, y + 14, 34, color, 700);
+    this.puff(x, y, 66, color, 420);
+    this.rise(x, y + 10, 18, [color, 0xffffff], 8);
+  }
+
+  /** Something just froze. */
+  iceTouch(x: number, y: number, radius: number): void {
+    this.growIce(x, y, radius * 1.3, 0xbae6fd);
+    this.burst(x, y, [0xe0f2fe, 0x7dd3fc], 8, { speed: 130, lifeMs: 420, texture: 'fx_shard', scale: 0.6 });
+  }
+
+  /** Splinters of ice standing up in a ring. */
+  private growIce(x: number, y: number, radius: number, color: number): void {
+    if (!this.has('fx_shard')) return;
+    const count = radius > 60 ? 15 : 7;
+    for (let i = 0; i < count; i += 1) {
+      const angle = i * 2.4 + 0.2;
+      const reach = radius * (0.45 + 0.4 * ((i * 0.618) % 1));
+      const lean = Math.cos(angle);
+      const shard = this.scene.add
+        .image(x + lean * reach, y + Math.sin(angle) * reach * 0.7 + 14, 'fx_shard')
+        .setOrigin(0.5, 0.9)
+        .setAngle(lean * 32)
+        .setTint(i % 2 ? color : 0xdff4ff)
+        .setDepth(Math.sin(angle) < 0 ? 25 : AIR_DEPTH - 3);
+      const full = (Math.min(26, radius * 0.5) * (0.8 + (i % 3) * 0.2)) / shard.width;
+      shard.setScale(full, 0);
+      this.scene.tweens.add({ targets: shard, scaleY: full * 1.5, delay: i * 22, duration: 150, ease: 'Back.easeOut' });
+      this.scene.tweens.add({
+        targets: shard,
+        alpha: 0,
+        delay: 620 + i * 22,
+        duration: 260,
+        onComplete: () => shard.destroy(),
+      });
+    }
+  }
+
+  private blizzard(x: number, y: number, radius: number, color: number, glow: number, count: number): void {
+    this.runeCircle(x, y, radius, color, 1200);
+    this.whirl(x, y, radius * 1.15, glow, 620);
+    this.ring(x, y, radius, glow, 520);
+    this.glow(x, y, radius * 1.2, color, 620, GROUND_DEPTH);
+    for (let i = 0; i < 5; i += 1) {
+      const angle = i * 2.4;
+      this.puff(x + Math.cos(angle) * radius * 0.55, y + Math.sin(angle) * radius * 0.4, radius * 0.9, 0xe0f2fe, 560, {
+        alpha: 0.65,
+        delay: i * 60,
+      });
+    }
+    const { key, unit } = this.bit('fx_shard');
+    const hail = this.scene.add
+      .particles(x, y - 130, key, {
+        emitZone: {
+          type: 'random',
+          source: new Phaser.Geom.Circle(0, 0, radius * 0.8) as Phaser.Types.GameObjects.Particles.RandomZoneSource,
+        },
+        speedY: { min: 380, max: 470 },
+        speedX: { min: -40, max: -20 },
+        rotate: 180,
+        lifespan: 330,
+        scale: { start: 0.9 * unit, end: 0.6 * unit },
+        tint: [color, glow, 0xffffff],
+        frequency: 40,
+        quantity: Math.max(1, Math.ceil(count / 10)),
+        duration: 420,
+      })
+      .setDepth(AIR_DEPTH + 2);
+    this.scene.time.delayedCall(820, () => hail.destroy());
+    this.growIce(x, y, radius * 0.85, color);
   }
 
   private explodeLater(delay: number, x: number, y: number, radius: number, color: number, glow: number, count: number): void {

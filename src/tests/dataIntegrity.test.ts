@@ -11,7 +11,9 @@ import {
   PROGRESSION_CONFIG,
   RARITY_LIST,
   STAGES,
+  SUMMON_MAP,
   SYNERGIES,
+  SYNERGY_MAP,
   UNITS,
   vi,
 } from '../data';
@@ -22,34 +24,37 @@ function assertHasI18nKey(key: string): void {
 }
 
 describe('data integrity & architectural rules', () => {
-  it('defines 8 MVP units with 4 distinct units per origin and class', () => {
-    expect(UNITS).toHaveLength(8);
-    expect(new Set(UNITS.map((u) => u.id)).size).toBe(8);
+  it('defines 14 units of every cost, and enough of each trait to reach its last threshold', () => {
+    expect(UNITS).toHaveLength(14);
+    expect(new Set(UNITS.map((u) => u.id)).size).toBe(14);
+    for (const cost of [1, 2, 3]) expect(UNITS.filter((u) => u.cost === cost).length).toBeGreaterThanOrEqual(4);
 
-    for (const origin of ['thiet_giap', 'rung_sau', 'hu_khong'] as const) {
-      const count = UNITS.filter((u) => u.origins.includes(origin)).length;
-      expect(count, `Origin ${origin} should have 4 distinct units`).toBe(4);
-    }
-
-    for (const unitClass of ['do_don', 'xa_thu', 'phap_su'] as const) {
-      const count = UNITS.filter((u) => u.classes.includes(unitClass)).length;
-      expect(count, `Class ${unitClass} should have 4 distinct units`).toBe(4);
+    for (const { id, thresholds } of SYNERGIES) {
+      const count = UNITS.filter((u) => ([...u.origins, ...u.classes] as string[]).includes(id)).length;
+      expect(count, id).toBeGreaterThanOrEqual(thresholds.at(-1)!.count);
     }
 
     for (const unit of UNITS) {
+      for (const trait of [...unit.origins, ...unit.classes]) expect(SYNERGY_MAP[trait], trait).toBeDefined();
       assertHasI18nKey(unit.nameKey);
       assertHasI18nKey(unit.ultimate.nameKey);
       assertHasI18nKey(unit.ultimate.descriptionKey);
+      if (unit.ultimate.effect === 'summon') {
+        const summon = SUMMON_MAP[unit.ultimate.summonId!];
+        expect(summon, unit.id).toBeDefined();
+        assertHasI18nKey(summon!.nameKey);
+      }
     }
   });
 
-  it('defines 6 synergies with (2) and (4) thresholds', () => {
-    expect(SYNERGIES).toHaveLength(6);
-    expect(SYNERGIES.filter((s) => s.kind === 'origin')).toHaveLength(3);
-    expect(SYNERGIES.filter((s) => s.kind === 'class')).toHaveLength(3);
+  it('defines 4 origins and 5 classes whose thresholds start at 2', () => {
+    expect(SYNERGIES.filter((s) => s.kind === 'origin')).toHaveLength(4);
+    expect(SYNERGIES.filter((s) => s.kind === 'class')).toHaveLength(5);
 
     for (const syn of SYNERGIES) {
-      expect(syn.thresholds.map((th) => th.count)).toEqual([2, 4]);
+      const counts = syn.thresholds.map((th) => th.count);
+      expect(counts[0]).toBe(2);
+      expect(counts).toEqual([...counts].sort((x, y) => x - y));
       assertHasI18nKey(syn.nameKey);
       assertHasI18nKey(syn.descriptionKey);
       for (const th of syn.thresholds) {

@@ -8,6 +8,7 @@ import { TEXT_RESOLUTION } from '../renderScale';
 import { CharacterRig } from './CharacterRig';
 
 const FALLEN_ALPHA = 0.5;
+const LEAP_HEIGHT = 46;
 
 function getStarSpriteSize(star: StarLevel): number {
   return VFX_CONFIG.sprites.unitByStar[star];
@@ -23,7 +24,9 @@ export class AutoUnit {
   effectiveStats: UnitEffectiveStats;
   readonly container: Phaser.GameObjects.Container;
   private readonly scene: Phaser.Scene;
-  private readonly rig: CharacterRig;
+  /** Set for helpers called into a fight: their size, as they have no stars. */
+  private readonly helperSize?: number;
+  readonly rig: CharacterRig;
   private readonly starGlow: Phaser.GameObjects.Image;
   private readonly starCircle: Phaser.GameObjects.Image;
   private readonly starLabel: Phaser.GameObjects.Text;
@@ -39,6 +42,8 @@ export class AutoUnit {
   readonly maxMana: number;
   alive = true;
   attackTimer = 0.25;
+  /** Time left in a leap or a chain of strikes; the unit does nothing else meanwhile. */
+  busySec = 0;
   private regenAccum = 0;
   private facing: Facing = 1;
 
@@ -51,7 +56,9 @@ export class AutoUnit {
     startY: number,
     offsetX: number,
     offsetY: number,
+    helperSize?: number,
   ) {
+    this.helperSize = helperSize;
     this.scene = scene;
     this.instance = instance;
     this.definition = definition;
@@ -71,7 +78,7 @@ export class AutoUnit {
       .setBlendMode(Phaser.BlendModes.ADD)
       .setVisible(false);
 
-    const size = getStarSpriteSize(instance.star);
+    const size = helperSize ?? getStarSpriteSize(instance.star);
     this.rig = new CharacterRig(scene, definition.visual.textureKey, size, instance.star);
     this.starGlow = scene.add.image(0, 0, 'fx_glow').setBlendMode(Phaser.BlendModes.ADD);
     this.starCircle = scene.add.image(0, 18, 'fx_circle').setBlendMode(Phaser.BlendModes.ADD).setAlpha(0.5);
@@ -93,6 +100,7 @@ export class AutoUnit {
     const manaBg = scene.add.rectangle(0, -29, 34, 3, 0x0f172a, 0.85);
     this.manaFill = scene.add.rectangle(-16, -29, 32, 2, 0xc084fc, 1).setOrigin(0, 0.5);
 
+    if (helperSize) for (const extra of [this.starLabel, manaBg, this.manaFill]) extra.setVisible(false);
     this.container = scene.add
       .container(startX + offsetX, startY + offsetY, [
         shadow,
@@ -250,6 +258,28 @@ export class AutoUnit {
     });
   }
 
+  get isHelper(): boolean {
+    return this.helperSize !== undefined;
+  }
+
+  /** Jumps in an arc to a spot. */
+  leapTo(x: number, y: number, durationSec: number): void {
+    if (!this.alive) return;
+    this.faceBy(x - this.container.x);
+    this.scene.tweens.killTweensOf([this.container, this.rig.offset]);
+    this.busySec = Math.max(this.busySec, durationSec);
+    const duration = durationSec * 1000;
+    this.scene.tweens.add({ targets: this.container, x, y, duration, ease: 'Sine.easeInOut' });
+    this.rig.offset.x = 0;
+    this.scene.tweens.add({
+      targets: this.rig.offset,
+      y: { from: 0, to: -LEAP_HEIGHT },
+      duration: duration / 2,
+      yoyo: true,
+      ease: 'Sine.easeOut',
+    });
+  }
+
   moveToward(tx: number, ty: number, dtSec: number): void {
     if (!this.alive) return;
     const dx = tx - this.container.x;
@@ -375,7 +405,7 @@ export class AutoUnit {
 
   private updateStarLook(): void {
     const { star } = this.instance;
-    const size = getStarSpriteSize(star);
+    const size = this.helperSize ?? getStarSpriteSize(star);
     const color = Phaser.Display.Color.HexStringToColor(getStarColor(star)).color;
     this.starGlow.setVisible(star > 1).setTint(color).setAlpha(star === 3 ? 0.42 : 0.26).setDisplaySize(size * 1.7, size * 1.7);
     this.starCircle.setVisible(star === 3).setTint(color).setDisplaySize(size * 1.15, size * 1.15);

@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { poseRig, sampleClip, type RigInput } from '../core/rigPose';
-import { ENEMY_ARCHETYPES, RIG_CONFIG, UNITS } from '../data';
+import { ENEMY_ARCHETYPES, RIG_CONFIG, SUMMONS, UNITS } from '../data';
 import { SPRITE_ART, artDataUrl, rigLayers, rigSheetSvg } from '../game/art';
 
 const still: RigInput = { timeSec: 0, walk: 0, stepPhase: 0, clips: [] };
-const characters = ['commander', ...UNITS.map((u) => u.visual.textureKey), ...ENEMY_ARCHETYPES.map((e) => `enemy_${e.id}`)];
+const characters = ['commander', ...UNITS.map((u) => u.visual.textureKey), ...ENEMY_ARCHETYPES.map((e) => `enemy_${e.id}`), ...SUMMONS.map((s) => s.visual.textureKey)];
 
 describe('sampleClip', () => {
   const clip = [
@@ -81,8 +81,11 @@ describe('rig data', () => {
   });
 });
 
+/** Later characters only have rendered pictures. */
+const drawn = characters.filter((key) => SPRITE_ART[key]);
+
 describe('rig art', () => {
-  it.each(characters)('%s is split into parts with a pivot inside the drawing', (key) => {
+  it.each(drawn)('%s is split into parts with a pivot inside the drawing', (key) => {
     const { layers, viewBox } = rigLayers(key);
     expect(layers.length).toBeGreaterThan(1);
     expect(layers.some((layer) => layer.bone === 'body')).toBe(true);
@@ -95,7 +98,7 @@ describe('rig art', () => {
   });
 
   it('gives every unit extra ornaments at 2 and 3 stars', () => {
-    for (const unit of UNITS) {
+    for (const unit of UNITS.filter((u) => SPRITE_ART[u.visual.textureKey])) {
       const count = (star: 1 | 2 | 3) => (rigSheetSvg(unit.visual.textureKey, star, 128)?.svg.match(/data-star=/g) ?? []).length;
       expect([count(1), count(2), count(3)], unit.id).toEqual([0, 2, 4]);
     }
@@ -108,7 +111,7 @@ describe('rig art', () => {
   });
 
   it('draws every part once, on a sheet with power-of-two sides', () => {
-    for (const key of characters) {
+    for (const key of drawn) {
       const sheet = rigSheetSvg(key, 1, 128)!;
       expect(Math.log2(sheet.width) % 1).toBe(0);
       expect(Math.log2(sheet.height) % 1).toBe(0);

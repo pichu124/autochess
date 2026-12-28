@@ -13,6 +13,9 @@ export const NO_RUN_EFFECTS: Readonly<RunEffects> = {
   holyFirePct: 0,
   orderManaPct: 0,
   secondWindPct: 0,
+  freezeChancePct: 0,
+  summonPowerPct: 0,
+  extraSummons: 0,
 };
 
 /** Sums the play-changing effects of every picked card and every active synergy threshold. */

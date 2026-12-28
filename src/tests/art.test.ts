@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { turnToward } from '../core/facing';
 import { ACTIVE_SKILLS, ENEMY_ARCHETYPES, UNITS, VFX_CONFIG } from '../data';
 import { SPRITE_ART, artDataUrl } from '../game/art';
+import { BAKED_RIGS } from '../game/art/baked';
 import { ASSET_MANIFEST_MAP } from '../game/textures/assetManifest';
 
 const FORBIDDEN =
@@ -15,8 +16,9 @@ describe('sprite art', () => {
     ...ACTIVE_SKILLS.map((skill) => skill.iconKey),
   ];
 
-  it.each(required)('has a drawing for %s', (key) => {
-    expect(SPRITE_ART[key]).toMatch(/^<svg/);
+  it.each(required)('has a drawing or a rendered picture for %s', (key) => {
+    if (SPRITE_ART[key]) expect(SPRITE_ART[key]).toMatch(/^<svg/);
+    else expect(BAKED_RIGS[key], key).toBeDefined();
   });
 
   it.each(Object.keys(SPRITE_ART))('%s is self-contained and listed in the manifest', (key) => {
@@ -41,6 +43,9 @@ describe('skill effects data', () => {
     aoe_heal: ['bloom', 'quake_bloom'],
     pierce_volley: ['arrows', 'laser'],
     void_burst: ['implosion', 'thorns', 'black_hole'],
+    assassinate: ['ice_blades', 'shadow_blades'],
+    summon: ['spores', 'blueprint'],
+    freeze_nova: ['blizzard', 'glacier'],
   };
 
   it('gives every unit its own ultimate look that fits what the ultimate does', () => {

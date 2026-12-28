@@ -4,6 +4,7 @@ import {
   ITEM_TEMPLATES,
   RARITY_LIST,
   SCENERY_CONFIG,
+  SUMMONS,
   UNITS,
 } from '../../data';
 
@@ -108,7 +109,7 @@ const staticEntries: AssetManifestEntry[] = [
   },
 ];
 
-const unitEntries: AssetManifestEntry[] = UNITS.map((unit) => ({
+const unitEntries: AssetManifestEntry[] = [...UNITS, ...SUMMONS].map((unit) => ({
   key: unit.visual.textureKey,
   category: 'unit',
   width: 44,

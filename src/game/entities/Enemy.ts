@@ -1,8 +1,9 @@
 import Phaser from 'phaser';
 import { createBossPhaseState } from '../../core/bossPhase';
 import { type Facing, turnToward } from '../../core/facing';
+import { freezeSeconds } from '../../core/roles';
 import type { EnemyArchetype, EnemyBossConfig } from '../../core/types';
-import { RIG_CONFIG, VFX_CONFIG, t } from '../../data';
+import { CONTROL_CONFIG, RIG_CONFIG, VFX_CONFIG, t } from '../../data';
 import { TEXT_RESOLUTION } from '../renderScale';
 import type { VfxSystem } from '../systems/VfxSystem';
 import { CharacterRig } from './CharacterRig';
@@ -48,6 +49,8 @@ export class Enemy {
   attackTimer = 0.4;
   slamTimer: number;
   stunRemainingSec = 0;
+  private frozen = false;
+  private freezeImmuneSec = 0;
   readonly phaseState = createBossPhaseState();
   /** Time left in a charge; the enemy does nothing else meanwhile. */
   dashRemainingSec = 0;
@@ -196,18 +199,38 @@ export class Enemy {
   }
 
   tickStun(dtSec: number): boolean {
-    if (this.stunRemainingSec <= 0) return false;
+    if (this.stunRemainingSec <= 0) {
+      this.freezeImmuneSec = Math.max(0, this.freezeImmuneSec - dtSec);
+      return false;
+    }
     this.stunRemainingSec = Math.max(0, this.stunRemainingSec - dtSec);
     this.stunBadge.setVisible(this.stunRemainingSec > 0);
-    if (this.stunRemainingSec <= 0) this.resetTint();
+    if (this.stunRemainingSec <= 0) {
+      this.frozen = false;
+      this.resetTint();
+    }
     return this.stunRemainingSec > 0;
   }
 
   applyStun(durationSec: number): void {
     if (!this.alive || durationSec <= 0) return;
     this.stunRemainingSec = Math.max(this.stunRemainingSec, durationSec);
-    this.stunBadge.setVisible(true);
-    this.rig.setTint(0xfde047);
+    this.stunBadge.setText(t(this.frozen ? 'combat.freeze' : 'combat.stun')).setVisible(true);
+    this.rig.setTint(this.controlTint);
+  }
+
+  private get controlTint(): number {
+    return this.frozen ? 0x7dd3fc : 0xfde047;
+  }
+
+  /** Like a stun, but it cannot be repeated right away. Returns whether it took hold. */
+  applyFreeze(wantedSec: number): boolean {
+    const seconds = freezeSeconds(wantedSec, this.isBoss, this.freezeImmuneSec, CONTROL_CONFIG);
+    if (!this.alive || seconds <= 0) return false;
+    this.frozen = true;
+    this.freezeImmuneSec = CONTROL_CONFIG.freezeImmuneSec;
+    this.applyStun(seconds);
+    return true;
   }
 
   enrage(): void {
@@ -288,7 +311,7 @@ export class Enemy {
     if (isCrit || !this.isBoss) this.rig.flinch();
     this.scene.time.delayedCall(70, () => {
       if (this.alive) {
-        if (this.stunRemainingSec > 0) this.rig.setTint(0xfde047);
+        if (this.stunRemainingSec > 0) this.rig.setTint(this.controlTint);
         else this.resetTint();
       }
     });

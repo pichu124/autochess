@@ -696,6 +696,8 @@ export class ExploreCombatScene extends Phaser.Scene {
       this.runState.runLevel,
       UNITS,
       SHOP_CONFIG,
+      Math.random,
+      this.runState.roster.map((unit) => unit.definitionId),
     );
     if (!res.ok) {
       EventBus.emit('world:toast', { text: t('shop.err.insufficientGold'), tone: 'warning' });
@@ -1562,7 +1564,7 @@ export class ExploreCombatScene extends Phaser.Scene {
     if (skill.effect === 'aoe_heal') {
       this.commander.heal(power);
       const healed: Array<AutoUnit | Commander> = [this.commander];
-      for (const unit of this.squad) {
+      for (const unit of this.combat.isActive ? this.combat.fighters : this.squad) {
         if (unit.alive && Math.hypot(unit.x - this.commander.x, unit.y - this.commander.y) <= skill.radius) {
           unit.heal(power);
           healed.push(unit);

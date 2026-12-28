@@ -3,6 +3,7 @@
 import effects
 import heroes
 import monsters
+import recruits
 import scenery
 import squad
 import warden
@@ -56,6 +57,40 @@ CHARACTERS = {
         "scale": 0.94,
         "order": ["wingB", "wingF", "tail", "armF.shoulder", "body", "head", "armF", "armB", "orb"],
     },
+    "unit_frost_fox": {
+        "model": recruits.frost_fox,
+        "stars": UNIT_STARS,
+        "order": ["tail", "cloak", "legB", "legF", "armB", "body", "head", "armF"],
+    },
+    "unit_shadow_stalker": {
+        "model": recruits.shadow_stalker,
+        "stars": UNIT_STARS,
+        "order": ["cloak", "legB", "legF", "armB", "body", "head", "armF"],
+    },
+    "unit_mush_shaman": {
+        "model": recruits.mush_shaman,
+        "stars": UNIT_STARS,
+        "order": ["legB", "legF", "body", "head", "armB", "armF"],
+    },
+    "unit_rune_tinker": {
+        "model": recruits.rune_tinker,
+        "stars": UNIT_STARS,
+        "order": ["legB", "legF", "body", "head", "armB", "armF"],
+    },
+    "unit_frost_oracle": {
+        "model": recruits.frost_oracle,
+        "stars": UNIT_STARS,
+        "scale": 0.97,
+        "order": ["cloak", "legB", "legF", "body", "head", "armB", "armF"],
+    },
+    "unit_ice_bear": {
+        "model": recruits.ice_bear,
+        "stars": UNIT_STARS,
+        "scale": 0.95,
+        "order": ["armF.shoulder", "legB", "legF", "body", "armB", "head", "armF"],
+    },
+    "ally_sprout": {"model": recruits.sprout, "order": ["armB", "legB", "legF", "body", "head", "armF"]},
+    "ally_frost_turret": {"model": recruits.frost_turret, "order": ["body", "head", "armF"]},
     "enemy_mist_slime": {"model": monsters.mist_slime, "scale": 0.82, "order": ["orb", "body", "orb.2"]},
     "enemy_forest_wolf": {
         "model": monsters.forest_wolf,

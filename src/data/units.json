@@ -266,6 +266,212 @@
         "accentColor": "#38bdf8",
         "shape": "hex"
       }
+    },
+    {
+      "id": "frost_fox",
+      "nameKey": "unit.frost_fox.name",
+      "cost": 1,
+      "origins": ["bang_tinh"],
+      "classes": ["sat_thu"],
+      "baseStats": {
+        "hp": 430,
+        "atk": 60,
+        "def": 14,
+        "attackSpeed": 0.98,
+        "range": 62,
+        "moveSpeed": 185,
+        "maxMana": 90,
+        "startingMana": 20,
+        "critChancePct": 22,
+        "critDamagePct": 175
+      },
+      "ultimate": {
+        "id": "frost_cut",
+        "nameKey": "unit.frost_fox.ult.name",
+        "descriptionKey": "unit.frost_fox.ult.desc",
+        "effect": "assassinate",
+        "powerMultiplier": 2.6,
+        "radius": 70,
+        "count": 1
+      },
+      "visual": {
+        "textureKey": "unit_frost_fox",
+        "primaryColor": "#bfe3ff",
+        "accentColor": "#5fb6f5",
+        "shape": "diamond"
+      }
+    },
+    {
+      "id": "mush_shaman",
+      "nameKey": "unit.mush_shaman.name",
+      "cost": 1,
+      "origins": ["rung_sau"],
+      "classes": ["trieu_hoi"],
+      "baseStats": {
+        "hp": 440,
+        "atk": 42,
+        "def": 14,
+        "attackSpeed": 0.72,
+        "range": 200,
+        "moveSpeed": 125,
+        "maxMana": 100,
+        "startingMana": 40,
+        "critChancePct": 8,
+        "critDamagePct": 150
+      },
+      "ultimate": {
+        "id": "call_sprouts",
+        "nameKey": "unit.mush_shaman.ult.name",
+        "descriptionKey": "unit.mush_shaman.ult.desc",
+        "effect": "summon",
+        "powerMultiplier": 1,
+        "radius": 80,
+        "count": 2,
+        "summonId": "sprout"
+      },
+      "visual": {
+        "textureKey": "unit_mush_shaman",
+        "primaryColor": "#e8553d",
+        "accentColor": "#c8ff6a",
+        "shape": "circle"
+      }
+    },
+    {
+      "id": "shadow_stalker",
+      "nameKey": "unit.shadow_stalker.name",
+      "cost": 2,
+      "origins": ["hu_khong"],
+      "classes": ["sat_thu"],
+      "baseStats": {
+        "hp": 500,
+        "atk": 74,
+        "def": 18,
+        "attackSpeed": 1.05,
+        "range": 62,
+        "moveSpeed": 190,
+        "maxMana": 100,
+        "startingMana": 15,
+        "critChancePct": 26,
+        "critDamagePct": 185
+      },
+      "ultimate": {
+        "id": "night_dance",
+        "nameKey": "unit.shadow_stalker.ult.name",
+        "descriptionKey": "unit.shadow_stalker.ult.desc",
+        "effect": "assassinate",
+        "powerMultiplier": 1.9,
+        "radius": 70,
+        "count": 3
+      },
+      "visual": {
+        "textureKey": "unit_shadow_stalker",
+        "primaryColor": "#6f5bb0",
+        "accentColor": "#ff5cf0",
+        "shape": "diamond"
+      }
+    },
+    {
+      "id": "rune_tinker",
+      "nameKey": "unit.rune_tinker.name",
+      "cost": 2,
+      "origins": ["thiet_giap", "bang_tinh"],
+      "classes": ["trieu_hoi"],
+      "baseStats": {
+        "hp": 620,
+        "atk": 56,
+        "def": 28,
+        "attackSpeed": 0.7,
+        "range": 64,
+        "moveSpeed": 115,
+        "maxMana": 110,
+        "startingMana": 40,
+        "critChancePct": 8,
+        "critDamagePct": 150
+      },
+      "ultimate": {
+        "id": "frost_tower",
+        "nameKey": "unit.rune_tinker.ult.name",
+        "descriptionKey": "unit.rune_tinker.ult.desc",
+        "effect": "summon",
+        "powerMultiplier": 1,
+        "radius": 80,
+        "count": 1,
+        "summonId": "frost_turret"
+      },
+      "visual": {
+        "textureKey": "unit_rune_tinker",
+        "primaryColor": "#9db0c9",
+        "accentColor": "#7ee0ff",
+        "shape": "hex"
+      }
+    },
+    {
+      "id": "frost_oracle",
+      "nameKey": "unit.frost_oracle.name",
+      "cost": 3,
+      "origins": ["bang_tinh"],
+      "classes": ["phap_su", "trieu_hoi"],
+      "baseStats": {
+        "hp": 560,
+        "atk": 80,
+        "def": 18,
+        "attackSpeed": 0.78,
+        "range": 215,
+        "moveSpeed": 125,
+        "maxMana": 110,
+        "startingMana": 30,
+        "critChancePct": 12,
+        "critDamagePct": 160
+      },
+      "ultimate": {
+        "id": "blizzard",
+        "nameKey": "unit.frost_oracle.ult.name",
+        "descriptionKey": "unit.frost_oracle.ult.desc",
+        "effect": "freeze_nova",
+        "powerMultiplier": 2.3,
+        "radius": 125,
+        "durationSec": 1.8
+      },
+      "visual": {
+        "textureKey": "unit_frost_oracle",
+        "primaryColor": "#7cc4f8",
+        "accentColor": "#4fd3ff",
+        "shape": "circle"
+      }
+    },
+    {
+      "id": "ice_bear",
+      "nameKey": "unit.ice_bear.name",
+      "cost": 3,
+      "origins": ["bang_tinh"],
+      "classes": ["do_don"],
+      "baseStats": {
+        "hp": 980,
+        "atk": 66,
+        "def": 40,
+        "attackSpeed": 0.66,
+        "range": 70,
+        "moveSpeed": 120,
+        "maxMana": 110,
+        "startingMana": 20,
+        "critChancePct": 10,
+        "critDamagePct": 160
+      },
+      "ultimate": {
+        "id": "glacier_hammer",
+        "nameKey": "unit.ice_bear.ult.name",
+        "descriptionKey": "unit.ice_bear.ult.desc",
+        "effect": "freeze_nova",
+        "powerMultiplier": 2.0,
+        "radius": 105,
+        "durationSec": 1.4
+      },
+      "visual": {
+        "textureKey": "unit_ice_bear",
+        "primaryColor": "#dcebff",
+        "accentColor": "#8fe6ff",
+        "shape": "shield"
+      }
     }
   ],
   "starScaling": {
@@ -273,12 +479,53 @@
     "2": { "hpMult": 1.8, "atkMult": 1.75, "defMult": 1.5, "skillMult": 1.65 },
     "3": { "hpMult": 3.2, "atkMult": 3.0, "defMult": 2.2, "skillMult": 2.75 }
   },
+  "summons": [
+    {
+      "id": "sprout",
+      "nameKey": "summon.sprout.name",
+      "hpPct": 45,
+      "atkPct": 70,
+      "def": 8,
+      "attackSpeed": 0.9,
+      "range": 60,
+      "moveSpeed": 130,
+      "maxAlive": 4,
+      "size": 38,
+      "visual": {
+        "textureKey": "ally_sprout",
+        "primaryColor": "#8a5a30",
+        "accentColor": "#a3e635",
+        "shape": "circle"
+      }
+    },
+    {
+      "id": "frost_turret",
+      "nameKey": "summon.frost_turret.name",
+      "hpPct": 60,
+      "atkPct": 95,
+      "def": 20,
+      "attackSpeed": 0.85,
+      "range": 240,
+      "moveSpeed": 0,
+      "maxAlive": 2,
+      "size": 42,
+      "visual": {
+        "textureKey": "ally_frost_turret",
+        "primaryColor": "#9db0c9",
+        "accentColor": "#7ee0ff",
+        "shape": "hex"
+      }
+    }
+  ],
+  "control": { "bossFreezePct": 45, "freezeImmuneSec": 2.5, "attackFreezeSec": 0.9 },
+  "assassin": { "leapDelaySec": 0.35, "leapSec": 0.32, "landGap": 44 },
   "formation": { "coverReductionPct": 30 },
   "shopConfig": {
     "slotsCount": 5,
     "rerollCost": 2,
     "sellRefundRatio": 0.7,
     "benchCapacity": 8,
+    "ownedWeight": 1.8,
     "tierWeightsByLevel": [
       { "minLevel": 1, "weights": { "1": 75, "2": 22, "3": 3 } },
       { "minLevel": 3, "weights": { "1": 50, "2": 38, "3": 12 } },
