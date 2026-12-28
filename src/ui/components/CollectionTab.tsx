@@ -4,11 +4,37 @@ import { BOND_CONFIG, ITEM_RARITIES, ITEM_TEMPLATES, SYNERGY_MAP, UNITS, UNIT_MA
 import { useGameStore } from '../store/useGameStore';
 import type { StarLevel } from '../../core/types';
 import { BondPanel, UnitPortrait } from './BondPanel';
+import { StatsPanel } from './StatsPanel';
 
 const CELL = 'min-h-[62px] rounded-lg border px-1.5 py-2 text-center text-[11px]';
 const UNKNOWN = `${CELL} border-dashed border-[#24324f] bg-[#0f172a] text-slate-500`;
 
 export function CollectionTab(): React.ReactElement {
+  const [showStats, setShowStats] = useState(false);
+  return (
+    <div className="space-y-2 overflow-y-auto">
+      <div className="grid grid-cols-2 gap-1 rounded-lg bg-[#0b101d] p-1">
+        {[false, true].map((stats) => (
+          <button
+            key={String(stats)}
+            type="button"
+            id={stats ? 'btn-view-stats' : 'btn-view-collection'}
+            aria-pressed={showStats === stats}
+            onClick={() => setShowStats(stats)}
+            className={`min-h-[36px] rounded-md text-xs font-bold transition ${
+              showStats === stats ? 'bg-[#24324f] text-slate-50' : 'text-slate-400 hover:text-slate-200'
+            }`}
+          >
+            {t(stats ? 'stats.title' : 'stats.collection')}
+          </button>
+        ))}
+      </div>
+      {showStats ? <StatsPanel /> : <Collection />}
+    </div>
+  );
+}
+
+function Collection(): React.ReactElement {
   const collection = useGameStore((s) => s.saveState.collection);
   const bonds = useGameStore((s) => s.saveState.bonds);
   const [openUnitId, setOpenUnitId] = useState<string | null>(null);
@@ -20,7 +46,7 @@ export function CollectionTab(): React.ReactElement {
   const seenItems = ITEM_TEMPLATES.filter((item) => collection.items[item.id]).length;
 
   return (
-    <div className="space-y-2 overflow-y-auto">
+    <div className="space-y-2">
       <h3 className="text-sm font-bold text-slate-50">
         {t('collection.units', { seen: seenUnits, total: UNITS.length })}
       </h3>

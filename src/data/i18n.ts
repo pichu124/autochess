@@ -1159,6 +1159,24 @@ export const vi = {
   'duel.failed': 'Không gửi được, bạn chép mã bằng tay nhé.',
   'duel.invite': 'Thi với tôi trong Cờ Tự Động nhé! {rule} · {stage}. Mã: {code} {link}',
   'duel.invite.score': 'Tôi được {score} điểm trong Cờ Tự Động, bạn vượt được không? {rule} · {stage}. Mã: {code} {link}',
+  // Statistics
+  'stats.title': 'Thống kê',
+  'stats.collection': 'Bộ sưu tập',
+  'stats.empty': 'Chơi xong một lượt là có số liệu ở đây.',
+  'stats.runs': 'Lượt chơi',
+  'stats.wins': 'Tỷ lệ thắng',
+  'stats.tower': 'Tầng Tháp cao nhất',
+  'stats.commanders': 'Tỷ lệ thắng theo Chỉ huy',
+  'stats.rate': '{percent}% ({wins}/{runs})',
+  'stats.unused': 'Chưa dùng',
+  'stats.units': 'Tướng dùng nhiều nhất',
+  'stats.times': '{runs} lượt',
+  'stats.history': '{count} lượt gần nhất',
+  'stats.camps': '{result}/{total} trận',
+  'stats.floors': '{floors} tầng',
+  'stats.won': 'Thắng',
+  'stats.lost': 'Thua',
+  'stats.note': 'Tháp Vô Tận không tính vào tỷ lệ thắng. Lượt bỏ dở không được ghi.',
 } as const;
 
 export type I18nKey = keyof typeof vi;

@@ -561,6 +561,16 @@ describe('daily challenge', () => {
     expect(runEnded).toMatchObject({ gold: 0, commanderExp: 0 });
   });
 
+  it('writes every finished run in the history', () => {
+    seed({ highestStageCleared: 1 });
+    const roster = [{ instanceId: 'a', definitionId: 'frost_fox', star: 2 as const, deployed: true }];
+    useGameStore.setState({ runState: { commanderId: 'knight', roster } as unknown as RunState });
+    EventBus.emit('run:ended', { victory: true, stageId: 'stage_1', tier: 0, gold: 5, commanderExp: 9, campsCleared: 4, totalCamps: 4 });
+    const { history, tally } = useGameStore.getState().saveState;
+    expect(history).toMatchObject([{ kind: 'stage', victory: true, commanderId: 'knight', units: [{ id: 'frost_fox', star: 2 }] }]);
+    expect(tally).toEqual({ runs: { knight: 1 }, wins: { knight: 1 }, units: { frost_fox: 1 } });
+  });
+
   it('does not make a stage easier after a lost challenge', () => {
     seed({ highestStageCleared: 1 });
     EventBus.emit('run:ended', {

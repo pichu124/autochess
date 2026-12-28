@@ -12,6 +12,7 @@ export * from './commander';
 export * from './bossPhase';
 export * from './collection';
 export * from './secrets';
+export * from './history';
 export * from './duel';
 export * from './bonds';
 export * from './quests';

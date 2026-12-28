@@ -1550,6 +1550,7 @@
     }
   ],
   "progressionConfig": {
+    "historyKept": 20,
     "starterUnits": ["iron_vanguard", "bark_guardian", "forest_ranger"],
     "startingGold": 10,
     "startingMaxSquadSlots": 3,

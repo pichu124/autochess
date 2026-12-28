@@ -25,6 +25,7 @@ import { recordRunResult } from '../../core/resolve';
 import { RunStorage, hasRunProgress } from '../../core/runSave';
 import { addBonds, chooseLook } from '../../core/bonds';
 import { recordDuel } from '../../core/duel';
+import { recordRun, runRecord } from '../../core/history';
 import { recordSecret } from '../../core/secrets';
 import { applyTowerFloor } from '../../core/tower';
 import { getHighestSelectableTier, getIdleStageIndex } from '../../core/tiers';
@@ -724,6 +725,11 @@ export function bindGameEvents(): () => void {
     }),
     EventBus.on('run:ended', (summary) => {
       useGameStore.setState({ runEnded: summary, shopOpen: false, draftOptions: null, relicOptions: null });
+      const ended = useGameStore.getState();
+      if (ended.runState) {
+        const record = runRecord(ended.runState, summary, Date.now());
+        ended.commitSave(recordRun(ended.saveState, record, PROGRESSION_CONFIG.historyKept));
+      }
       if (summary.challenge) {
         const { dayKey, score, duel } = summary.challenge;
         const state = useGameStore.getState();

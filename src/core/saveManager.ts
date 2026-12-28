@@ -1,7 +1,7 @@
 import { RARITY_ORDER } from './equipment';
 import { recordItems } from './collection';
 import { isValidCell } from './formation';
-import type { ChallengeState, CollectionState, DuelRecord, GridCell, ItemInstance, Rarity, SaveAdapter, SaveState, StorageLike } from './types';
+import type { ChallengeState, CollectionState, DuelRecord, GridCell, ItemInstance, Rarity, RunKind, RunRecord, SaveAdapter, SaveState, StarLevel, StorageLike } from './types';
 
 export const SAVE_SCHEMA_VERSION = 2;
 export const DEFAULT_SAVE_STORAGE_KEY = 'autochess_explorer_save_v1';
@@ -20,6 +20,8 @@ export function createDefaultSaveState(nowTimestamp: number = Date.now()): SaveS
     stats: {},
     achievements: [],
     secretsBeaten: [],
+    history: [],
+    tally: { runs: {}, wins: {}, units: {} },
     duels: [],
     bonds: {},
     outfits: {},
@@ -142,6 +144,38 @@ function sanitizeDuels(raw: unknown): DuelRecord[] {
   return duels;
 }
 
+const RUN_KINDS: ReadonlySet<unknown> = new Set<RunKind>(['stage', 'tower', 'challenge', 'duel']);
+
+function sanitizeHistory(raw: unknown): RunRecord[] {
+  const history: RunRecord[] = [];
+  for (const entry of Array.isArray(raw) ? raw : []) {
+    if (!isRecord(entry) || !RUN_KINDS.has(entry['kind'])) continue;
+    const { kind, stageId, commanderId, units } = entry;
+    if (typeof stageId !== 'string' || typeof commanderId !== 'string' || !Array.isArray(units)) continue;
+    const count = (key: string) => Math.floor(toFiniteNonNegative(entry[key], 0));
+    history.push({
+      at: count('at'),
+      kind: kind as RunKind,
+      stageId,
+      tier: count('tier'),
+      victory: entry['victory'] === true,
+      commanderId,
+      result: count('result'),
+      total: count('total'),
+      units: units.filter(
+        (unit): unit is { id: string; star: StarLevel } => isRecord(unit) && typeof unit['id'] === 'string' && [1, 2, 3].includes(unit['star'] as number),
+      ),
+    });
+  }
+  return history;
+}
+
+function sanitizeTally(raw: unknown): SaveState['tally'] {
+  const source = isRecord(raw) ? raw : {};
+  const counts = (key: string) => sanitizeNumberMap(source[key], {});
+  return { runs: counts('runs'), wins: counts('wins'), units: counts('units') };
+}
+
 function sanitizeFormation(raw: unknown): Record<string, GridCell> {
   const result: Record<string, GridCell> = {};
   for (const [id, cell] of Object.entries(isRecord(raw) ? raw : {})) {
@@ -179,6 +213,8 @@ export function migrateSaveState(raw: unknown, nowTimestamp: number = Date.now()
     stats: sanitizeNumberMap(raw['stats'], {}),
     achievements: sanitizeStrings(raw['achievements']),
     secretsBeaten: sanitizeStrings(raw['secretsBeaten']),
+    history: sanitizeHistory(raw['history']),
+    tally: sanitizeTally(raw['tally']),
     duels: sanitizeDuels(raw['duels']),
     bonds: sanitizeNumberMap(raw['bonds'], {}),
     outfits: Object.fromEntries(

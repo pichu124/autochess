@@ -874,6 +874,8 @@ export interface ResolveConfig {
 }
 
 export interface ProgressionConfig {
+  /** How many runs the history shows. */
+  historyKept: number;
   startingGold: number;
   startingMaxSquadSlots: number;
   maxSquadSlotsCap: number;
@@ -1047,6 +1049,23 @@ export interface DailyChallenge {
   seed: number;
   stageId: string;
   ruleId: string;
+}
+
+export type RunKind = 'stage' | 'tower' | 'challenge' | 'duel';
+
+/** A finished run as the history shows it. */
+export interface RunRecord {
+  at: number;
+  kind: RunKind;
+  stageId: string;
+  tier: number;
+  victory: boolean;
+  commanderId: string;
+  /** Camps won in a stage, floors cleared in the tower, otherwise the score. */
+  result: number;
+  /** Camps of the stage. */
+  total: number;
+  units: Array<{ id: string; star: StarLevel }>;
 }
 
 /** A map and a rule shared with friends. */
@@ -1632,6 +1651,10 @@ export interface SaveState {
   challenge: ChallengeState;
   /** Stages whose hidden boss was beaten. */
   secretsBeaten: string[];
+  /** The last runs, newest first. */
+  history: RunRecord[];
+  /** Counts over all runs; `runs` and `wins` are per Commander. */
+  tally: { runs: Record<string, number>; wins: Record<string, number>; units: Record<string, number> };
   /** Newest first. */
   duels: DuelRecord[];
   /** Points of friendship per kind of unit. */
