@@ -3,7 +3,9 @@ import { recordItems } from './collection';
 import { VETERAN_FIGHTS } from './features';
 import { isValidCell } from './formation';
 import type {
-  MatchRecord, ChallengeState, CollectionState, DuelRecord, GridCell, ItemInstance, Rarity, RunKind, RunRecord, SaveAdapter, SaveState, StarLevel, StorageLike } from './types';
+  MatchRecord,
+  JourneyCarry,
+  JourneyProgress, ChallengeState, CollectionState, DuelRecord, GridCell, ItemInstance, Rarity, RunKind, RunRecord, SaveAdapter, SaveState, StarLevel, StorageLike } from './types';
 
 export const SAVE_SCHEMA_VERSION = 2;
 export const DEFAULT_SAVE_STORAGE_KEY = 'autochess_explorer_save_v1';
@@ -52,11 +54,31 @@ export function createDefaultSaveState(nowTimestamp: number = Date.now()): SaveS
     featuresSeen: [],
     armies: [],
     matches: [],
+    journey: { weekKey: '', leg: 0, paid: 0, won: 0, carry: null },
   };
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+/** A squad that cannot be read sends the player back to the first place of the journey. */
+function sanitizeJourney(raw: unknown): JourneyProgress {
+  const from = isRecord(raw) ? raw : {};
+  const count = (key: string) => Math.floor(toFiniteNonNegative(from[key]));
+  const carry = from['carry'];
+  const isWhole =
+    isRecord(carry) &&
+    ['hpPct', 'gold', 'runLevel', 'runExp', 'maxSquadSlots'].every((key) => Number.isFinite(carry[key])) &&
+    ['roster', 'gearBag', 'relics'].every((key) => Array.isArray(carry[key])) &&
+    ['shop', 'skillLevels', 'squadBuffs', 'draftPickCounts'].every((key) => isRecord(carry[key]));
+  return {
+    weekKey: typeof from['weekKey'] === 'string' ? from['weekKey'] : '',
+    leg: isWhole ? count('leg') : 0,
+    paid: count('paid'),
+    won: count('won'),
+    carry: isWhole ? (carry as unknown as JourneyCarry) : null,
+  };
 }
 
 function sanitizeMatches(raw: unknown): MatchRecord[] {
@@ -271,6 +293,7 @@ export function migrateSaveState(raw: unknown, nowTimestamp: number = Date.now()
     featuresSeen: sanitizeStrings(raw['featuresSeen']),
     armies: sanitizeStrings(raw['armies']),
     matches: sanitizeMatches(raw['matches']),
+    journey: sanitizeJourney(raw['journey']),
   };
 }
 

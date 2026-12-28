@@ -22,11 +22,12 @@ import { LocalStorageSaveAdapter } from '../../core/saveManager';
 import { claimQuest, getDailyQuests, getDayKey, isQuestDone, recordQuestProgress, refreshDaily } from '../../core/quests';
 import { decodeSave } from '../../core/saveCode';
 import { recordRunResult } from '../../core/resolve';
-import { RunStorage, hasRunProgress } from '../../core/runSave';
+import { RunStorage, hasRunProgress, isSquadKnown } from '../../core/runSave';
 import { addBonds, chooseLook } from '../../core/bonds';
 import { recordDuel } from '../../core/duel';
 import { recordRun, runRecord } from '../../core/history';
 import { armyFrom, encodeArmy, keepArmy, recordMatch } from '../../core/army';
+import { journeyFor, journeyOf, recordLeg, weekKeyOf } from '../../core/journey';
 import { VETERAN_FIGHTS, seeFeature } from '../../core/features';
 import { recordSecret } from '../../core/secrets';
 import { applyTowerFloor } from '../../core/tower';
@@ -71,6 +72,7 @@ import {
   TOWER_CONFIG,
   TOWER_STAGE,
   ARENA_STAGE,
+  JOURNEY_CONFIG,
   ARMY_CONFIG,
   ARMY_LISTS,
   STAGES,
@@ -194,6 +196,8 @@ interface GameStoreState {
   /** Starts the challenge of a day, today unless told otherwise. */
   startChallenge: (dayKey?: string) => void;
   startDuel: (duel: Duel) => void;
+  /** Goes on with the journey of this week, or begins it. */
+  startJourney: () => void;
   startMatch: (match: SquadMatch) => void;
   /** Shows the squad of a friend. */
   offerArmy: (code: string) => void;
@@ -512,6 +516,19 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
     EventBus.emit('game:resetStage', { stageId: duel.stageId, tier: 0, challenge: { dayKey: '', ...duel } });
   },
 
+  startJourney: () => {
+    const { saveState } = get();
+    if (saveState.highestStageCleared < JOURNEY_CONFIG.unlockStage) return;
+    const weekKey = weekKeyOf(getDayKey(Date.now()));
+    const progress = journeyOf(saveState, weekKey);
+    const isKnown = progress.carry ? isSquadKnown(progress.carry, RUN_CONTENT) : progress.leg === 0;
+    const leg = isKnown ? progress.leg : 0;
+    if (!isKnown) get().commitSave({ ...saveState, journey: { ...progress, leg: 0, carry: null } });
+    const { stageId } = journeyFor(weekKey, JOURNEY_CONFIG, CHALLENGE_CONFIG).legs[leg]!;
+    set({ hubTab: null, selectedItemId: null, runEnded: null, resumeOffer: null });
+    EventBus.emit('game:resetStage', { stageId, tier: 0, journey: { weekKey, leg } });
+  },
+
   startMatch: (match) => {
     set({ hubTab: null, selectedItemId: null, runEnded: null, resumeOffer: null, armyOffer: null });
     EventBus.emit('game:resetStage', { stageId: ARENA_STAGE.id, tier: 0, match });
@@ -787,6 +804,14 @@ export function bindGameEvents(): () => void {
         const result = recordChallenge(state.saveState, dayKey, score, summary.victory, CHALLENGE_CONFIG);
         state.commitSave(result.gold > 0 ? addStat(result.saveState, 'challengesWon') : result.saveState);
         useGameStore.setState({ runEnded: { ...summary, gold: result.gold, commanderExp: 0, challenge: { ...summary.challenge, isRecord: result.isRecord } } });
+        return;
+      }
+      if (summary.journey) {
+        const { carry, ...place } = summary.journey;
+        const state = useGameStore.getState();
+        const result = carry && recordLeg(state.saveState, place, carry, JOURNEY_CONFIG);
+        if (result) state.commitSave(result.saveState);
+        useGameStore.setState({ runEnded: { ...summary, gold: result?.gold ?? 0, commanderExp: 0 } });
         return;
       }
       if (summary.stageId === TOWER_STAGE.id) return;

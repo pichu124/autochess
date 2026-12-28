@@ -1,7 +1,17 @@
 import { getDefaultBrowserStorage } from './saveManager';
-import type { RunContent, RunSnapshot, StorageLike } from './types';
+import type { RunContent, RunSnapshot, RunState, StorageLike } from './types';
 
 const RUN_STORAGE_KEY = 'autochess_explorer_run_v1';
+
+/** Whether this version still has everything the squad consists of. */
+export function isSquadKnown({ roster, relics, gearBag }: Pick<RunState, 'roster' | 'relics' | 'gearBag'>, content: RunContent): boolean {
+  return (
+    roster.length > 0 &&
+    roster.every((unit) => content.units.has(unit.definitionId)) &&
+    relics.every((id) => content.relics.has(id)) &&
+    gearBag.every((id) => content.gear.has(id))
+  );
+}
 
 /** Null when the text is damaged or refers to content this version no longer has. */
 export function parseRunSnapshot(text: string, content: RunContent): RunSnapshot | null {
@@ -15,10 +25,7 @@ export function parseRunSnapshot(text: string, content: RunContent): RunSnapshot
       Number.isFinite(raw.seed) &&
       [commander.x, commander.y, commander.hpPct].every(Number.isFinite) &&
       Array.isArray(raw.loot) &&
-      runState.roster.length > 0 &&
-      runState.roster.every((unit) => content.units.has(unit.definitionId)) &&
-      runState.relics.every((id) => content.relics.has(id)) &&
-      runState.gearBag.every((id) => content.gear.has(id)) &&
+      isSquadKnown(runState, content) &&
       runState.clearedCampIds.every((id) => camps.includes(id)) &&
       !runState.bossDefeated;
     if (!isKnown) return null;

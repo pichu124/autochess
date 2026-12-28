@@ -984,6 +984,7 @@ export interface RunState {
   challenge?: ChallengeProgress;
   /** Two squads against each other, as codes. */
   match?: SquadMatch;
+  journey?: JourneyPlace;
   /** Only in a stage with a gate to hold. */
   siege?: SiegeProgress;
 }
@@ -1299,6 +1300,7 @@ export interface AchievementDefinition {
     | QuestMetric
     | FeatMetric
     | 'challengesWon'
+    | 'journeysWon'
     | 'commandersWon'
     | 'towerBest'
     | 'highestStageCleared'
@@ -1707,6 +1709,7 @@ export interface SaveState {
   /** Codes of the squads of past runs, the newest first. */
   armies: string[];
   matches: MatchRecord[];
+  journey: JourneyProgress;
 }
 
 export interface IdleRewardPreview {
@@ -1734,6 +1737,54 @@ export interface SaveAdapter {
 
 /** A move or habit of an enemy that a squad should be ready for. */
 export type DangerId = 'ranged' | EnemyBehavior['kind'] | 'slam' | BossAbility['kind'];
+
+/** Three places of one week, played with the same squad. */
+export interface Journey {
+  weekKey: string;
+  ruleId: string;
+  legs: Array<{ stageId: string; seed: number }>;
+}
+
+export interface JourneyPlace {
+  weekKey: string;
+  leg: number;
+}
+
+export interface JourneyCarry
+  extends Pick<
+    RunState,
+    | 'commanderId'
+    | 'gold'
+    | 'runLevel'
+    | 'runExp'
+    | 'maxSquadSlots'
+    | 'roster'
+    | 'gearBag'
+    | 'relics'
+    | 'shop'
+    | 'skillLevels'
+    | 'squadBuffs'
+    | 'draftPickCounts'
+  > {
+  /** Health of the Commander on arrival. */
+  hpPct: number;
+}
+
+export interface JourneyProgress extends JourneyPlace {
+  /** Places that have paid this week. */
+  paid: number;
+  won: number;
+  carry: JourneyCarry | null;
+}
+
+export interface JourneyConfig {
+  unlockStage: number;
+  /** Health the Commander gets back between two places. */
+  restPct: number;
+  /** `strength` multiplies the enemies, as the squad keeps growing. */
+  legs: Array<{ strength: number; gold: number }>;
+  rules: ChallengeRule[];
+}
 
 export interface ArmyUnit {
   id: string;

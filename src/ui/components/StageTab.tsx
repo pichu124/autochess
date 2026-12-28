@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { challengeFor } from '../../core/challenge';
 import { getDayKey } from '../../core/quests';
 import { isStageUnlocked } from '../../core/progression';
@@ -6,6 +6,7 @@ import { getHighestSelectableTier, getTierModifiers } from '../../core/tiers';
 import { resolveModifiers, resolveStacks } from '../../core/resolve';
 import { CHALLENGE_CONFIG, ENEMY_MAP, PROGRESSION_CONFIG, STAGE_MAP, STAGES, TIER_CONFIG, TOWER_CONFIG, TOWER_STAGE, t } from '../../data';
 import { ArmyCard } from './ArmyCard';
+import { JourneyCard } from './JourneyCard';
 import { DuelCard } from './DuelCard';
 import { CommanderPicker } from './CommanderPicker';
 import { useGameStore } from '../store/useGameStore';
@@ -148,7 +149,49 @@ function ChallengeCard(): React.ReactElement {
   );
 }
 
+/** The campaign on one side, every other way to play on the other. */
 export function StageTab(): React.ReactElement {
+  const invited = useGameStore((s) => s.duelOffer !== null || s.armyOffer !== null);
+  const inMode = useGameStore((s) => Boolean(s.runState?.challenge || s.runState?.tower || s.runState?.match || s.runState?.journey));
+  const [showModes, setShowModes] = useState(inMode || invited);
+  useEffect(() => {
+    if (invited) setShowModes(true);
+  }, [invited]);
+
+  return (
+    <div className="space-y-2 overflow-y-auto">
+      <div className="grid grid-cols-2 gap-1 rounded-lg bg-[#0b101d] p-1">
+        {[false, true].map((modes) => (
+          <button
+            key={String(modes)}
+            type="button"
+            id={modes ? 'btn-view-modes' : 'btn-view-campaign'}
+            aria-pressed={showModes === modes}
+            onClick={() => setShowModes(modes)}
+            className={`min-h-[36px] rounded-md text-xs font-bold transition ${
+              showModes === modes ? 'bg-[#24324f] text-slate-50' : 'text-slate-400 hover:text-slate-200'
+            }`}
+          >
+            {t(modes ? 'stage.modes' : 'stage.campaign')}
+          </button>
+        ))}
+      </div>
+      {showModes ? (
+        <>
+          <JourneyCard />
+          <ChallengeCard />
+          <TowerCard />
+          <DuelCard />
+          <ArmyCard />
+        </>
+      ) : (
+        <Campaign />
+      )}
+    </div>
+  );
+}
+
+function Campaign(): React.ReactElement {
   const saveState = useGameStore((s) => s.saveState);
   const { highestStageCleared } = saveState;
   const maxTier = getHighestSelectableTier(saveState, STAGES.length, TIER_CONFIG);
@@ -156,21 +199,14 @@ export function StageTab(): React.ReactElement {
   // Opens on the hardest tier already beaten, which is the one most players come back to.
   const [tier, setTier] = useState(() => Math.max(currentTier, saveState.highestTierCleared));
   const currentStageId = useGameStore((s) => s.runState?.stageId);
-  const inChallenge = useGameStore((s) => s.runState?.challenge !== undefined);
+  const inChallenge = useGameStore((s) => Boolean(s.runState?.challenge || s.runState?.journey));
   const startStage = useGameStore((s) => s.startStage);
 
   return (
-    <div className="space-y-2 overflow-y-auto">
+    <div className="space-y-2">
       <p className="text-[11px] text-slate-400">{t('stage.restartHint')}</p>
 
       <CommanderPicker />
-
-      <ChallengeCard />
-      <DuelCard />
-      <ArmyCard />
-
-      <TowerCard />
-
       <TierPicker tier={tier} maxTier={maxTier} onChange={setTier} />
 
       {STAGES.map((stage) => {

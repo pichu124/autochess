@@ -10,6 +10,7 @@ import eventsJson from './events.json';
 import feelJson from './feel.json';
 import gearJson from './gear.json';
 import goalsJson from './goals.json';
+import journeyJson from './journey.json';
 import armyJson from './army.json';
 import adviceJson from './advice.json';
 import featuresJson from './features.json';
@@ -25,6 +26,7 @@ import vfxJson from './vfx.json';
 import type {
   AdviceConfig,
   ArmyConfig,
+  JourneyConfig,
   ArmyLists,
   AdviceId,
   FeatureDefinition,
@@ -207,6 +209,7 @@ export const RARITY_LIST: Rarity[] = ['common', 'uncommon', 'rare', 'epic', 'leg
 export { vi, t } from './i18n';
 export type { I18nKey } from './i18n';
 
+export const JOURNEY_CONFIG = journeyJson as JourneyConfig;
 export const ARMY_CONFIG: ArmyConfig = armyJson;
 /** The order is part of the codes. */
 export const ARMY_LISTS: ArmyLists = { units: Object.keys(UNIT_MAP), gear: Object.keys(GEAR_MAP) };

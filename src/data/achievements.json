@@ -9,6 +9,8 @@
     { "id": "tower_10", "metric": "towerBest", "target": 10, "rewardGold": 100, "outfitId": "jade" },
     { "id": "tower_25", "metric": "towerBest", "target": 25, "rewardGold": 300 },
     { "id": "challenger", "metric": "challengesWon", "target": 5, "rewardGold": 200, "outfitId": "rose" },
+    { "id": "traveller", "metric": "journeysWon", "target": 1, "rewardGold": 150, "outfitId": "aurora" },
+    { "id": "wanderer", "metric": "journeysWon", "target": 4, "rewardGold": 300, "outfitId": "ember" },
     { "id": "hard_way", "metric": "highestTierCleared", "target": 3, "rewardGold": 300 },
     { "id": "merger", "metric": "unitsMerged", "target": 100, "rewardGold": 120 },
     { "id": "explorer", "metric": "chestsOpened", "target": 50, "rewardGold": 120 },
@@ -21,6 +23,8 @@
     { "id": "night", "color": "#334155", "dye": { "hue": 222, "saturation": 0.28, "lightness": 0.6 } },
     { "id": "snow", "color": "#e8eef7", "dye": { "hue": 212, "saturation": 0.25, "lightness": 1.9 } },
     { "id": "jade", "color": "#14b8a6", "dye": { "hue": 174, "saturation": 0.95, "lightness": 1.0 } },
-    { "id": "rose", "color": "#f472b6", "dye": { "hue": 330, "saturation": 0.95, "lightness": 1.4 } }
+    { "id": "rose", "color": "#f472b6", "dye": { "hue": 330, "saturation": 0.95, "lightness": 1.4 } },
+    { "id": "aurora", "color": "#22d3ee", "dye": { "hue": 190, "saturation": 1.0, "lightness": 1.3 } },
+    { "id": "ember", "color": "#f97316", "dye": { "hue": 20, "saturation": 1.1, "lightness": 1.1 } }
   ]
 }

@@ -45,6 +45,7 @@ import { countSpawns, fightPower, rateFight } from '../../core/scout';
 import { advanceSecret, secretSpot } from '../../core/secrets';
 import { bondModifiers, lookOf } from '../../core/bonds';
 import { decodeArmy, foeArchetype, rosterOf } from '../../core/army';
+import { carriedRun, continueRun, journeyFor, journeyOf, journeyRule } from '../../core/journey';
 import { isFeatureOpen } from '../../core/features';
 import { startSiege, waveGroups } from '../../core/siege';
 import { campStrength, generateRunStage } from '../../core/stageGen';
@@ -58,6 +59,8 @@ import { buildTowerFloor, prizeGold, rollDoor, slotsAfterFloor, towerFloorReward
 import type {
   Duel,
   SquadMatch,
+  JourneyCarry,
+  JourneyPlace,
   ActiveSkillDefinition,
   CampDefinition,
   CampEnemySpawn,
@@ -129,6 +132,7 @@ import {
   TOWER_CONFIG,
   TOWER_STAGE,
   ARENA_STAGE,
+  JOURNEY_CONFIG,
   ARMY_CONFIG,
   ARMY_LISTS,
   SYNERGIES,
@@ -242,6 +246,7 @@ interface SceneInitData {
   tier?: number;
   challenge?: DailyChallenge & Partial<Duel>;
   match?: SquadMatch;
+  journey?: JourneyPlace;
   resume?: RunSnapshot | null;
 }
 
@@ -282,6 +287,8 @@ export class ExploreCombatScene extends Phaser.Scene {
   private lavaWarnedAt = -Infinity;
   private eliteCampId: string | null = null;
   private challenge: (DailyChallenge & Partial<Duel>) | null = null;
+  /** Set while on the journey of the week. */
+  private journey: JourneyPlace | null = null;
   /** Set while two squads fight each other. */
   private match: SquadMatch | null = null;
   private rule: ChallengeRule | null = null;
@@ -374,9 +381,14 @@ export class ExploreCombatScene extends Phaser.Scene {
         ? { dayKey: '', ...played.duel }
         : challengeFor(played.dayKey, CHALLENGE_CONFIG)
       : (data.challenge ?? null);
-    this.rule = challengeRule(this.challenge?.ruleId, CHALLENGE_CONFIG);
-    const base = this.challenge ? challengeStage(saved, CHALLENGE_CONFIG) : saved;
-    this.layoutSeed = this.resume?.seed ?? this.challenge?.seed ?? Math.floor(Math.random() * 0xffffffff);
+    this.journey = (this.resume ? this.resume.runState.journey : data.journey) ?? null;
+    const way = this.journey && journeyFor(this.journey.weekKey, JOURNEY_CONFIG, CHALLENGE_CONFIG);
+    this.rule = way ? journeyRule(way.ruleId, JOURNEY_CONFIG) : challengeRule(this.challenge?.ruleId, CHALLENGE_CONFIG);
+    const leveled = this.challenge || way ? challengeStage(saved, CHALLENGE_CONFIG) : saved;
+    const base = this.journey
+      ? { ...leveled, enemyStatScale: leveled.enemyStatScale * JOURNEY_CONFIG.legs[this.journey.leg]!.strength }
+      : leveled;
+    this.layoutSeed = this.resume?.seed ?? this.challenge?.seed ?? way?.legs[this.journey!.leg]!.seed ?? Math.floor(Math.random() * 0xffffffff);
     // The tower is one fixed arena, with nothing to rearrange.
     const { stage, eventPoints, eliteCampId, terrain } =
       base === TOWER_STAGE || base === ARENA_STAGE
@@ -463,6 +475,7 @@ export class ExploreCombatScene extends Phaser.Scene {
     EventBus.emit('meta:syncRequested');
     if (this.resume) this.runState = this.resume.runState;
     else this.initRunState();
+    const carry = this.resume ? null : this.arriveFromJourney();
 
     this.leader = commanderOf(this.runState.commanderId, COMMANDERS);
     this.skills = this.leader.skills.flatMap((id) => SKILL_MAP[id] ?? []);
@@ -498,6 +511,7 @@ export class ExploreCombatScene extends Phaser.Scene {
     const look = dressCharacter(this, this.leader.textureKey, this.leader.cloth, outfitOf(this.saveState, this.leader.id, OUTFITS));
     this.commander = new Commander(this, this.stage.spawnPoint.x, this.stage.spawnPoint.y, this.computeCommanderStats(), look);
     this.commander.onFatal = () => this.usePhoenix();
+    if (carry) this.commander.setHpPct(carry.hpPct);
     this.syncSquadVisuals();
     if (this.stage.siege) this.prepareSiege(this.stage.siege);
     else this.spawnCamps();
@@ -529,8 +543,8 @@ export class ExploreCombatScene extends Phaser.Scene {
 
     // EventBus bindings
     this.unsubscribers.push(
-      EventBus.on('game:resetStage', ({ stageId, tier, challenge, match }) => {
-        this.scene.restart({ stageId, tier, challenge, match });
+      EventBus.on('game:resetStage', ({ stageId, tier, challenge, match, journey }) => {
+        this.scene.restart({ stageId, tier, challenge, match, journey });
       }),
       EventBus.on('siege:callWave', () => {
         if (this.isPaused || this.runEnded || this.bossIntro || !this.siege || this.combat.isActive) return;
@@ -612,7 +626,7 @@ export class ExploreCombatScene extends Phaser.Scene {
       this.resume = null;
       this.openNextDraft();
     } else if (this.rule) {
-      EventBus.emit('world:toast', { text: t(`challenge.rule.${this.rule.id}.desc`), tone: 'warning' });
+      EventBus.emit('world:toast', { text: t(`${this.journey ? 'journey' : 'challenge'}.rule.${this.rule.id}.desc`), tone: 'warning' });
     } else if (this.resolve > 0) {
       EventBus.emit('world:toast', { text: t('resolve.toast', resolveModifiers(this.resolve, PROGRESSION_CONFIG.resolve) as Record<string, number>), tone: 'heal' });
     }
@@ -657,6 +671,24 @@ export class ExploreCombatScene extends Phaser.Scene {
         tower: { floor: 1, bossId: null, fighting: false, bestBefore: this.saveState.towerBest, gold: 0, exp: 0 },
       }),
     };
+  }
+
+  /** Takes over the squad that won the last place of the journey. */
+  private arriveFromJourney(): JourneyCarry | null {
+    if (!this.journey) return null;
+    this.runState = { ...this.runState, journey: this.journey };
+    const { leg, carry } = journeyOf(this.saveState, this.journey.weekKey);
+    if (!carry || leg !== this.journey.leg) return null;
+    this.runState = continueRun(this.runState, carry);
+    return carry;
+  }
+
+  /** What a journey adds to the summary of a run. */
+  private journeyResult(victory: boolean): Pick<GameEvents['run:ended'], 'journey'> {
+    if (!this.journey) return {};
+    const { hp, maxHp } = this.commander;
+    const carry = victory ? carriedRun(this.runState, this.stage.boss.goldReward, (hp / maxHp) * 100, JOURNEY_CONFIG) : null;
+    return { journey: { ...this.journey, carry } };
   }
 
   /** A match is fought with a finished squad and nothing to buy. */
@@ -788,7 +820,7 @@ export class ExploreCombatScene extends Phaser.Scene {
   }
 
   private get resolve(): number {
-    if (this.challenge || this.match) return 0;
+    if (this.challenge || this.match || this.journey) return 0;
     return resolveStacks(this.saveState.losses, this.stage.id, this.tier);
   }
 
@@ -2341,6 +2373,7 @@ export class ExploreCombatScene extends Phaser.Scene {
         stageId: this.stage.id,
         tier: this.tier,
         ...this.challengeResult(false),
+        ...this.journeyResult(false),
         ...(this.match && { match: this.match }),
         gold: this.runState.gold,
         commanderExp: 0,
@@ -2399,7 +2432,7 @@ export class ExploreCombatScene extends Phaser.Scene {
       );
       const expEarned = Math.round(bossDef.expReward * this.tierMods.rewardMult);
       // A challenge has its own reward and does not open stages.
-      if (!this.challenge) {
+      if (!this.challenge && !this.journey) {
         EventBus.emit('stage:completed', { stageId: this.stage.id, tier: this.tier, goldEarned, expEarned });
       }
       this.startFinale({
@@ -2407,6 +2440,7 @@ export class ExploreCombatScene extends Phaser.Scene {
         stageId: this.stage.id,
         tier: this.tier,
         ...this.challengeResult(true),
+        ...this.journeyResult(true),
         gold: goldEarned,
         commanderExp: expEarned,
         campsCleared: this.runState.clearedCampIds.length,

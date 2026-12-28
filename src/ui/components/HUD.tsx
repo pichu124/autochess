@@ -16,6 +16,7 @@ import {
   SKILL_MAP,
   ENEMY_MAP,
   FEATURES,
+  JOURNEY_CONFIG,
   FEEL_CONFIG,
   PROGRESSION_CONFIG,
   QUEST_CONFIG,
@@ -54,6 +55,7 @@ export function HUD(): React.ReactElement {
   const activeMobileDrawer = useGameStore((s) => s.activeMobileDrawer);
   const setActiveMobileDrawer = useGameStore((s) => s.setActiveMobileDrawer);
   const startStage = useGameStore((s) => s.startStage);
+  const startJourney = useGameStore((s) => s.startJourney);
   const startChallenge = useGameStore((s) => s.startChallenge);
   const startDuel = useGameStore((s) => s.startDuel);
   const toggleSetting = useGameStore((s) => s.toggleSetting);
@@ -73,7 +75,8 @@ export function HUD(): React.ReactElement {
   const challenge = runState?.challenge ?? null;
   const duelBest = challenge?.duel ? duelRecord(saveState, challenge.duel) : null;
   const duelTarget = Math.max(challenge?.duel?.target ?? 0, duelBest?.target ?? 0);
-  const nextStage = challenge || runState?.match ? undefined : STAGES.find((entry) => entry.index === stage.index + 1);
+  const journey = runState?.journey;
+  const nextStage = challenge || runState?.match || journey ? undefined : STAGES.find((entry) => entry.index === stage.index + 1);
   const latestArmy = saveState.armies[0];
   const tower = runState?.tower;
   const match = runState?.match;
@@ -84,7 +87,7 @@ export function HUD(): React.ReactElement {
   const towerCleared = (tower?.floor ?? 1) - 1;
   const tier = runState?.tier ?? 0;
   const nextTier =
-    !challenge && !runState?.match && !nextStage && tier < getHighestSelectableTier(saveState, STAGES.length, TIER_CONFIG)
+    !challenge && !runState?.match && !journey && !nextStage && tier < getHighestSelectableTier(saveState, STAGES.length, TIER_CONFIG)
       ? tier + 1
       : null;
   const runLevel = runState?.runLevel ?? 1;
@@ -143,6 +146,7 @@ export function HUD(): React.ReactElement {
   const handleReset = () => {
     if (runState?.challenge?.duel) startDuel({ ...runState.challenge.duel, target: duelTarget });
     else if (runState?.challenge) startChallenge();
+    else if (runState?.journey) startJourney();
     else startStage(stageId);
   };
 
@@ -526,7 +530,9 @@ export function HUD(): React.ReactElement {
                   : t('run.defeat.title')}
             </h2>
             <p className="text-xs leading-relaxed text-slate-300">
-              {match
+              {journey && runEnded.victory
+                ? t(journey.leg + 1 < JOURNEY_CONFIG.legs.length ? 'journey.legWon' : 'journey.won', { leg: journey.leg + 1, total: JOURNEY_CONFIG.legs.length })
+                : match
                 ? t(runEnded.victory ? 'army.won' : 'army.lost')
                 : runEnded.challenge && challenge?.duel
                 ? duelTarget > 0
@@ -590,6 +596,16 @@ export function HUD(): React.ReactElement {
                 {t('duel.challenge')}
               </button>
             )}
+            {journey && runEnded.victory && journey.leg + 1 < JOURNEY_CONFIG.legs.length && (
+              <button
+                type="button"
+                id="btn-run-journey"
+                onClick={startJourney}
+                className="w-full rounded-xl bg-emerald-400 py-2 text-sm font-bold text-slate-950 transition hover:bg-emerald-300"
+              >
+                {t('journey.goOn')}
+              </button>
+            )}
             {runEnded.victory && nextStage && (
               <button
                 type="button"
@@ -611,7 +627,7 @@ export function HUD(): React.ReactElement {
               </button>
             )}
             {!runEnded.victory && !tower && !match && <LossAdvice />}
-            <button
+            {!(journey && runEnded.victory) && <button
               type="button"
               id="btn-run-retry"
               onClick={handleReset}
@@ -622,7 +638,7 @@ export function HUD(): React.ReactElement {
               }`}
             >
               {t(match ? 'army.again' : 'run.retry')}
-            </button>
+            </button>}
             {latestArmy && !match && (
               <button
                 type="button"

@@ -1,0 +1,16 @@
+{
+  "unlockStage": 2,
+  "restPct": 40,
+  "legs": [
+    { "strength": 0.8, "gold": 40 },
+    { "strength": 1.6, "gold": 60 },
+    { "strength": 2.6, "gold": 120 }
+  ],
+  "rules": [
+    { "id": "caravan", "startingGold": 26, "goldPct": 25, "extraEnemies": 1 },
+    { "id": "hunger", "goldPct": -30, "squad": { "hpPct": 20, "atkPct": 20 } },
+    { "id": "storm", "squad": { "attackSpeedPct": 25, "manaRegenPct": 30 }, "enemyAttackSpeedPct": 25 },
+    { "id": "guards", "allElite": true, "enemyStatPct": -15 },
+    { "id": "old_road", "maxUnitCost": 2, "squad": { "hpPct": 22, "atkPct": 22 } }
+  ]
+}

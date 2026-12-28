@@ -4,12 +4,12 @@ import type { ChallengeConfig, ChallengeRule, DailyChallenge, SaveState, StageDe
 const DAY_MS = 86_400_000;
 
 /** Days since 1970 of a calendar day such as "2026-12-28". */
-function dayNumber(dayKey: string): number {
+export function dayNumber(dayKey: string): number {
   return Math.round((Date.parse(`${dayKey}T00:00:00Z`) || 0) / DAY_MS);
 }
 
 /** Order in which one round goes through all rules; each round is shuffled anew. */
-function ruleOfDay(day: number, rules: readonly ChallengeRule[]): string {
+export function ruleOfTurn(day: number, rules: readonly ChallengeRule[]): string {
   const shuffled = (round: number): string[] => {
     const rng = createSeededRng(round * 7919 + 17);
     const left = rules.map((rule) => rule.id);
@@ -29,7 +29,7 @@ export function challengeFor(dayKey: string, config: ChallengeConfig): DailyChal
   const day = dayNumber(dayKey);
   const rng = createSeededRng(day * 104_729 + 3);
   const seed = Math.floor(rng() * 0xffffffff);
-  return { dayKey, seed, stageId: config.stages[Math.floor(rng() * config.stages.length)]!.id, ruleId: ruleOfDay(day, config.rules) };
+  return { dayKey, seed, stageId: config.stages[Math.floor(rng() * config.stages.length)]!.id, ruleId: ruleOfTurn(day, config.rules) };
 }
 
 export function challengeRule(id: string | undefined, config: ChallengeConfig): ChallengeRule | null {

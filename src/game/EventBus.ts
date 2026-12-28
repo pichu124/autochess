@@ -1,6 +1,8 @@
 import type {
   Duel,
   SquadMatch,
+  JourneyCarry,
+  JourneyPlace,
   DailyChallenge,
   FightReport,
   DraftOption,
@@ -89,7 +91,7 @@ export interface GameEvents {
   'world:chestOpened': { chestId: string; gold: number; exp: number; item?: ItemInstance };
   'world:shrineUsed': { shrineId: string; healAmount: number };
   'world:toast': { text: string; tone: 'info' | 'loot' | 'heal' | 'warning' };
-  'game:resetStage': { stageId: string; tier: number; challenge?: DailyChallenge; match?: SquadMatch };
+  'game:resetStage': { stageId: string; tier: number; challenge?: DailyChallenge; match?: SquadMatch; journey?: JourneyPlace };
   'combat:status': {
     active: boolean;
     campId: string | null;
@@ -116,6 +118,8 @@ export interface GameEvents {
     /** `dayKey` is empty for a duel; `duel` lets friends play the same. */
     challenge?: { dayKey: string; score: number; isRecord?: boolean; duel?: Duel };
     match?: SquadMatch;
+    /** `carry` is what goes on to the next place; null after a defeat. */
+    journey?: JourneyPlace & { carry: JourneyCarry | null };
   };
 }
 
