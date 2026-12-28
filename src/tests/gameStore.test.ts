@@ -3,7 +3,8 @@ import { COMMANDER_TARGET_ID } from '../core/equipment';
 import { createDefaultSaveState } from '../core/saveManager';
 import type { ItemInstance, RunState, SaveState } from '../core/types';
 import { getDailyQuests, getDayKey } from '../core/quests';
-import { QUEST_CONFIG, STAGES, TOWER_STAGE, TUTORIAL_STEPS } from '../data';
+import { challengeFor } from '../core/challenge';
+import { CHALLENGE_CONFIG, QUEST_CONFIG, STAGES, TOWER_STAGE, TUTORIAL_STEPS } from '../data';
 import { EventBus } from '../game/EventBus';
 import { bindGameEvents, useGameStore } from '../ui/store/useGameStore';
 
@@ -475,5 +476,53 @@ describe('fight report', () => {
     expect(useGameStore.getState().fightReport).toBeNull();
     stop();
     unbind();
+  });
+});
+
+describe('daily challenge', () => {
+  const day = getDayKey(NOW);
+  let unbind: () => void;
+  beforeEach(() => {
+    unbind = bindGameEvents();
+  });
+  afterEach(() => {
+    unbind();
+    useGameStore.setState({ runState: null, runEnded: null });
+  });
+
+  it("starts today's challenge once the first stage is beaten", () => {
+    const started = vi.fn();
+    const off = EventBus.on('game:resetStage', started);
+    seed();
+    useGameStore.getState().startChallenge(day);
+    expect(started).not.toHaveBeenCalled();
+    seed({ highestStageCleared: CHALLENGE_CONFIG.unlockStage });
+    useGameStore.getState().startChallenge(day);
+    const challenge = challengeFor(day, CHALLENGE_CONFIG);
+    expect(started).toHaveBeenCalledWith({ stageId: challenge.stageId, tier: 0, challenge });
+    off();
+  });
+
+  it('scores a finished try and leaves the campaign alone', () => {
+    seed({ highestStageCleared: 1 });
+    EventBus.emit('run:ended', {
+      victory: true, stageId: 'stage_2', tier: 0, gold: 0, commanderExp: 380, campsCleared: 5, totalCamps: 5,
+      challenge: { dayKey: day, score: 900 },
+    });
+    const { saveState, runEnded } = useGameStore.getState();
+    expect(saveState.challenge).toMatchObject({ best: 900, tries: 1, won: true });
+    expect(saveState.commander.gold).toBe(CHALLENGE_CONFIG.firstWinGold);
+    expect(saveState.highestStageCleared).toBe(1);
+    expect(runEnded?.commanderExp).toBe(0);
+    expect(runEnded?.challenge).toMatchObject({ score: 900, isRecord: true });
+  });
+
+  it('does not make a stage easier after a lost challenge', () => {
+    seed({ highestStageCleared: 1 });
+    EventBus.emit('run:ended', {
+      victory: false, stageId: 'stage_1', tier: 0, gold: 0, commanderExp: 0, campsCleared: 1, totalCamps: 4,
+      challenge: { dayKey: day, score: 100 },
+    });
+    expect(useGameStore.getState().saveState.losses).toEqual({});
   });
 });

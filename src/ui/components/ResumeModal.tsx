@@ -8,12 +8,15 @@ export function ResumeModal(): React.ReactElement | null {
   const isReady = useGameStore((s) => s.runState !== null);
   const close = useGameStore((s) => s.closeResumeOffer);
   const startStage = useGameStore((s) => s.startStage);
+  const startChallenge = useGameStore((s) => s.startChallenge);
   const stage = offer && STAGE_MAP[offer.stageId];
   if (!offer || !stage || !isReady) return null;
 
-  const { runLevel: level, tower, tier } = offer;
+  const { runLevel: level, tower, tier, challenge } = offer;
   const units = offer.roster.length;
-  const place = tier > 0 ? `${t(stage.nameKey)} · ${t('tier.label', { tier })}` : t(stage.nameKey);
+  const place = challenge
+    ? `${t('challenge.badge')} · ${t(`challenge.rule.${challenge.ruleId}.name`)}`
+    : tier > 0 ? `${t(stage.nameKey)} · ${t('tier.label', { tier })}` : t(stage.nameKey);
 
   return (
     <div className="pointer-events-auto absolute inset-0 z-[65] flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm">
@@ -45,7 +48,7 @@ export function ResumeModal(): React.ReactElement | null {
         <button
           type="button"
           id="btn-discard-run"
-          onClick={() => startStage(offer.stageId, tier)}
+          onClick={() => (challenge ? startChallenge() : startStage(offer.stageId, tier))}
           className="w-full rounded-xl border border-[#334155] bg-[#162038] py-2 text-xs font-semibold text-slate-200 transition hover:bg-[#1e2c4d]"
         >
           {t('resume.restart')}

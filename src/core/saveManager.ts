@@ -1,7 +1,7 @@
 import { RARITY_ORDER } from './equipment';
 import { recordItems } from './collection';
 import { isValidCell } from './formation';
-import type { CollectionState, GridCell, ItemInstance, Rarity, SaveAdapter, SaveState, StorageLike } from './types';
+import type { ChallengeState, CollectionState, GridCell, ItemInstance, Rarity, SaveAdapter, SaveState, StorageLike } from './types';
 
 export const SAVE_SCHEMA_VERSION = 2;
 export const DEFAULT_SAVE_STORAGE_KEY = 'autochess_explorer_save_v1';
@@ -16,6 +16,7 @@ export function createDefaultSaveState(nowTimestamp: number = Date.now()): SaveS
     highestTierCleared: 0,
     towerBest: 0,
     commanderId: 'knight',
+    challenge: { dayKey: '', best: 0, tries: 0, won: false, bestEver: 0 },
     losses: {},
     commander: {
       level: 1,
@@ -107,6 +108,18 @@ function sanitizeCollection(raw: unknown): CollectionState {
   return { units: Object.fromEntries(units), items: Object.fromEntries(items) };
 }
 
+function sanitizeChallenge(raw: unknown): ChallengeState {
+  const source = isRecord(raw) ? raw : {};
+  const count = (key: string) => Math.floor(toFiniteNonNegative(source[key], 0));
+  return {
+    dayKey: typeof source['dayKey'] === 'string' ? source['dayKey'] : '',
+    best: count('best'),
+    tries: count('tries'),
+    won: source['won'] === true,
+    bestEver: count('bestEver'),
+  };
+}
+
 function sanitizeFormation(raw: unknown): Record<string, GridCell> {
   const result: Record<string, GridCell> = {};
   for (const [id, cell] of Object.entries(isRecord(raw) ? raw : {})) {
@@ -141,6 +154,7 @@ export function migrateSaveState(raw: unknown, nowTimestamp: number = Date.now()
     highestTierCleared: Math.floor(toFiniteNonNegative(raw['highestTierCleared'], 0)),
     towerBest: Math.floor(toFiniteNonNegative(raw['towerBest'], 0)),
     commanderId: typeof raw['commanderId'] === 'string' ? raw['commanderId'] : defaults.commanderId,
+    challenge: sanitizeChallenge(raw['challenge']),
     losses: sanitizeNumberMap(raw['losses'], {}, 1),
     commander: {
       level: Math.max(1, Math.floor(toFiniteNonNegative(rawCommander['level'], 1))),

@@ -1,3 +1,4 @@
+import challengeJson from './challenge.json';
 import commandersJson from './commanders.json';
 import unitsJson from './units.json';
 import synergiesJson from './synergies.json';
@@ -18,6 +19,7 @@ import vfxJson from './vfx.json';
 import type {
   RunContent,
   ActiveSkillDefinition,
+  ChallengeConfig,
   CommanderDefinition,
   EnemyArchetype,
   EventsConfigFile,
@@ -147,6 +149,7 @@ export const ENEMY_MAP: Record<string, EnemyArchetype> = Object.fromEntries(
 );
 
 export const MUSIC_CONFIG = musicJson as unknown as MusicConfig;
+export const CHALLENGE_CONFIG = challengeJson as unknown as ChallengeConfig;
 export const TOWER_CONFIG = towerJson.config as unknown as TowerConfig;
 /** The arena of the endless tower; not one of the campaign's STAGES. */
 export const TOWER_STAGE = towerJson.stage as unknown as StageDefinition;

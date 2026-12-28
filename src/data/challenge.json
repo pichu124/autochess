@@ -1,0 +1,22 @@
+{
+  "unlockStage": 1,
+  "stages": [
+    { "id": "stage_1", "statScale": 1.7 },
+    { "id": "stage_2", "statScale": 1.22 },
+    { "id": "stage_3", "statScale": 1.2 }
+  ],
+  "campRamp": [0.75, 1.25],
+  "bossStatMult": 0.95,
+  "firstWinGold": 60,
+  "score": { "camp": 100, "boss": 500, "perHpPct": 5, "parSec": 480, "perSec": 1 },
+  "rules": [
+    { "id": "cheap", "maxUnitCost": 1, "squad": { "hpPct": 25, "atkPct": 25 } },
+    { "id": "few", "maxSlots": 3, "squad": { "hpPct": 75, "atkPct": 75 } },
+    { "id": "glass", "squad": { "hpPct": -40, "atkPct": 80 } },
+    { "id": "ranged", "classes": ["xa_thu", "phap_su"], "squad": { "attackSpeedPct": 15 } },
+    { "id": "horde", "extraEnemies": 2, "enemyStatPct": -25 },
+    { "id": "champions", "allElite": true, "enemyStatPct": -20 },
+    { "id": "rich", "startingGold": 45, "goldPct": -65 },
+    { "id": "frenzy", "squad": { "attackSpeedPct": 45, "manaRegenPct": 60 }, "enemyAttackSpeedPct": 45 }
+  ]
+}

@@ -40,6 +40,7 @@ export function HUD(): React.ReactElement {
   const activeMobileDrawer = useGameStore((s) => s.activeMobileDrawer);
   const setActiveMobileDrawer = useGameStore((s) => s.setActiveMobileDrawer);
   const startStage = useGameStore((s) => s.startStage);
+  const startChallenge = useGameStore((s) => s.startChallenge);
   const toggleSetting = useGameStore((s) => s.toggleSetting);
   const setReportOpen = useGameStore((s) => s.setReportOpen);
   const hasReport = useGameStore((s) => s.fightReport !== null);
@@ -50,14 +51,15 @@ export function HUD(): React.ReactElement {
 
   const stageId = runState?.stageId ?? 'stage_1';
   const stage = STAGE_MAP[stageId] ?? STAGE_MAP['stage_1']!;
-  const nextStage = STAGES.find((entry) => entry.index === stage.index + 1);
+  const challenge = runState?.challenge ?? null;
+  const nextStage = challenge ? undefined : STAGES.find((entry) => entry.index === stage.index + 1);
   const tower = runState?.tower;
   const bossArch = ENEMY_MAP[tower?.bossId ?? stage.boss.archetypeId];
   const bossName = bossArch ? t(bossArch.nameKey) : stage.boss.id;
   const towerCleared = (tower?.floor ?? 1) - 1;
   const tier = runState?.tier ?? 0;
   const nextTier =
-    !nextStage && tier < getHighestSelectableTier(saveState, STAGES.length, TIER_CONFIG)
+    !challenge && !nextStage && tier < getHighestSelectableTier(saveState, STAGES.length, TIER_CONFIG)
       ? tier + 1
       : null;
   const runLevel = runState?.runLevel ?? 1;
@@ -114,7 +116,8 @@ export function HUD(): React.ReactElement {
   }, [draftOptions, relicOptions, activeEventId, runEnded, skills]);
 
   const handleReset = () => {
-    startStage(stageId);
+    if (runState?.challenge) startChallenge();
+    else startStage(stageId);
   };
 
   const handleCastSkill = (skillId: string) => {
@@ -142,6 +145,11 @@ export function HUD(): React.ReactElement {
                   className="shrink-0 rounded bg-indigo-400/25 px-1.5 py-0.5 text-[10px] font-semibold text-indigo-100"
                 >
                   {t('tower.floor', { floor: tower.floor })}
+                </span>
+              )}
+              {challenge && (
+                <span id="challenge-rule" className="min-w-0 truncate rounded bg-cyan-400/20 px-1.5 py-0.5 text-[10px] font-semibold text-cyan-100">
+                  {t(`challenge.rule.${challenge.ruleId}.name`)}
                 </span>
               )}
               {tier > 0 && (
@@ -486,7 +494,9 @@ export function HUD(): React.ReactElement {
                   : t('run.defeat.title')}
             </h2>
             <p className="text-xs leading-relaxed text-slate-300">
-              {tower
+              {runEnded.challenge
+                ? t(runEnded.challenge.isRecord ? 'challenge.record' : 'challenge.result', { best: saveState.challenge.best })
+                : tower
                 ? t(towerCleared > tower.bestBefore ? 'tower.result.record' : 'tower.result.desc', {
                     floor: towerCleared,
                     best: saveState.towerBest,
@@ -495,6 +505,14 @@ export function HUD(): React.ReactElement {
                 ? t('run.victory.desc', { boss: bossName, stage: t(stage.nameKey) })
                 : t('run.defeat.desc', { stage: t(stage.nameKey) })}
             </p>
+            {runEnded.challenge && (
+              <div className="rounded-xl border border-cyan-400/50 bg-cyan-400/10 p-3">
+                <div id="challenge-score" className="text-2xl font-extrabold text-cyan-100">
+                  {t('challenge.score', { score: runEnded.challenge.score })}
+                </div>
+                <div className="mt-0.5 text-[10px] text-slate-300">{t('challenge.scoreHint')}</div>
+              </div>
+            )}
             <div className="grid grid-cols-3 gap-2 rounded-xl border border-[#24324f] bg-[#162038] p-3 text-xs">
               <div>
                 <div className="text-[10px] text-slate-400">

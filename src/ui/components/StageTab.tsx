@@ -1,8 +1,10 @@
 import React, { useState } from 'react';
+import { challengeFor } from '../../core/challenge';
+import { getDayKey } from '../../core/quests';
 import { isStageUnlocked } from '../../core/progression';
 import { getHighestSelectableTier, getTierModifiers } from '../../core/tiers';
 import { resolveModifiers, resolveStacks } from '../../core/resolve';
-import { PROGRESSION_CONFIG, STAGES, TIER_CONFIG, TOWER_CONFIG, TOWER_STAGE, t } from '../../data';
+import { CHALLENGE_CONFIG, PROGRESSION_CONFIG, STAGE_MAP, STAGES, TIER_CONFIG, TOWER_CONFIG, TOWER_STAGE, t } from '../../data';
 import { CommanderPicker } from './CommanderPicker';
 import { useGameStore } from '../store/useGameStore';
 
@@ -106,6 +108,44 @@ function TowerCard(): React.ReactElement {
   );
 }
 
+function ChallengeCard(): React.ReactElement {
+  const { highestStageCleared, challenge: saved } = useGameStore((s) => s.saveState);
+  const isCurrent = useGameStore((s) => s.runState?.challenge !== undefined);
+  const startChallenge = useGameStore((s) => s.startChallenge);
+  const { dayKey, stageId, ruleId } = challengeFor(getDayKey(Date.now()), CHALLENGE_CONFIG);
+  const today = saved.dayKey === dayKey ? saved : null;
+  const unlocked = highestStageCleared >= CHALLENGE_CONFIG.unlockStage;
+
+  return (
+    <div className="space-y-2 rounded-xl border border-cyan-400/50 bg-[#0f2234] p-3">
+      <div className="flex items-center justify-between gap-2">
+        <h3 className="text-sm font-bold text-slate-50">{t('challenge.title')}</h3>
+        <span id="challenge-best" className="shrink-0 text-[10px] font-semibold text-cyan-200">
+          {today ? t('challenge.best', { score: today.best }) : t('challenge.none')}
+          {saved.bestEver > 0 && ` · ${t('challenge.bestEver', { score: saved.bestEver })}`}
+        </span>
+      </div>
+      <p className="text-xs font-bold text-cyan-100">
+        {t(`challenge.rule.${ruleId}.name`)} · {t(STAGE_MAP[stageId]!.nameKey)}
+      </p>
+      <p className="text-[11px] leading-relaxed text-slate-200">{t(`challenge.rule.${ruleId}.desc`)}</p>
+      <p className="text-[11px] leading-relaxed text-slate-400">{t('challenge.hint')}</p>
+      <p className="text-[11px] font-semibold text-amber-300">
+        {today?.won ? t('challenge.firstWinDone') : t('challenge.firstWin', { gold: CHALLENGE_CONFIG.firstWinGold })}
+      </p>
+      <button
+        type="button"
+        id="btn-start-challenge"
+        disabled={!unlocked}
+        onClick={() => startChallenge()}
+        className="w-full rounded-lg bg-cyan-500 py-2 text-xs font-bold text-slate-950 transition enabled:hover:bg-cyan-400 disabled:cursor-not-allowed disabled:bg-[#1e293b] disabled:text-slate-400"
+      >
+        {!unlocked ? t('challenge.locked', { index: CHALLENGE_CONFIG.unlockStage }) : t(isCurrent ? 'challenge.current' : 'challenge.start')}
+      </button>
+    </div>
+  );
+}
+
 export function StageTab(): React.ReactElement {
   const saveState = useGameStore((s) => s.saveState);
   const { highestStageCleared } = saveState;
@@ -114,6 +154,7 @@ export function StageTab(): React.ReactElement {
   // Opens on the hardest tier already beaten, which is the one most players come back to.
   const [tier, setTier] = useState(() => Math.max(currentTier, saveState.highestTierCleared));
   const currentStageId = useGameStore((s) => s.runState?.stageId);
+  const inChallenge = useGameStore((s) => s.runState?.challenge !== undefined);
   const startStage = useGameStore((s) => s.startStage);
 
   return (
@@ -122,13 +163,15 @@ export function StageTab(): React.ReactElement {
 
       <CommanderPicker />
 
+      <ChallengeCard />
+
       <TowerCard />
 
       <TierPicker tier={tier} maxTier={maxTier} onChange={setTier} />
 
       {STAGES.map((stage) => {
         const unlocked = isStageUnlocked(stage.index, highestStageCleared);
-        const isCurrent = stage.id === currentStageId && tier === currentTier;
+        const isCurrent = !inChallenge && stage.id === currentStageId && tier === currentTier;
         const losses = resolveStacks(saveState.losses, stage.id, tier);
         const { hpPct = 0, atkPct = 0 } = resolveModifiers(losses, PROGRESSION_CONFIG.resolve);
 

@@ -1,4 +1,5 @@
 import type {
+  DailyChallenge,
   FightReport,
   DraftOption,
   GridCell,
@@ -75,7 +76,7 @@ export interface GameEvents {
   'world:chestOpened': { chestId: string; gold: number; exp: number; item?: ItemInstance };
   'world:shrineUsed': { shrineId: string; healAmount: number };
   'world:toast': { text: string; tone: 'info' | 'loot' | 'heal' | 'warning' };
-  'game:resetStage': { stageId: string; tier: number };
+  'game:resetStage': { stageId: string; tier: number; challenge?: DailyChallenge };
   'combat:status': {
     active: boolean;
     campId: string | null;
@@ -98,6 +99,7 @@ export interface GameEvents {
     commanderExp: number;
     campsCleared: number;
     totalCamps: number;
+    challenge?: { dayKey: string; score: number; isRecord?: boolean };
   };
 }
 

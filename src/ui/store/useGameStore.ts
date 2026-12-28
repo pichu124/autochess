@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { challengeFor, recordChallenge } from '../../core/challenge';
 import { chooseCommander } from '../../core/commanders';
 import { recordItems, recordUnits } from '../../core/collection';
 import {
@@ -37,6 +38,7 @@ import type {
   TutorialSignal,
 } from '../../core/types';
 import {
+  CHALLENGE_CONFIG,
   COMMANDERS,
   ENHANCE_CONFIG,
   FUSION_CONFIG,
@@ -57,7 +59,7 @@ import {
   WORLD_EVENT_MAP,
   t,
 } from '../../data';
-import { EventBus } from '../../game/EventBus';
+import { EventBus, type GameEvents } from '../../game/EventBus';
 
 export type MobileDrawerTab = 'none' | 'synergy' | 'inventory';
 export type HubTab = 'equipment' | 'talents' | 'stages' | 'quests' | 'collection';
@@ -97,15 +99,7 @@ export interface ActiveSkillBuffs {
   vortexRemainingSec: number;
 }
 
-export interface RunEndedSummary {
-  victory: boolean;
-  stageId: string;
-  tier: number;
-  gold: number;
-  commanderExp: number;
-  campsCleared: number;
-  totalCamps: number;
-}
+export type RunEndedSummary = GameEvents['run:ended'];
 
 const saveAdapter = new LocalStorageSaveAdapter();
 const runStorage = new RunStorage();
@@ -165,6 +159,8 @@ interface GameStoreState {
   closeResumeOffer: () => void;
   /** Starts a run; without a tier it keeps the one of the current run. */
   startStage: (stageId: string, tier?: number) => void;
+  /** Starts the challenge of a day, today unless told otherwise. */
+  startChallenge: (dayKey?: string) => void;
   chooseCommander: (id: string) => void;
   checkIdleRewards: () => void;
   claimIdle: () => void;
@@ -430,6 +426,13 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
     EventBus.emit('game:resetStage', { stageId, tier });
   },
 
+  startChallenge: (dayKey = getDayKey(Date.now())) => {
+    if (get().saveState.highestStageCleared < CHALLENGE_CONFIG.unlockStage) return;
+    const challenge = challengeFor(dayKey, CHALLENGE_CONFIG);
+    set({ hubTab: null, selectedItemId: null, runEnded: null, resumeOffer: null });
+    EventBus.emit('game:resetStage', { stageId: challenge.stageId, tier: 0, challenge });
+  },
+
   checkIdleRewards: () => {
     const { saveState } = get();
     const preview = calculateIdleRewards(
@@ -646,6 +649,14 @@ export function bindGameEvents(): () => void {
     }),
     EventBus.on('run:ended', (summary) => {
       useGameStore.setState({ runEnded: summary, shopOpen: false, draftOptions: null, relicOptions: null });
+      if (summary.challenge) {
+        const { dayKey, score } = summary.challenge;
+        const state = useGameStore.getState();
+        const result = recordChallenge(state.saveState, dayKey, score, summary.victory, CHALLENGE_CONFIG);
+        state.commitSave(result.saveState);
+        useGameStore.setState({ runEnded: { ...summary, gold: result.gold, commanderExp: 0, challenge: { dayKey, score, isRecord: result.isRecord } } });
+        return;
+      }
       if (summary.stageId === TOWER_STAGE.id) return;
       const { saveState, commitSave } = useGameStore.getState();
       const { stageId, tier, victory } = summary;

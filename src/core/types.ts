@@ -753,6 +753,8 @@ export interface ProgressionConfig {
   commanderExpOverflowStep: number;
   draftOptionsCount: number;
   lockedChestCampsRequired: number;
+  /** Units a run begins with. */
+  starterUnits: string[];
   runEffectTuning: RunEffectTuning;
   resolve: ResolveConfig;
   draftUpgrades: DraftUpgradeDefinition[];
@@ -823,6 +825,7 @@ export interface RunState {
   bossDefeated: boolean;
   /** Only while climbing the endless tower. */
   tower?: TowerProgress;
+  challenge?: ChallengeProgress;
 }
 
 /** Something left lying on the ground. */
@@ -861,6 +864,61 @@ export interface RunContent {
   units: ReadonlySet<string>;
   relics: ReadonlySet<string>;
   gear: ReadonlySet<string>;
+}
+
+/** An odd rule for one day. */
+export interface ChallengeRule {
+  id: string;
+  /** Dearest unit on sale. */
+  maxUnitCost?: number;
+  /** Only units with one of these classes are on sale. */
+  classes?: ClassId[];
+  maxSlots?: number;
+  startingGold?: number;
+  /** Change of all gold found. */
+  goldPct?: number;
+  /** Added to every camp. */
+  extraEnemies?: number;
+  enemyStatPct?: number;
+  enemyAttackSpeedPct?: number;
+  /** Every camp has its elite. */
+  allElite?: boolean;
+  squad?: StatModifier;
+}
+
+export interface ChallengeConfig {
+  /** Campaign stage that opens the challenges. */
+  unlockStage: number;
+  /** Shorter stages give a smaller squad, so each has its own enemy strength. */
+  stages: { id: string; statScale: number }[];
+  campRamp: [number, number];
+  bossStatMult: number;
+  firstWinGold: number;
+  score: { camp: number; boss: number; perHpPct: number; parSec: number; perSec: number };
+  rules: ChallengeRule[];
+}
+
+export interface DailyChallenge {
+  dayKey: string;
+  seed: number;
+  stageId: string;
+  ruleId: string;
+}
+
+/** Only while playing a daily challenge. */
+export interface ChallengeProgress {
+  dayKey: string;
+  ruleId: string;
+  seconds: number;
+}
+
+export interface ChallengeState {
+  dayKey: string;
+  /** Best score of that day. */
+  best: number;
+  tries: number;
+  won: boolean;
+  bestEver: number;
 }
 
 export interface TowerProgress {
@@ -1294,6 +1352,7 @@ export interface SaveState {
   towerBest: number;
   /** Who leads the next run. */
   commanderId: string;
+  challenge: ChallengeState;
   /** Losses in a row by stage and tier. */
   losses: Record<string, number>;
   commander: CommanderSaveState;

@@ -25,6 +25,14 @@ import {
   sellUnit,
   toggleUnitDeployment,
 } from '../../core/shop';
+import {
+  allowedUnits,
+  challengeFor,
+  challengeRule,
+  challengeScore,
+  challengeStage,
+  starterUnits,
+} from '../../core/challenge';
 import { commanderOf } from '../../core/commanders';
 import { NO_RUN_EFFECTS, collectRunEffects } from '../../core/runEffects';
 import { equipGear, gearEffects, gearModifiers, reclaimLostGear, rollFragment, unequipGear } from '../../core/gear';
@@ -49,6 +57,8 @@ import type {
   Rarity,
   RelicRules,
   RunEffects,
+  ChallengeRule,
+  DailyChallenge,
   RunSnapshot,
   RunState,
   SynergyStatus,
@@ -59,6 +69,7 @@ import type {
   StarLevel,
   StatModifier,
   TierModifiers,
+  UnitDefinition,
   UnitInstance,
   WorldEventDefinition,
   TerrainPatch,
@@ -68,6 +79,7 @@ import type {
 } from '../../core/types';
 import { canAffordChoice, resolveEventChoice } from '../../core/worldEvents';
 import {
+  CHALLENGE_CONFIG,
   COMMANDERS,
   COMMANDER_BASE_STATS,
   ENEMY_MAP,
@@ -184,6 +196,7 @@ interface BurnZone {
 interface SceneInitData {
   stageId?: string;
   tier?: number;
+  challenge?: DailyChallenge;
   resume?: RunSnapshot | null;
 }
 
@@ -220,6 +233,8 @@ export class ExploreCombatScene extends Phaser.Scene {
   private lavaTickIn = 0;
   private lavaWarnedAt = -Infinity;
   private eliteCampId: string | null = null;
+  private challenge: DailyChallenge | null = null;
+  private rule: ChallengeRule | null = null;
   private layoutSeed = 0;
   private tier = 0;
   private tierMods: TierModifiers = getTierModifiers(0, TIER_CONFIG);
@@ -292,11 +307,15 @@ export class ExploreCombatScene extends Phaser.Scene {
 
   init(data: SceneInitData): void {
     const requestedId = data.stageId ?? 'stage_1';
-    const base = STAGE_MAP[requestedId] ?? STAGE_MAP['stage_1']!;
+    const saved = STAGE_MAP[requestedId] ?? STAGE_MAP['stage_1']!;
     this.tier = data.tier ?? 0;
     this.tierMods = getTierModifiers(this.tier, TIER_CONFIG);
     this.resume = data.resume ?? null;
-    this.layoutSeed = this.resume?.seed ?? Math.floor(Math.random() * 0xffffffff);
+    const day = this.resume?.runState.challenge?.dayKey;
+    this.challenge = day ? challengeFor(day, CHALLENGE_CONFIG) : (data.challenge ?? null);
+    this.rule = challengeRule(this.challenge?.ruleId, CHALLENGE_CONFIG);
+    const base = this.challenge ? challengeStage(saved, CHALLENGE_CONFIG) : saved;
+    this.layoutSeed = this.resume?.seed ?? this.challenge?.seed ?? Math.floor(Math.random() * 0xffffffff);
     // The tower is one fixed arena, with nothing to rearrange.
     const { stage, eventPoints, eliteCampId, terrain } =
       base === TOWER_STAGE
@@ -441,8 +460,8 @@ export class ExploreCombatScene extends Phaser.Scene {
 
     // EventBus bindings
     this.unsubscribers.push(
-      EventBus.on('game:resetStage', ({ stageId, tier }) => {
-        this.scene.restart({ stageId, tier });
+      EventBus.on('game:resetStage', ({ stageId, tier, challenge }) => {
+        this.scene.restart({ stageId, tier, challenge });
       }),
       EventBus.on('tower:enterFloor', () => this.enterTowerFloor()),
       EventBus.on('skill:castRequested', ({ skillId }) => {
@@ -514,17 +533,17 @@ export class ExploreCombatScene extends Phaser.Scene {
     if (this.resume) {
       this.resume = null;
       this.openNextDraft();
+    } else if (this.rule) {
+      EventBus.emit('world:toast', { text: t(`challenge.rule.${this.rule.id}.desc`), tone: 'warning' });
     } else if (this.resolve > 0) {
       EventBus.emit('world:toast', { text: t('resolve.toast', resolveModifiers(this.resolve, PROGRESSION_CONFIG.resolve) as Record<string, number>), tone: 'heal' });
     }
   }
 
   private initRunState(): void {
-    const starterRoster: UnitInstance[] = [
-      { instanceId: 'starter_1', definitionId: 'iron_vanguard', star: 1, deployed: true },
-      { instanceId: 'starter_2', definitionId: 'bark_guardian', star: 1, deployed: true },
-      { instanceId: 'starter_3', definitionId: 'forest_ranger', star: 1, deployed: true },
-    ];
+    const starterRoster: UnitInstance[] = starterUnits(PROGRESSION_CONFIG.starterUnits, UNITS, this.rule).map(
+      (definitionId, index) => ({ instanceId: `starter_${index + 1}`, definitionId, star: 1, deployed: true }),
+    );
 
     const isTower = this.stage.id === TOWER_STAGE.id;
     const leader = commanderOf(this.saveState.commanderId, COMMANDERS);
@@ -532,21 +551,24 @@ export class ExploreCombatScene extends Phaser.Scene {
       stageId: this.stage.id,
       commanderId: leader.id,
       tier: this.tier,
-      gold: isTower ? TOWER_CONFIG.startingGold : PROGRESSION_CONFIG.startingGold,
+      gold: this.rule?.startingGold ?? (isTower ? TOWER_CONFIG.startingGold : PROGRESSION_CONFIG.startingGold),
       runLevel: 1,
       runExp: 0,
       maxSquadSlots: PROGRESSION_CONFIG.startingMaxSquadSlots,
       roster: starterRoster,
       gearBag: [],
       relics: [],
-      shop: createInitialShop(1, UNITS, SHOP_CONFIG),
+      shop: createInitialShop(1, this.unitPool, SHOP_CONFIG),
       skillLevels: { ...this.saveState.commander.skillLevels },
-      squadBuffs: mergeStatModifiers(resolveModifiers(this.resolve, PROGRESSION_CONFIG.resolve), leader.modifiers ?? {}),
+      squadBuffs: mergeStatModifiers(resolveModifiers(this.resolve, PROGRESSION_CONFIG.resolve), leader.modifiers ?? {}, this.rule?.squad ?? {}),
       draftPickCounts: {},
       clearedCampIds: [],
       openedChestIds: [],
       resolvedEventIds: [],
       bossDefeated: false,
+      ...(this.challenge && {
+        challenge: { dayKey: this.challenge.dayKey, ruleId: this.challenge.ruleId, seconds: 0 },
+      }),
       ...(isTower && {
         tower: { floor: 1, bossId: null, fighting: false, bestBefore: this.saveState.towerBest, gold: 0, exp: 0 },
       }),
@@ -620,7 +642,22 @@ export class ExploreCombatScene extends Phaser.Scene {
     });
   }
 
+  /** Who the shop may offer. */
+  private get unitPool(): UnitDefinition[] {
+    return allowedUnits(UNITS, this.rule);
+  }
+
+  /** What a challenge adds to the summary of a run. */
+  private challengeResult(victory: boolean): Pick<GameEvents['run:ended'], 'challenge'> {
+    const { challenge, clearedCampIds } = this.runState;
+    if (!challenge) return {};
+    const { hp, maxHp } = this.commander;
+    const result = { camps: clearedCampIds.length, victory, hpPct: (hp / maxHp) * 100, seconds: challenge.seconds };
+    return { challenge: { dayKey: challenge.dayKey, score: challengeScore(result, CHALLENGE_CONFIG.score) } };
+  }
+
   private get resolve(): number {
+    if (this.challenge) return 0;
     return resolveStacks(this.saveState.losses, this.stage.id, this.tier);
   }
 
@@ -902,7 +939,7 @@ export class ExploreCombatScene extends Phaser.Scene {
       this.runState.shop,
       this.runState.gold,
       this.runState.runLevel,
-      UNITS,
+      this.unitPool,
       SHOP_CONFIG,
       Math.random,
       this.runState.roster.map((unit) => unit.definitionId),
@@ -1021,7 +1058,7 @@ export class ExploreCombatScene extends Phaser.Scene {
   }
 
   private goldWorth(amount: number): number {
-    return Math.round(amount * (1 + this.relicRules.goldPct / 100));
+    return Math.round(amount * (1 + (this.relicRules.goldPct + (this.rule?.goldPct ?? 0)) / 100));
   }
 
   private openNextDraft(): void {
@@ -1033,7 +1070,10 @@ export class ExploreCombatScene extends Phaser.Scene {
       return;
     }
 
-    const options = generateDraftOptions(this.runState, this.skills, PROGRESSION_CONFIG);
+    const options = generateDraftOptions(this.runState, this.skills, {
+      ...PROGRESSION_CONFIG,
+      maxSquadSlotsCap: this.rule?.maxSlots ?? PROGRESSION_CONFIG.maxSquadSlotsCap,
+    });
     if (options.length === 0) {
       this.pendingDraftLevels = 0;
       this.isDraftPaused = false;
@@ -1072,9 +1112,9 @@ export class ExploreCombatScene extends Phaser.Scene {
   private enemyScaling(strength: number): EnemyScaling {
     const floor = this.towerFloor;
     return {
-      stat: floor ? floor.statScale : this.stage.enemyStatScale * strength * this.tierMods.enemyStatMult,
+      stat: floor ? floor.statScale : this.stage.enemyStatScale * strength * this.tierMods.enemyStatMult * (1 + (this.rule?.enemyStatPct ?? 0) / 100),
       reward: floor ? 1 + (floor.floor * TOWER_CONFIG.runRewardPctPerFloor) / 100 : this.stage.enemyStatScale,
-      attackSpeedPct: this.tierMods.enemyAttackSpeedPct,
+      attackSpeedPct: this.tierMods.enemyAttackSpeedPct + (this.rule?.enemyAttackSpeedPct ?? 0),
       cooldownPct: this.tierMods.bossCooldownPct,
     };
   }
@@ -1091,7 +1131,7 @@ export class ExploreCombatScene extends Phaser.Scene {
   }
 
   private spawnCamp(def: CampDefinition, index: number): void {
-    const hasElite = def.id === this.eliteCampId;
+    const hasElite = def.id === this.eliteCampId || this.rule?.allElite === true;
     const ring = this.add.circle(def.x, def.y, def.aggroRadius, hasElite ? 0xfbbf24 : 0xef4444, 0.05).setDepth(8);
     ring.setStrokeStyle(2, hasElite ? 0xfbbf24 : 0xf87171, hasElite ? 0.6 : 0.32);
 
@@ -1113,7 +1153,9 @@ export class ExploreCombatScene extends Phaser.Scene {
     const enemies: Enemy[] = [];
     const scaling = this.enemyScaling(campStrength(index, this.stage.camps.length, this.stage.campRamp));
     let spawnIdx = 0;
-    const groups = hasElite ? [...def.enemies, { archetypeId: this.stage.elite.archetypeId, count: 1 }] : def.enemies;
+    const extra = this.rule?.extraEnemies ?? 0;
+    const crowd = extra > 0 ? [{ archetypeId: def.enemies[0]!.archetypeId, count: extra }] : [];
+    const groups = hasElite ? [...def.enemies, ...crowd, { archetypeId: this.stage.elite.archetypeId, count: 1 }] : [...def.enemies, ...crowd];
     for (const group of groups) {
       const arch = ENEMY_MAP[group.archetypeId];
       if (!arch) continue;
@@ -1429,6 +1471,7 @@ export class ExploreCombatScene extends Phaser.Scene {
 
   private simulate(dtSec: number): void {
     this.worldTime += dtSec;
+    if (this.runState.challenge) this.runState.challenge.seconds += dtSec;
 
     // Commander stays manually controllable even during combat (dodge AoE, scoop loot, cast skills)
     const inputDir = this.joystick.getDirection();
@@ -1858,6 +1901,7 @@ export class ExploreCombatScene extends Phaser.Scene {
         victory: false,
         stageId: this.stage.id,
         tier: this.tier,
+        ...this.challengeResult(false),
         gold: this.runState.gold,
         commanderExp: 0,
         campsCleared: this.runState.clearedCampIds.length,
@@ -1902,16 +1946,15 @@ export class ExploreCombatScene extends Phaser.Scene {
         (this.runState.gold + bossDef.goldReward) * this.tierMods.rewardMult,
       );
       const expEarned = Math.round(bossDef.expReward * this.tierMods.rewardMult);
-      EventBus.emit('stage:completed', {
-        stageId: this.stage.id,
-        tier: this.tier,
-        goldEarned,
-        expEarned,
-      });
+      // A challenge has its own reward and does not open stages.
+      if (!this.challenge) {
+        EventBus.emit('stage:completed', { stageId: this.stage.id, tier: this.tier, goldEarned, expEarned });
+      }
       this.startFinale({
         victory: true,
         stageId: this.stage.id,
         tier: this.tier,
+        ...this.challengeResult(true),
         gold: goldEarned,
         commanderExp: expEarned,
         campsCleared: this.runState.clearedCampIds.length,
