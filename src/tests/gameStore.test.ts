@@ -542,6 +542,25 @@ describe('daily challenge', () => {
     expect(runEnded?.challenge).toMatchObject({ score: 900, isRecord: true });
   });
 
+  it('plays a duel again and again without touching the challenge of the day', () => {
+    const duel = { seed: 5, stageId: 'stage_1', ruleId: 'glass', target: 300 };
+    const started = vi.fn();
+    const off = EventBus.on('game:resetStage', started);
+    seed({ highestStageCleared: 1 });
+    useGameStore.getState().startDuel(duel);
+    expect(started).toHaveBeenCalledWith({ stageId: 'stage_1', tier: 0, challenge: { dayKey: '', ...duel } });
+    off();
+    EventBus.emit('run:ended', {
+      victory: true, stageId: 'stage_1', tier: 0, gold: 50, commanderExp: 90, campsCleared: 4, totalCamps: 4,
+      challenge: { dayKey: '', score: 700, duel },
+    });
+    const { saveState, runEnded } = useGameStore.getState();
+    expect(saveState.duels).toEqual([{ ...duel, best: 700, tries: 1 }]);
+    expect(saveState.challenge.tries).toBe(0);
+    expect(saveState.commander.gold).toBe(0);
+    expect(runEnded).toMatchObject({ gold: 0, commanderExp: 0 });
+  });
+
   it('does not make a stage easier after a lost challenge', () => {
     seed({ highestStageCleared: 1 });
     EventBus.emit('run:ended', {

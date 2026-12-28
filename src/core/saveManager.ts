@@ -1,7 +1,7 @@
 import { RARITY_ORDER } from './equipment';
 import { recordItems } from './collection';
 import { isValidCell } from './formation';
-import type { ChallengeState, CollectionState, GridCell, ItemInstance, Rarity, SaveAdapter, SaveState, StorageLike } from './types';
+import type { ChallengeState, CollectionState, DuelRecord, GridCell, ItemInstance, Rarity, SaveAdapter, SaveState, StorageLike } from './types';
 
 export const SAVE_SCHEMA_VERSION = 2;
 export const DEFAULT_SAVE_STORAGE_KEY = 'autochess_explorer_save_v1';
@@ -20,6 +20,7 @@ export function createDefaultSaveState(nowTimestamp: number = Date.now()): SaveS
     stats: {},
     achievements: [],
     secretsBeaten: [],
+    duels: [],
     bonds: {},
     outfits: {},
     losses: {},
@@ -129,6 +130,18 @@ function sanitizeChallenge(raw: unknown): ChallengeState {
   };
 }
 
+function sanitizeDuels(raw: unknown): DuelRecord[] {
+  const duels: DuelRecord[] = [];
+  for (const entry of Array.isArray(raw) ? raw : []) {
+    if (!isRecord(entry)) continue;
+    const { seed, stageId, ruleId } = entry;
+    if (typeof seed !== 'number' || !Number.isFinite(seed) || typeof stageId !== 'string' || typeof ruleId !== 'string') continue;
+    const count = (key: string) => Math.floor(toFiniteNonNegative(entry[key], 0));
+    duels.push({ seed, stageId, ruleId, target: count('target'), best: count('best'), tries: count('tries') });
+  }
+  return duels;
+}
+
 function sanitizeFormation(raw: unknown): Record<string, GridCell> {
   const result: Record<string, GridCell> = {};
   for (const [id, cell] of Object.entries(isRecord(raw) ? raw : {})) {
@@ -166,6 +179,7 @@ export function migrateSaveState(raw: unknown, nowTimestamp: number = Date.now()
     stats: sanitizeNumberMap(raw['stats'], {}),
     achievements: sanitizeStrings(raw['achievements']),
     secretsBeaten: sanitizeStrings(raw['secretsBeaten']),
+    duels: sanitizeDuels(raw['duels']),
     bonds: sanitizeNumberMap(raw['bonds'], {}),
     outfits: Object.fromEntries(
       Object.entries(isRecord(raw['outfits']) ? raw['outfits'] : {}).filter(

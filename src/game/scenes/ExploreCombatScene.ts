@@ -54,6 +54,7 @@ import {
 import { getTierModifiers } from '../../core/tiers';
 import { buildTowerFloor, prizeGold, rollDoor, slotsAfterFloor, towerFloorReward } from '../../core/tower';
 import type {
+  Duel,
   ActiveSkillDefinition,
   CampDefinition,
   CampEnemySpawn,
@@ -232,7 +233,7 @@ interface BurnZone {
 interface SceneInitData {
   stageId?: string;
   tier?: number;
-  challenge?: DailyChallenge;
+  challenge?: DailyChallenge & Partial<Duel>;
   resume?: RunSnapshot | null;
 }
 
@@ -272,7 +273,7 @@ export class ExploreCombatScene extends Phaser.Scene {
   private lavaTickIn = 0;
   private lavaWarnedAt = -Infinity;
   private eliteCampId: string | null = null;
-  private challenge: DailyChallenge | null = null;
+  private challenge: (DailyChallenge & Partial<Duel>) | null = null;
   private rule: ChallengeRule | null = null;
   private layoutSeed = 0;
   private tier = 0;
@@ -356,8 +357,12 @@ export class ExploreCombatScene extends Phaser.Scene {
     this.tier = data.tier ?? 0;
     this.tierMods = getTierModifiers(this.tier, TIER_CONFIG);
     this.resume = data.resume ?? null;
-    const day = this.resume?.runState.challenge?.dayKey;
-    this.challenge = day ? challengeFor(day, CHALLENGE_CONFIG) : (data.challenge ?? null);
+    const played = this.resume?.runState.challenge;
+    this.challenge = played
+      ? played.duel
+        ? { dayKey: '', ...played.duel }
+        : challengeFor(played.dayKey, CHALLENGE_CONFIG)
+      : (data.challenge ?? null);
     this.rule = challengeRule(this.challenge?.ruleId, CHALLENGE_CONFIG);
     const base = this.challenge ? challengeStage(saved, CHALLENGE_CONFIG) : saved;
     this.layoutSeed = this.resume?.seed ?? this.challenge?.seed ?? Math.floor(Math.random() * 0xffffffff);
@@ -628,7 +633,12 @@ export class ExploreCombatScene extends Phaser.Scene {
       resolvedEventIds: [],
       bossDefeated: false,
       ...(this.challenge && {
-        challenge: { dayKey: this.challenge.dayKey, ruleId: this.challenge.ruleId, seconds: 0 },
+        challenge: {
+          dayKey: this.challenge.dayKey,
+          ruleId: this.challenge.ruleId,
+          seconds: 0,
+          ...(!this.challenge.dayKey && { duel: this.duelOf(this.challenge) }),
+        },
       }),
       ...(isTower && {
         tower: { floor: 1, bossId: null, fighting: false, bestBefore: this.saveState.towerBest, gold: 0, exp: 0 },
@@ -712,13 +722,17 @@ export class ExploreCombatScene extends Phaser.Scene {
     return allowedUnits(UNITS, this.rule);
   }
 
+  private duelOf({ seed, stageId, ruleId, target = 0 }: DailyChallenge & Partial<Duel>): Duel {
+    return { seed, stageId, ruleId, target };
+  }
+
   /** What a challenge adds to the summary of a run. */
   private challengeResult(victory: boolean): Pick<GameEvents['run:ended'], 'challenge'> {
     const { challenge, clearedCampIds } = this.runState;
-    if (!challenge) return {};
+    if (!challenge || !this.challenge) return {};
     const { hp, maxHp } = this.commander;
     const result = { camps: clearedCampIds.length, victory, hpPct: (hp / maxHp) * 100, seconds: challenge.seconds };
-    return { challenge: { dayKey: challenge.dayKey, score: challengeScore(result, CHALLENGE_CONFIG.score) } };
+    return { challenge: { dayKey: challenge.dayKey, score: challengeScore(result, CHALLENGE_CONFIG.score), duel: this.duelOf(this.challenge) } };
   }
 
   private get resolve(): number {

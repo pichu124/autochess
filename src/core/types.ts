@@ -1036,6 +1036,8 @@ export interface ChallengeConfig {
   campRamp: [number, number];
   bossStatMult: number;
   firstWinGold: number;
+  /** How many duels with friends are remembered. */
+  duelsKept: number;
   score: { camp: number; boss: number; perHpPct: number; parSec: number; perSec: number };
   rules: ChallengeRule[];
 }
@@ -1047,8 +1049,24 @@ export interface DailyChallenge {
   ruleId: string;
 }
 
-/** Only while playing a daily challenge. */
+/** A map and a rule shared with friends. */
+export interface Duel {
+  seed: number;
+  stageId: string;
+  ruleId: string;
+  /** Score to beat; 0 when nobody has played yet. */
+  target: number;
+}
+
+export interface DuelRecord extends Duel {
+  best: number;
+  tries: number;
+}
+
+/** Only while playing a challenge. */
 export interface ChallengeProgress {
+  /** Set for a duel, which belongs to no day. */
+  duel?: Duel;
   dayKey: string;
   ruleId: string;
   seconds: number;
@@ -1614,6 +1632,8 @@ export interface SaveState {
   challenge: ChallengeState;
   /** Stages whose hidden boss was beaten. */
   secretsBeaten: string[];
+  /** Newest first. */
+  duels: DuelRecord[];
   /** Points of friendship per kind of unit. */
   bonds: Record<string, number>;
   /** Lifetime counters behind the achievements. */

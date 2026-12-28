@@ -1,4 +1,5 @@
 import type {
+  Duel,
   DailyChallenge,
   FightReport,
   DraftOption,
@@ -111,7 +112,8 @@ export interface GameEvents {
     campsCleared: number;
     totalCamps: number;
     gateLost?: boolean;
-    challenge?: { dayKey: string; score: number; isRecord?: boolean };
+    /** `dayKey` is empty for a duel; `duel` lets friends play the same. */
+    challenge?: { dayKey: string; score: number; isRecord?: boolean; duel?: Duel };
   };
 }
 

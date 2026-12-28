@@ -9,6 +9,7 @@
   "campRamp": [0.75, 1.25],
   "bossStatMult": 0.95,
   "firstWinGold": 60,
+  "duelsKept": 10,
   "score": { "camp": 100, "boss": 500, "perHpPct": 5, "parSec": 480, "perSec": 1 },
   "rules": [
     { "id": "cheap", "maxUnitCost": 1, "squad": { "hpPct": 25, "atkPct": 25 } },

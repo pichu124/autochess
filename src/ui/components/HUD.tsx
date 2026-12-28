@@ -1,3 +1,5 @@
+import { duelRecord } from '../../core/duel';
+import { inviteToDuel } from '../duelInvite';
 import React, { useEffect, useMemo, useState } from 'react';
 import { commanderOf } from '../../core/commanders';
 import { getRunExpForNextLevel } from '../../core/progression';
@@ -48,6 +50,7 @@ export function HUD(): React.ReactElement {
   const setActiveMobileDrawer = useGameStore((s) => s.setActiveMobileDrawer);
   const startStage = useGameStore((s) => s.startStage);
   const startChallenge = useGameStore((s) => s.startChallenge);
+  const startDuel = useGameStore((s) => s.startDuel);
   const toggleSetting = useGameStore((s) => s.toggleSetting);
   const setReportOpen = useGameStore((s) => s.setReportOpen);
   const hasReport = useGameStore((s) => s.fightReport !== null);
@@ -61,6 +64,8 @@ export function HUD(): React.ReactElement {
   const stageId = runState?.stageId ?? 'stage_1';
   const stage = STAGE_MAP[stageId] ?? STAGE_MAP['stage_1']!;
   const challenge = runState?.challenge ?? null;
+  const duelBest = challenge?.duel ? duelRecord(saveState, challenge.duel) : null;
+  const duelTarget = Math.max(challenge?.duel?.target ?? 0, duelBest?.target ?? 0);
   const nextStage = challenge ? undefined : STAGES.find((entry) => entry.index === stage.index + 1);
   const tower = runState?.tower;
   const campNumber = stage.camps.findIndex((camp) => camp.id === combatStatus.campId) + 1;
@@ -127,7 +132,8 @@ export function HUD(): React.ReactElement {
   }, [draftOptions, relicOptions, activeEventId, runEnded, skills]);
 
   const handleReset = () => {
-    if (runState?.challenge) startChallenge();
+    if (runState?.challenge?.duel) startDuel({ ...runState.challenge.duel, target: duelTarget });
+    else if (runState?.challenge) startChallenge();
     else startStage(stageId);
   };
 
@@ -511,7 +517,14 @@ export function HUD(): React.ReactElement {
                   : t('run.defeat.title')}
             </h2>
             <p className="text-xs leading-relaxed text-slate-300">
-              {runEnded.challenge
+              {runEnded.challenge && challenge?.duel
+                ? duelTarget > 0
+                  ? t(runEnded.challenge.score > duelTarget ? 'duel.won' : runEnded.challenge.score === duelTarget ? 'duel.tied' : 'duel.lost', {
+                      gap: Math.abs(runEnded.challenge.score - duelTarget),
+                      target: duelTarget,
+                    })
+                  : t('duel.first', { best: duelBest?.best ?? runEnded.challenge.score })
+                : runEnded.challenge
                 ? t(runEnded.challenge.isRecord ? 'challenge.record' : 'challenge.result', { best: saveState.challenge.best })
                 : tower
                 ? t(towerCleared > tower.bestBefore ? 'tower.result.record' : 'tower.result.desc', {
@@ -552,6 +565,20 @@ export function HUD(): React.ReactElement {
                 </div>
               </div>
             </div>
+            {runEnded.challenge?.duel && (
+              <button
+                type="button"
+                id="btn-run-duel"
+                onClick={() => {
+                  const { duel, score } = runEnded.challenge!;
+                  const best = challenge?.duel ? (duelBest?.best ?? 0) : saveState.challenge.best;
+                  void inviteToDuel({ ...duel!, target: Math.max(score, best) });
+                }}
+                className="w-full rounded-xl border border-fuchsia-300/60 bg-fuchsia-500/15 py-2 text-sm font-bold text-fuchsia-100 transition hover:bg-fuchsia-500/25"
+              >
+                {t('duel.challenge')}
+              </button>
+            )}
             {runEnded.victory && nextStage && (
               <button
                 type="button"

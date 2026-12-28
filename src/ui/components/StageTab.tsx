@@ -5,6 +5,7 @@ import { isStageUnlocked } from '../../core/progression';
 import { getHighestSelectableTier, getTierModifiers } from '../../core/tiers';
 import { resolveModifiers, resolveStacks } from '../../core/resolve';
 import { CHALLENGE_CONFIG, ENEMY_MAP, PROGRESSION_CONFIG, STAGE_MAP, STAGES, TIER_CONFIG, TOWER_CONFIG, TOWER_STAGE, t } from '../../data';
+import { DuelCard } from './DuelCard';
 import { CommanderPicker } from './CommanderPicker';
 import { useGameStore } from '../store/useGameStore';
 
@@ -110,7 +111,7 @@ function TowerCard(): React.ReactElement {
 
 function ChallengeCard(): React.ReactElement {
   const { highestStageCleared, challenge: saved } = useGameStore((s) => s.saveState);
-  const isCurrent = useGameStore((s) => s.runState?.challenge !== undefined);
+  const isCurrent = useGameStore((s) => !!s.runState?.challenge?.dayKey);
   const startChallenge = useGameStore((s) => s.startChallenge);
   const { dayKey, stageId, ruleId } = challengeFor(getDayKey(Date.now()), CHALLENGE_CONFIG);
   const today = saved.dayKey === dayKey ? saved : null;
@@ -164,6 +165,7 @@ export function StageTab(): React.ReactElement {
       <CommanderPicker />
 
       <ChallengeCard />
+      <DuelCard />
 
       <TowerCard />
 

@@ -24,11 +24,13 @@ import { decodeSave } from '../../core/saveCode';
 import { recordRunResult } from '../../core/resolve';
 import { RunStorage, hasRunProgress } from '../../core/runSave';
 import { addBonds, chooseLook } from '../../core/bonds';
+import { recordDuel } from '../../core/duel';
 import { recordSecret } from '../../core/secrets';
 import { applyTowerFloor } from '../../core/tower';
 import { getHighestSelectableTier, getIdleStageIndex } from '../../core/tiers';
 import { getTutorialStep } from '../../core/tutorial';
 import type {
+  Duel,
   FightReport,
   DraftOption,
   GameSettings,
@@ -154,6 +156,8 @@ interface GameStoreState {
   idlePreview: IdleRewardPreview | null;
   /** Tutorial actions the player already did since the app opened. */
   tutorialSeen: TutorialSignal[];
+  /** Code of a duel the player was invited to. */
+  duelOffer: string | null;
   openHub: (tab: HubTab, itemId?: string) => void;
   closeHub: () => void;
   selectItem: (itemId: string | null) => void;
@@ -176,6 +180,9 @@ interface GameStoreState {
   startStage: (stageId: string, tier?: number) => void;
   /** Starts the challenge of a day, today unless told otherwise. */
   startChallenge: (dayKey?: string) => void;
+  startDuel: (duel: Duel) => void;
+  /** Shows an invitation to a duel. */
+  offerDuel: (code: string) => void;
   chooseCommander: (id: string) => void;
   checkIdleRewards: () => void;
   claimIdle: () => void;
@@ -239,6 +246,7 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
     vortexRemainingSec: 0,
   },
   runEnded: null,
+  duelOffer: null,
   resumeOffer: null,
   fightReport: null,
   reportOpen: false,
@@ -469,6 +477,17 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
     const challenge = challengeFor(dayKey, CHALLENGE_CONFIG);
     set({ hubTab: null, selectedItemId: null, runEnded: null, resumeOffer: null });
     EventBus.emit('game:resetStage', { stageId: challenge.stageId, tier: 0, challenge });
+  },
+
+  startDuel: (duel) => {
+    if (get().saveState.highestStageCleared < CHALLENGE_CONFIG.unlockStage) return;
+    set({ hubTab: null, selectedItemId: null, runEnded: null, resumeOffer: null, duelOffer: null });
+    EventBus.emit('game:resetStage', { stageId: duel.stageId, tier: 0, challenge: { dayKey: '', ...duel } });
+  },
+
+  offerDuel: (code) => {
+    get().openHub('stages');
+    set({ duelOffer: code });
   },
 
   checkIdleRewards: () => {
@@ -706,11 +725,16 @@ export function bindGameEvents(): () => void {
     EventBus.on('run:ended', (summary) => {
       useGameStore.setState({ runEnded: summary, shopOpen: false, draftOptions: null, relicOptions: null });
       if (summary.challenge) {
-        const { dayKey, score } = summary.challenge;
+        const { dayKey, score, duel } = summary.challenge;
         const state = useGameStore.getState();
+        if (!dayKey && duel) {
+          state.commitSave(recordDuel(state.saveState, duel, score, CHALLENGE_CONFIG));
+          useGameStore.setState({ runEnded: { ...summary, gold: 0, commanderExp: 0 } });
+          return;
+        }
         const result = recordChallenge(state.saveState, dayKey, score, summary.victory, CHALLENGE_CONFIG);
         state.commitSave(result.gold > 0 ? addStat(result.saveState, 'challengesWon') : result.saveState);
-        useGameStore.setState({ runEnded: { ...summary, gold: result.gold, commanderExp: 0, challenge: { dayKey, score, isRecord: result.isRecord } } });
+        useGameStore.setState({ runEnded: { ...summary, gold: result.gold, commanderExp: 0, challenge: { ...summary.challenge, isRecord: result.isRecord } } });
         return;
       }
       if (summary.stageId === TOWER_STAGE.id) return;

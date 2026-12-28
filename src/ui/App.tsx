@@ -16,6 +16,7 @@ import { ScoutModal } from './components/ScoutModal';
 import { ShopDrawer } from './components/ShopDrawer';
 import { SynergyPanel } from './components/SynergyPanel';
 import { WorldEventModal } from './components/WorldEventModal';
+import { openDuelLink } from './duelInvite';
 import { bindNativeApp } from './nativeApp';
 import { bindGameEvents, useGameStore } from './store/useGameStore';
 
@@ -25,9 +26,12 @@ export function App(): React.ReactElement {
 
   useEffect(() => {
     const unbindGame = bindGameEvents();
+    openDuelLink();
+    window.addEventListener('hashchange', openDuelLink);
     const unbindNative = bindNativeApp();
     const unbindSound = bindSound(useGameStore.getState().saveState.settings);
     return () => {
+      window.removeEventListener('hashchange', openDuelLink);
       unbindSound();
       unbindNative();
       unbindGame();
