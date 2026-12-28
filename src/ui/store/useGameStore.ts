@@ -112,6 +112,8 @@ interface GameStoreState {
   activeBuffs: ActiveSkillBuffs;
   runEnded: RunEndedSummary | null;
   shopOpen: boolean;
+  /** The squad board; the game waits while it is open. */
+  formationOpen: boolean;
   draftOptions: DraftOption[] | null;
   activeEventId: string | null;
   /** Name of the boss being introduced. */
@@ -147,6 +149,7 @@ interface GameStoreState {
   commitSave: (next: SaveState) => void;
   setActiveMobileDrawer: (tab: MobileDrawerTab) => void;
   setShopOpen: (open: boolean) => void;
+  setFormationOpen: (open: boolean) => void;
   pushToast: (text: string, tone: ToastMessage['tone']) => void;
   dismissToast: (id: number) => void;
   addInventoryItem: (item: ItemInstance) => void;
@@ -195,6 +198,7 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
   },
   runEnded: null,
   shopOpen: false,
+  formationOpen: false,
   draftOptions: null,
   activeEventId: null,
   bossIntro: null,
@@ -391,6 +395,13 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
 
   setShopOpen: (open) => set({ shopOpen: open }),
 
+  setFormationOpen: (open) =>
+    set(
+      open && !get().combatStatus.active
+        ? { formationOpen: true, shopOpen: false, activeMobileDrawer: 'none' }
+        : { formationOpen: false },
+    ),
+
   pushToast: (text, tone) => {
     const id = nextToastId++;
     set((state) => ({
@@ -455,6 +466,10 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
       state.closeHub();
       return true;
     }
+    if (state.formationOpen) {
+      set({ formationOpen: false });
+      return true;
+    }
     if (state.shopOpen) {
       set({ shopOpen: false });
       return true;
@@ -489,13 +504,15 @@ export function bindGameEvents(): () => void {
   const track = (metric: QuestMetric) => useGameStore.getState().trackQuest(metric);
   const teach = (signal: TutorialSignal) => useGameStore.getState().signalTutorial(signal);
 
-  const isPaused = (state: GameStoreState) => state.hubTab !== null || state.idlePreview !== null;
+  const isPaused = (state: GameStoreState) =>
+    state.hubTab !== null || state.idlePreview !== null || state.formationOpen;
 
   const unsubscribers: Array<() => void> = [
     EventBus.on('game:ready', () => {
       useGameStore.setState({
         runEnded: null,
         shopOpen: false,
+        formationOpen: false,
         draftOptions: null,
         activeEventId: null,
         bossIntro: null,
@@ -545,6 +562,11 @@ export function bindGameEvents(): () => void {
     }),
     EventBus.on('world:chestOpened', () => track('chestsOpened')),
     EventBus.on('draft:selected', () => track('draftsPicked')),
+    EventBus.on('formation:changed', ({ formation }) => {
+      const { saveState, commitSave } = useGameStore.getState();
+      commitSave({ ...saveState, formation });
+      teach('arranged');
+    }),
     EventBus.on('shop:bought', () => teach('bought')),
     EventBus.on('quest:progress', ({ metric }) => {
       track(metric);

@@ -28,6 +28,7 @@ export function HUD(): React.ReactElement {
   const bossIntro = useGameStore((s) => s.bossIntro);
   const shopOpen = useGameStore((s) => s.shopOpen);
   const setShopOpen = useGameStore((s) => s.setShopOpen);
+  const setFormationOpen = useGameStore((s) => s.setFormationOpen);
   const skillCooldowns = useGameStore((s) => s.skillCooldowns);
   const toasts = useGameStore((s) => s.toasts);
   const activeMobileDrawer = useGameStore((s) => s.activeMobileDrawer);
@@ -281,6 +282,17 @@ export function HUD(): React.ReactElement {
           </div>
 
           <div className="hidden lg:block" />
+
+          <button
+            type="button"
+            id="btn-open-formation"
+            disabled={combatStatus.active}
+            title={combatStatus.active ? t('formation.inFight') : undefined}
+            onClick={() => setFormationOpen(true)}
+            className="ml-auto rounded-lg border border-emerald-400/60 bg-emerald-500/20 px-2.5 py-1.5 text-[11px] font-bold text-emerald-100 shadow backdrop-blur-sm transition hover:bg-emerald-500/30 disabled:opacity-40"
+          >
+            {t('formation.open')}
+          </button>
 
           <button
             type="button"

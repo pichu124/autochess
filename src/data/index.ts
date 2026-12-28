@@ -55,6 +55,7 @@ export const SOUNDS = feelJson.sounds as Record<SoundId, SoundDefinition>;
 export const UNITS: UnitDefinition[] = UNITS_CONFIG.units;
 export const STAR_SCALING = UNITS_CONFIG.starScaling;
 export const SHOP_CONFIG = UNITS_CONFIG.shopConfig;
+export const FORMATION_CONFIG = UNITS_CONFIG.formation;
 
 export const SYNERGIES: SynergyDefinition[] = SYNERGIES_CONFIG.synergies;
 

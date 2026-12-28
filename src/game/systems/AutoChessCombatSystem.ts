@@ -11,9 +11,10 @@ import {
   computeMitigatedDamage,
   gridColumnFor,
 } from '../../core/combat';
+import { MELEE_RANGE, isCovered, pickCrowdedRow } from '../../core/formation';
 import { type Lane, isInsideLane, ringAngles, tickBossPhase } from '../../core/bossPhase';
 import type { BossAbility, RunEffects } from '../../core/types';
-import { PROGRESSION_CONFIG, STAR_SCALING, VFX_CONFIG, t } from '../../data';
+import { FORMATION_CONFIG, PROGRESSION_CONFIG, STAR_SCALING, VFX_CONFIG, t } from '../../data';
 import { EventBus } from '../EventBus';
 import type { AutoUnit } from '../entities/AutoUnit';
 import type { Commander } from '../entities/Commander';
@@ -107,24 +108,19 @@ export class AutoChessCombatSystem {
     return this.enemies.filter((e) => e.alive);
   }
 
-  syncActiveSquad(squad: AutoUnit[], centerX?: number, centerY?: number): void {
+  syncActiveSquad(squad: AutoUnit[]): void {
     if (!this.activeCampId) return;
-    const prevSet = new Set(this.squad.map((u) => u.instance.instanceId));
+    const before = new Set(this.squad.map((u) => u.instance.instanceId));
     this.squad = squad;
-    const cx = centerX ?? this.arenaCenterX;
-    const cy = centerY ?? this.arenaCenterY;
-
-    let addedIdx = 0;
     for (const unit of squad) {
-      if (!prevSet.has(unit.instance.instanceId) && unit.alive) {
-        const isRanged = unit.definition.baseStats.range > 100;
-        const col = (addedIdx + 1) % COMBAT_GRID_COLS;
-        const row = isRanged ? 2 : 0;
-        const pos = computeGridSlotPosition(cx, cy, 'player', col, row);
-        unit.snapTo(pos.x, pos.y);
-        addedIdx += 1;
-      }
+      if (unit.alive && !before.has(unit.instance.instanceId)) this.snapToCell(unit);
     }
+  }
+
+  private snapToCell(unit: AutoUnit): void {
+    const { gridCol = 1, gridRow = 0 } = unit.instance;
+    const pos = computeGridSlotPosition(this.arenaCenterX, this.arenaCenterY, 'player', gridCol, gridRow);
+    unit.snapTo(pos.x, pos.y);
   }
 
   startCombat(params: StartCombatParams): void {
@@ -148,7 +144,12 @@ export class AutoChessCombatSystem {
     this.arenaCenterY = center.y;
 
     this.drawTacticalGrid(center.x, center.y);
-    this.snapSquadToGrid(center.x, center.y);
+    this.squad
+      .filter((unit) => unit.alive)
+      .forEach((unit, idx) => {
+        this.snapToCell(unit);
+        unit.attackTimer = 0.2 + idx * 0.08;
+      });
     this.snapEnemiesToGrid(center.x, center.y);
 
     EventBus.emit('combat:started', {
@@ -196,27 +197,6 @@ export class AutoChessCombatSystem {
     this.gridGraphics = g;
   }
 
-  private snapSquadToGrid(centerX: number, centerY: number): void {
-    const front = this.squad.filter((u) => u.alive && u.definition.baseStats.range <= 100);
-    const back = this.squad.filter((u) => u.alive && u.definition.baseStats.range > 100);
-
-    front.forEach((unit, idx) => {
-      const col = gridColumnFor(idx);
-      const row = Math.floor(idx / COMBAT_GRID_COLS);
-      const pos = computeGridSlotPosition(centerX, centerY, 'player', col, row);
-      unit.snapTo(pos.x, pos.y);
-      unit.attackTimer = 0.2 + idx * 0.08;
-    });
-
-    back.forEach((unit, idx) => {
-      const col = gridColumnFor(idx);
-      const row = Math.min(COMBAT_GRID_ROWS - 1, 2 - Math.floor(idx / COMBAT_GRID_COLS));
-      const pos = computeGridSlotPosition(centerX, centerY, 'player', col, row);
-      unit.snapTo(pos.x, pos.y);
-      unit.attackTimer = 0.25 + idx * 0.08;
-    });
-  }
-
   private snapEnemiesToGrid(centerX: number, centerY: number): void {
     const alive = this.enemies.filter((e) => e.alive);
     alive.forEach((enemy, idx) => {
@@ -227,7 +207,7 @@ export class AutoChessCombatSystem {
         return;
       }
 
-      const isRanged = enemy.range > 100;
+      const isRanged = enemy.range > MELEE_RANGE;
       const col = gridColumnFor(idx);
       const row = isRanged ? 2 : Math.min(1, Math.floor(idx / COMBAT_GRID_COLS));
       const pos = computeGridSlotPosition(centerX, centerY, 'enemy', col, row);
@@ -384,7 +364,7 @@ export class AutoChessCombatSystem {
     unit.gainMana(computeManaGainOnAttack(unit.effectiveStats.manaRegenPct));
 
     const color = hexColor(unit.definition.visual.accentColor);
-    if (unit.effectiveStats.range > 100) {
+    if (unit.effectiveStats.range > MELEE_RANGE) {
       this.projectiles.push(
         new Projectile(this.scene, this.vfx, {
           startX: unit.x,
@@ -532,8 +512,9 @@ export class AutoChessCombatSystem {
   private performEnemyAttack(enemy: Enemy, targetUnit: AutoUnit | null, commander: Commander): void {
     const dealHit = () => {
       if (targetUnit && targetUnit.alive) {
+        const covered = enemy.range > MELEE_RANGE && isCovered(targetUnit, this.squad.filter((u) => u.alive));
         const dmg = computeMitigatedDamage(
-          enemy.atk,
+          covered ? enemy.atk * (1 - FORMATION_CONFIG.coverReductionPct / 100) : enemy.atk,
           targetUnit.effectiveStats.def,
           targetUnit.effectiveStats.damageReductionPct,
         );
@@ -544,7 +525,7 @@ export class AutoChessCombatSystem {
     };
 
     enemy.playAttack();
-    if (enemy.range > 100) {
+    if (enemy.range > MELEE_RANGE) {
       const targetPos = targetUnit ?? commander;
       this.projectiles.push(
         new Projectile(this.scene, this.vfx, {
@@ -611,6 +592,11 @@ export class AutoChessCombatSystem {
       return;
     }
 
+    if (ability.kind === 'row_strike') {
+      this.startRowStrike(boss, ability, commander, canAct);
+      return;
+    }
+
     if (ability.kind === 'bullet_ring') this.warn(t('combat.bossRing'));
     this.telegraphs.spawnEnemyTelegraph({
       x: boss.x,
@@ -631,6 +617,40 @@ export class AutoChessCombatSystem {
           }
         }
       },
+    });
+  }
+
+  private startRowStrike(
+    boss: Enemy,
+    ability: Extract<BossAbility, { kind: 'row_strike' }>,
+    commander: Commander,
+    canAct: () => boolean,
+  ): void {
+    const rowYs = Array.from(
+      { length: COMBAT_GRID_ROWS },
+      (_, row) => computeGridSlotPosition(this.arenaCenterX, this.arenaCenterY, 'player', 0, row).y,
+    );
+    const row = pickCrowdedRow(this.squad.filter((unit) => unit.alive), rowYs, DEFAULT_CELL_H);
+    const width = COMBAT_GRID_COLS * DEFAULT_CELL_W;
+    const lane: Lane = {
+      x: this.arenaCenterX - width / 2,
+      y: rowYs[Math.max(0, row)]!,
+      angle: 0,
+      length: width,
+      width: DEFAULT_CELL_H,
+    };
+    this.warn(t('combat.bossRow'));
+    this.telegraphs.spawnLaneTelegraph(lane, ability.telegraphSec, () => {
+      if (!canAct()) return;
+      boss.playAttack();
+      const damage = Math.round(boss.atk * ability.damageMult);
+      for (let col = 0; col < COMBAT_GRID_COLS; col += 1) {
+        this.vfx.slamImpact(lane.x + (col + 0.5) * DEFAULT_CELL_W, lane.y, DEFAULT_CELL_H * 0.6);
+      }
+      if (isInsideLane(commander, lane)) commander.takeDamage(damage, true);
+      for (const unit of this.squad) {
+        if (unit.alive && isInsideLane(unit, lane)) this.hitUnit(unit, damage);
+      }
     });
   }
 

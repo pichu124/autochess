@@ -303,6 +303,7 @@ describe('tutorial', () => {
     EventBus.emit('combat:started', { campId: 'c', isBoss: false });
     EventBus.emit('quest:progress', { metric: 'skillsCast' });
     EventBus.emit('shop:bought');
+    EventBus.emit('formation:changed', { formation: {} });
     expect(useGameStore.getState().saveState.tutorialDone).toBe(false);
     EventBus.emit('combat:started', { campId: 'b', isBoss: true });
     expect(useGameStore.getState().saveState.tutorialDone).toBe(true);
@@ -311,6 +312,33 @@ describe('tutorial', () => {
   it('can be skipped', () => {
     useGameStore.getState().skipTutorial();
     expect(useGameStore.getState().saveState.tutorialDone).toBe(true);
+  });
+});
+
+describe('squad board', () => {
+  it('stops the game while open and closes with Back', () => {
+    unbind = bindGameEvents();
+    const paused: boolean[] = [];
+    const off = EventBus.on('game:pauseChanged', (event) => paused.push(event.paused));
+    useGameStore.getState().setFormationOpen(true);
+    expect(useGameStore.getState().handleBack()).toBe(true);
+    expect(useGameStore.getState().formationOpen).toBe(false);
+    expect(paused).toEqual([true, false]);
+    off();
+  });
+
+  it('stays shut during a fight', () => {
+    const { combatStatus } = useGameStore.getState();
+    useGameStore.setState({ combatStatus: { ...combatStatus, active: true } });
+    useGameStore.getState().setFormationOpen(true);
+    expect(useGameStore.getState().formationOpen).toBe(false);
+    useGameStore.setState({ combatStatus });
+  });
+
+  it('remembers the chosen cells', () => {
+    unbind = bindGameEvents();
+    EventBus.emit('formation:changed', { formation: { iron_vanguard: { col: 3, row: 1 } } });
+    expect(useGameStore.getState().saveState.formation).toEqual({ iron_vanguard: { col: 3, row: 1 } });
   });
 });
 

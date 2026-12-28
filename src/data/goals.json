@@ -18,6 +18,7 @@
     { "signal": "fought", "textKey": "tutorial.fought" },
     { "signal": "cast", "textKey": "tutorial.cast" },
     { "signal": "bought", "textKey": "tutorial.bought" },
+    { "signal": "arranged", "textKey": "tutorial.arranged" },
     { "signal": "boss", "textKey": "tutorial.boss" }
   ]
 }

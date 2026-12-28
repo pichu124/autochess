@@ -273,6 +273,7 @@
     "2": { "hpMult": 1.8, "atkMult": 1.75, "defMult": 1.5, "skillMult": 1.65 },
     "3": { "hpMult": 3.2, "atkMult": 3.0, "defMult": 2.2, "skillMult": 2.75 }
   },
+  "formation": { "coverReductionPct": 30 },
   "shopConfig": {
     "slotsCount": 5,
     "rerollCost": 2,

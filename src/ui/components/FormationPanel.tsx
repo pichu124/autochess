@@ -1,0 +1,206 @@
+import React, { useEffect, useState } from 'react';
+import { COMBAT_GRID_COLS, COMBAT_GRID_ROWS } from '../../core/combat';
+import type { UnitInstance } from '../../core/types';
+import { FORMATION_CONFIG, SHOP_CONFIG, UNIT_MAP, t } from '../../data';
+import { EventBus } from '../../game/EventBus';
+import { useGameStore } from '../store/useGameStore';
+import { SpriteArt } from './SpriteArt';
+
+/** Finger travel that turns a tap into a drag, in pixels. */
+const DRAG_START_PX = 8;
+
+interface Drag {
+  unitId: string;
+  startX: number;
+  startY: number;
+  x: number;
+  y: number;
+  moved: boolean;
+}
+
+const CELLS = Array.from({ length: COMBAT_GRID_ROWS * COMBAT_GRID_COLS }, (_, i) => ({
+  col: i % COMBAT_GRID_COLS,
+  row: Math.floor(i / COMBAT_GRID_COLS),
+}));
+
+/** Board where the player chooses the cell of each unit, by dragging or by two taps. */
+export function FormationPanel(): React.ReactElement | null {
+  const open = useGameStore((s) => s.formationOpen);
+  const setOpen = useGameStore((s) => s.setFormationOpen);
+  const runState = useGameStore((s) => s.runState);
+  const [picked, setPicked] = useState<string | null>(null);
+  const [drag, setDrag] = useState<Drag | null>(null);
+
+  const place = (unitId: string, cell: { col: number; row: number }) => {
+    EventBus.emit('formation:moveRequested', { unitId, cell });
+    setPicked(null);
+  };
+
+  const dragging = drag !== null;
+  useEffect(() => {
+    if (!dragging) return undefined;
+    const onMove = (event: PointerEvent) =>
+      setDrag(
+        (now) =>
+          now && {
+            ...now,
+            x: event.clientX,
+            y: event.clientY,
+            moved: now.moved || Math.hypot(event.clientX - now.startX, event.clientY - now.startY) > DRAG_START_PX,
+          },
+      );
+    const onUp = (event: PointerEvent) => {
+      const target = document.elementFromPoint(event.clientX, event.clientY)?.closest<HTMLElement>('[data-cell]');
+      if (drag?.moved && target?.dataset.cell) {
+        const [col = 0, row = 0] = target.dataset.cell.split(',').map(Number);
+        place(drag.unitId, { col, row });
+      }
+      setDrag(null);
+    };
+    const onCancel = () => setDrag(null);
+    window.addEventListener('pointermove', onMove);
+    window.addEventListener('pointerup', onUp);
+    window.addEventListener('pointercancel', onCancel);
+    return () => {
+      window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('pointerup', onUp);
+      window.removeEventListener('pointercancel', onCancel);
+    };
+  }, [dragging, drag?.moved, drag?.unitId]);
+
+  if (!open || !runState) return null;
+
+  const deployed = runState.roster.filter((unit) => unit.deployed);
+  const bench = runState.roster.filter((unit) => !unit.deployed);
+  const covered = (unit: UnitInstance) =>
+    deployed.some((ally) => ally.gridCol === unit.gridCol && (ally.gridRow ?? 0) < (unit.gridRow ?? 0));
+  const startDrag = (unitId: string) => (event: React.PointerEvent) =>
+    setDrag({
+      unitId,
+      startX: event.clientX,
+      startY: event.clientY,
+      x: event.clientX,
+      y: event.clientY,
+      moved: false,
+    });
+  const face = (unit: UnitInstance, size: string) => {
+    const visual = UNIT_MAP[unit.definitionId]?.visual;
+    return (
+      <SpriteArt
+        artKey={visual?.textureKey ?? ''}
+        color={visual?.primaryColor ?? '#334155'}
+        star={unit.star}
+        className={`${size} pointer-events-none`}
+      />
+    );
+  };
+  const nameOf = (unit: UnitInstance) => t(UNIT_MAP[unit.definitionId]?.nameKey ?? unit.definitionId);
+  const ghost = drag?.moved ? runState.roster.find((unit) => unit.instanceId === drag.unitId) : undefined;
+
+  return (
+    <div
+      id="formation-panel"
+      className="pointer-events-auto absolute inset-0 z-40 flex select-none flex-col justify-end bg-black/60 backdrop-blur-[2px]"
+    >
+      <div className="flex max-h-[92%] flex-col gap-2.5 overflow-y-auto rounded-t-2xl border-t border-[#334155] bg-[#121a2d] p-3.5 shadow-2xl">
+        <div className="flex items-center justify-between gap-2">
+          <h2 className="text-sm font-bold text-emerald-300">{t('formation.title')}</h2>
+          <span className="text-[11px] font-semibold text-slate-300">
+            {t('formation.squad', { used: deployed.length, max: runState.maxSquadSlots })}
+          </span>
+          <button
+            type="button"
+            id="btn-formation-close"
+            onClick={() => setOpen(false)}
+            className="rounded-lg border border-emerald-400/60 bg-emerald-500/20 px-4 py-1.5 text-xs font-bold text-emerald-100"
+          >
+            {t('formation.close')}
+          </button>
+        </div>
+        <p className="text-[11px] leading-relaxed text-slate-300">{t('formation.help')}</p>
+
+        <div>
+          <p className="mb-1 text-center text-[10px] font-semibold text-rose-300">{t('formation.front')}</p>
+          <div className="grid grid-cols-4 gap-1.5 border-t-2 border-rose-400/40 pt-2">
+            {CELLS.map((cell) => {
+              const unit = deployed.find((entry) => entry.gridCol === cell.col && entry.gridRow === cell.row);
+              const active = unit !== undefined && unit.instanceId === picked;
+              return (
+                <button
+                  key={`${cell.col},${cell.row}`}
+                  type="button"
+                  data-cell={`${cell.col},${cell.row}`}
+                  aria-label={
+                    t('formation.cell', { row: cell.row + 1, col: cell.col + 1 }) + (unit ? `: ${nameOf(unit)}` : '')
+                  }
+                  onPointerDown={unit && startDrag(unit.instanceId)}
+                  onClick={() => {
+                    if (picked && picked !== unit?.instanceId) place(picked, cell);
+                    else setPicked(active ? null : (unit?.instanceId ?? null));
+                  }}
+                  style={{ touchAction: 'none' }}
+                  className={`relative flex h-20 flex-col items-center justify-center rounded-xl border ${
+                    active
+                      ? 'border-amber-300 bg-amber-500/20'
+                      : unit
+                        ? 'border-emerald-500/40 bg-[#1a2642]'
+                        : picked || ghost
+                          ? 'border-dashed border-sky-400/70 bg-sky-500/10'
+                          : 'border-dashed border-[#334155] bg-[#0f172a]/70'
+                  }`}
+                >
+                  {unit && (
+                    <>
+                      <span className={ghost === unit ? 'opacity-30' : ''}>{face(unit, 'h-14 w-14')}</span>
+                      <span className="text-[10px] leading-none text-amber-300">{'★'.repeat(unit.star)}</span>
+                      {covered(unit) && (
+                        <span className="absolute left-1 top-1 rounded bg-sky-500/80 px-1 text-[9px] font-bold text-white">
+                          {t('formation.covered')}
+                        </span>
+                      )}
+                    </>
+                  )}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        <ul className="space-y-0.5 text-[11px] leading-relaxed text-slate-300">
+          <li>{t('formation.cover', { pct: FORMATION_CONFIG.coverReductionPct })}</li>
+          <li>{t('formation.row')}</li>
+        </ul>
+
+        <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">
+          {t('formation.bench', { used: bench.length, max: SHOP_CONFIG.benchCapacity })}
+        </p>
+        <div className="grid min-h-[60px] grid-cols-6 gap-1.5">
+          {bench.map((unit) => (
+            <button
+              key={unit.instanceId}
+              type="button"
+              aria-label={nameOf(unit)}
+              onPointerDown={startDrag(unit.instanceId)}
+              onClick={() => setPicked(picked === unit.instanceId ? null : unit.instanceId)}
+              style={{ touchAction: 'none' }}
+              className={`flex flex-col items-center rounded-lg border p-1 ${
+                picked === unit.instanceId ? 'border-amber-300 bg-amber-500/20' : 'border-[#24324f] bg-[#0f172a]'
+              }`}
+            >
+              {face(unit, 'h-10 w-10')}
+              <span className="text-[9px] leading-none text-amber-300">{'★'.repeat(unit.star)}</span>
+            </button>
+          ))}
+        </div>
+      </div>
+      {ghost && drag && (
+        <div
+          className="pointer-events-none fixed z-50 -translate-x-1/2 -translate-y-1/2"
+          style={{ left: drag.x, top: drag.y }}
+        >
+          {face(ghost, 'h-20 w-20')}
+        </div>
+      )}
+    </div>
+  );
+}

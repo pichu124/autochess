@@ -455,6 +455,20 @@ export const vi = {
   'tier.affix.dry_shrines': 'Đền hồi máu ít hơn 40%',
   'tier.affix.bloodlust': 'Quái đánh nhanh thêm 20%',
   'run.nextTier': 'Thử Bậc {tier}',
+  'combat.bossRow': 'Quét cả hàng! Đừng xếp quân dồn một hàng!',
+  'tutorial.arranged': 'Mở Đội Hình rồi kéo tướng vào ô bạn muốn: quân cứng đứng trước, quân bắn xa đứng sau.',
+  'formation.open': 'Đội Hình',
+  'formation.title': 'Xếp đội hình',
+  'formation.close': 'Xong',
+  'formation.front': 'Phía quái',
+  'formation.help': 'Kéo tướng vào ô, hoặc chạm tướng rồi chạm ô. Thả lên tướng khác để đổi chỗ.',
+  'formation.cover': 'Có đồng đội đứng trước cùng cột: bớt {pct}% sát thương từ quái bắn xa.',
+  'formation.row': 'Trùm có chiêu quét cả hàng đông quân nhất, nên đừng dồn hết vào một hàng.',
+  'formation.bench': 'Dự bị ({used}/{max})',
+  'formation.squad': 'Ra trận {used}/{max}',
+  'formation.covered': 'Được che',
+  'formation.cell': 'Hàng {row}, cột {col}',
+  'formation.inFight': 'Đang đánh, chưa đổi đội hình được.',
 } as const;
 
 export type I18nKey = keyof typeof vi;

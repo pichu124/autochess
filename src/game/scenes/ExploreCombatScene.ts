@@ -13,6 +13,7 @@ import {
   applyDraftOption,
   generateDraftOptions,
 } from '../../core/progression';
+import { arrangeFormation, placeUnit } from '../../core/formation';
 import { createSeededRng } from '../../core/rng';
 import { createDefaultSaveState } from '../../core/saveManager';
 import {
@@ -37,6 +38,7 @@ import type {
   ChestDefinition,
   CommanderEffectiveStats,
   DraftOption,
+  GridCell,
   ItemInstance,
   Rarity,
   RunEffects,
@@ -170,6 +172,9 @@ const HUD_ROOM = { top: 130, bottom: 170 };
 const ARENA_LIGHT_RADIUS = 240;
 /** Height of a boss above its middle, as a multiple of its radius. */
 const BOSS_HEADROOM = 1.7;
+/** Where each grid cell walks around the Commander, who takes the middle. */
+const MARCH_COLS = { ahead: [-72, -24, 24, 72], beside: [-96, -48, 48, 96] };
+const MARCH_ROWS = [-52, 0, 48];
 const DEFEAT_FINALE_SEC = 0.9;
 const CHEER_SEC = 1.1;
 
@@ -380,6 +385,9 @@ export class ExploreCombatScene extends Phaser.Scene {
       EventBus.on('shop:toggleDeployRequested', ({ unitId }) => {
         this.handleToggleDeploy(unitId);
       }),
+      EventBus.on('formation:moveRequested', ({ unitId, cell }) => {
+        this.handleFormationMove(unitId, cell);
+      }),
       EventBus.on('shop:sellRequested', ({ unitId }) => {
         this.handleSellUnit(unitId);
       }),
@@ -425,9 +433,9 @@ export class ExploreCombatScene extends Phaser.Scene {
 
   private initRunState(): void {
     const starterRoster: UnitInstance[] = [
-      { instanceId: 'starter_1', definitionId: 'iron_vanguard', star: 1, deployed: true, gridCol: 1, gridRow: 0 },
-      { instanceId: 'starter_2', definitionId: 'bark_guardian', star: 1, deployed: true, gridCol: 2, gridRow: 0 },
-      { instanceId: 'starter_3', definitionId: 'forest_ranger', star: 1, deployed: true, gridCol: 1, gridRow: 2 },
+      { instanceId: 'starter_1', definitionId: 'iron_vanguard', star: 1, deployed: true },
+      { instanceId: 'starter_2', definitionId: 'bark_guardian', star: 1, deployed: true },
+      { instanceId: 'starter_3', definitionId: 'forest_ranger', star: 1, deployed: true },
     ];
 
     this.runState = {
@@ -487,26 +495,39 @@ export class ExploreCombatScene extends Phaser.Scene {
   }
 
   private computeFormationOffsets(deployed: readonly UnitInstance[]): Map<string, { x: number; y: number }> {
-    const offsets = new Map<string, { x: number; y: number }>();
-    const front = deployed.filter((u) => (UNIT_MAP[u.definitionId]?.baseStats.range ?? 64) <= 100);
-    const back = deployed.filter((u) => (UNIT_MAP[u.definitionId]?.baseStats.range ?? 64) > 100);
+    return new Map(
+      deployed.map(({ instanceId, gridCol = 1, gridRow = 0 }) => [
+        instanceId,
+        { x: MARCH_COLS[gridRow === 1 ? 'beside' : 'ahead'][gridCol]!, y: MARCH_ROWS[gridRow]! },
+      ]),
+    );
+  }
 
-    const spreadRow = (list: readonly UnitInstance[], baseY: number) => {
-      const count = list.length;
-      const spacing = count > 3 ? 46 : 52;
-      list.forEach((unit, idx) => {
-        const x = (idx - (count - 1) / 2) * spacing;
-        const arcY = Math.abs(idx - (count - 1) / 2) * (baseY < 0 ? 6 : -4);
-        offsets.set(unit.instanceId, { x, y: baseY + arcY });
-      });
-    };
-
-    spreadRow(front, -52);
-    spreadRow(back, 46);
-    return offsets;
+  private handleFormationMove(unitId: string, cell: GridCell): void {
+    if (this.runEnded || this.combat.isActive) return;
+    const res = placeUnit(this.runState.roster, unitId, cell, this.runState.maxSquadSlots);
+    if (!res.ok) {
+      if (res.reason === 'squad_full') EventBus.emit('world:toast', { text: t('shop.err.squadFull'), tone: 'warning' });
+      return;
+    }
+    const before = new Map(this.runState.roster.map((unit) => [unit.instanceId, unit]));
+    this.runState = { ...this.runState, roster: res.roster };
+    const formation = { ...this.saveState.formation };
+    for (const unit of res.roster) {
+      if (unit.deployed && unit !== before.get(unit.instanceId)) {
+        formation[unit.definitionId] = { col: unit.gridCol!, row: unit.gridRow! };
+      }
+    }
+    EventBus.emit('formation:changed', { formation });
+    this.syncSquadVisuals();
+    this.emitRunState();
   }
 
   private syncSquadVisuals(mergedStars?: ReadonlyMap<string, StarLevel>): void {
+    this.runState = {
+      ...this.runState,
+      roster: arrangeFormation(this.runState.roster, UNIT_MAP, this.saveState.formation),
+    };
     const deployed = this.runState.roster.filter((u) => u.deployed);
     const deployedIds = new Set(deployed.map((u) => u.instanceId));
     const synergies = calculateSynergies(this.runState.roster, UNIT_MAP, SYNERGIES);

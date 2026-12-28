@@ -1,6 +1,7 @@
 import React, { useEffect } from 'react';
 import { t } from '../data';
 import { bindSound } from '../game/systems/SoundSystem';
+import { FormationPanel } from './components/FormationPanel';
 import { BossIntro } from './components/BossIntro';
 import { HubModal } from './components/HubModal';
 import { HUD } from './components/HUD';
@@ -45,6 +46,7 @@ export function App(): React.ReactElement {
         <HUD />
         <BossIntro />
         <ShopDrawer />
+        <FormationPanel />
         <LevelUpModal />
         <WorldEventModal />
         <HubModal />

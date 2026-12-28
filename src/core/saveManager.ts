@@ -1,6 +1,7 @@
 import { RARITY_ORDER } from './equipment';
 import { recordItems } from './collection';
-import type { CollectionState, ItemInstance, Rarity, SaveAdapter, SaveState, StorageLike } from './types';
+import { isValidCell } from './formation';
+import type { CollectionState, GridCell, ItemInstance, Rarity, SaveAdapter, SaveState, StorageLike } from './types';
 
 export const SAVE_SCHEMA_VERSION = 2;
 export const DEFAULT_SAVE_STORAGE_KEY = 'autochess_explorer_save_v1';
@@ -31,6 +32,7 @@ export function createDefaultSaveState(nowTimestamp: number = Date.now()): SaveS
     settings: { sound: true, shake: true, sharp: true },
     daily: { dayKey: '', progress: {}, claimed: [] },
     collection: { units: {}, items: {} },
+    formation: {},
     tutorialDone: false,
   };
 }
@@ -102,6 +104,14 @@ function sanitizeCollection(raw: unknown): CollectionState {
   return { units: Object.fromEntries(units), items: Object.fromEntries(items) };
 }
 
+function sanitizeFormation(raw: unknown): Record<string, GridCell> {
+  const result: Record<string, GridCell> = {};
+  for (const [id, cell] of Object.entries(isRecord(raw) ? raw : {})) {
+    if (isRecord(cell) && isValidCell(cell)) result[id] = { col: cell.col, row: cell.row };
+  }
+  return result;
+}
+
 /**
  * Validates and migrates any raw parsed JSON payload into a valid current SaveState.
  */
@@ -147,6 +157,7 @@ export function migrateSaveState(raw: unknown, nowTimestamp: number = Date.now()
       claimed: rawClaimed.filter((id): id is string => typeof id === 'string'),
     },
     collection: recordItems(sanitizeCollection(raw['collection']), inventory),
+    formation: sanitizeFormation(raw['formation']),
     tutorialDone: raw['tutorialDone'] === true || totalRunsCompleted > 0,
   };
 }

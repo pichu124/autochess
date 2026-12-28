@@ -65,6 +65,17 @@ export interface UnitDefinition {
   visual: UnitVisualConfig;
 }
 
+/** Column 0..3 from the left, row 0..2 from the front. */
+export interface GridCell {
+  col: number;
+  row: number;
+}
+
+export interface FormationConfig {
+  /** How much less a unit takes from enemy shots while an ally stands ahead of it. */
+  coverReductionPct: number;
+}
+
 export interface UnitInstance {
   instanceId: string;
   definitionId: string;
@@ -116,6 +127,7 @@ export interface UnitsConfigFile {
   units: UnitDefinition[];
   starScaling: StarScalingTable;
   shopConfig: ShopConfig;
+  formation: FormationConfig;
 }
 
 export interface SynergyThreshold {
@@ -251,7 +263,9 @@ export type BossAbility =
       range: number;
       bulletRadius: number;
       damageMult: number;
-    };
+    }
+  /** Hits the whole grid row that holds the most units. */
+  | { kind: 'row_strike'; telegraphSec: number; damageMult: number };
 
 /** Extra moves a boss gains once its HP falls to `hpPct`. */
 export interface BossPhaseConfig {
@@ -619,7 +633,7 @@ export interface CollectionState {
   items: Record<string, Rarity>;
 }
 
-export type TutorialSignal = 'moved' | 'fought' | 'cast' | 'bought' | 'boss';
+export type TutorialSignal = 'moved' | 'fought' | 'cast' | 'bought' | 'arranged' | 'boss';
 
 export interface TutorialStep {
   signal: TutorialSignal;
@@ -830,6 +844,8 @@ export interface SaveState {
   settings: GameSettings;
   daily: DailyState;
   collection: CollectionState;
+  /** Where the player last put each kind of unit. */
+  formation: Record<string, GridCell>;
   tutorialDone: boolean;
 }
 

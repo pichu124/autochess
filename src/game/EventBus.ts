@@ -1,5 +1,6 @@
 import type {
   DraftOption,
+  GridCell,
   ItemInstance,
   MergeEvent,
   QuestMetric,
@@ -20,6 +21,9 @@ export interface GameEvents {
   'shop:rerollRequested': undefined;
   'shop:toggleDeployRequested': { unitId: string };
   'shop:sellRequested': { unitId: string };
+  'formation:moveRequested': { unitId: string; cell: GridCell };
+  /** The player arranged the squad; one cell per kind of unit. */
+  'formation:changed': { formation: Record<string, GridCell> };
   'shop:bought': undefined;
   'shop:merged': { event: MergeEvent };
   'draft:opened': { options: DraftOption[] };
