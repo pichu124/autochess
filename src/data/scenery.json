@@ -40,5 +40,17 @@
       { "key": "prop_abyss_lantern", "count": 24, "size": [40, 58], "solid": true, "pathGap": 46, "gap": 60, "glow": "#7ff0ff" },
       { "key": "prop_abyss_shards", "count": 120, "size": [13, 22], "pathGap": 24, "gap": 0 }
     ]
+  },
+  "tower": {
+    "ground": { "base": "#23273a", "patches": ["#2b3048", "#1b1e2e", "#323854"], "path": ["#1d2032", "#3a4060", "#5d6690"], "pebble": "#59608a", "tiles": { "floor": "ground_abyss_path", "path": "ground_ruin_path" } },
+    "motes": { "count": 16, "color": "#9ec5ff", "size": [4, 9], "speed": 8, "rise": 16 },
+    "mist": { "count": 4, "color": "#8aa4ff", "alpha": 0.06 },
+    "props": [
+      { "key": "prop_ruin_pillar", "count": 12, "size": [96, 124], "solid": true, "tall": true, "pathGap": 90, "gap": 110 },
+      { "key": "prop_ruin_column", "count": 8, "size": [78, 98], "solid": true, "tall": true, "pathGap": 90, "gap": 90 },
+      { "key": "prop_ruin_brazier", "count": 10, "size": [32, 40], "solid": true, "pathGap": 90, "gap": 100, "glow": "#f59e0b" },
+      { "key": "prop_ruin_rubble", "count": 12, "size": [28, 44], "solid": true, "pathGap": 80, "gap": 60 },
+      { "key": "prop_abyss_shards", "count": 40, "size": [12, 20], "pathGap": 30, "gap": 0 }
+    ]
   }
 }

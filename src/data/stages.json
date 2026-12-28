@@ -976,6 +976,7 @@
     }
   ],
   "progressionConfig": {
+    "startingGold": 10,
     "startingMaxSquadSlots": 3,
     "maxSquadSlotsCap": 7,
     "runLevelCap": 12,

@@ -34,6 +34,7 @@ import {
   mergeStatModifiers,
 } from '../../core/synergy';
 import { getTierModifiers } from '../../core/tiers';
+import { buildTowerFloor, towerFloorReward } from '../../core/tower';
 import type {
   ActiveSkillDefinition,
   CampDefinition,
@@ -57,6 +58,8 @@ import type {
   UnitInstance,
   WorldEventDefinition,
   TerrainPatch,
+  TowerFloor,
+  TowerProgress,
   WorldEventPoint,
 } from '../../core/types';
 import { canAffordChoice, resolveEventChoice } from '../../core/worldEvents';
@@ -84,6 +87,8 @@ import {
   STAGE_MAP,
   STAR_SCALING,
   TERRAIN_CONFIG,
+  TOWER_CONFIG,
+  TOWER_STAGE,
   SYNERGIES,
   TIER_CONFIG,
   UNIT_MAP,
@@ -222,7 +227,8 @@ export class ExploreCombatScene extends Phaser.Scene {
   private shrines: ShrineRuntime[] = [];
   private worldEvents: EventRuntime[] = [];
   private openEvent: EventRuntime | null = null;
-  private bossZone!: BossRuntime;
+  /** Absent in the tower, except on a boss floor. */
+  private bossZone: BossRuntime | null = null;
   private minions: Enemy[] = [];
   private lootDrops: LootDrop[] = [];
   private unsubscribers: Array<() => void> = [];
@@ -262,6 +268,7 @@ export class ExploreCombatScene extends Phaser.Scene {
   private bossIntro: { elapsedSec: number; roared: boolean } | null = null;
   private bossIntroSeen = false;
   private finale: Finale | null = null;
+  private towerFloor: TowerFloor | null = null;
 
   constructor() {
     super('ExploreCombatScene');
@@ -273,12 +280,11 @@ export class ExploreCombatScene extends Phaser.Scene {
     this.tier = data.tier ?? 0;
     this.tierMods = getTierModifiers(this.tier, TIER_CONFIG);
     this.layoutSeed = Math.floor(Math.random() * 0xffffffff);
-    const { stage, eventPoints, eliteCampId, terrain } = generateRunStage(
-      base,
-      WORLD_EVENTS,
-      RUN_VARIATION_CONFIG,
-      createSeededRng(this.layoutSeed),
-    );
+    // The tower is one fixed arena, with nothing to rearrange.
+    const { stage, eventPoints, eliteCampId, terrain } =
+      base === TOWER_STAGE
+        ? { stage: base, eventPoints: [], eliteCampId: null, terrain: [] }
+        : generateRunStage(base, WORLD_EVENTS, RUN_VARIATION_CONFIG, createSeededRng(this.layoutSeed));
     this.stage = stage;
     this.eventPoints = eventPoints;
     this.terrainPatches = terrain;
@@ -287,6 +293,8 @@ export class ExploreCombatScene extends Phaser.Scene {
 
   create(): void {
     this.camps = [];
+    this.bossZone = null;
+    this.towerFloor = null;
     this.minions = [];
     this.chests = [];
     this.shrines = [];
@@ -381,7 +389,7 @@ export class ExploreCombatScene extends Phaser.Scene {
     this.spawnChests();
     this.spawnShrines();
     this.spawnWorldEvents();
-    this.spawnBossZone();
+    if (!this.runState.tower) this.spawnBossZone(this.stage.boss.archetypeId);
 
     // Fog of War & Input systems
     this.fog = new FogOfWarSystem(
@@ -391,7 +399,8 @@ export class ExploreCombatScene extends Phaser.Scene {
       this.stage.tileSize,
       4.8,
     );
-    this.fog.update(this.commander.x, this.commander.y);
+    if (this.runState.tower) this.fog.lightArea(this.stage.boss.x, this.stage.boss.y, this.stage.mapHeight);
+    else this.fog.update(this.commander.x, this.commander.y);
     this.updatePropVisibility();
 
     this.joystick = new VirtualJoystick(this);
@@ -405,6 +414,7 @@ export class ExploreCombatScene extends Phaser.Scene {
       EventBus.on('game:resetStage', ({ stageId, tier }) => {
         this.scene.restart({ stageId, tier });
       }),
+      EventBus.on('tower:enterFloor', () => this.enterTowerFloor()),
       EventBus.on('skill:castRequested', ({ skillId }) => {
         this.tryCastSkill(skillId);
       }),
@@ -479,10 +489,11 @@ export class ExploreCombatScene extends Phaser.Scene {
       { instanceId: 'starter_3', definitionId: 'forest_ranger', star: 1, deployed: true },
     ];
 
+    const isTower = this.stage.id === TOWER_STAGE.id;
     this.runState = {
       stageId: this.stage.id,
       tier: this.tier,
-      gold: 10,
+      gold: isTower ? TOWER_CONFIG.startingGold : PROGRESSION_CONFIG.startingGold,
       runLevel: 1,
       runExp: 0,
       maxSquadSlots: PROGRESSION_CONFIG.startingMaxSquadSlots,
@@ -497,6 +508,9 @@ export class ExploreCombatScene extends Phaser.Scene {
       openedChestIds: [],
       resolvedEventIds: [],
       bossDefeated: false,
+      ...(isTower && {
+        tower: { floor: 1, bossId: null, fighting: false, bestBefore: this.saveState.towerBest, gold: 0, exp: 0 },
+      }),
     };
   }
 
@@ -944,62 +958,154 @@ export class ExploreCombatScene extends Phaser.Scene {
   }
 
   private get enemyScaling(): EnemyScaling {
+    const floor = this.towerFloor;
     return {
-      stat: this.stage.enemyStatScale * this.tierMods.enemyStatMult,
-      reward: this.stage.enemyStatScale,
+      stat: floor ? floor.statScale : this.stage.enemyStatScale * this.tierMods.enemyStatMult,
+      reward: floor ? 1 + (floor.floor * TOWER_CONFIG.runRewardPctPerFloor) / 100 : this.stage.enemyStatScale,
       attackSpeedPct: this.tierMods.enemyAttackSpeedPct,
       cooldownPct: this.tierMods.bossCooldownPct,
     };
   }
 
   private get lootStage(): number {
+    if (this.towerFloor) return 1 + Math.floor(this.towerFloor.floor / TOWER_CONFIG.floorsPerLootStage);
     return this.stage.index + this.tierMods.lootStageBonus;
   }
 
   private spawnCamps(): void {
     this.stage.camps.forEach((def, index) => {
-      const hasElite = def.id === this.eliteCampId;
-      const ring = this.add.circle(def.x, def.y, def.aggroRadius, hasElite ? 0xfbbf24 : 0xef4444, 0.05).setDepth(8);
-      ring.setStrokeStyle(2, hasElite ? 0xfbbf24 : 0xf87171, hasElite ? 0.6 : 0.32);
-
-      const label = this.add
-        .text(def.x, def.y - def.aggroRadius + 18, t(hasElite ? 'world.camp.elite' : 'world.camp.label', { num: index + 1 }), {
-          resolution: TEXT_RESOLUTION,
-          fontSize: '12px',
-          fontStyle: 'bold',
-          color: '#fca5a5',
-          stroke: '#090d16',
-          strokeThickness: 3,
-        })
-        .setOrigin(0.5)
-        .setDepth(26);
-
-      const enemies: Enemy[] = [];
-      let spawnIdx = 0;
-      const groups = hasElite ? [...def.enemies, { archetypeId: this.stage.elite.archetypeId, count: 1 }] : def.enemies;
-      for (const group of groups) {
-        const arch = ENEMY_MAP[group.archetypeId];
-        if (!arch) continue;
-        for (let i = 0; i < group.count; i += 1) {
-          const angle = spawnIdx * 2.1;
-          const dist = 28 + (spawnIdx % 2) * 18;
-          const ex = def.x + Math.cos(angle) * dist;
-          const ey = def.y + Math.sin(angle) * dist;
-          const enemy = new Enemy(this, arch, ex, ey, this.enemyScaling, spawnIdx * 1.4, false);
-          enemies.push(enemy);
-          spawnIdx += 1;
-        }
-      }
-
-      this.camps.push({
-        def,
-        ring,
-        label,
-        enemies,
-        cleared: false,
-        inAggro: false,
-      });
+      this.spawnCamp(def, index);
     });
+  }
+
+  private spawnCamp(def: CampDefinition, index: number): void {
+    const hasElite = def.id === this.eliteCampId;
+    const ring = this.add.circle(def.x, def.y, def.aggroRadius, hasElite ? 0xfbbf24 : 0xef4444, 0.05).setDepth(8);
+    ring.setStrokeStyle(2, hasElite ? 0xfbbf24 : 0xf87171, hasElite ? 0.6 : 0.32);
+
+    const label = this.add
+      .text(def.x, def.y - def.aggroRadius + 18, t(this.towerFloor ? 'tower.floor' : hasElite ? 'world.camp.elite' : 'world.camp.label', {
+        num: index + 1,
+        floor: index + 1,
+      }), {
+        resolution: TEXT_RESOLUTION,
+        fontSize: '12px',
+        fontStyle: 'bold',
+        color: '#fca5a5',
+        stroke: '#090d16',
+        strokeThickness: 3,
+      })
+      .setOrigin(0.5)
+      .setDepth(26);
+
+    const enemies: Enemy[] = [];
+    let spawnIdx = 0;
+    const groups = hasElite ? [...def.enemies, { archetypeId: this.stage.elite.archetypeId, count: 1 }] : def.enemies;
+    for (const group of groups) {
+      const arch = ENEMY_MAP[group.archetypeId];
+      if (!arch) continue;
+      for (let i = 0; i < group.count; i += 1) {
+        const angle = spawnIdx * 2.1;
+        const dist = 28 + (spawnIdx % 2) * 18;
+        const ex = def.x + Math.cos(angle) * dist;
+        const ey = def.y + Math.sin(angle) * dist;
+        const enemy = new Enemy(this, arch, ex, ey, this.enemyScaling, spawnIdx * 1.4, false);
+        enemies.push(enemy);
+        spawnIdx += 1;
+      }
+    }
+
+    this.camps.push({
+      def,
+      ring,
+      label,
+      enemies,
+      cleared: false,
+      inAggro: false,
+    });
+  }
+
+  /** Fills the arena with the next floor and starts the fight at once. */
+  private enterTowerFloor(): void {
+    const { tower } = this.runState;
+    if (!tower || tower.fighting || this.runEnded || this.isPaused) return;
+    for (const camp of this.camps) {
+      camp.ring.destroy();
+      camp.label.destroy();
+      for (const enemy of camp.enemies) enemy.destroy();
+    }
+    this.camps = [];
+    this.bossZone?.enemy.destroy();
+    this.bossZone?.dangerRing.destroy();
+    this.bossZone = null;
+
+    const floor = buildTowerFloor(tower.floor, TOWER_CONFIG, Math.random);
+    this.towerFloor = floor;
+    this.runState = { ...this.runState, tower: { ...tower, fighting: true } };
+    this.emitRunState();
+    this.commander.container.setPosition(this.stage.spawnPoint.x, this.stage.spawnPoint.y);
+    this.cameras.main.flash(260, 7, 13, 22);
+    const { boss } = this.stage;
+    if (floor.bossId) {
+      this.spawnBossZone(floor.bossId);
+      this.startBossIntro();
+      return;
+    }
+    this.spawnCamp({ ...boss, id: `tower_${tower.floor}`, enemies: floor.enemies, lootChance: 0 }, tower.floor - 1);
+    this.startCampCombat(this.camps[0]!);
+  }
+
+  private clearTowerFloor(tower: TowerProgress): void {
+    const { floor } = tower;
+    const { boss } = this.stage;
+    const reward = towerFloorReward(floor, TOWER_CONFIG);
+    if (this.bossZone) {
+      this.bossZone.defeated = true;
+      this.bossZone.dangerRing.setVisible(false);
+      this.dropItem(
+        rollLootDrop(
+          this.lootStage,
+          ITEM_TEMPLATES,
+          ITEM_RARITIES,
+          this.nextItemId,
+          Math.random,
+          TOWER_CONFIG.itemMinRarityOnBoss,
+        ),
+        boss.x,
+        boss.y,
+      );
+    }
+    for (const camp of this.camps) {
+      camp.cleared = true;
+      camp.ring.setVisible(false);
+      camp.label.setVisible(false);
+    }
+    const next = floor + 1;
+    this.runState = {
+      ...this.runState,
+      tower: {
+        ...tower,
+        floor: next,
+        bossId: buildTowerFloor(next, TOWER_CONFIG, Math.random).bossId,
+        fighting: false,
+        gold: tower.gold + reward.gold,
+        exp: tower.exp + reward.exp,
+      },
+    };
+    this.commander.heal((this.commander.maxHp * TOWER_CONFIG.healPct) / 100);
+    for (const unit of this.squad) unit.heal((unit.maxHp * TOWER_CONFIG.healPct) / 100);
+    this.dropFragments(GEAR_CONFIG.fragmentsPerCamp, boss.x, boss.y);
+    if (floor % TOWER_CONFIG.relicEvery === 0) {
+      this.pendingRelics += 1;
+      this.time.delayedCall(700, () => {
+        if (!this.isDraftPaused) this.openNextDraft();
+      });
+    }
+    this.cheer();
+    EventBus.emit('tower:floorCleared', { floor });
+    EventBus.emit('world:toast', { text: t('tower.cleared', { floor, ...reward }), tone: 'heal' });
+    if (floor > tower.bestBefore) EventBus.emit('world:toast', { text: t('tower.record', { floor }), tone: 'loot' });
+    this.emitRunState();
   }
 
   private spawnChests(): void {
@@ -1152,9 +1258,9 @@ export class ExploreCombatScene extends Phaser.Scene {
     this.queueDrafts(levels);
   }
 
-  private spawnBossZone(): void {
+  private spawnBossZone(archetypeId: string): void {
     const bossDef = this.stage.boss;
-    const arch = ENEMY_MAP[bossDef.archetypeId]!;
+    const arch = ENEMY_MAP[archetypeId]!;
     const dangerRing = this.add
       .circle(bossDef.x, bossDef.y, bossDef.aggroRadius, 0xdc2626, 0.08)
       .setDepth(8);
@@ -1217,10 +1323,9 @@ export class ExploreCombatScene extends Phaser.Scene {
     }
 
     // Fog of War reveal
-    const prevPct = this.fog.getExploredPercent();
-    const newPct = this.fog.update(this.commander.x, this.commander.y);
-    if (newPct !== prevPct) {
-      this.updatePropVisibility();
+    if (!this.runState.tower) {
+      const prevPct = this.fog.getExploredPercent();
+      if (this.fog.update(this.commander.x, this.commander.y) !== prevPct) this.updatePropVisibility();
     }
 
     // Patrol & trigger camp combat
@@ -1250,11 +1355,14 @@ export class ExploreCombatScene extends Phaser.Scene {
     }
 
     // Boss aggro check
-    const bossDist = Math.hypot(this.commander.x - this.bossZone.x, this.commander.y - this.bossZone.y);
-    const inBossZone = !this.bossZone.defeated && bossDist <= this.bossZone.aggroRadius;
-    this.bossZone.inZone = inBossZone;
-    if (!this.bossZone.defeated) {
-      this.bossZone.dangerRing.setAlpha(0.65 + Math.sin(this.worldTime * 3) * 0.25);
+    const zone = this.bossZone;
+    const inBossZone =
+      zone !== null &&
+      !zone.defeated &&
+      Math.hypot(this.commander.x - zone.x, this.commander.y - zone.y) <= zone.aggroRadius;
+    if (zone && !zone.defeated) {
+      zone.inZone = inBossZone;
+      zone.dangerRing.setAlpha(0.65 + Math.sin(this.worldTime * 3) * 0.25);
       if (inBossZone && !this.combat.isActive) {
         if (!this.bossIntroSeen) {
           this.startBossIntro();
@@ -1301,13 +1409,15 @@ export class ExploreCombatScene extends Phaser.Scene {
   }
 
   private startBossIntro(): void {
+    const zone = this.bossZone;
+    if (!zone) return;
     this.bossIntroSeen = true;
-    this.fog.lightArea(this.bossZone.x, this.bossZone.y, ARENA_LIGHT_RADIUS);
+    this.fog.lightArea(zone.x, zone.y, ARENA_LIGHT_RADIUS);
     this.bossIntro = { elapsedSec: 0, roared: false };
     this.zoomTarget = VFX_CONFIG.cinematic.zoom;
-    this.cameras.main.startFollow(this.bossZone.enemy.container, false, 0.09, 0.09);
-    this.bossZone.enemy.aimAt(this.commander.x);
-    EventBus.emit('cinematic:bossIntro', { bossName: this.bossZone.name });
+    this.cameras.main.startFollow(zone.enemy.container, false, 0.09, 0.09);
+    zone.enemy.aimAt(this.commander.x);
+    EventBus.emit('cinematic:bossIntro', { bossName: zone.name });
   }
 
   private endBossIntro(): void {
@@ -1325,12 +1435,13 @@ export class ExploreCombatScene extends Phaser.Scene {
 
   /** Keeps the boss clear of the panels at the top while the Commander moves about. */
   private frameBossFight(): void {
+    const zone = this.bossZone;
     const fighting = this.combat.isActive && this.combat.currentCampId === this.stage.boss.id && !this.finale;
-    if (!fighting) {
+    if (!fighting || !zone) {
       if (this.fightFocus && !this.finale) this.followCommander();
       return;
     }
-    const { enemy } = this.bossZone;
+    const { enemy } = zone;
     const { fight } = VFX_CONFIG.cinematic;
     const shot = frameFight(
       this.commander,
@@ -1360,7 +1471,7 @@ export class ExploreCombatScene extends Phaser.Scene {
       this.bossIntro.elapsedSec += realSec;
       if (!this.bossIntro.roared && this.bossIntro.elapsedSec >= cinematic.roarAtSec) {
         this.bossIntro.roared = true;
-        const { enemy } = this.bossZone;
+        const { enemy } = this.bossZone!;
         enemy.playRoar();
         this.vfx.ring(enemy.x, enemy.y, enemy.archetype.radius * 4, 0xfca5a5, 620, 260);
         EventBus.emit('sfx:play', { id: 'enrage' });
@@ -1376,7 +1487,7 @@ export class ExploreCombatScene extends Phaser.Scene {
   private startFinale(summary: GameEvents['run:ended']): void {
     this.runEnded = true;
     const { killSlowmoSec, killSlowmoScale, zoom } = VFX_CONFIG.cinematic;
-    if (summary.victory) {
+    if (summary.victory && this.bossZone) {
       this.finale = { slowSec: killSlowmoSec, cheerSec: CHEER_SEC, summary };
       this.setTimeScale(killSlowmoScale);
       this.zoomTarget = zoom;
@@ -1407,19 +1518,21 @@ export class ExploreCombatScene extends Phaser.Scene {
   }
 
   private startBossCombat(): void {
+    const zone = this.bossZone;
+    if (!zone) return;
     EventBus.emit('world:toast', {
-      text: t('combat.startBoss', { name: this.bossZone.name }),
+      text: t('combat.startBoss', { name: zone.name }),
       tone: 'warning',
     });
     this.combat.startCombat({
       campId: this.stage.boss.id,
       isBoss: true,
-      arenaX: this.bossZone.x,
-      arenaY: this.bossZone.y,
+      arenaX: zone.x,
+      arenaY: zone.y,
       mapWidth: this.stage.mapWidth,
       mapHeight: this.stage.mapHeight,
       squad: this.squad,
-      enemies: [this.bossZone.enemy],
+      enemies: [zone.enemy],
     });
   }
 
@@ -1609,7 +1722,12 @@ export class ExploreCombatScene extends Phaser.Scene {
       unit.reviveAfterCombat();
     }
 
-    if (isBoss) {
+    if (this.runState.tower) {
+      this.clearTowerFloor(this.runState.tower);
+      return;
+    }
+
+    if (isBoss && this.bossZone) {
       this.bossZone.defeated = true;
       this.bossZone.dangerRing.setVisible(false);
       this.runState = { ...this.runState, bossDefeated: true };
@@ -1885,7 +2003,7 @@ export class ExploreCombatScene extends Phaser.Scene {
         if (e.alive) list.push(e);
       }
     }
-    if (!this.bossZone.defeated && this.bossZone.enemy.alive) {
+    if (this.bossZone && !this.bossZone.defeated && this.bossZone.enemy.alive) {
       list.push(this.bossZone.enemy);
     }
     return list;
@@ -2059,7 +2177,8 @@ export class ExploreCombatScene extends Phaser.Scene {
         dtSec,
         this.commander.x,
         this.commander.y,
-        this.commander.magnetRadius,
+        // Between tower floors everything left lying comes by itself.
+        this.runState.tower && !this.runState.tower.fighting ? this.stage.mapHeight : this.commander.magnetRadius,
       );
 
       if (!picked) {
@@ -2152,7 +2271,7 @@ export class ExploreCombatScene extends Phaser.Scene {
       event.label.setVisible(explored && !event.resolved);
     }
 
-    if (!this.bossZone.defeated) {
+    if (this.bossZone && !this.bossZone.defeated) {
       const bossExplored = this.fog.isExplored(this.bossZone.x, this.bossZone.y);
       this.bossZone.enemy.setVisible(bossExplored);
       this.bossZone.dangerRing.setVisible(bossExplored);

@@ -51,6 +51,8 @@ export interface GameEvents {
   /** The camera is showing a boss (its name), or is done (null). */
   'cinematic:bossIntro': { bossName: string | null };
   'cinematic:skip': undefined;
+  'tower:enterFloor': Record<string, never>;
+  'tower:floorCleared': { floor: number };
   'stage:completed': { stageId: string; tier: number; goldEarned: number; expEarned: number };
   'exploration:telemetry': {
     commanderX: number;

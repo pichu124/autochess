@@ -11,6 +11,7 @@ import relicsJson from './relics.json';
 import rigsJson from './rigs.json';
 import sceneryJson from './scenery.json';
 import terrainJson from './terrain.json';
+import towerJson from './tower.json';
 import vfxJson from './vfx.json';
 import type {
   ActiveSkillDefinition,
@@ -41,6 +42,7 @@ import type {
   UnitDefinition,
   UnitsConfigFile,
   TerrainConfig,
+  TowerConfig,
   VfxConfig,
   WorldEventDefinition,
 } from '../core/types';
@@ -133,8 +135,12 @@ export const ENEMY_MAP: Record<string, EnemyArchetype> = Object.fromEntries(
   ENEMY_ARCHETYPES.map((enemy) => [enemy.id, enemy]),
 );
 
+export const TOWER_CONFIG = towerJson.config as unknown as TowerConfig;
+/** The arena of the endless tower; not one of the campaign's STAGES. */
+export const TOWER_STAGE = towerJson.stage as unknown as StageDefinition;
+
 export const STAGE_MAP: Record<string, StageDefinition> = Object.fromEntries(
-  STAGES.map((stage) => [stage.id, stage]),
+  [...STAGES, TOWER_STAGE].map((stage) => [stage.id, stage]),
 );
 
 export const WORLD_EVENT_MAP: Record<string, WorldEventDefinition> = Object.fromEntries(

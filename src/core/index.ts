@@ -27,3 +27,4 @@ export * from './enemyBehavior';
 export * from './gear';
 export * from './relics';
 export * from './terrain';
+export * from './tower';

@@ -3,7 +3,7 @@ import { COMMANDER_TARGET_ID } from '../core/equipment';
 import { createDefaultSaveState } from '../core/saveManager';
 import type { ItemInstance, RunState, SaveState } from '../core/types';
 import { getDailyQuests, getDayKey } from '../core/quests';
-import { QUEST_CONFIG, STAGES, TUTORIAL_STEPS } from '../data';
+import { QUEST_CONFIG, STAGES, TOWER_STAGE, TUTORIAL_STEPS } from '../data';
 import { EventBus } from '../game/EventBus';
 import { bindGameEvents, useGameStore } from '../ui/store/useGameStore';
 
@@ -429,5 +429,29 @@ describe('app presence', () => {
     vi.setSystemTime(NOW + 30_000);
     useGameStore.getState().setAppActive(true);
     expect(useGameStore.getState().saveState.lastActiveTimestamp).toBe(NOW + 30_000);
+  });
+});
+
+describe('endless tower', () => {
+  it('opens once the first stage is cleared, always without a tier', () => {
+    const started: Array<{ stageId?: string; tier?: number }> = [];
+    const stop = EventBus.on('game:resetStage', (event) => started.push(event));
+    seed({ highestStageCleared: 0 });
+    useGameStore.getState().startStage(TOWER_STAGE.id);
+    expect(started).toEqual([]);
+    seed({ highestStageCleared: STAGES.length, highestTierCleared: 3 });
+    useGameStore.getState().startStage(TOWER_STAGE.id, 2);
+    expect(started).toEqual([{ stageId: TOWER_STAGE.id, tier: 0 }]);
+    stop();
+  });
+
+  it('saves the record floor by floor', () => {
+    seed({ highestStageCleared: 1 });
+    const unbind = bindGameEvents();
+    EventBus.emit('tower:floorCleared', { floor: 1 });
+    EventBus.emit('tower:floorCleared', { floor: 2 });
+    unbind();
+    expect(useGameStore.getState().saveState.towerBest).toBe(2);
+    expect(useGameStore.getState().saveState.commander.gold).toBeGreaterThan(0);
   });
 });

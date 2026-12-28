@@ -15,6 +15,7 @@ import { calculateIdleRewards, claimIdleRewards } from '../../core/idle';
 import { applyStageCompletion, isStageUnlocked, upgradePassiveTalent } from '../../core/progression';
 import { LocalStorageSaveAdapter } from '../../core/saveManager';
 import { claimQuest, getDailyQuests, getDayKey, isQuestDone, recordQuestProgress, refreshDaily } from '../../core/quests';
+import { applyTowerFloor } from '../../core/tower';
 import { getHighestSelectableTier, getIdleStageIndex } from '../../core/tiers';
 import { getTutorialStep } from '../../core/tutorial';
 import type {
@@ -40,6 +41,8 @@ import {
   PROGRESSION_CONFIG,
   QUEST_CONFIG,
   STAGE_MAP,
+  TOWER_CONFIG,
+  TOWER_STAGE,
   STAGES,
   TIER_CONFIG,
   TUTORIAL_STEPS,
@@ -365,6 +368,12 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
 
   startStage: (stageId, tier = get().runState?.tier ?? 0) => {
     const { saveState } = get();
+    if (stageId === TOWER_STAGE.id) {
+      if (saveState.highestStageCleared < TOWER_CONFIG.unlockStage) return;
+      set({ hubTab: null, selectedItemId: null, runEnded: null });
+      EventBus.emit('game:resetStage', { stageId, tier: 0 });
+      return;
+    }
     const stage = STAGE_MAP[stageId];
     if (!stage || !isStageUnlocked(stage.index, saveState.highestStageCleared)) return;
     if (tier > getHighestSelectableTier(saveState, STAGES.length, TIER_CONFIG)) return;
@@ -611,6 +620,14 @@ export function bindGameEvents(): () => void {
     }),
     EventBus.on('stage:completed', ({ stageId, tier, goldEarned, expEarned }) => {
       useGameStore.getState().recordStageCompletion(stageId, tier, goldEarned, expEarned);
+    }),
+    EventBus.on('tower:floorCleared', ({ floor }) => {
+      const { saveState, commitSave, pushToast } = useGameStore.getState();
+      const next = applyTowerFloor(saveState, floor, TOWER_CONFIG, PROGRESSION_CONFIG);
+      commitSave(next);
+      if (next.commander.level > saveState.commander.level) {
+        pushToast(t('commander.levelUpToast', { level: next.commander.level }), 'loot');
+      }
     }),
     EventBus.on('loot:pickedUp', ({ item }) => {
       if (item) {

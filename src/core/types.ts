@@ -691,6 +691,7 @@ export interface DraftOption {
 }
 
 export interface ProgressionConfig {
+  startingGold: number;
   startingMaxSquadSlots: number;
   maxSquadSlotsCap: number;
   runLevelCap: number;
@@ -768,6 +769,50 @@ export interface RunState {
   openedChestIds: string[];
   resolvedEventIds: string[];
   bossDefeated: boolean;
+  /** Only while climbing the endless tower. */
+  tower?: TowerProgress;
+}
+
+export interface TowerProgress {
+  /** The floor being fought, or waiting to be entered. */
+  floor: number;
+  bossId: string | null;
+  fighting: boolean;
+  /** Record when this climb began. */
+  bestBefore: number;
+  /** Already banked in this climb. */
+  gold: number;
+  exp: number;
+}
+
+export interface TowerFloor {
+  floor: number;
+  bossId: string | null;
+  enemies: Array<{ archetypeId: string; count: number }>;
+  statScale: number;
+}
+
+export interface TowerConfig {
+  /** Campaign stage that opens the tower. */
+  unlockStage: number;
+  startingGold: number;
+  baseBudget: number;
+  budgetPerFloor: number;
+  maxEnemies: number;
+  bossEvery: number;
+  bosses: string[];
+  statBase: number;
+  statGrowthPct: number;
+  bossStatMult: number;
+  /** Extra gold and EXP monsters drop, per floor. */
+  runRewardPctPerFloor: number;
+  relicEvery: number;
+  /** Health given back after each floor. */
+  healPct: number;
+  floorsPerLootStage: number;
+  itemMinRarityOnBoss: Rarity;
+  reward: { goldBase: number; goldPerFloor: number; expBase: number; expPerFloor: number; bossMult: number };
+  pool: Array<{ archetypeId: string; cost: number; minFloor: number; limit?: number }>;
 }
 
 /** Rules a relic bends for the rest of the run; every number is a sum over the relics owned. */
@@ -1080,6 +1125,8 @@ export interface SaveState {
   lastActiveTimestamp: number;
   highestStageCleared: number;
   highestTierCleared: number;
+  /** Highest floor ever cleared in the endless tower. */
+  towerBest: number;
   commander: CommanderSaveState;
   inventory: ItemInstance[];
   totalRunsCompleted: number;

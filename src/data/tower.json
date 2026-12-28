@@ -1,0 +1,51 @@
+{
+  "config": {
+    "unlockStage": 1,
+    "startingGold": 24,
+    "baseBudget": 3,
+    "budgetPerFloor": 0.8,
+    "maxEnemies": 9,
+    "bossEvery": 5,
+    "bosses": ["boss_mist_treant", "boss_ruin_warden", "boss_crystal_dragon"],
+    "statBase": 0.9,
+    "statGrowthPct": 6.5,
+    "bossStatMult": 0.85,
+    "runRewardPctPerFloor": 4,
+    "relicEvery": 3,
+    "healPct": 25,
+    "floorsPerLootStage": 8,
+    "itemMinRarityOnBoss": "uncommon",
+    "reward": { "goldBase": 4, "goldPerFloor": 2, "expBase": 8, "expPerFloor": 3, "bossMult": 3 },
+    "pool": [
+      { "archetypeId": "mist_slime", "cost": 1, "minFloor": 1 },
+      { "archetypeId": "forest_wolf", "cost": 1.3, "minFloor": 1 },
+      { "archetypeId": "spore_bomb", "cost": 1.2, "minFloor": 2 },
+      { "archetypeId": "void_wraith", "cost": 1.5, "minFloor": 3 },
+      { "archetypeId": "moss_witch", "cost": 1.6, "minFloor": 4, "limit": 2 },
+      { "archetypeId": "shield_guard", "cost": 1.9, "minFloor": 6 },
+      { "archetypeId": "stone_golem", "cost": 2.4, "minFloor": 7 },
+      { "archetypeId": "ember_imp", "cost": 1.8, "minFloor": 8 },
+      { "archetypeId": "crystal_crab", "cost": 2.4, "minFloor": 9 },
+      { "archetypeId": "gold_champion", "cost": 5, "minFloor": 12, "limit": 1 }
+    ]
+  },
+  "stage": {
+    "id": "tower",
+    "index": 0,
+    "nameKey": "stage.tower.name",
+    "descriptionKey": "stage.tower.desc",
+    "recommendedPower": 150,
+    "mapWidth": 912,
+    "mapHeight": 1200,
+    "tileSize": 48,
+    "spawnPoint": { "x": 456, "y": 820 },
+    "camps": [],
+    "chests": [],
+    "shrines": [],
+    "boss": { "id": "tower_floor", "archetypeId": "boss_mist_treant", "x": 456, "y": 640, "aggroRadius": 230, "goldReward": 0, "expReward": 0, "guaranteedRarityMin": "uncommon" },
+    "themeColor": "#1a1f33",
+    "fogColor": "#070d16",
+    "enemyStatScale": 1,
+    "elite": { "archetypeId": "gold_champion", "chancePct": 0 }
+  }
+}

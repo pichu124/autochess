@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { isStageUnlocked } from '../../core/progression';
 import { getHighestSelectableTier, getTierModifiers } from '../../core/tiers';
-import { STAGES, TIER_CONFIG, t } from '../../data';
+import { STAGES, TIER_CONFIG, TOWER_CONFIG, TOWER_STAGE, t } from '../../data';
 import { useGameStore } from '../store/useGameStore';
 
 interface TierPickerProps {
@@ -72,6 +72,38 @@ function TierPicker({ tier, maxTier, onChange }: TierPickerProps): React.ReactEl
   );
 }
 
+function TowerCard(): React.ReactElement {
+  const { highestStageCleared, towerBest } = useGameStore((s) => s.saveState);
+  const isCurrent = useGameStore((s) => s.runState?.stageId === TOWER_STAGE.id);
+  const startStage = useGameStore((s) => s.startStage);
+  const unlocked = highestStageCleared >= TOWER_CONFIG.unlockStage;
+
+  return (
+    <div className="space-y-2 rounded-xl border border-indigo-400/50 bg-[#141a35] p-3">
+      <div className="flex items-center justify-between gap-2">
+        <h3 className="text-sm font-bold text-slate-50">{t(TOWER_STAGE.nameKey)}</h3>
+        <span id="tower-best" className="shrink-0 text-[10px] font-semibold text-indigo-200">
+          {towerBest > 0 ? t('tower.best', { floor: towerBest }) : t('tower.noBest')}
+        </span>
+      </div>
+      <p className="text-[11px] leading-relaxed text-slate-300">{t(TOWER_STAGE.descriptionKey)}</p>
+      <button
+        type="button"
+        id="btn-start-tower"
+        disabled={!unlocked}
+        onClick={() => startStage(TOWER_STAGE.id)}
+        className="w-full rounded-lg bg-indigo-500 py-2 text-xs font-bold text-white transition enabled:hover:bg-indigo-400 disabled:cursor-not-allowed disabled:bg-[#1e293b] disabled:text-slate-400"
+      >
+        {!unlocked
+          ? t('tower.locked', { index: TOWER_CONFIG.unlockStage })
+          : isCurrent
+            ? t('tower.current')
+            : t('tower.start')}
+      </button>
+    </div>
+  );
+}
+
 export function StageTab(): React.ReactElement {
   const saveState = useGameStore((s) => s.saveState);
   const { highestStageCleared } = saveState;
@@ -85,6 +117,8 @@ export function StageTab(): React.ReactElement {
   return (
     <div className="space-y-2 overflow-y-auto">
       <p className="text-[11px] text-slate-400">{t('stage.restartHint')}</p>
+
+      <TowerCard />
 
       <TierPicker tier={tier} maxTier={maxTier} onChange={setTier} />
 

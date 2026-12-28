@@ -44,8 +44,10 @@ export function HUD(): React.ReactElement {
   const stageId = runState?.stageId ?? 'stage_1';
   const stage = STAGE_MAP[stageId] ?? STAGE_MAP['stage_1']!;
   const nextStage = STAGES.find((entry) => entry.index === stage.index + 1);
-  const bossArch = ENEMY_MAP[stage.boss.archetypeId];
+  const tower = runState?.tower;
+  const bossArch = ENEMY_MAP[tower?.bossId ?? stage.boss.archetypeId];
   const bossName = bossArch ? t(bossArch.nameKey) : stage.boss.id;
+  const towerCleared = (tower?.floor ?? 1) - 1;
   const tier = runState?.tier ?? 0;
   const nextTier =
     !nextStage && tier < getHighestSelectableTier(saveState, STAGES.length, TIER_CONFIG)
@@ -124,6 +126,14 @@ export function HUD(): React.ReactElement {
               <span className="rounded bg-amber-400/20 px-1.5 py-0.5 text-[10px] font-semibold text-amber-300">
                 {t('hud.level', { level: runLevel })}
               </span>
+              {tower && (
+                <span
+                  id="tower-floor"
+                  className="shrink-0 rounded bg-indigo-400/25 px-1.5 py-0.5 text-[10px] font-semibold text-indigo-100"
+                >
+                  {t('tower.floor', { floor: tower.floor })}
+                </span>
+              )}
               {tier > 0 && (
                 <span className="shrink-0 rounded bg-rose-500/25 px-1.5 py-0.5 text-[10px] font-semibold text-rose-200">
                   {t('tier.label', { tier })}
@@ -135,7 +145,11 @@ export function HUD(): React.ReactElement {
                 {runState?.gold ?? 0} {t('hud.gold')}
               </span>
               <span className="text-sky-300">
-                {t('hud.fog', { pct: telemetry.fogExploredPct })}
+                {!tower
+                  ? t('hud.fog', { pct: telemetry.fogExploredPct })
+                  : saveState.towerBest > 0
+                    ? t('tower.best', { floor: saveState.towerBest })
+                    : t('tower.noBest')}
               </span>
               <span className="text-emerald-300">
                 {t('hud.squad', { used: deployedCount, max: maxSlots })}
@@ -212,9 +226,11 @@ export function HUD(): React.ReactElement {
           {combatStatus.active && !combatStatus.isBoss && (
             <div className="rounded-full border border-rose-400/50 bg-[#2a1219]/90 px-3 py-1 text-[10px] font-bold text-rose-200 shadow">
               {t('hud.combat.camp', {
-                camp: t('world.camp.label', {
-                  num: stage.camps.findIndex((camp) => camp.id === combatStatus.campId) + 1,
-                }),
+                camp: tower
+                  ? t('tower.floor', { floor: tower.floor })
+                  : t('world.camp.label', {
+                      num: stage.camps.findIndex((camp) => camp.id === combatStatus.campId) + 1,
+                    }),
                 alive: combatStatus.enemiesAlive,
                 total: combatStatus.enemiesTotal,
               })}
@@ -262,6 +278,23 @@ export function HUD(): React.ReactElement {
 
       {/* Bottom Bar */}
       <div className="space-y-2">
+        {tower && !tower.fighting && (
+          <button
+            type="button"
+            id="btn-tower-enter"
+            onClick={() => EventBus.emit('tower:enterFloor', {})}
+            className={`pointer-events-auto mx-auto block rounded-xl border px-5 py-2 text-sm font-extrabold shadow-lg transition ${
+              tower.bossId
+                ? 'border-rose-300 bg-rose-600 text-white hover:bg-rose-500'
+                : 'border-indigo-200 bg-indigo-500 text-white hover:bg-indigo-400'
+            }`}
+          >
+            {tower.bossId
+              ? t('tower.enterBoss', { floor: tower.floor, boss: bossName })
+              : t('tower.enter', { floor: tower.floor })}
+          </button>
+        )}
+
         {/* Action Row: Mobile Drawers (< lg) + Shop Button (always visible) */}
         <div className="pointer-events-auto flex items-center justify-between gap-2">
           <div className="flex gap-1.5 lg:hidden">
@@ -416,28 +449,41 @@ export function HUD(): React.ReactElement {
                 runEnded.victory ? 'text-amber-300' : 'text-rose-400'
               }`}
             >
-              {runEnded.victory ? t('run.victory.title') : t('run.defeat.title')}
+              {tower
+                ? t('tower.result.title', { floor: tower.floor })
+                : runEnded.victory
+                  ? t('run.victory.title')
+                  : t('run.defeat.title')}
             </h2>
             <p className="text-xs leading-relaxed text-slate-300">
-              {runEnded.victory
+              {tower
+                ? t(towerCleared > tower.bestBefore ? 'tower.result.record' : 'tower.result.desc', {
+                    floor: towerCleared,
+                    best: saveState.towerBest,
+                  })
+                : runEnded.victory
                 ? t('run.victory.desc', { boss: bossName, stage: t(stage.nameKey) })
                 : t('run.defeat.desc', { stage: t(stage.nameKey) })}
             </p>
             <div className="grid grid-cols-3 gap-2 rounded-xl border border-[#24324f] bg-[#162038] p-3 text-xs">
               <div>
                 <div className="text-[10px] text-slate-400">
-                  {runEnded.victory ? t('run.summary.gold') : t('run.summary.goldLost')}
+                  {tower
+                    ? t('tower.result.gold')
+                    : runEnded.victory
+                      ? t('run.summary.gold')
+                      : t('run.summary.goldLost')}
                 </div>
-                <div className="mt-0.5 text-sm font-bold text-amber-300">{runEnded.gold}</div>
+                <div className="mt-0.5 text-sm font-bold text-amber-300">{tower?.gold ?? runEnded.gold}</div>
               </div>
               <div>
                 <div className="text-[10px] text-slate-400">{t('run.summary.exp')}</div>
-                <div className="mt-0.5 text-sm font-bold text-sky-300">{runEnded.commanderExp}</div>
+                <div className="mt-0.5 text-sm font-bold text-sky-300">{tower?.exp ?? runEnded.commanderExp}</div>
               </div>
               <div>
-                <div className="text-[10px] text-slate-400">{t('run.summary.camps')}</div>
+                <div className="text-[10px] text-slate-400">{t(tower ? 'tower.result.floors' : 'run.summary.camps')}</div>
                 <div className="mt-0.5 text-sm font-bold text-emerald-300">
-                  {runEnded.campsCleared}/{runEnded.totalCamps}
+                  {tower ? towerCleared : `${runEnded.campsCleared}/${runEnded.totalCamps}`}
                 </div>
               </div>
             </div>

@@ -9,6 +9,7 @@ export function QuickInventoryPanel(): React.ReactElement {
   const runState = useGameStore((s) => s.runState);
   const telemetry = useGameStore((s) => s.telemetry);
   const combatStatus = useGameStore((s) => s.combatStatus);
+  const towerBest = useGameStore((s) => s.saveState.towerBest);
   const openHub = useGameStore((s) => s.openHub);
 
   const stageId = runState?.stageId ?? 'stage_1';
@@ -30,36 +31,45 @@ export function QuickInventoryPanel(): React.ReactElement {
         <p className="font-semibold text-slate-100">
           {t('panel.inventory.progress', { stage: t(stage.nameKey) })}
         </p>
-        <div className="flex justify-between text-slate-300">
-          <span>{t('panel.inventory.fog')}</span>
-          <span className="font-semibold text-sky-300">{telemetry.fogExploredPct}%</span>
-        </div>
-        <div className="flex justify-between text-slate-300">
-          <span>{t('panel.inventory.chests')}</span>
-          <span className="font-semibold text-amber-300">
-            {telemetry.clearedChests}/{telemetry.totalChests}
-          </span>
-        </div>
-        <div className="flex justify-between text-slate-300">
-          <span>{t('panel.inventory.camps')}</span>
-          <span className="font-semibold text-rose-300">
-            {runState?.clearedCampIds.length ?? 0}/{telemetry.totalCamps}
-          </span>
-        </div>
-        <div className="flex justify-between text-slate-300">
-          <span>{t('panel.inventory.boss')}</span>
-          <span
-            className={`font-semibold ${
-              runState?.bossDefeated
-                ? 'text-emerald-300'
-                : combatStatus.active && combatStatus.isBoss
-                  ? 'text-red-300'
-                  : 'text-amber-200'
-            }`}
-          >
-            {bossLabel}
-          </span>
-        </div>
+        {runState?.tower ? (
+          <div className="flex justify-between text-slate-300">
+            <span>{t('tower.floor', { floor: runState.tower.floor })}</span>
+            <span className="font-semibold text-indigo-200">{t('tower.best', { floor: towerBest })}</span>
+          </div>
+        ) : (
+          <>
+            <div className="flex justify-between text-slate-300">
+              <span>{t('panel.inventory.fog')}</span>
+              <span className="font-semibold text-sky-300">{telemetry.fogExploredPct}%</span>
+            </div>
+            <div className="flex justify-between text-slate-300">
+              <span>{t('panel.inventory.chests')}</span>
+              <span className="font-semibold text-amber-300">
+                {telemetry.clearedChests}/{telemetry.totalChests}
+              </span>
+            </div>
+            <div className="flex justify-between text-slate-300">
+              <span>{t('panel.inventory.camps')}</span>
+              <span className="font-semibold text-rose-300">
+                {runState?.clearedCampIds.length ?? 0}/{telemetry.totalCamps}
+              </span>
+            </div>
+            <div className="flex justify-between text-slate-300">
+              <span>{t('panel.inventory.boss')}</span>
+              <span
+                className={`font-semibold ${
+                  runState?.bossDefeated
+                    ? 'text-emerald-300'
+                    : combatStatus.active && combatStatus.isBoss
+                      ? 'text-red-300'
+                      : 'text-amber-200'
+                }`}
+              >
+                {bossLabel}
+              </span>
+            </div>
+          </>
+        )}
       </div>
 
       {/* Controls Quick Guide */}

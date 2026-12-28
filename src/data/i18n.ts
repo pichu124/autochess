@@ -604,6 +604,23 @@ export const vi = {
   'world.lava': 'Dung nham! Bước ra ngay!',
   'combat.bossLastPhase': '{name} dốc toàn lực!',
   'combat.bossEruption': 'Dung nham sắp phun! Tránh vòng đỏ!',
+  'stage.tower.name': 'Tháp Vô Tận',
+  'stage.tower.desc': 'Leo từng tầng, quái mỗi tầng một mạnh. Cứ 5 tầng gặp một trùm. Phần thưởng của tầng đã dọn được giữ ngay cả khi thua.',
+  'tower.floor': 'Tầng {floor}',
+  'tower.best': 'Kỷ lục: tầng {floor}',
+  'tower.noBest': 'Chưa có kỷ lục',
+  'tower.enter': 'Vào tầng {floor}',
+  'tower.enterBoss': 'Vào tầng {floor} · Trùm {boss}',
+  'tower.cleared': 'Dọn xong tầng {floor}! +{gold} vàng, +{exp} EXP Chỉ huy',
+  'tower.record': 'Kỷ lục mới: tầng {floor}!',
+  'tower.locked': 'Dọn màn {index} để mở tháp',
+  'tower.start': 'Leo tháp',
+  'tower.current': 'Leo lại từ tầng 1',
+  'tower.result.title': 'DỪNG Ở TẦNG {floor}',
+  'tower.result.record': 'Kỷ lục mới! Đã dọn {floor} tầng.',
+  'tower.result.desc': 'Đã dọn {floor} tầng. Kỷ lục là {best} tầng.',
+  'tower.result.floors': 'Tầng đã dọn',
+  'tower.result.gold': 'Vàng đã giữ',
 } as const;
 
 export type I18nKey = keyof typeof vi;
