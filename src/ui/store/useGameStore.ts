@@ -37,6 +37,7 @@ import type {
   RunSnapshot,
   RunState,
   SaveState,
+  ScoutReport,
   SynergyStatus,
   TutorialSignal,
 } from '../../core/types';
@@ -136,6 +137,8 @@ interface GameStoreState {
   draftOptions: DraftOption[] | null;
   relicOptions: string[] | null;
   activeEventId: string | null;
+  /** The fight the player is studying; the game waits. */
+  scout: ScoutReport | null;
   /** Name of the boss being introduced. */
   bossIntro: string | null;
   recentMerge: MergeEvent | null;
@@ -239,6 +242,7 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
   draftOptions: null,
   relicOptions: null,
   activeEventId: null,
+  scout: null,
   bossIntro: null,
   recentMerge: null,
   skillCooldowns: {},
@@ -565,6 +569,10 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
       set({ reportOpen: false });
       return true;
     }
+    if (state.scout) {
+      set({ scout: null });
+      return true;
+    }
     if (state.formationOpen) {
       set({ formationOpen: false });
       return true;
@@ -604,7 +612,7 @@ export function bindGameEvents(): () => void {
   const teach = (signal: TutorialSignal) => useGameStore.getState().signalTutorial(signal);
 
   const isPaused = (state: GameStoreState) =>
-    state.hubTab !== null || state.idlePreview !== null || state.resumeOffer !== null || state.formationOpen || state.reportOpen;
+    state.hubTab !== null || state.idlePreview !== null || state.resumeOffer !== null || state.formationOpen || state.reportOpen || state.scout !== null;
 
   const unsubscribers: Array<() => void> = [
     EventBus.on('game:ready', () => {
@@ -614,6 +622,7 @@ export function bindGameEvents(): () => void {
         reportOpen: false,
         shopOpen: false,
         formationOpen: false,
+        scout: null,
         draftOptions: null,
         relicOptions: null,
         activeEventId: null,
@@ -714,6 +723,7 @@ export function bindGameEvents(): () => void {
     EventBus.on('cinematic:bossIntro', ({ bossName }) => {
       useGameStore.setState(bossName ? { bossIntro: bossName, shopOpen: false, activeMobileDrawer: 'none' } : { bossIntro: null });
     }),
+    EventBus.on('scout:opened', ({ report }) => useGameStore.setState({ scout: report, shopOpen: false, activeMobileDrawer: 'none' })),
     EventBus.on('event:closed', () => {
       useGameStore.setState({ activeEventId: null });
     }),

@@ -1,0 +1,16 @@
+{
+  "rating": { "easy": 1, "fair": 1.5 },
+  "dangers": {
+    "ranged": ["sat_thu", "xa_thu"],
+    "exploder": ["xa_thu", "phap_su"],
+    "healer": ["sat_thu", "xa_thu"],
+    "shield": ["phap_su", "sat_thu"],
+    "breaker": ["do_don", "phap_su"],
+    "slam": ["do_don"],
+    "charge": ["trieu_hoi"],
+    "bullet_ring": ["xa_thu"],
+    "eruption": ["xa_thu"],
+    "row_strike": ["trieu_hoi", "do_don"],
+    "summon": ["phap_su"]
+  }
+}

@@ -12,6 +12,7 @@ import gearJson from './gear.json';
 import goalsJson from './goals.json';
 import relicsJson from './relics.json';
 import rigsJson from './rigs.json';
+import scoutingJson from './scouting.json';
 import sceneryJson from './scenery.json';
 import musicJson from './music.json';
 import terrainJson from './terrain.json';
@@ -39,6 +40,7 @@ import type {
   Rarity,
   RelicConfig,
   RunVariationConfig,
+  ScoutingConfig,
   RelicDefinition,
   RigConfig,
   SkillsConfigFile,
@@ -151,6 +153,13 @@ export const ITEM_TEMPLATE_MAP: Record<string, ItemTemplate> = Object.fromEntrie
 export const ENEMY_MAP: Record<string, EnemyArchetype> = Object.fromEntries(
   ENEMY_ARCHETYPES.map((enemy) => [enemy.id, enemy]),
 );
+
+export const SCOUTING_CONFIG: ScoutingConfig = {
+  rating: scoutingJson.rating,
+  dangers: Object.fromEntries(
+    Object.entries(scoutingJson.dangers).map(([id, counters]) => [id, { nameKey: `danger.${id}.name`, tipKey: `danger.${id}.tip`, counters }]),
+  ) as unknown as ScoutingConfig['dangers'],
+};
 
 export const MUSIC_CONFIG = musicJson as unknown as MusicConfig;
 export const FEAT_LIMITS: FeatLimits = achievementsJson.limits;

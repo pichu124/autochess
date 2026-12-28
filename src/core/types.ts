@@ -1558,3 +1558,28 @@ export interface SaveAdapter {
   save(state: SaveState): void;
   clear(): void;
 }
+
+/** A move or habit of an enemy that a squad should be ready for. */
+export type DangerId = 'ranged' | EnemyBehavior['kind'] | 'slam' | BossAbility['kind'];
+
+export type FightRating = 'easy' | 'fair' | 'hard';
+
+export interface DangerDefinition {
+  nameKey: string;
+  tipKey: string;
+  /** Classes that deal with it well. */
+  counters: ClassId[];
+}
+
+export interface ScoutingConfig {
+  /** Power of the enemies over that of the squad, up to which a fight counts as easy or fair. */
+  rating: { easy: number; fair: number };
+  dangers: Record<DangerId, DangerDefinition>;
+}
+
+/** What the player learns about a fight before starting it. */
+export interface ScoutReport {
+  title: string;
+  enemies: CampEnemySpawn[];
+  rating: FightRating;
+}

@@ -357,6 +357,18 @@ describe('squad board', () => {
     off();
   });
 
+  it('stops the game while the player studies a camp, until Back or the fight', () => {
+    unbind = bindGameEvents();
+    const paused: boolean[] = [];
+    const off = EventBus.on('game:pauseChanged', (event) => paused.push(event.paused));
+    EventBus.emit('scout:opened', { report: { title: 'Trại 1', enemies: [{ archetypeId: 'mist_slime', count: 2 }], rating: 'easy' } });
+    expect(useGameStore.getState().scout?.title).toBe('Trại 1');
+    expect(useGameStore.getState().handleBack()).toBe(true);
+    expect(useGameStore.getState().scout).toBeNull();
+    expect(paused).toEqual([true, false]);
+    off();
+  });
+
   it('stays shut during a fight', () => {
     const { combatStatus } = useGameStore.getState();
     useGameStore.setState({ combatStatus: { ...combatStatus, active: true } });

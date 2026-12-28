@@ -8,6 +8,7 @@ export interface InputVector {
 const OUTER_RADIUS = 52;
 const THUMB_RADIUS = 22;
 const DEADZONE_PX = 8;
+const TAP_MS = 350;
 
 export class VirtualJoystick {
   private readonly scene: Phaser.Scene;
@@ -26,6 +27,8 @@ export class VirtualJoystick {
   private activePointerId: number | null = null;
   private originX = 0;
   private originY = 0;
+  private downAt = 0;
+  private wasPushed = false;
   private thumbX = 0;
   private thumbY = 0;
   private pointerDir: InputVector = { x: 0, y: 0 };
@@ -35,7 +38,11 @@ export class VirtualJoystick {
   private readonly onPointerUpBound: (pointer: Phaser.Input.Pointer) => void;
   private readonly onWindowBlurBound: () => void;
 
-  constructor(scene: Phaser.Scene) {
+  /** `onTap` hears of short touches that did not move the stick. */
+  constructor(
+    scene: Phaser.Scene,
+    private readonly onTap: (pointer: Phaser.Input.Pointer) => void,
+  ) {
     this.scene = scene;
     this.graphics = scene.add.graphics().setScrollFactor(0).setDepth(100);
 
@@ -77,6 +84,8 @@ export class VirtualJoystick {
     if (this.activePointerId !== null) return;
     const at = this.toStick(pointer);
     this.activePointerId = pointer.id;
+    this.downAt = pointer.downTime;
+    this.wasPushed = false;
     this.originX = at.x;
     this.originY = at.y;
     this.thumbX = at.x;
@@ -97,6 +106,7 @@ export class VirtualJoystick {
       this.thumbY = at.y;
       this.pointerDir = { x: 0, y: 0 };
     } else {
+      this.wasPushed = true;
       const clamped = Math.min(dist, OUTER_RADIUS);
       const nx = dx / dist;
       const ny = dy / dist;
@@ -111,6 +121,7 @@ export class VirtualJoystick {
   private handlePointerUp(pointer: Phaser.Input.Pointer): void {
     if (this.activePointerId !== pointer.id) return;
     this.resetPointer();
+    if (!this.wasPushed && pointer.upTime - this.downAt < TAP_MS) this.onTap(pointer);
   }
 
   private resetPointer(): void {

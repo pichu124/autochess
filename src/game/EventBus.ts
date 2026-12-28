@@ -9,6 +9,7 @@ import type {
   RunSnapshot,
   RunState,
   SaveState,
+  ScoutReport,
   ShakeStrength,
   SynergyStatus,
 } from '../core/types';
@@ -54,6 +55,8 @@ export interface GameEvents {
   'event:opened': { eventId: string };
   'event:choiceSelected': { choiceId: string };
   'event:closed': undefined;
+  'scout:requested': undefined;
+  'scout:opened': { report: ScoutReport };
   /** Something a daily quest may count. */
   'quest:progress': { metric: QuestMetric };
   /** The camera is showing a boss (its name), or is done (null). */

@@ -30,9 +30,17 @@ export function SiegePanel({ config, status, gold }: SiegePanelProps): React.Rea
       </div>
       {restSec !== null && (
         <>
-          <p id="siege-next" className="text-center text-xs font-semibold text-sky-100">
-            {t('siege.next', { name, sec: Math.ceil(restSec) })}
-          </p>
+          <div className="flex items-center justify-between gap-2 text-xs font-semibold text-sky-100">
+            <p id="siege-next">{t('siege.next', { name, sec: Math.ceil(restSec) })}</p>
+            <button
+              type="button"
+              id="btn-siege-scout"
+              onClick={() => EventBus.emit('scout:requested')}
+              className="pointer-events-auto rounded-lg border border-sky-300/50 bg-sky-500/20 px-2 py-1.5 text-[11px] text-sky-100"
+            >
+              {t('scout.wave')}
+            </button>
+          </div>
           <div className="flex gap-2">
             <button
               type="button"

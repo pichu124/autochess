@@ -40,6 +40,7 @@ import { commanderOf } from '../../core/commanders';
 import { NO_RUN_EFFECTS, collectRunEffects } from '../../core/runEffects';
 import { equipGear, gearEffects, gearModifiers, reclaimLostGear, rollFragment, unequipGear } from '../../core/gear';
 import { NO_RELIC_RULES, applyRelicStats, collectRelicRules, damageTakenMult, rollRelicOptions } from '../../core/relics';
+import { countSpawns, fightPower, rateFight } from '../../core/scout';
 import { startSiege, waveGroups } from '../../core/siege';
 import { campStrength, generateRunStage } from '../../core/stageGen';
 import {
@@ -91,6 +92,7 @@ import {
   COMMANDERS,
   COMMANDER_BASE_STATS,
   ENEMY_MAP,
+  SCOUTING_CONFIG,
   FEEL_CONFIG,
   SCENERY_CONFIG,
   VFX_CONFIG,
@@ -152,6 +154,7 @@ const SIEGE_LIGHT_RADIUS = 420;
 
 interface CampRuntime {
   def: CampDefinition;
+  name: string;
   ring: Phaser.GameObjects.Arc;
   label: Phaser.GameObjects.Text;
   enemies: Enemy[];
@@ -473,7 +476,7 @@ export class ExploreCombatScene extends Phaser.Scene {
     if (this.resume) this.restoreRun(this.resume);
     this.updatePropVisibility();
 
-    this.joystick = new VirtualJoystick(this);
+    this.joystick = new VirtualJoystick(this, ({ worldX, worldY }) => this.scoutAt(worldX, worldY));
 
     // Slight upward offset so trailing squad unit stays clear of bottom HUD bar
     this.cameras.main.startFollow(this.commander.container, false, 0.12, 0.12, 0, CAMERA_OFFSET_Y);
@@ -530,6 +533,7 @@ export class ExploreCombatScene extends Phaser.Scene {
       EventBus.on('cinematic:skip', () => {
         if (this.bossIntro) this.endBossIntro();
       }),
+      EventBus.on('scout:requested', () => this.scoutWave()),
       EventBus.on('game:pauseChanged', ({ paused }) => {
         this.isMenuPaused = paused;
         this.syncTweenPause();
@@ -1197,12 +1201,8 @@ export class ExploreCombatScene extends Phaser.Scene {
       this.startBossIntro();
       return;
     }
-    const joining = [
-      ...(def.id === this.eliteCampId || this.rule?.allElite ? [{ archetypeId: stage.elite.archetypeId, count: 1 }] : []),
-      ...(this.rule?.extraEnemies ? [{ archetypeId: def.enemies[0]!.archetypeId, count: this.rule.extraEnemies }] : []),
-    ];
-    const scaling = this.enemyScaling(campStrength(index, stage.camps.length, stage.campRamp));
-    const [first, ...later] = waveGroups(def, joining).map((group) => ({
+    const scaling = this.campScaling(index);
+    const [first, ...later] = this.siegeGroups(def).map((group) => ({
       size: group.reduce((sum, { count }) => sum + count, 0),
       spawn: () => this.marchIn(group, scaling),
     }));
@@ -1210,6 +1210,57 @@ export class ExploreCombatScene extends Phaser.Scene {
       { def, enemies: first!.spawn() },
       { gate: siege.gate, groupGapSec: stage.siege!.groupGapSec, groups: later },
     );
+  }
+
+  private siegeGroups(def: CampDefinition): CampEnemySpawn[][] {
+    return waveGroups(def, [
+      ...(def.id === this.eliteCampId || this.rule?.allElite ? [{ archetypeId: this.stage.elite.archetypeId, count: 1 }] : []),
+      ...(this.rule?.extraEnemies ? [{ archetypeId: def.enemies[0]!.archetypeId, count: this.rule.extraEnemies }] : []),
+    ]);
+  }
+
+  private campScaling(index: number): EnemyScaling {
+    return this.enemyScaling(campStrength(index, this.stage.camps.length, this.stage.campRamp));
+  }
+
+  /** Tapping a camp that can be seen shows what waits there. */
+  private scoutAt(x: number, y: number): void {
+    if (this.runEnded || this.bossIntro || this.isPaused || this.combat.isActive || this.siege || this.towerFloor) return;
+    const isTapped = (at: { x: number; y: number; aggroRadius: number }) => Math.hypot(at.x - x, at.y - y) <= at.aggroRadius && this.fog.isExplored(at.x, at.y);
+    const camp = this.camps.find(({ cleared, def }) => !cleared && isTapped(def));
+    if (camp) this.openScout(camp.name, [camp.enemies]);
+    else if (this.bossZone && !this.bossZone.defeated && isTapped(this.bossZone)) this.openScout(this.bossZone.name, [[this.bossZone.enemy]]);
+  }
+
+  /** The same for the next wave of a siege. */
+  private scoutWave(): void {
+    if (!this.siege || this.runEnded || this.bossIntro || this.isPaused || this.combat.isActive) return;
+    const { camps, boss, bossStatMult } = this.stage;
+    const index = this.runState.clearedCampIds.length;
+    const def = camps[index];
+    const groups = def ? this.siegeGroups(def) : [[{ archetypeId: boss.archetypeId, count: 1 }]];
+    const { stat } = def ? this.campScaling(index) : this.enemyScaling(bossStatMult);
+    const enemies = groups.map((group) =>
+      group.flatMap(({ archetypeId, count }) => {
+        const archetype = ENEMY_MAP[archetypeId]!;
+        const { hp, atk, def: armour, attackSpeed } = archetype;
+        return Array.from({ length: count }, () => ({ archetype, hp: hp * stat, atk: atk * stat, def: armour * stat, attackSpeed }));
+      }),
+    );
+    this.openScout(def ? t('siege.wave', { wave: index + 1, total: camps.length }) : t('siege.boss'), enemies);
+  }
+
+  /** Groups that come one after the other are only as hard as the hardest of them. */
+  private openScout(title: string, groups: ReadonlyArray<ReadonlyArray<Pick<Enemy, 'archetype' | 'hp' | 'atk' | 'def' | 'attackSpeed'>>>): void {
+    for (const camp of this.camps) camp.label.setText(camp.name);
+    const squad = this.squad.map(({ effectiveStats }) => effectiveStats);
+    EventBus.emit('scout:opened', {
+      report: {
+        title,
+        enemies: countSpawns(groups.flat().map(({ archetype }) => ({ archetypeId: archetype.id, count: 1 }))),
+        rating: rateFight([...groups].sort((a, b) => fightPower(b) - fightPower(a))[0]!, squad, SCOUTING_CONFIG),
+      },
+    });
   }
 
   /** A group of enemies at the far end of the field, side by side. */
@@ -1233,11 +1284,13 @@ export class ExploreCombatScene extends Phaser.Scene {
     const ring = this.add.circle(def.x, def.y, def.aggroRadius, hasElite ? 0xfbbf24 : 0xef4444, 0.05).setDepth(8);
     ring.setStrokeStyle(2, hasElite ? 0xfbbf24 : 0xf87171, hasElite ? 0.6 : 0.32);
 
+    const name = t(this.towerFloor ? 'tower.floor' : hasElite ? 'world.camp.elite' : 'world.camp.label', {
+      num: index + 1,
+      floor: index + 1,
+    });
     const label = this.add
-      .text(def.x, def.y - def.aggroRadius + 18, t(this.towerFloor ? 'tower.floor' : hasElite ? 'world.camp.elite' : 'world.camp.label', {
-        num: index + 1,
-        floor: index + 1,
-      }), {
+      .text(def.x, def.y - def.aggroRadius + 18, this.towerFloor ? name : t('scout.hint', { name }), {
+        align: 'center',
         resolution: TEXT_RESOLUTION,
         fontSize: '12px',
         fontStyle: 'bold',
@@ -1249,7 +1302,7 @@ export class ExploreCombatScene extends Phaser.Scene {
       .setDepth(26);
 
     const enemies: Enemy[] = [];
-    const scaling = this.enemyScaling(campStrength(index, this.stage.camps.length, this.stage.campRamp));
+    const scaling = this.campScaling(index);
     let spawnIdx = 0;
     const extra = this.rule?.extraEnemies ?? 0;
     const crowd = extra > 0 ? [{ archetypeId: def.enemies[0]!.archetypeId, count: extra }] : [];
@@ -1270,6 +1323,7 @@ export class ExploreCombatScene extends Phaser.Scene {
 
     this.camps.push({
       def,
+      name,
       ring,
       label,
       enemies,
