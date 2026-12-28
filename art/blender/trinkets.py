@@ -262,3 +262,181 @@ PICTURES = {
     f"gear_{name}": thing(build, 128, 3.0, yaw=14)
     for name, build in {"blade": blade, "string": string, "plate": plate, "heart": heart, "crystal": crystal, **CRAFTED}.items()
 }
+
+
+# ---- relics ------------------------------------------------------------------
+def _ring(s, r, z, tube, mat, squash=1.0, line=0.06):
+    path = [(r * math.cos(a), r * squash * math.sin(a), z) for a in [math.tau * i / 24 for i in range(25)]]
+    s.tube(path, [tube] * 25, mat, steps=2, line=line)
+
+
+@tilted(-12)
+def hasty_coin(s, m):
+    face = aim((0.25, -1, 0.1))
+    s.lathe([(0.004, -0.14), (0.86, -0.14), (0.92, -0.05), (0.92, 0.05), (0.86, 0.14), (0.004, 0.14)], m["gold"], (0.18, 0, 0), face, seg=40, line=0.095)
+    s.plate([(0.12, 0.52), (-0.3, -0.04), (-0.05, -0.04), (-0.14, -0.52), (0.3, 0.1), (0.05, 0.1)], 0.1, m["white"], (0.22, -0.2, 0.02), (0, 0, 14), bevel=0.01, line=0.055)
+    for z, length in ((0.5, 0.5), (0.05, 0.75), (-0.42, 0.45)):
+        s.limb((-0.85, 0, z), (-0.85 - length, 0, z), 0.08, 0.02, m["wind"], line=0.055)
+
+
+@tilted(0)
+def blood_fury(s, m):
+    s.ball((0, 0, -0.12), (0.95, 0.88, 0.92), m["red"], shape=_heart, line=0.09)
+    s.plate([(0.08, 0.7), (-0.22, 0.2), (0.12, 0.05), (-0.12, -0.7), (0.3, 0.12), (0.0, 0.28)], 0.1, m["dark"], (0, -0.8, 0.0), bevel=0.01, line=0)
+    for x, h in ((-0.5, 0.7), (0, 1.0), (0.5, 0.75)):
+        s.lathe([(0.2 * h, 0), (0.24 * h, 0.16 * h), (0.1 * h, 0.5 * h), (0.004, 0.8 * h)], m["spark"], (x * 0.9, 0.25, 0.55), (0, x * 30, 0), line=0.06)
+
+
+@tilted(0)
+def lone_wolf(s, m):
+    fur = m["iron"]
+    s.ball((0, 0, 0.1), (0.78, 0.7, 0.72), fur, line=0.09)
+    for x in (-1, 1):
+        s.lathe([(0.3, 0), (0.24, 0.3), (0.004, 0.78)], fur, (x * 0.48, 0.02, 0.5), (0, x * 18, 0), seg=10, squash=0.5, line=0.08)
+        s.lathe([(0.34, 0), (0.2, 0.25), (0.004, 0.6)], fur, (x * 0.62, -0.05, -0.08), aim((x, -0.1, -0.5)), seg=8, squash=0.6, line=0.075)
+        s.ball((x * 0.3, -0.62, 0.22), (0.15, 0.06, 0.08), m["spark"], (0, x * -20, 0), line=0.035)
+    s.ball((0, -0.62, -0.18), (0.36, 0.5, 0.3), m["steel"], line=0.075)
+    s.ball((0, -1.08, -0.06), (0.15, 0.1, 0.11), m["dark"], line=0.03)
+    for x in (-0.16, 0.16):
+        s.lathe([(0.07, 0), (0.004, 0.24)], m["white"], (x, -0.9, -0.36), (180, 0, 0), line=0.04)
+
+
+@tilted(36, 1.05)
+def glass_blade(s, m):
+    _sword(s, m, m["ice"], 0.32, 1.7, gem="blue")
+    s.tube([(-0.16, -0.16, 0.95), (0.08, -0.17, 0.62), (-0.1, -0.17, 0.4), (0.14, -0.16, 0.05)], [0.02, 0.035, 0.035, 0.02], m["blue"], line=0)
+    for x, z in ((0.55, 0.85), (-0.6, 0.45), (0.62, 0.2)):
+        _gem(s, (x, 0, z), 0.11, 0.2, m["ice"], line=0.05)
+
+
+@tilted(16)
+def opening_bell(s, m):
+    s.lathe([(0.9, -0.75), (0.92, -0.62), (0.68, -0.35), (0.56, 0.2), (0.4, 0.55), (0.004, 0.7)], m["gold"], line=0.095)
+    s.ball((0, -0.1, -0.85), 0.2, m["dark"], line=0.065)
+    _ring(s, 0.71, -0.33, 0.045, m["red"], line=0)
+    s.tube([(-0.2, 0, 0.62), (-0.18, 0, 1.0), (0.18, 0, 1.0), (0.2, 0, 0.62)], [0.09] * 4, m["gold"], line=0.07)
+    for x in (-1, 1):
+        s.tube([(x * 1.02, 0, 0.35), (x * 1.14, 0, 0.0), (x * 1.08, 0, -0.35)], [0.02, 0.06, 0.02], m["spark"], line=0.045)
+
+
+@tilted(0)
+def golden_hide(s, m):
+    s.plate([(x * 1.0, z * 0.98) for x, z in SHIELD], 0.28, m["gold"], bevel=0.06, dome=0.22, line=0.095)
+    for row in range(4):
+        n = 4 - (row > 2) - (row % 2)
+        for i in range(n):
+            x = (i - (n - 1) / 2) * 0.42
+            s.ball((x, -0.36, 0.55 - row * 0.36), (0.22, 0.1, 0.24), m["spark"] if (row + i) % 3 == 0 else m["gold"], (18, 0, 0), line=0.05)
+
+
+@tilted(0)
+def echo_shell(s, m):
+    spiral = [math.tau * 1.9 * i / 26 for i in range(27)]
+    s.tube([(-(0.1 + 0.105 * a) * math.cos(a) * 0.62, -0.32 + 0.03 * a, (0.1 + 0.105 * a) * math.sin(a) * 0.62) for a in spiral], [0.09 + 0.021 * a for a in spiral], m["violet"], steps=2, line=0.085)
+    s.lathe([(0.3, 0), (0.44, 0.28), (0.62, 0.5), (0.55, 0.52), (0.2, 0.1)], m["cord"], (0.42, 0.0, -0.5), aim((0.9, -0.35, -0.5)), line=0.08)
+    for k in (0, 1):
+        r = 0.45 + 0.3 * k
+        s.tube([(0.62 + r * math.cos(a), 0, 0.42 + r * math.sin(a)) for a in (-0.35, 0.2, 0.75, 1.3)], [0.02, 0.055, 0.055, 0.02], m["wind"], line=0.045)
+
+
+@tilted(0)
+def vengeance(s, m):
+    s.ball((0, 0, 0.2), (0.78, 0.72, 0.76), m["cord"], line=0.09)
+    s.box((0, -0.18, -0.55), (0.72, 0.62, 0.42), m["cord"], bevel=0.12, line=0.08)
+    for x in (-1, 1):
+        s.ball((x * 0.33, -0.58, 0.14), (0.23, 0.12, 0.22), m["dark"], line=0.05)
+        s.ball((x * 0.33, -0.7, 0.13), 0.09, m["red"], line=0)
+        _tilt_from = len(s.parts["all"]["objects"])
+        s.limb((0, 0.35, -1.15), (0, 0.35, -0.3), 0.08, 0.08, m["grip"], line=0.065)
+        s.lathe([(0.17, 0), (0.17, 1.5), (0.004, 1.85)], m["red"], (0, 0.35, -0.3), seg=4, squash=0.4, smooth=False, line=0.07)
+        _tilt(s, _tilt_from, x * 42)
+    s.lathe([(0.09, 0), (0.004, 0.2)], m["dark"], (0, -0.72, -0.16), line=0)
+    for x in (-0.18, 0, 0.18):
+        s.limb((x, -0.52, -0.72), (x, -0.52, -0.42), 0.025, 0.025, m["dark"], line=0)
+
+
+@tilted(0)
+def winter_crown(s, m):
+    s.lathe([(0.82, -0.6), (0.88, -0.55), (0.9, -0.15), (0.82, -0.1), (0.78, -0.12), (0.76, -0.55)], m["steel"], squash=0.75, line=0.09)
+    for i in range(9):
+        a = math.tau * i / 9 - math.pi / 2
+        h = 1.15 if i % 3 == 0 else 0.7
+        s.lathe([(0.17, 0), (0.2, 0.2), (0.004, h)], m["ice"], (0.82 * math.cos(a), 0.62 * math.sin(a), -0.2), aim((0.25 * math.cos(a), 0.2 * math.sin(a), 1)), seg=6, smooth=False, line=0.075)
+    _gem(s, (0, -0.72, -0.34), 0.17, 0.24, m["blue"], line=0.055)
+    for x in (-0.48, 0.48):
+        s.ball((x, -0.58, -0.35), 0.1, m["white"], line=0.045)
+
+
+@tilted(0, 0.98)
+def twin_banner(s, m):
+    for x, mat in ((-1, m["green"]), (1, m["red"])):
+        start = len(s.parts["all"]["objects"])
+        s.limb((0, 0, -1.3), (0, 0, 1.15), 0.07, 0.07, m["wood"], line=0.07)
+        s.ball((0, 0, 1.2), 0.13, m["gold"], line=0.055)
+        s.plate([(x * 0.06, 1.0), (x * 0.95, 0.88), (x * 0.72, 0.5), (x * 0.95, 0.1), (x * 0.06, 0.16)][:: -x], 0.1, mat, (0, -0.05, 0), bevel=0.02, line=0.08)
+        s.ball((x * 0.36, -0.14, 0.56), (0.15, 0.05, 0.15), m["white"], line=0)
+        _tilt(s, start, x * 20, at=(x * 0.12, -0.12 * x, 0))
+
+
+@tilted(12)
+def mana_flask(s, m):
+    s.lathe([(0.004, -1.0), (0.62, -0.94), (0.86, -0.45), (0.72, 0.05), (0.28, 0.42), (0.24, 0.8), (0.34, 0.86), (0.3, 0.95), (0.004, 0.95)], m["blue"], line=0.095)
+    s.lathe([(0.2, 0), (0.22, 0.3), (0.004, 0.34)], m["wood"], (0, 0, 0.9), line=0.07)
+    _ring(s, 0.3, 0.45, 0.06, m["gold"], line=0.05)
+    s.ball((-0.4, -0.66, -0.2), (0.1, 0.05, 0.24), m["white"], (0, 18, 0), line=0)
+    for x, z, r in ((0.2, -0.5, 0.12), (0.42, -0.15, 0.08), (-0.05, -0.12, 0.07)):
+        s.ball((x, -0.72, z), r, m["ice"], line=0)
+    for x, z in ((0.85, 0.75), (-0.75, 0.6)):
+        _gem(s, (x, 0, z), 0.1, 0.2, m["ice"], line=0.05)
+
+
+@tilted(28)
+def phoenix_feather(s, m):
+    orange = s.mat("#ff8a1f", 0.35, 0, 0.5)
+    s.plate([(0, 1.35), (0.34, 0.95), (0.5, 0.35), (0.42, -0.05), (0.52, -0.3), (0.2, -0.68), (-0.2, -0.68), (-0.36, -0.42), (-0.52, -0.38), (-0.42, 0.0), (-0.52, 0.4), (-0.3, 1.0)], 0.12, m["red"], bevel=0.04, dome=0.12, line=0.09)
+    s.plate([(0, 1.0), (0.22, 0.55), (0.26, 0.0), (0, -0.5), (-0.26, 0.0), (-0.22, 0.55)], 0.1, orange, (0, -0.15, 0), bevel=0.03, dome=0.06, line=0)
+    s.ball((0, -0.28, 0.18), (0.13, 0.06, 0.26), m["spark"], line=0)
+    s.limb((0, -0.05, -1.35), (0, -0.2, 0.75), 0.06, 0.02, m["cord"], line=0.045)
+
+
+@tilted(0)
+def giant_brew(s, m):
+    s.lathe([(0.6, -0.95), (0.72, -0.4), (0.72, 0.1), (0.62, 0.62), (0.004, 0.62)], m["wood"], (-0.12, 0, 0), line=0.095)
+    for z, r in ((-0.68, 0.7), (0.3, 0.74)):
+        _ring_path = [(-0.12 + r * math.cos(a), r * math.sin(a), z) for a in [math.tau * i / 24 for i in range(25)]]
+        s.tube(_ring_path, [0.065] * 25, m["gold"], steps=2, line=0.05)
+    s.tube([(0.55, -0.1, 0.35), (1.1, -0.2, 0.3), (1.12, -0.2, -0.45), (0.55, -0.1, -0.5)], [0.11, 0.12, 0.12, 0.11], m["wood"], line=0.08)
+    for x, y, z, r in ((-0.5, -0.2, 0.68, 0.28), (-0.1, -0.35, 0.74, 0.32), (0.3, -0.2, 0.68, 0.28), (-0.1, 0.1, 0.86, 0.34), (-0.62, -0.42, 0.42, 0.15)):
+        s.ball((x, y, z), r, m["cord"], line=0.07)
+    s.plate([(0, 0.26), (0.24, 0), (0.1, 0), (0.1, -0.26), (-0.1, -0.26), (-0.1, 0), (-0.24, 0)], 0.08, m["leaf"], (-0.12, -0.74, -0.18), bevel=0.01, line=0.05)
+
+
+@tilted(-8)
+def treasure_map(s, m):
+    paper = s.mat("#ecc98a", 0.8)
+    s.plate([(-0.85, 0.7), (-0.3, 0.6), (0.3, 0.74), (0.85, 0.62), (0.8, -0.65), (0.3, -0.55), (-0.3, -0.7), (-0.85, -0.58)], 0.08, paper, bevel=0.02, line=0.085)
+    for z in (0.72, -0.68):
+        s.limb((-0.95, -0.02, z), (0.95, -0.02, z), 0.14, 0.14, paper, line=0.08)
+    for x, z in ((-0.6, -0.35), (-0.38, -0.12), (-0.1, -0.08), (0.12, 0.1)):
+        s.ball((x, -0.1, z), (0.09, 0.03, 0.055), m["grip"], (0, -35, 0), line=0)
+    for r in (45, -45):
+        s.box((0.42, -0.1, 0.24), (0.52, 0.05, 0.12), m["red"], (0, r, 0), bevel=0.01, line=0)
+    s.lathe([(0.004, -0.06), (0.26, -0.06), (0.26, 0.06), (0.004, 0.06)], m["gold"], (0.72, -0.2, -0.72), aim((0.1, -1, 0.2)), line=0.065)
+
+
+@tilted(0)
+def war_horn(s, m):
+    s.tube([(-1.05, 0, 0.62), (-0.75, 0, 0.0), (-0.1, 0, -0.42), (0.55, 0, -0.15), (0.85, 0, 0.45)], [0.09, 0.17, 0.27, 0.38, 0.52], m["cord"], steps=4, line=0.095)
+    s.lathe([(0.52, 0), (0.6, 0.05), (0.58, 0.16), (0.44, 0.16), (0.3, -0.1)], m["gold"], (0.86, 0, 0.44), aim((0.42, -0.1, 1)), line=0.08)
+    s.ball((-1.07, 0, 0.66), (0.14, 0.14, 0.12), m["gold"], line=0.06)
+    for p, r, d in (((-0.52, 0, -0.18), 0.23, (1, 0, -0.75)), ((0.22, 0, -0.35), 0.35, (1, 0, 0.2))):
+        s.lathe([(r, -0.08), (r + 0.05, -0.04), (r + 0.05, 0.04), (r, 0.08)], m["red"], p, aim(d), line=0.055)
+    s.tube([(-0.5, -0.1, -0.35), (-0.1, -0.2, -0.95), (0.25, -0.1, -0.65)], [0.045] * 3, m["grip"], line=0.05)
+
+
+RELICS = [
+    hasty_coin, blood_fury, lone_wolf, glass_blade, opening_bell, golden_hide, echo_shell, vengeance, winter_crown, twin_banner,
+    mana_flask, phoenix_feather, giant_brew, treasure_map, war_horn,
+]  # fmt: skip
+RELIC_NAMES = "hasty_coin blood_fury lone_wolf glass_blade opening_bell golden_hide echo_shell vengeance winter_crown twin_banner mana_flask phoenix_feather giant_brew treasure_map war_horn".split()
+PICTURES.update({f"relic_{name}": thing(build, 128, 3.0, yaw=14) for name, build in zip(RELIC_NAMES, RELICS)})

@@ -26,6 +26,7 @@ import {
 } from '../../core/shop';
 import { NO_RUN_EFFECTS, collectRunEffects } from '../../core/runEffects';
 import { equipGear, gearEffects, gearModifiers, reclaimLostGear, rollFragment, unequipGear } from '../../core/gear';
+import { NO_RELIC_RULES, applyRelicStats, collectRelicRules, damageTakenMult, rollRelicOptions } from '../../core/relics';
 import { generateRunStage } from '../../core/stageGen';
 import {
   calculateSynergies,
@@ -42,8 +43,10 @@ import type {
   GridCell,
   ItemInstance,
   Rarity,
+  RelicRules,
   RunEffects,
   RunState,
+  SynergyStatus,
   SaveState,
   ShakeStrength,
   ShrineDefinition,
@@ -67,6 +70,9 @@ import {
   ITEM_RARITIES,
   GEAR_CONFIG,
   GEAR_MAP,
+  RELICS,
+  RELIC_CONFIG,
+  RELIC_MAP,
   ITEM_TEMPLATE_MAP,
   ITEM_TEMPLATES,
   PASSIVE_TALENTS,
@@ -226,6 +232,10 @@ export class ExploreCombatScene extends Phaser.Scene {
   private vortexRing: Phaser.GameObjects.Container | null = null;
   private burnZones: BurnZone[] = [];
   private runEffects: RunEffects = NO_RUN_EFFECTS;
+  private relicRules: RelicRules = NO_RELIC_RULES;
+  /** Relic choices still owed to the player. */
+  private pendingRelics = 0;
+  private phoenixUsed = false;
 
   private runEnded = false;
   private isDraftPaused = false;
@@ -285,6 +295,9 @@ export class ExploreCombatScene extends Phaser.Scene {
     this.vortexRing = null;
     this.burnZones = [];
     this.runEffects = NO_RUN_EFFECTS;
+    this.relicRules = NO_RELIC_RULES;
+    this.pendingRelics = 0;
+    this.phoenixUsed = false;
     this.runEnded = false;
     this.isDraftPaused = false;
     this.isMenuPaused = false;
@@ -341,6 +354,8 @@ export class ExploreCombatScene extends Phaser.Scene {
     this.telegraphs = new AoETelegraphSystem(this, this.vfx);
     this.combat = new AutoChessCombatSystem(this, this.telegraphs, this.vfx, {
       getEffects: () => this.runEffects,
+      getRelicRules: () => this.relicRules,
+      damageTakenMult: () => damageTakenMult(this.relicRules, this.runState.gold, RELIC_CONFIG),
       onBlast: (x, y, radius, rawDamage, color) => this.blast(x, y, radius, rawDamage, color),
       spawnMinion: (archetypeId, x, y) => this.spawnMinion(archetypeId, x, y),
       onEnemyKilled: (enemy) => this.handleEnemyKilled(enemy),
@@ -349,6 +364,7 @@ export class ExploreCombatScene extends Phaser.Scene {
 
     // Entities
     this.commander = new Commander(this, this.stage.spawnPoint.x, this.stage.spawnPoint.y, this.computeCommanderStats());
+    this.commander.onFatal = () => this.usePhoenix();
     this.syncSquadVisuals();
     this.spawnCamps();
     this.spawnChests();
@@ -405,6 +421,9 @@ export class ExploreCombatScene extends Phaser.Scene {
       EventBus.on('draft:selected', ({ option }) => {
         this.handleDraftSelected(option);
       }),
+      EventBus.on('relic:selected', ({ relicId }) => {
+        this.handleRelicSelected(relicId);
+      }),
       EventBus.on('fx:shake', ({ strength }) => {
         this.playShake(strength);
       }),
@@ -458,6 +477,7 @@ export class ExploreCombatScene extends Phaser.Scene {
       maxSquadSlots: PROGRESSION_CONFIG.startingMaxSquadSlots,
       roster: starterRoster,
       gearBag: [],
+      relics: [],
       shop: createInitialShop(1, UNITS, SHOP_CONFIG),
       skillLevels: { ...this.saveState.commander.skillLevels },
       squadBuffs: {},
@@ -577,7 +597,8 @@ export class ExploreCombatScene extends Phaser.Scene {
     };
     const deployed = this.runState.roster.filter((u) => u.deployed);
     const deployedIds = new Set(deployed.map((u) => u.instanceId));
-    const synergies = calculateSynergies(this.runState.roster, UNIT_MAP, SYNERGIES);
+    this.relicRules = collectRelicRules(this.runState.relics, RELIC_MAP);
+    const synergies = this.computeSynergies();
     this.runEffects = collectRunEffects(
       this.runState.draftPickCounts,
       PROGRESSION_CONFIG.draftUpgrades,
@@ -602,7 +623,7 @@ export class ExploreCombatScene extends Phaser.Scene {
       const def = UNIT_MAP[inst.definitionId];
       if (!def) continue;
       const offset = offsets.get(inst.instanceId) ?? { x: 0, y: 34 };
-      const stats = computeUnitEffectiveStats({
+      const baseStats = computeUnitEffectiveStats({
         unit: inst,
         unitDef: def,
         starScaling: STAR_SCALING,
@@ -611,6 +632,7 @@ export class ExploreCombatScene extends Phaser.Scene {
         equipmentModifiers: [...this.getMetaModifiers(inst.instanceId), ...gearModifiers(inst, GEAR_MAP)],
         runBuffModifiers: this.runState.squadBuffs,
       });
+      const stats = applyRelicStats(baseStats, def, deployed.length, this.relicRules, RELIC_CONFIG);
 
       const existing = existingById.get(inst.instanceId);
       if (existing) {
@@ -821,7 +843,53 @@ export class ExploreCombatScene extends Phaser.Scene {
     this.emitRunState();
   }
 
+  private computeSynergies(): SynergyStatus[] {
+    return calculateSynergies(this.runState.roster, UNIT_MAP, SYNERGIES, this.relicRules.extraTraitCount);
+  }
+
+  /** Relics come before level-up cards when both are waiting. */
+  private openRelicChoice(): boolean {
+    if (this.pendingRelics <= 0 || this.runEnded) return false;
+    const options = rollRelicOptions(RELICS, this.runState.relics, RELIC_CONFIG.optionsPerCamp);
+    if (options.length === 0) {
+      this.pendingRelics = 0;
+      return false;
+    }
+    this.isDraftPaused = true;
+    this.syncTweenPause();
+    EventBus.emit('relic:opened', { options });
+    return true;
+  }
+
+  private handleRelicSelected(relicId: string): void {
+    const relic = RELIC_MAP[relicId];
+    if (!relic || this.pendingRelics <= 0 || this.runState.relics.includes(relicId)) return;
+    this.pendingRelics -= 1;
+    this.runState = { ...this.runState, relics: [...this.runState.relics, relicId] };
+    EventBus.emit('world:toast', { text: t('relic.pickedToast', { name: t(relic.nameKey) }), tone: 'loot' });
+    EventBus.emit('sfx:play', { id: 'rareDrop' });
+    this.syncSquadVisuals();
+    this.emitRunState();
+    this.openNextDraft();
+  }
+
+  /** The Commander gets up once per run. Returns the share of health to stand up with. */
+  private usePhoenix(): number {
+    const pct = this.relicRules.commanderRevivePct;
+    if (pct <= 0 || this.phoenixUsed) return 0;
+    this.phoenixUsed = true;
+    this.vfx.helperArrive(this.commander.x, this.commander.y, 0xfb923c);
+    this.vfx.rise(this.commander.x, this.commander.y, 60, [0xf97316, 0xfbbf24, 0xef4444], 26);
+    EventBus.emit('world:toast', { text: t('relic.phoenix'), tone: 'heal' });
+    return pct;
+  }
+
+  private goldWorth(amount: number): number {
+    return Math.round(amount * (1 + this.relicRules.goldPct / 100));
+  }
+
   private openNextDraft(): void {
+    if (this.openRelicChoice()) return;
     if (this.pendingDraftLevels <= 0 || this.runEnded) {
       this.isDraftPaused = false;
       this.syncTweenPause();
@@ -861,13 +929,7 @@ export class ExploreCombatScene extends Phaser.Scene {
     this.syncSquadVisuals();
     this.emitRunState();
 
-    if (this.pendingDraftLevels > 0) {
-      this.openNextDraft();
-    } else {
-      this.isDraftPaused = false;
-      this.syncTweenPause();
-      EventBus.emit('draft:closed');
-    }
+    this.openNextDraft();
   }
 
   private get enemyScaling(): EnemyScaling {
@@ -1411,7 +1473,7 @@ export class ExploreCombatScene extends Phaser.Scene {
     // Summoned minions pay nothing, so a long boss fight cannot be farmed.
     if (!this.minions.includes(enemy)) {
       this.lootDrops.push(
-        new LootDrop(this, { kind: 'gold', x: enemy.x, y: enemy.y, amount: enemy.goldReward }),
+        new LootDrop(this, { kind: 'gold', x: enemy.x, y: enemy.y, amount: this.goldWorth(enemy.goldReward) }),
         new LootDrop(this, { kind: 'exp', x: enemy.x, y: enemy.y, amount: enemy.expReward }),
       );
     }
@@ -1559,6 +1621,11 @@ export class ExploreCombatScene extends Phaser.Scene {
         clearedCampIds: [...this.runState.clearedCampIds, campId],
       };
 
+      this.pendingRelics += 1;
+      // A moment to see the camp fall first.
+      this.time.delayedCall(700, () => {
+        if (!this.isDraftPaused) this.openNextDraft();
+      });
       this.dropFragments(GEAR_CONFIG.fragmentsPerCamp, camp.def.x, camp.def.y);
       if (Math.random() <= camp.def.lootChance) {
         const dropItem = rollLootDrop(
@@ -1588,6 +1655,10 @@ export class ExploreCombatScene extends Phaser.Scene {
     }
   }
 
+  private cooldownOf(skill: ActiveSkillDefinition): number {
+    return skill.cooldownSec * (1 - this.relicRules.commandHastePct / 100);
+  }
+
   private tryCastSkill(skillId: string): void {
     if (this.runEnded || this.isPaused || this.bossIntro || !this.commander.alive) return;
     const skill: ActiveSkillDefinition | undefined = SKILL_MAP[skillId];
@@ -1609,7 +1680,7 @@ export class ExploreCombatScene extends Phaser.Scene {
       this.computeCommanderStats(),
       COMMANDER_BASE_STATS,
     );
-    this.skillCooldowns[skillId] = skill.cooldownSec;
+    this.skillCooldowns[skillId] = this.cooldownOf(skill);
     this.commander.playCommand();
     const look = VFX_CONFIG.skills[skillId];
     EventBus.emit('quest:progress', { metric: 'skillsCast' });
@@ -1833,7 +1904,7 @@ export class ExploreCombatScene extends Phaser.Scene {
       this.time.delayedCall(500, () => burst.destroy());
 
       this.lootDrops.push(
-        new LootDrop(this, { kind: 'gold', x: chest.def.x, y: chest.def.y, amount: chest.def.gold }),
+        new LootDrop(this, { kind: 'gold', x: chest.def.x, y: chest.def.y, amount: this.goldWorth(chest.def.gold) }),
         new LootDrop(this, { kind: 'exp', x: chest.def.x, y: chest.def.y, amount: chest.def.exp }),
       );
 
@@ -1850,12 +1921,12 @@ export class ExploreCombatScene extends Phaser.Scene {
 
       EventBus.emit('world:chestOpened', {
         chestId: chest.def.id,
-        gold: chest.def.gold,
+        gold: this.goldWorth(chest.def.gold),
         exp: chest.def.exp,
         item: rolledItem,
       });
       EventBus.emit('world:toast', {
-        text: t('world.chest.opened', { gold: chest.def.gold, exp: chest.def.exp }),
+        text: t('world.chest.opened', { gold: this.goldWorth(chest.def.gold), exp: chest.def.exp }),
         tone: 'loot',
       });
       this.emitRunState();
@@ -2049,7 +2120,7 @@ export class ExploreCombatScene extends Phaser.Scene {
       EventBus.emit('skill:cooldownUpdated', {
         skillId: skill.id,
         remainingSec: this.skillCooldowns[skill.id] ?? 0,
-        totalSec: skill.cooldownSec,
+        totalSec: this.cooldownOf(skill),
       });
     }
   }
@@ -2063,7 +2134,7 @@ export class ExploreCombatScene extends Phaser.Scene {
   }
 
   private emitRunState(): void {
-    const synergies = calculateSynergies(this.runState.roster, UNIT_MAP, SYNERGIES);
+    const synergies = this.computeSynergies();
     EventBus.emit('run:stateChanged', { runState: this.runState, synergies });
   }
 

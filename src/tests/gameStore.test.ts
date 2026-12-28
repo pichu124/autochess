@@ -47,6 +47,7 @@ function makeRun(unitIds: string[]): RunState {
       deployed: true,
     })),
     gearBag: [],
+    relics: [],
     shop: { slots: [], rerollCost: 2 },
     skillLevels: {},
     squadBuffs: {},
@@ -59,6 +60,19 @@ function makeRun(unitIds: string[]): RunState {
 }
 
 let unbind: () => void = () => undefined;
+
+describe('relic choice', () => {
+  it('shows the relics offered until one is chosen, and Back cannot skip it', () => {
+    const stop = bindGameEvents();
+    EventBus.emit('relic:opened', { options: ['hasty_coin', 'war_horn'] });
+    expect(useGameStore.getState().relicOptions).toEqual(['hasty_coin', 'war_horn']);
+    expect(useGameStore.getState().handleBack()).toBe(true);
+    expect(useGameStore.getState().relicOptions).not.toBeNull();
+    EventBus.emit('draft:closed');
+    expect(useGameStore.getState().relicOptions).toBeNull();
+    stop();
+  });
+});
 
 beforeEach(() => {
   vi.useFakeTimers();

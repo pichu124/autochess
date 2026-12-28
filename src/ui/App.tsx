@@ -6,6 +6,7 @@ import { BossIntro } from './components/BossIntro';
 import { HubModal } from './components/HubModal';
 import { HUD } from './components/HUD';
 import { IdleModal } from './components/IdleModal';
+import { RelicModal } from './components/RelicModal';
 import { LevelUpModal } from './components/LevelUpModal';
 import { PhaserGameHost } from './components/PhaserGameHost';
 import { QuickInventoryPanel } from './components/QuickInventoryPanel';
@@ -48,6 +49,7 @@ export function App(): React.ReactElement {
         <ShopDrawer />
         <FormationPanel />
         <LevelUpModal />
+        <RelicModal />
         <WorldEventModal />
         <HubModal />
         <IdleModal />

@@ -713,6 +713,8 @@ export interface RunState {
   roster: UnitInstance[];
   /** Fragments and gear nobody wears. */
   gearBag: string[];
+  /** Relics chosen in this run, oldest first. */
+  relics: string[];
   shop: ShopState;
   skillLevels: Record<string, number>;
   squadBuffs: StatModifier;
@@ -721,6 +723,58 @@ export interface RunState {
   openedChestIds: string[];
   resolvedEventIds: string[];
   bossDefeated: boolean;
+}
+
+/** Rules a relic bends for the rest of the run; every number is a sum over the relics owned. */
+export interface RelicRules {
+  /** Attack speed of the cheapest units. */
+  cheapHastePct: number;
+  /** Extra damage at the edge of death; less with more health. */
+  lowHpPct: number;
+  /** Health and attack while the squad is small. */
+  smallSquadPct: number;
+  dealtPct: number;
+  takenPct: number;
+  /** Above 0: every blow is a crit in the first seconds of a fight. */
+  openingCrit: number;
+  /** Damage cut per step of gold in the purse. */
+  goldArmorPct: number;
+  /** Chance that an ultimate goes off twice. */
+  echoPct: number;
+  /** Damage for each friend that fell in this fight. */
+  vengeancePct: number;
+  /** Damage against stunned and frozen targets. */
+  heldPct: number;
+  /** Clans and classes already present count this many more units. */
+  extraTraitCount: number;
+  openingManaPct: number;
+  /** Once per run the Commander gets up with this share of health. */
+  commanderRevivePct: number;
+  /** Health of the most expensive units. */
+  costlyHpPct: number;
+  goldPct: number;
+  /** How much sooner the Commander's skills are ready. */
+  commandHastePct: number;
+}
+
+export interface RelicDefinition {
+  id: string;
+  nameKey: string;
+  descriptionKey: string;
+  iconKey: string;
+  color: string;
+  rules: Partial<RelicRules>;
+}
+
+export interface RelicConfig {
+  optionsPerCamp: number;
+  smallSquadMax: number;
+  cheapCost: number;
+  costlyCost: number;
+  openingCritSec: number;
+  echoDelaySec: number;
+  goldPerArmorStep: number;
+  goldArmorMaxPct: number;
 }
 
 export interface CommanderSaveState {

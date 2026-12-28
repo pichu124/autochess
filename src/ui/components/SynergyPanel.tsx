@@ -1,5 +1,6 @@
 import React from 'react';
 import { PROGRESSION_CONFIG, SHOP_CONFIG, SYNERGIES, UNIT_MAP, t } from '../../data';
+import { RelicList } from './RelicModal';
 import { formatStatBadges } from '../formatStats';
 import { useGameStore } from '../store/useGameStore';
 import { SpriteArt } from './SpriteArt';
@@ -40,6 +41,8 @@ export function SynergyPanel(): React.ReactElement {
           {synergies.filter((s) => s.activeThreshold > 0).length} {t('panel.synergy.active')}
         </span>
       </div>
+
+      <RelicList ids={runState?.relics ?? []} />
 
       <div className="space-y-2">
         {sortedSynergies.map((def) => {

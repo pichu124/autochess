@@ -25,3 +25,4 @@ export * from './scenery';
 export * from './roles';
 export * from './enemyBehavior';
 export * from './gear';
+export * from './relics';

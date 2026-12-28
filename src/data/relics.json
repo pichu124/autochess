@@ -1,0 +1,27 @@
+{
+  "optionsPerCamp": 3,
+  "smallSquadMax": 3,
+  "cheapCost": 1,
+  "costlyCost": 3,
+  "openingCritSec": 5,
+  "echoDelaySec": 0.6,
+  "goldPerArmorStep": 10,
+  "goldArmorMaxPct": 30,
+  "relics": [
+    { "id": "hasty_coin", "color": "#fbbf24", "rules": { "cheapHastePct": 100 } },
+    { "id": "blood_fury", "color": "#ef4444", "rules": { "lowHpPct": 90 } },
+    { "id": "lone_wolf", "color": "#94a3b8", "rules": { "smallSquadPct": 70 } },
+    { "id": "glass_blade", "color": "#67e8f9", "rules": { "dealtPct": 50, "takenPct": 25 } },
+    { "id": "opening_bell", "color": "#fde047", "rules": { "openingCrit": 1 } },
+    { "id": "golden_hide", "color": "#f59e0b", "rules": { "goldArmorPct": 3 } },
+    { "id": "echo_shell", "color": "#c084fc", "rules": { "echoPct": 35 } },
+    { "id": "vengeance", "color": "#b91c1c", "rules": { "vengeancePct": 35 } },
+    { "id": "winter_crown", "color": "#7dd3fc", "rules": { "heldPct": 60 } },
+    { "id": "twin_banner", "color": "#4ade80", "rules": { "extraTraitCount": 1 } },
+    { "id": "mana_flask", "color": "#60a5fa", "rules": { "openingManaPct": 60 } },
+    { "id": "phoenix_feather", "color": "#fb923c", "rules": { "commanderRevivePct": 50 } },
+    { "id": "giant_brew", "color": "#a3e635", "rules": { "costlyHpPct": 70 } },
+    { "id": "treasure_map", "color": "#d6a05c", "rules": { "goldPct": 100 } },
+    { "id": "war_horn", "color": "#e9c46a", "rules": { "commandHastePct": 40 } }
+  ]
+}

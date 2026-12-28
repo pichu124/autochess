@@ -14,9 +14,10 @@ import {
 import { MELEE_RANGE, isCovered, pickCrowdedRow } from '../../core/formation';
 import { type Lane, isInsideLane, ringAngles, tickBossPhase } from '../../core/bossPhase';
 import { blocksFromFront, pickHealTarget } from '../../core/enemyBehavior';
-import type { BossAbility, EnemyBehavior, RunEffects } from '../../core/types';
+import { damageDealtMult } from '../../core/relics';
+import type { BossAbility, EnemyBehavior, RelicRules, RunEffects } from '../../core/types';
 import { buildSummon, landBehind, pickLeapTarget, weakestTargets } from '../../core/roles';
-import { ASSASSIN_CONFIG, CONTROL_CONFIG, FORMATION_CONFIG, GEAR_CONFIG, PROGRESSION_CONFIG, STAR_SCALING, SUMMON_MAP, VFX_CONFIG, t } from '../../data';
+import { ASSASSIN_CONFIG, CONTROL_CONFIG, FORMATION_CONFIG, GEAR_CONFIG, RELIC_CONFIG, PROGRESSION_CONFIG, STAR_SCALING, SUMMON_MAP, VFX_CONFIG, t } from '../../data';
 import { EventBus } from '../EventBus';
 import { AutoUnit } from '../entities/AutoUnit';
 import type { Commander } from '../entities/Commander';
@@ -56,6 +57,9 @@ const FX = PROGRESSION_CONFIG.runEffectTuning;
 
 export interface CombatCallbacks {
   getEffects: () => RunEffects;
+  getRelicRules: () => RelicRules;
+  /** What relics do to every blow the squad takes. */
+  damageTakenMult: () => number;
   /** Explosion that hurts every enemy in range. */
   onBlast: (x: number, y: number, radius: number, rawDamage: number, color: number) => void;
   spawnMinion: (archetypeId: string, x: number, y: number) => Enemy | null;
@@ -136,7 +140,7 @@ export class AutoChessCombatSystem {
     for (const unit of squad) {
       if (unit.alive && !before.has(unit.instance.instanceId)) {
         this.snapToCell(unit);
-        unit.openFight();
+        unit.openFight(this.callbacks.getRelicRules().openingManaPct);
       }
     }
   }
@@ -175,7 +179,7 @@ export class AutoChessCombatSystem {
       .forEach((unit, idx) => {
         this.snapToCell(unit);
         unit.attackTimer = 0.2 + idx * 0.08;
-        unit.openFight();
+        unit.openFight(this.callbacks.getRelicRules().openingManaPct);
       });
     this.snapEnemiesToGrid(center.x, center.y);
     this.later(ASSASSIN_CONFIG.leapDelaySec, () => this.sendAssassins());
@@ -408,9 +412,10 @@ export class AutoChessCombatSystem {
   private performUnitBasicAttack(unit: AutoUnit, target: Enemy): void {
     const dealHit = () => {
       if (!target.alive) return;
+      const surePct = this.callbacks.getRelicRules().openingCrit > 0 && this.fightSec < RELIC_CONFIG.openingCritSec ? 100 : 0;
       const { damage: blow, isCrit } = computeAttackDamage({
         atk: unit.effectiveStats.atk,
-        critChancePct: unit.effectiveStats.critChancePct,
+        critChancePct: surePct || unit.effectiveStats.critChancePct,
         critDamagePct: unit.effectiveStats.critDamagePct,
         targetDef: target.def,
       });
@@ -460,7 +465,13 @@ export class AutoChessCombatSystem {
    * catch; blasts and magic have none.
    */
   private hurtEnemy(enemy: Enemy, damage: number, isCrit: boolean, by: AutoUnit, from?: { x: number; y: number }): boolean {
-    let dealt = damage;
+    let dealt =
+      damage *
+      damageDealtMult(this.callbacks.getRelicRules(), {
+        hpShare: by.hp / Math.max(1, by.maxHp),
+        fallen: this.squad.filter((unit) => !unit.alive).length,
+        targetHeld: enemy.stunRemainingSec > 0,
+      });
     const behavior = enemy.archetype.behavior;
     if (behavior?.kind === 'shield' && from && enemy.stunRemainingSec <= 0 && blocksFromFront(enemy, enemy.watching, from)) {
       dealt *= 1 - behavior.blockPct / 100;
@@ -535,7 +546,7 @@ export class AutoChessCombatSystem {
       unit.showDodge();
       return;
     }
-    unit.takeDamage(damage * (1 - this.guardPct(unit) / 100), isCrit);
+    unit.takeDamage(damage * (1 - this.guardPct(unit) / 100) * this.callbacks.damageTakenMult(), isCrit);
     if (unit.alive) return;
     EventBus.emit('sfx:play', { id: 'unitDown' });
 
@@ -561,8 +572,19 @@ export class AutoChessCombatSystem {
     }
   }
 
-  private castUnitUltimate(unit: AutoUnit, primaryTarget: Enemy, commander: Commander): void {
-    unit.consumeMana();
+  private castUnitUltimate(unit: AutoUnit, primaryTarget: Enemy, commander: Commander, isEcho = false): void {
+    if (!isEcho) {
+      unit.consumeMana();
+      if (Math.random() * 100 < this.callbacks.getRelicRules().echoPct) {
+        this.scheduled.push({
+          delaySec: RELIC_CONFIG.echoDelaySec,
+          fire: () => {
+            const target = primaryTarget.alive ? primaryTarget : this.getAliveEnemies()[0];
+            if (unit.alive && target) this.castUnitUltimate(unit, target, commander, true);
+          },
+        });
+      }
+    }
     const ult = unit.definition.ultimate;
     if (unit.gear.castHealPct > 0) {
       for (const ally of this.fighters) ally.heal((ally.maxHp * unit.gear.castHealPct) / 100);

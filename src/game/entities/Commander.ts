@@ -121,6 +121,9 @@ export class Commander {
     }
   }
 
+  /** Asked when health runs out: the share of health to go on with, 0 to fall. */
+  onFatal: () => number = () => 0;
+
   takeDamage(rawAmount: number, isCrit = false): number {
     if (!this.alive) return 0;
     const dealt = computeMitigatedDamage(
@@ -140,7 +143,11 @@ export class Commander {
       if (this.alive) this.rig.clearTint();
     });
 
-    if (this.hp <= 0) {
+    const riseWithPct = this.hp <= 0 ? this.onFatal() : 0;
+    if (riseWithPct > 0) {
+      this.hp = Math.round((this.maxHp * riseWithPct) / 100);
+      this.updateHpBar();
+    } else if (this.hp <= 0) {
       this.alive = false;
       this.rig.play('fall');
       this.container.setAlpha(0.6);

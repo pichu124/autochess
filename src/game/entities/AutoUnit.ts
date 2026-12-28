@@ -337,10 +337,11 @@ export class AutoUnit {
   }
 
   /** What gear hands out when a fight starts. */
-  openFight(): void {
+  openFight(extraManaPct = 0): void {
     this.hits = 0;
     this.shield = Math.round((this.maxHp * this.gear.openingShieldPct) / 100);
-    if (this.gear.openingManaPct > 0) this.gainMana((this.maxMana * this.gear.openingManaPct) / 100);
+    const manaPct = this.gear.openingManaPct + extraManaPct;
+    if (manaPct > 0) this.gainMana((this.maxMana * manaPct) / 100);
     this.updateHpBar();
   }
 

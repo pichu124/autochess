@@ -31,6 +31,9 @@ export interface GameEvents {
   'draft:opened': { options: DraftOption[] };
   'draft:selected': { option: DraftOption };
   'draft:closed': undefined;
+  /** Closed by `draft:closed`, like the level-up cards. */
+  'relic:opened': { options: string[] };
+  'relic:selected': { relicId: string };
   'skill:castRequested': { skillId: string };
   'skill:cooldownUpdated': { skillId: string; remainingSec: number; totalSec: number };
   'loot:pickedUp': { gold: number; exp: number; item?: ItemInstance };

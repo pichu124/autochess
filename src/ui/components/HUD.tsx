@@ -15,6 +15,7 @@ import {
 import { EventBus } from '../../game/EventBus';
 import { useGameStore } from '../store/useGameStore';
 import { TutorialHint } from './TutorialHint';
+import { RelicIcon } from './RelicModal';
 import { SpriteArt } from './SpriteArt';
 
 export function HUD(): React.ReactElement {
@@ -24,6 +25,7 @@ export function HUD(): React.ReactElement {
   const activeBuffs = useGameStore((s) => s.activeBuffs);
   const runEnded = useGameStore((s) => s.runEnded);
   const draftOptions = useGameStore((s) => s.draftOptions);
+  const relicOptions = useGameStore((s) => s.relicOptions);
   const activeEventId = useGameStore((s) => s.activeEventId);
   const bossIntro = useGameStore((s) => s.bossIntro);
   const shopOpen = useGameStore((s) => s.shopOpen);
@@ -82,7 +84,7 @@ export function HUD(): React.ReactElement {
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.repeat) return;
-      if (draftOptions !== null || activeEventId !== null || runEnded !== null) return;
+      if (draftOptions !== null || relicOptions !== null || activeEventId !== null || runEnded !== null) return;
       const targetTag = (event.target as HTMLElement | null)?.tagName;
       if (targetTag === 'INPUT' || targetTag === 'TEXTAREA') return;
 
@@ -97,7 +99,7 @@ export function HUD(): React.ReactElement {
 
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [draftOptions, activeEventId, runEnded]);
+  }, [draftOptions, relicOptions, activeEventId, runEnded]);
 
   const handleReset = () => {
     startStage(stageId);
@@ -173,6 +175,18 @@ export function HUD(): React.ReactElement {
             style={{ width: `${expPct}%` }}
           />
         </div>
+
+        {(runState?.relics.length ?? 0) > 0 && (
+          <button
+            type="button"
+            id="btn-relics"
+            aria-label={t('relic.showOwned')}
+            onClick={() => setActiveMobileDrawer('synergy')}
+            className="pointer-events-auto flex flex-wrap gap-0.5 rounded-lg bg-[#0b101d]/70 p-1 lg:pointer-events-none"
+          >
+            {runState?.relics.map((id) => <RelicIcon key={id} id={id} className="h-7 w-7" />)}
+          </button>
+        )}
 
         <TutorialHint />
 

@@ -7,6 +7,7 @@ import eventsJson from './events.json';
 import feelJson from './feel.json';
 import gearJson from './gear.json';
 import goalsJson from './goals.json';
+import relicsJson from './relics.json';
 import rigsJson from './rigs.json';
 import sceneryJson from './scenery.json';
 import vfxJson from './vfx.json';
@@ -23,6 +24,8 @@ import type {
   ItemsConfigFile,
   PassiveTalentDefinition,
   Rarity,
+  RelicConfig,
+  RelicDefinition,
   RigConfig,
   SkillsConfigFile,
   SoundDefinition,
@@ -57,6 +60,16 @@ export const RIG_CONFIG = rigsJson as unknown as RigConfig;
 export const GEAR_CONFIG = gearJson as unknown as GearConfig;
 export const GEAR_MAP: Record<string, GearDefinition | CraftedGear | undefined> = Object.fromEntries(
   [...GEAR_CONFIG.fragments, ...GEAR_CONFIG.crafted].map((piece) => [piece.id, piece]),
+);
+export const RELIC_CONFIG: RelicConfig = relicsJson;
+export const RELICS: RelicDefinition[] = relicsJson.relics.map((relic) => ({
+  ...relic,
+  nameKey: `relic.${relic.id}.name`,
+  descriptionKey: `relic.${relic.id}.desc`,
+  iconKey: `relic_${relic.id}`,
+}));
+export const RELIC_MAP: Record<string, RelicDefinition | undefined> = Object.fromEntries(
+  RELICS.map((relic) => [relic.id, relic]),
 );
 export const SCENERY_CONFIG = sceneryJson as unknown as Record<string, StageScenery>;
 export const SOUNDS = feelJson.sounds as Record<SoundId, SoundDefinition>;

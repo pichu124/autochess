@@ -115,6 +115,7 @@ interface GameStoreState {
   /** The squad board; the game waits while it is open. */
   formationOpen: boolean;
   draftOptions: DraftOption[] | null;
+  relicOptions: string[] | null;
   activeEventId: string | null;
   /** Name of the boss being introduced. */
   bossIntro: string | null;
@@ -200,6 +201,7 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
   shopOpen: false,
   formationOpen: false,
   draftOptions: null,
+  relicOptions: null,
   activeEventId: null,
   bossIntro: null,
   recentMerge: null,
@@ -455,8 +457,8 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
 
   handleBack: () => {
     const state = get();
-    // Idle rewards and level-up choices must be answered, so Back does nothing there.
-    if (state.idlePreview || state.draftOptions) return true;
+    // Idle rewards, level-up cards and relics must be answered, so Back does nothing there.
+    if (state.idlePreview || state.draftOptions || state.relicOptions) return true;
     if (state.activeEventId) {
       const wayOut = WORLD_EVENT_MAP[state.activeEventId]?.choices.find((choice) => choice.leaves);
       if (wayOut) EventBus.emit('event:choiceSelected', { choiceId: wayOut.id });
@@ -514,6 +516,7 @@ export function bindGameEvents(): () => void {
         shopOpen: false,
         formationOpen: false,
         draftOptions: null,
+        relicOptions: null,
         activeEventId: null,
         bossIntro: null,
         recentMerge: null,
@@ -573,13 +576,16 @@ export function bindGameEvents(): () => void {
       if (metric === 'skillsCast') teach('cast');
     }),
     EventBus.on('run:ended', (summary) => {
-      useGameStore.setState({ runEnded: summary, shopOpen: false, draftOptions: null });
+      useGameStore.setState({ runEnded: summary, shopOpen: false, draftOptions: null, relicOptions: null });
     }),
     EventBus.on('draft:opened', ({ options }) => {
-      useGameStore.setState({ draftOptions: options, shopOpen: false, activeMobileDrawer: 'none' });
+      useGameStore.setState({ draftOptions: options, relicOptions: null, shopOpen: false, activeMobileDrawer: 'none' });
+    }),
+    EventBus.on('relic:opened', ({ options }) => {
+      useGameStore.setState({ relicOptions: options, draftOptions: null, shopOpen: false, activeMobileDrawer: 'none' });
     }),
     EventBus.on('draft:closed', () => {
-      useGameStore.setState({ draftOptions: null });
+      useGameStore.setState({ draftOptions: null, relicOptions: null });
     }),
     EventBus.on('event:opened', ({ eventId }) => {
       useGameStore.setState({
