@@ -231,6 +231,12 @@ export class Enemy {
     return this.stunRemainingSec > 0;
   }
 
+  /** Moved by someone else's force, wherever it was going. */
+  dragTo(x: number, y: number): void {
+    this.scene.tweens.killTweensOf(this.container);
+    this.container.setPosition(x, y);
+  }
+
   applyStun(durationSec: number): void {
     if (!this.alive || durationSec <= 0) return;
     this.stunRemainingSec = Math.max(this.stunRemainingSec, durationSec);

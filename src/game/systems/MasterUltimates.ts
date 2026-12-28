@@ -63,7 +63,7 @@ export class MasterUltimates {
     for (const enemy of near(this.host.enemies(), center, radius)) {
       if (enemy.isBoss) continue;
       const { x, y } = pullToward(enemy, center, share, PULL_GAP);
-      enemy.container.setPosition(x, y);
+      enemy.dragTo(x, y);
       if (holdSec > 0) enemy.applyStun(holdSec);
     }
   }
