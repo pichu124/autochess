@@ -3,6 +3,8 @@
 import heroes
 import monsters
 import scenery
+import squad
+import warden
 
 UNIT_STARS = (1, 2, 3)
 
@@ -26,6 +28,33 @@ CHARACTERS = {
         "stars": UNIT_STARS,
         "order": ["cloak", "legB", "legF", "body", "head", "armF", "armB"],
     },
+    "unit_void_acolyte": {
+        "model": squad.void_acolyte,
+        "stars": UNIT_STARS,
+        "order": ["legB", "legF", "body", "head", "armF", "armB"],
+    },
+    "unit_steel_gunner": {
+        "model": squad.steel_gunner,
+        "stars": UNIT_STARS,
+        "order": ["legB", "legF", "body", "head", "armF"],
+    },
+    "unit_thorn_weaver": {
+        "model": squad.thorn_weaver,
+        "stars": UNIT_STARS,
+        "order": ["cloak", "legB", "legF", "body", "head", "armF", "armB"],
+    },
+    "unit_moss_colossus": {
+        "model": squad.moss_colossus,
+        "stars": UNIT_STARS,
+        "scale": 0.96,
+        "order": ["armF", "legF", "legB", "body", "head", "armB"],
+    },
+    "unit_void_archon": {
+        "model": squad.void_archon,
+        "stars": UNIT_STARS,
+        "scale": 0.94,
+        "order": ["wingB", "wingF", "tail", "armF.shoulder", "body", "head", "armF", "armB", "orb"],
+    },
     "enemy_mist_slime": {"model": monsters.mist_slime, "scale": 0.82, "order": ["orb", "body", "orb.2"]},
     "enemy_forest_wolf": {
         "model": monsters.forest_wolf,
@@ -48,6 +77,12 @@ CHARACTERS = {
         "scale": 0.83,
         "order": ["armF", "legB", "legF", "body", "jaw", "head", "armB"],
     },
+    "enemy_boss_ruin_warden": {
+        "model": warden.ruin_warden,
+        "yaw": 20,
+        "scale": 0.86,
+        "order": ["armF.shoulder", "legB", "legF", "body", "head", "armB", "armF"],
+    },
 }
 
 PICTURES = {
@@ -61,4 +96,13 @@ PICTURES = {
     "prop_forest_fern": scenery.fern,
     "ground_forest": scenery.forest_floor,
     "ground_forest_path": scenery.forest_path,
+    "prop_ruin_pillar": scenery.pillar,
+    "prop_ruin_column": scenery.column,
+    "prop_ruin_rubble": scenery.rubble,
+    "prop_ruin_brazier": scenery.brazier,
+    "prop_ruin_urn": scenery.urn,
+    "prop_ruin_grass": scenery.dry_grass,
+    "prop_ruin_bramble": scenery.bramble,
+    "ground_ruin": scenery.ruin_floor,
+    "ground_ruin_path": scenery.ruin_path,
 }

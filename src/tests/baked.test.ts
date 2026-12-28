@@ -1,16 +1,19 @@
 import { describe, expect, it } from 'vitest';
 import { BONES } from '../core/rigPose';
-import { SCENERY_CONFIG } from '../data';
+import { ENEMY_ARCHETYPES, SCENERY_CONFIG, UNITS } from '../data';
 import { BAKED_RIGS, bakedPortraitUrl, bakedSheetUrl, bakedUrl } from '../game/art/baked';
 import { ASSET_MANIFEST_MAP } from '../game/textures/assetManifest';
 
 describe('pictures rendered in Blender', () => {
   const rigs = Object.entries(BAKED_RIGS);
 
-  it('cover the sample stage', () => {
-    expect(Object.keys(BAKED_RIGS)).toEqual(
-      expect.arrayContaining(['commander', 'unit_iron_vanguard', 'unit_bark_guardian', 'unit_forest_ranger', 'enemy_mist_slime', 'enemy_boss_mist_treant']),
-    );
+  it('cover every character in the game', () => {
+    const everyone = ['commander', ...UNITS.map((u) => u.visual.textureKey), ...ENEMY_ARCHETYPES.map((e) => `enemy_${e.id}`)];
+    expect(Object.keys(BAKED_RIGS).sort()).toEqual(everyone.sort());
+  });
+
+  it('cover every prop', () => {
+    for (const { props } of Object.values(SCENERY_CONFIG)) for (const { key } of props) expect(bakedUrl(key), key).toBeTruthy();
   });
 
   it.each(rigs)('%s is a known character with a sheet and portrait for each star level', (key, rig) => {
@@ -34,15 +37,15 @@ describe('pictures rendered in Blender', () => {
   });
 
   it('say so when there is no picture', () => {
-    expect(bakedSheetUrl('unit_void_archon', 1)).toBeNull();
+    expect(bakedSheetUrl('unit_nobody', 1)).toBeNull();
     expect(bakedPortraitUrl('nobody', 1)).toBeNull();
     expect(bakedUrl('nothing')).toBeNull();
   });
 
   it('include the ground tiles that the stages ask for', () => {
     for (const { ground } of Object.values(SCENERY_CONFIG)) {
+      expect(ground.tiles).toBeDefined();
       for (const key of Object.values(ground.tiles ?? {})) expect(bakedUrl(key), key).toBeTruthy();
     }
-    expect(SCENERY_CONFIG['stage_1']!.ground.tiles).toBeDefined();
   });
 });

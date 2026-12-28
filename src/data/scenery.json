@@ -15,12 +15,14 @@
     ]
   },
   "stage_2": {
-    "ground": { "base": "#2b241e", "patches": ["#332a22", "#231d18", "#3a3027"], "path": ["#3a3129", "#4d4137", "#5e5145"], "pebble": "#75675a" },
+    "ground": { "base": "#2b241e", "patches": ["#332a22", "#231d18", "#3a3027"], "path": ["#3a3129", "#4d4137", "#5e5145"], "pebble": "#75675a", "tiles": { "floor": "ground_ruin", "path": "ground_ruin_path" } },
     "motes": { "count": 18, "color": "#fdba74", "size": [4, 9], "speed": 10, "rise": 22 },
     "mist": { "count": 4, "color": "#d6a878", "alpha": 0.05 },
     "props": [
-      { "key": "prop_ruin_pillar", "count": 30, "size": [78, 112], "solid": true, "tall": true, "pathGap": 78, "gap": 84 },
-      { "key": "prop_ruin_rubble", "count": 38, "size": [30, 50], "solid": true, "pathGap": 46, "gap": 42 },
+      { "key": "prop_ruin_pillar", "count": 20, "size": [92, 124], "solid": true, "tall": true, "pathGap": 78, "gap": 84 },
+      { "key": "prop_ruin_column", "count": 14, "size": [74, 98], "solid": true, "tall": true, "pathGap": 74, "gap": 76 },
+      { "key": "prop_ruin_bramble", "count": 24, "size": [30, 46], "solid": true, "pathGap": 40, "gap": 34, "sway": 3 },
+      { "key": "prop_ruin_rubble", "count": 28, "size": [30, 50], "solid": true, "pathGap": 46, "gap": 42 },
       { "key": "prop_ruin_brazier", "count": 16, "size": [30, 38], "solid": true, "pathGap": 44, "gap": 90, "glow": "#f59e0b" },
       { "key": "prop_ruin_urn", "count": 20, "size": [24, 34], "solid": true, "pathGap": 40, "gap": 34 },
       { "key": "prop_ruin_grass", "count": 130, "size": [16, 26], "pathGap": 0, "gap": 0, "sway": 6 }

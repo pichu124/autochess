@@ -1,4 +1,4 @@
-"""Plants, stones and ground of the Mist Forest."""
+"""Plants, stones and ground of both stages."""
 
 import math
 import random
@@ -14,11 +14,12 @@ from kit import BOX, UNITS, Stage
 DIM = {"key": 2.5, "rim": 1.5, "sky": 0.5}
 
 
-def picture(build, size=256, **light):
+def picture(build, size=256, scale=1.0, **light):
     def run(key, save):
         stage = Stage(yaw=0, samples=48)
         with stage.part("all"):
             build(stage, random.Random(7))
+        stage.turn(scale)
         stage.light(**{**DIM, **light})
         stage.camera(width=BOX / UNITS)
         with tempfile.TemporaryDirectory() as tmp:
@@ -113,6 +114,93 @@ def _fern(s, rng):
                 s.leaf(p, 0.38 * (1 - t * 0.7), 0.075, color, (0, math.degrees(a) + side * 62, 0), line=0.035)
 
 
+def _pillar(s, rng):
+    stone, pale, dark = s.mat("#7a6c5e", 0.92), s.mat("#93836f", 0.92), s.mat("#5a4e44", 0.94)
+    rune = s.mat("#ff9a3d", 0.3, 0, 1.1)
+    s.box((0, 0, 0.13), (1.5, 1.2, 0.26), dark, bevel=0.06)
+    s.box((0, 0, 0.36), (1.22, 0.98, 0.22), stone, bevel=0.05)
+    s.box((0, 0, 1.4), (0.92, 0.78, 1.9), pale, bevel=0.07, taper=0.94)
+    top = [(-0.45, -0.4), (0.45, -0.4), (0.43, 0.06), (0.2, 0.4), (0.06, 0.16), (-0.16, 0.34), (-0.42, 0.02)]
+    s.plate(top, 0.72, stone, (0, 0, 2.52), bevel=0.05)
+    for x in (-0.22, 0.22):
+        s.box((x * 1.35, -0.4, 1.35), (0.05, 0.06, 1.4), dark, bevel=0.01, line=0)
+    for a, b in [((0, 1.0), (0, 1.8)), ((0, 1.8), (-0.13, 1.62)), ((0, 1.8), (0.13, 1.62)), ((0, 1.0), (-0.13, 1.18)), ((0, 1.0), (0.13, 1.18))]:
+        s.limb((a[0], -0.4, a[1]), (b[0], -0.4, b[1]), 0.03, 0.03, rune, line=0)
+    s.tube([(0.3, -0.4, 2.3), (0.4, -0.42, 2.05), (0.28, -0.43, 1.9), (0.36, -0.43, 1.7)], [0.03, 0.03, 0.025, 0.006], dark, line=0)
+    s.rock((0.85, -0.55, 0.16), (0.26, 0.22, 0.2), stone, seed=3, bevel=0.02)
+
+
+def _column(s, rng):
+    stone, pale, dark = s.mat("#867660", 0.92), s.mat("#9c8b74", 0.92), s.mat("#5a4e44", 0.94)
+    s.box((0, 0, 0.14), (1.36, 1.2, 0.28), dark, bevel=0.06)
+    s.lathe([(0.56, 0), (0.6, 0.08), (0.5, 0.18)], stone, (0, 0, 0.28))
+
+    def flutes(a, i):
+        return 1 - 0.05 * abs(math.sin(a * 7)), (0.24 * math.sin(a + 0.6) + 0.1 * math.sin(a * 3) if i > 2 else 0)
+
+    s.lathe([(0.46, 0), (0.44, 0.1), (0.42, 1.0), (0.41, 1.45), (0.2, 1.42)], pale, (0, 0, 0.44), wave=flutes, seg=84)
+    s.lathe([(0.44, 0), (0.47, 0.02), (0.47, 0.06), (0.44, 0.08)], dark, (0, 0, 1.12), line=0.03)
+    d = Vector((0.92, -0.3, 0.0))
+    s.lathe([(0.4, 0), (0.4, 0.6), (0.2, 0.62)], stone, (0.62, -0.62, 0.4), d.to_track_quat("Z", "Y").to_matrix().to_4x4(), wave=lambda a, i: (1 - 0.05 * abs(math.sin(a * 7)), 0.1 * math.sin(a * 2) * (i > 0)), seg=84)
+    for i, x in enumerate((-0.25, 0.05, 0.28)):
+        s.tube([(x, -0.36, 1.95 - 0.05 * i), (x - 0.08, -0.47, 1.6), (x + 0.02, -0.48, 1.25 - 0.12 * i)], [0.05, 0.045, 0.012], s.mat("#7d7a3e", 0.9), line=0.035)
+
+
+def _rubble(s, rng):
+    tones = ["#8a7a67", "#75675a", "#64574b"]
+    for i, (x, y, z, r) in enumerate([(-0.5, 0.15, 0.48, 0.62), (0.52, 0.1, 0.52, 0.6), (0.02, 0.25, 0.92, 0.5), (0.1, -0.45, 0.34, 0.48), (-0.95, -0.35, 0.18, 0.25), (1.08, -0.35, 0.18, 0.24)]):
+        s.box((x, y, z), (r * 1.4, r * 1.2, r * 1.15), s.mat(tones[i % 3], 0.94), (rng.uniform(-24, 24), rng.uniform(-28, 28), rng.uniform(0, 90)), bevel=0.07, taper=0.84)
+
+
+def _brazier(s, rng):
+    bronze, dark = s.mat("#a8702f", 0.4, 0.45), s.mat("#5b3a1c", 0.6, 0.3)
+    coal = s.mat("#2a1a12", 0.95)
+    for a in (-150, -90, -30, 90):
+        x, y = math.cos(math.radians(a)), math.sin(math.radians(a))
+        s.tube([(x * 0.4, y * 0.36, 0.72), (x * 0.66, y * 0.6, 0.36), (x * 0.6, y * 0.54, 0.05)], [0.11, 0.1, 0.09], dark)
+    s.lathe([(0.3, 0), (0.68, 0.18), (0.94, 0.56), (0.98, 0.6), (0.98, 0.7), (0.84, 0.7), (0.74, 0.58)], bronze, (0, 0, 0.52), squash=0.9)
+    s.lathe([(0.78, 0), (0.7, 0.08)], coal, (0, 0, 1.1), squash=0.9, line=0)
+    for i in range(9):
+        a = math.tau * i / 9
+        s.rock((0.5 * math.cos(a), 0.42 * math.sin(a), 1.2), 0.17, s.mat("#ff7a1f", 0.6, 0, 0.9) if i % 2 else coal, seed=i, bevel=0, line=0)
+    for x, h, w, c in [(0, 1.25, 0.34, "#ff8a1f"), (-0.3, 0.82, 0.22, "#ff8a1f"), (0.32, 0.9, 0.23, "#ff8a1f")]:
+        s.tube([(x, 0, 1.12), (x * 1.25, -0.02, 1.12 + h * 0.35), (x * 0.8 + 0.06, 0, 1.12 + h * 0.72), (x * 0.9 - 0.04, 0, 1.12 + h)], [w * 0.7, w, w * 0.5, 0.01], s.mat(c, 0.4, 0, 1.0), line=0.05)
+    s.tube([(0.02, -0.34, 1.18), (0, -0.36, 1.45), (0.05, -0.34, 1.68), (0.0, -0.3, 1.92)], [0.14, 0.18, 0.1, 0.01], s.mat("#ffe27a", 0.3, 0, 1.6), line=0)
+
+
+def _urn(s, rng):
+    clay, dark, band = s.mat("#b4623a", 0.7), s.mat("#4a2413", 0.9), s.mat("#e0a263", 0.7)
+    s.lathe([(0.42, 0), (0.5, 0.05), (0.92, 0.66), (0.96, 0.98), (0.74, 1.42), (0.46, 1.6), (0.44, 1.72), (0.6, 1.84), (0.6, 1.94), (0.46, 1.94), (0.38, 1.8)], clay, (0, 0, 0.02))
+    s.lathe([(0.45, 0), (0.44, 0.02)], dark, (0, 0, 1.9), line=0)
+    s.lathe([(0.95, 0), (0.985, 0.04), (0.98, 0.12), (0.93, 0.16)], band, (0, 0, 0.86), line=0.035)
+    for i in range(16):
+        a = math.tau * i / 16
+        s.ball((0.82 * math.cos(a), 0.82 * math.sin(a), 1.32), 0.055, band, line=0)
+    s.tube([(0.2, -0.56, 1.6), (0.06, -0.78, 1.36), (0.24, -0.9, 1.12), (0.08, -0.99, 0.82), (0.18, -0.93, 0.62)], [0.02, 0.04, 0.045, 0.04, 0.006], dark, steps=1, line=0)
+    for x in (-1, 1):
+        s.tube([(x * 0.5, 0, 1.66), (x * 0.95, 0, 1.62), (x * 0.9, 0, 1.16)], [0.075, 0.085, 0.075], clay)
+
+
+def _dry_grass(s, rng):
+    for i in range(11):
+        a = (i / 10 - 0.5) * 2
+        h = 1.65 - 0.7 * abs(a) + rng.uniform(-0.25, 0.2)
+        s.tube([(a * 0.35, rng.uniform(-0.2, 0.2), 0), (a * 0.6, 0, h * 0.6), (a * 1.25, 0, h)], [0.12, 0.1, 0.01], s.mat(["#8a7145", "#a58a55", "#6f5b38"][i % 3], 0.9), seg=8, line=0.05)
+
+
+def _bramble(s, rng):
+    for i in range(10):
+        a = math.radians(-80 + 160 * i / 9)
+        color = s.mat("#6d4a33" if i % 2 else "#855c3e", 0.9)
+        tip = Vector((math.sin(a) * 1.25, 0.3 * math.cos(i * 2), 0.3 + math.cos(a) * 1.35))
+        mid = tip * 0.55 + Vector((0.12 * (-1) ** i, 0, 0.18))
+        s.tube([(0, 0, 0), mid, tip], [0.075, 0.055, 0.01], color, seg=8, line=0.045)
+        for t in (0.4, 0.62, 0.82):
+            p = mid * (2 * t * (1 - t)) + tip * t * t
+            for side in (-1, 1):
+                s.lathe([(0.035, 0), (0.004, 0.2)], color, p, (0, math.degrees(a) + side * 55, 0), seg=6, line=0.035)
+
+
 pine = picture(_pine)
 oak = picture(_oak)
 bush = picture(_bush, 128)
@@ -121,6 +209,13 @@ stump = picture(_stump, 128)
 mushrooms = picture(_mushrooms, 128)
 grass = picture(_grass, 64)
 fern = picture(_fern, 128)
+pillar = picture(_pillar, scale=0.86)
+column = picture(_column, scale=0.88)
+rubble = picture(_rubble, 128, scale=0.92)
+brazier = picture(_brazier, 128)
+urn = picture(_urn, 128)
+dry_grass = picture(_dry_grass, 64)
+bramble = picture(_bramble, 128)
 
 # ---- ground ----------------------------------------------------------------
 TILE = 8.0  # metres along one side of a tile
@@ -195,5 +290,53 @@ def _forest_path(s, rng):
             s.rock((px, py, z(px, py)), (r, r * 0.8, r * 0.5), color, seed=i, detail=1, bevel=0, line=0)
 
 
+def _slab(s, x, y, w, h, turn, tone, rng, lift=0.0):
+    tilt = (rng.uniform(-1.5, 1.5), rng.uniform(-1.5, 1.5), turn)
+    for px, py in _wrap(x, y, max(w, h)):
+        s.box((px, py, 0.02 + lift), (w, h, 0.2), s.mat(tone, 0.95), tilt, bevel=0.045, line=0)
+
+
+def _ruin_floor(s, rng):
+    z = _soil(s, s.mat("#3b3026", 0.96), 0.07)
+    tones = ["#54483c", "#5c4f42", "#4b4036", "#584b3f"]
+    for i in range(8):
+        for j in range(8):
+            if rng.random() > 0.34:
+                continue
+            x = -TILE / 2 + 0.5 + i + rng.uniform(-0.09, 0.09)
+            y = -TILE / 2 + 0.5 + j + rng.uniform(-0.09, 0.09)
+            w = rng.uniform(0.6, 0.86)
+            _slab(s, x, y, w, rng.uniform(0.6, 0.86), rng.uniform(-14, 14), rng.choice(tones), rng, rng.uniform(-0.05, 0.02))
+    for i in range(90):
+        x, y, r = rng.uniform(-4, 4), rng.uniform(-4, 4), rng.choice([0.04, 0.06, 0.08, 0.12])
+        color = s.mat(rng.choice(["#5d5044", "#6a5b4c", "#4a3e33"]), 0.95)
+        for px, py in _wrap(x, y, 0.4):
+            s.rock((px, py, z(px, py) + 0.05), (r, r * 0.8, r * 0.6), color, seed=i, detail=1, bevel=0, line=0)
+    tris = []
+    for _ in range(420):
+        x, y, a, n = rng.uniform(-4, 4), rng.uniform(-4, 4), rng.uniform(0, math.tau), rng.uniform(0.12, 0.26)
+        dx, dy = math.cos(a), math.sin(a)
+        for px, py in _wrap(x, y, 0.4):
+            tris += [(px - dy * 0.02, py + dx * 0.02, 0.1), (px + dy * 0.02, py - dx * 0.02, 0.1), (px + dx * n, py + dy * n, 0.25)]
+    s.add(tris, [(k, k + 1, k + 2) for k in range(0, len(tris), 3)], s.mat("#6b5736", 0.95), line=0, smooth=False)
+
+
+def _ruin_path(s, rng):
+    _soil(s, s.mat("#2f261f", 0.96), 0.03)
+    tones = ["#76675a", "#807062", "#6b5d50", "#8a7968"]
+    rows, high = 18, TILE / 18
+    for j in range(rows):
+        cuts = [0.0]
+        while cuts[-1] < TILE - 0.9:
+            cuts.append(cuts[-1] + rng.uniform(0.42, 0.72))
+        cuts.append(TILE)
+        shift = rng.uniform(0, 1)
+        for a, b in zip(cuts, cuts[1:]):
+            x = (((a + b) / 2 + shift) % TILE) - TILE / 2
+            _slab(s, x, -TILE / 2 + (j + 0.5) * high, b - a - 0.05, high - 0.05, rng.uniform(-2, 2), rng.choice(tones), rng, rng.uniform(-0.02, 0.02))
+
+
 forest_floor = tile(_forest_floor)
 forest_path = tile(_forest_path)
+ruin_floor = tile(_ruin_floor)
+ruin_path = tile(_ruin_path)
