@@ -28,6 +28,9 @@
     "enemy_moss_witch": { "gait": "walk", "attack": "cast" },
     "enemy_shield_guard": { "gait": "walk", "attack": "bash" },
     "enemy_gold_champion": { "gait": "walk", "attack": "hammer" },
+    "enemy_crystal_crab": { "gait": "walk", "attack": "bash" },
+    "enemy_ember_imp": { "gait": "hover", "attack": "cast" },
+    "enemy_boss_crystal_dragon": { "gait": "walk", "attack": "claws" },
     "enemy_boss_mist_treant": { "gait": "walk", "attack": "claws" },
     "enemy_boss_ruin_warden": { "gait": "walk", "attack": "hammer" }
   },

@@ -1,0 +1,18 @@
+{
+  "iceGrip": 1.5,
+  "lavaTickSec": 0.5,
+  "lavaCommanderPctPerSec": 8,
+  "lavaUnitPctPerSec": 3,
+  "lavaEnemyPctPerSec": 3,
+  "warnEverySec": 4,
+  "triesPerPatch": 40,
+  "flatness": [0.55, 0.8],
+  "spawnRoom": 130,
+  "patchGap": 0.85,
+  "lavaPathRoom": 50,
+  "lavaGoalRoom": 70,
+  "looks": {
+    "ice": { "tile": "ground_ice", "color": "#6fb9e6", "rim": "#c8edff", "shore": "#27425f" },
+    "lava": { "tile": "ground_lava", "color": "#ff6a1f", "rim": "#ffc14d", "shore": "#1b0d10" }
+  }
+}

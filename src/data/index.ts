@@ -10,6 +10,7 @@ import goalsJson from './goals.json';
 import relicsJson from './relics.json';
 import rigsJson from './rigs.json';
 import sceneryJson from './scenery.json';
+import terrainJson from './terrain.json';
 import vfxJson from './vfx.json';
 import type {
   ActiveSkillDefinition,
@@ -25,6 +26,7 @@ import type {
   PassiveTalentDefinition,
   Rarity,
   RelicConfig,
+  RunVariationConfig,
   RelicDefinition,
   RigConfig,
   SkillsConfigFile,
@@ -38,6 +40,7 @@ import type {
   SynergyId,
   UnitDefinition,
   UnitsConfigFile,
+  TerrainConfig,
   VfxConfig,
   WorldEventDefinition,
 } from '../core/types';
@@ -55,6 +58,7 @@ export const TUTORIAL_STEPS = GOALS_CONFIG.tutorial;
 
 export type SoundId = keyof typeof feelJson.sounds;
 export const FEEL_CONFIG = feelJson as unknown as FeelConfig;
+export const TERRAIN_CONFIG = terrainJson as TerrainConfig;
 export const VFX_CONFIG = vfxJson as unknown as VfxConfig;
 export const RIG_CONFIG = rigsJson as unknown as RigConfig;
 export const GEAR_CONFIG = gearJson as unknown as GearConfig;
@@ -98,7 +102,7 @@ export const STAGES: StageDefinition[] = STAGES_CONFIG.stages;
 export const PROGRESSION_CONFIG = STAGES_CONFIG.progressionConfig;
 export const IDLE_CONFIG = STAGES_CONFIG.idleConfig;
 export const TIER_CONFIG = STAGES_CONFIG.tierConfig;
-export const RUN_VARIATION_CONFIG = EVENTS_CONFIG.variation;
+export const RUN_VARIATION_CONFIG: RunVariationConfig = { ...EVENTS_CONFIG.variation, terrain: TERRAIN_CONFIG };
 export const WORLD_EVENTS: WorldEventDefinition[] = EVENTS_CONFIG.events;
 
 export const UNIT_MAP: Record<string, UnitDefinition> = Object.fromEntries(

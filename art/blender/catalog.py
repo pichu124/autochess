@@ -3,6 +3,7 @@
 import effects
 import heroes
 import monsters
+import abyss
 import brood
 import recruits
 import scenery
@@ -113,6 +114,14 @@ CHARACTERS = {
     "enemy_moss_witch": {"model": brood.moss_witch, "scale": 0.94, "order": ["body", "head", "armB", "orb", "armF"]},
     "enemy_shield_guard": {"model": brood.shield_guard, "scale": 0.98, "order": ["cloak", "armB", "legB", "legF", "body", "head", "armF"]},
     "enemy_gold_champion": {"model": brood.gold_champion, "scale": 0.84, "order": ["cloak", "legB", "legF", "body", "head", "armB", "armF"]},
+    "enemy_crystal_crab": {"model": abyss.crystal_crab, "scale": 0.79, "order": ["legB", "legF", "armB", "body", "head", "armF"]},
+    "enemy_ember_imp": {"model": abyss.ember_imp, "scale": 0.96, "order": ["tail", "wingB", "wingF", "armB", "legB", "legF", "body", "head", "armF", "orb"]},
+    "enemy_boss_crystal_dragon": {
+        "model": abyss.crystal_dragon,
+        "yaw": 20,
+        "scale": 0.8,
+        "order": ["tail", "wingB", "wingF", "legB", "legF", "body", "armB", "jaw", "head", "armF"],
+    },
     "enemy_boss_mist_treant": {
         "model": monsters.mist_treant,
         "yaw": 18,
@@ -130,6 +139,8 @@ CHARACTERS = {
 PICTURES = {
     **effects.PICTURES,
     **trinkets.PICTURES,
+    **abyss.PROPS,
+    **abyss.GROUND,
     "prop_forest_tree": scenery.pine,
     "prop_forest_oak": scenery.oak,
     "prop_forest_bush": scenery.bush,

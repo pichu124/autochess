@@ -3,7 +3,7 @@ import { COMMANDER_TARGET_ID } from '../core/equipment';
 import { createDefaultSaveState } from '../core/saveManager';
 import type { ItemInstance, RunState, SaveState } from '../core/types';
 import { getDailyQuests, getDayKey } from '../core/quests';
-import { QUEST_CONFIG, TUTORIAL_STEPS } from '../data';
+import { QUEST_CONFIG, STAGES, TUTORIAL_STEPS } from '../data';
 import { EventBus } from '../game/EventBus';
 import { bindGameEvents, useGameStore } from '../ui/store/useGameStore';
 
@@ -226,14 +226,14 @@ describe('difficulty tiers', () => {
   it('refuses a tier that is not open yet', () => {
     const started = startedTiers();
     useGameStore.getState().startStage('stage_1', 1);
-    seed({ highestStageCleared: 2 });
+    seed({ highestStageCleared: STAGES.length });
     useGameStore.getState().startStage('stage_1', 1);
     useGameStore.getState().startStage('stage_1', 2);
     expect(started).toEqual([1]);
   });
 
   it('replays at the tier of the current run unless told otherwise', () => {
-    seed({ highestStageCleared: 2, highestTierCleared: 3 });
+    seed({ highestStageCleared: STAGES.length, highestTierCleared: 3 });
     useGameStore.setState({ runState: { ...makeRun([]), tier: 3 } });
     const started = startedTiers();
     useGameStore.getState().startStage('stage_1');
@@ -243,17 +243,17 @@ describe('difficulty tiers', () => {
   });
 
   it('records the tier when the last stage falls', () => {
-    seed({ highestStageCleared: 2 });
+    seed({ highestStageCleared: STAGES.length });
     unbind = bindGameEvents();
     EventBus.emit('stage:completed', { stageId: 'stage_1', tier: 1, goldEarned: 0, expEarned: 0 });
     expect(useGameStore.getState().saveState.highestTierCleared).toBe(0);
-    EventBus.emit('stage:completed', { stageId: 'stage_2', tier: 1, goldEarned: 0, expEarned: 0 });
+    EventBus.emit('stage:completed', { stageId: STAGES.at(-1)!.id, tier: 1, goldEarned: 0, expEarned: 0 });
     expect(useGameStore.getState().saveState.highestTierCleared).toBe(1);
   });
 
   it('pays more idle gold after clearing tiers', () => {
     const idleGold = (highestTierCleared: number) => {
-      seed({ highestStageCleared: 2, highestTierCleared, lastActiveTimestamp: NOW - HOUR });
+      seed({ highestStageCleared: STAGES.length, highestTierCleared, lastActiveTimestamp: NOW - HOUR });
       useGameStore.getState().checkIdleRewards();
       return useGameStore.getState().idlePreview?.gold ?? 0;
     };

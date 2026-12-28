@@ -2,7 +2,8 @@ import Phaser from 'phaser';
 import { computeMitigatedDamage } from '../../core/combat';
 import type { CommanderEffectiveStats } from '../../core/types';
 import { type Facing, turnToward } from '../../core/facing';
-import { VFX_CONFIG, t } from '../../data';
+import { glide } from '../../core/terrain';
+import { TERRAIN_CONFIG, VFX_CONFIG, t } from '../../data';
 import { EventBus } from '../EventBus';
 import { TEXT_RESOLUTION } from '../renderScale';
 import type { InputVector } from '../systems/VirtualJoystick';
@@ -22,6 +23,8 @@ export class Commander {
   alive = true;
   private facing: Facing = 1;
   private regenAccum = 0;
+  /** World pixels per second; on ice it lags behind the stick. */
+  private speed = { x: 0, y: 0 };
 
   constructor(scene: Phaser.Scene, x: number, y: number, stats: CommanderEffectiveStats) {
     this.scene = scene;
@@ -78,19 +81,20 @@ export class Commander {
     this.updateHpBar();
   }
 
-  update(dtSec: number, input: InputVector, worldWidth: number, worldHeight: number): void {
+  update(dtSec: number, input: InputVector, worldWidth: number, worldHeight: number, onIce = false): void {
     if (!this.alive) return;
     this.tickRegen(dtSec);
-    const moving = Math.hypot(input.x, input.y) > 0.05;
-    if (moving) {
+    const wanted = { x: input.x * this.stats.moveSpeed, y: input.y * this.stats.moveSpeed };
+    this.speed = onIce ? glide(this.speed, wanted, dtSec, TERRAIN_CONFIG.iceGrip) : wanted;
+    if (Math.hypot(this.speed.x, this.speed.y) > 3) {
       const margin = 28;
       this.container.x = Phaser.Math.Clamp(
-        this.container.x + input.x * this.stats.moveSpeed * dtSec,
+        this.container.x + this.speed.x * dtSec,
         margin,
         worldWidth - margin,
       );
       this.container.y = Phaser.Math.Clamp(
-        this.container.y + input.y * this.stats.moveSpeed * dtSec,
+        this.container.y + this.speed.y * dtSec,
         margin,
         worldHeight - margin,
       );

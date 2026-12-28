@@ -60,6 +60,8 @@ export interface CombatCallbacks {
   getRelicRules: () => RelicRules;
   /** What relics do to every blow the squad takes. */
   damageTakenMult: () => number;
+  /** Leaves burning ground behind for a while. */
+  addLavaPool: (x: number, y: number, radius: number, seconds: number) => void;
   /** Explosion that hurts every enemy in range. */
   onBlast: (x: number, y: number, radius: number, rawDamage: number, color: number) => void;
   spawnMinion: (archetypeId: string, x: number, y: number) => Enemy | null;
@@ -334,11 +336,11 @@ export class AutoChessCombatSystem {
         continue;
       }
 
-      const phase = enemy.bossConfig?.phase;
-      if (phase) {
+      const phases = enemy.bossConfig?.phases;
+      if (phases) {
         const hpPct = (enemy.hp / enemy.maxHp) * 100;
-        const step = tickBossPhase(enemy.phaseState, phase, dtSec, hpPct, enemy.cooldownMult);
-        if (step.enraged) this.announceEnrage(enemy);
+        const step = tickBossPhase(enemy.phaseState, phases, dtSec, hpPct, enemy.cooldownMult);
+        if (step.entered !== null) this.announceEnrage(enemy, step.entered === phases.length - 1 && step.entered > 0);
         if (step.ability) {
           this.startBossMove(enemy, step.ability, commander);
           enemy.castRemainingSec = step.ability.telegraphSec;
@@ -546,7 +548,12 @@ export class AutoChessCombatSystem {
       unit.showDodge();
       return;
     }
-    unit.takeDamage(damage * (1 - this.guardPct(unit) / 100) * this.callbacks.damageTakenMult(), isCrit);
+    this.wound(unit, damage * (1 - this.guardPct(unit) / 100) * this.callbacks.damageTakenMult(), isCrit);
+  }
+
+  /** Damage that nothing dodges or softens, such as burning ground. */
+  wound(unit: AutoUnit, damage: number, isCrit = false): void {
+    unit.takeDamage(damage, isCrit);
     if (unit.alive) return;
     EventBus.emit('sfx:play', { id: 'unitDown' });
 
@@ -843,7 +850,7 @@ export class AutoChessCombatSystem {
     });
   }
 
-  private announceEnrage(boss: Enemy): void {
+  private announceEnrage(boss: Enemy, isLast: boolean): void {
     boss.enrage();
     const size = boss.archetype.radius;
     this.vfx.glow(boss.x, boss.y, size * 4, 0xef4444, 520);
@@ -853,7 +860,7 @@ export class AutoChessCombatSystem {
     EventBus.emit('fx:shake', { strength: 'heavy' });
     EventBus.emit('sfx:play', { id: 'enrage' });
     EventBus.emit('world:toast', {
-      text: t('combat.bossEnraged', { name: t(boss.archetype.nameKey) }),
+      text: t(isLast ? 'combat.bossLastPhase' : 'combat.bossEnraged', { name: t(boss.archetype.nameKey) }),
       tone: 'warning',
     });
   }
@@ -888,6 +895,11 @@ export class AutoChessCombatSystem {
       return;
     }
 
+    if (ability.kind === 'eruption') {
+      this.erupt(boss, ability, commander, canAct);
+      return;
+    }
+
     if (ability.kind === 'bullet_ring') this.warn(t('combat.bossRing'));
     this.telegraphs.spawnEnemyTelegraph({
       x: boss.x,
@@ -906,6 +918,39 @@ export class AutoChessCombatSystem {
         }
       },
     });
+  }
+
+  /** Marks the ground under the Commander and a few fighters; what still stands there when it bursts gets hurt. */
+  private erupt(
+    boss: Enemy,
+    ability: Extract<BossAbility, { kind: 'eruption' }>,
+    commander: Commander,
+    canAct: () => boolean,
+  ): void {
+    this.warn(t('combat.bossEruption'));
+    const others = this.fighters.filter((unit) => unit.alive).sort(() => Math.random() - 0.5);
+    const spots: Array<{ x: number; y: number }> = [];
+    for (const { x, y } of [commander, ...others]) {
+      if (spots.length >= ability.count) break;
+      if (spots.every((spot) => Math.hypot(spot.x - x, spot.y - y) > ability.radius * 1.3)) spots.push({ x, y });
+    }
+    const damage = Math.round(boss.atk * ability.damageMult);
+    for (const { x, y } of spots) {
+      this.telegraphs.spawnEnemyTelegraph({
+        x,
+        y,
+        radius: ability.radius,
+        durationSec: ability.telegraphSec,
+        onDetonate: () => {
+          if (!canAct()) return;
+          const isHit = (who: { x: number; y: number }) => Math.hypot(who.x - x, who.y - y) <= ability.radius;
+          this.vfx.sporeBlast(x, y, ability.radius, 0xff5a1f);
+          this.callbacks.addLavaPool(x, y, ability.radius, ability.poolSec);
+          if (isHit(commander)) commander.takeDamage(damage, true);
+          for (const unit of this.fighters) if (unit.alive && isHit(unit)) this.hitUnit(unit, damage);
+        },
+      });
+    }
   }
 
   private startRowStrike(

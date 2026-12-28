@@ -26,3 +26,4 @@ export * from './roles';
 export * from './enemyBehavior';
 export * from './gear';
 export * from './relics';
+export * from './terrain';

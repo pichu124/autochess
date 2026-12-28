@@ -27,5 +27,18 @@
       { "key": "prop_ruin_urn", "count": 20, "size": [24, 34], "solid": true, "pathGap": 40, "gap": 34 },
       { "key": "prop_ruin_grass", "count": 130, "size": [16, 26], "pathGap": 0, "gap": 0, "sway": 6 }
     ]
+  },
+  "stage_3": {
+    "ground": { "base": "#1e1b38", "patches": ["#2a2550", "#171430", "#2d2c5c"], "path": ["#17152c", "#4a4870", "#8583b4"], "pebble": "#6f6ca0", "tiles": { "floor": "ground_abyss", "path": "ground_abyss_path" } },
+    "motes": { "count": 22, "color": "#b9a2ff", "size": [4, 10], "speed": 9, "rise": 12 },
+    "mist": { "count": 5, "color": "#6f7bff", "alpha": 0.06 },
+    "props": [
+      { "key": "prop_abyss_spire", "count": 34, "size": [92, 136], "solid": true, "tall": true, "pathGap": 80, "gap": 80, "glow": "#7c5cff" },
+      { "key": "prop_abyss_cluster", "count": 30, "size": [44, 70], "solid": true, "pathGap": 52, "gap": 54, "glow": "#5fd4f0" },
+      { "key": "prop_abyss_rock", "count": 32, "size": [36, 60], "solid": true, "pathGap": 48, "gap": 44 },
+      { "key": "prop_abyss_ribs", "count": 10, "size": [60, 84], "solid": true, "pathGap": 62, "gap": 90 },
+      { "key": "prop_abyss_lantern", "count": 24, "size": [40, 58], "solid": true, "pathGap": 46, "gap": 60, "glow": "#7ff0ff" },
+      { "key": "prop_abyss_shards", "count": 120, "size": [13, 22], "pathGap": 24, "gap": 0 }
+    ]
   }
 }

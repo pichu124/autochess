@@ -56,6 +56,7 @@ import type {
   TierModifiers,
   UnitInstance,
   WorldEventDefinition,
+  TerrainPatch,
   WorldEventPoint,
 } from '../../core/types';
 import { canAffordChoice, resolveEventChoice } from '../../core/worldEvents';
@@ -82,6 +83,7 @@ import {
   SKILL_MAP,
   STAGE_MAP,
   STAR_SCALING,
+  TERRAIN_CONFIG,
   SYNERGIES,
   TIER_CONFIG,
   UNIT_MAP,
@@ -95,6 +97,7 @@ import { GAME_HEIGHT, GAME_WIDTH, TEXT_RESOLUTION, applyRenderScale, getRenderSc
 import { FrameGuard } from '../../core/display';
 import { frameFight } from '../../core/fightView';
 import { RIG_TICK } from '../entities/CharacterRig';
+import { TerrainSystem } from '../systems/TerrainSystem';
 import { WorldScenery } from '../systems/WorldScenery';
 import { AutoUnit } from '../entities/AutoUnit';
 import { Commander } from '../entities/Commander';
@@ -197,6 +200,10 @@ interface Finale {
 export class ExploreCombatScene extends Phaser.Scene {
   private stage!: StageDefinition;
   private eventPoints: WorldEventPoint[] = [];
+  private terrainPatches: readonly TerrainPatch[] = [];
+  private terrain!: TerrainSystem;
+  private lavaTickIn = 0;
+  private lavaWarnedAt = -Infinity;
   private eliteCampId: string | null = null;
   private layoutSeed = 0;
   private tier = 0;
@@ -266,7 +273,7 @@ export class ExploreCombatScene extends Phaser.Scene {
     this.tier = data.tier ?? 0;
     this.tierMods = getTierModifiers(this.tier, TIER_CONFIG);
     this.layoutSeed = Math.floor(Math.random() * 0xffffffff);
-    const { stage, eventPoints, eliteCampId } = generateRunStage(
+    const { stage, eventPoints, eliteCampId, terrain } = generateRunStage(
       base,
       WORLD_EVENTS,
       RUN_VARIATION_CONFIG,
@@ -274,6 +281,7 @@ export class ExploreCombatScene extends Phaser.Scene {
     );
     this.stage = stage;
     this.eventPoints = eventPoints;
+    this.terrainPatches = terrain;
     this.eliteCampId = eliteCampId;
   }
 
@@ -334,6 +342,7 @@ export class ExploreCombatScene extends Phaser.Scene {
       SCENERY_CONFIG[this.stage.id] ?? SCENERY_CONFIG['stage_1']!,
       this.layoutSeed,
       this.eventPoints,
+      this.terrainPatches,
     );
 
     this.unsubscribers.push(
@@ -351,10 +360,12 @@ export class ExploreCombatScene extends Phaser.Scene {
 
     // Systems
     this.vfx = new VfxSystem(this);
+    this.terrain = new TerrainSystem(this, this.vfx, this.terrainPatches);
     this.telegraphs = new AoETelegraphSystem(this, this.vfx);
     this.combat = new AutoChessCombatSystem(this, this.telegraphs, this.vfx, {
       getEffects: () => this.runEffects,
       getRelicRules: () => this.relicRules,
+      addLavaPool: (x, y, radius, seconds) => this.terrain.addPool(x, y, radius, seconds),
       damageTakenMult: () => damageTakenMult(this.relicRules, this.runState.gold, RELIC_CONFIG),
       onBlast: (x, y, radius, rawDamage, color) => this.blast(x, y, radius, rawDamage, color),
       spawnMinion: (archetypeId, x, y) => this.spawnMinion(archetypeId, x, y),
@@ -1179,7 +1190,9 @@ export class ExploreCombatScene extends Phaser.Scene {
 
     // Commander stays manually controllable even during combat (dodge AoE, scoop loot, cast skills)
     const inputDir = this.joystick.getDirection();
-    this.commander.update(dtSec, inputDir, this.stage.mapWidth, this.stage.mapHeight);
+    const onIce = this.terrain.at(this.commander) === 'ice';
+    this.commander.update(dtSec, inputDir, this.stage.mapWidth, this.stage.mapHeight, onIce);
+    this.updateTerrain(dtSec);
 
     // Tick skill cooldowns & active buffs
     this.updateSkillsAndBuffs(dtSec);
@@ -1516,6 +1529,36 @@ export class ExploreCombatScene extends Phaser.Scene {
     this.damageEnemiesAround(x, y, radius, rawDamage);
   }
 
+  /** Lava hurts everyone who stands in it; outside a fight it only reaches the Commander, and never kills. */
+  private updateTerrain(dtSec: number): void {
+    this.terrain.update(dtSec);
+    this.lavaTickIn -= dtSec;
+    if (this.lavaTickIn > 0) return;
+    this.lavaTickIn = TERRAIN_CONFIG.lavaTickSec;
+    const { lavaTickSec, lavaCommanderPctPerSec, lavaUnitPctPerSec, lavaEnemyPctPerSec, warnEverySec } = TERRAIN_CONFIG;
+    const isBurning = (who: { x: number; y: number }) => this.terrain.at({ x: who.x, y: who.y + 14 }) === 'lava';
+
+    if (this.commander.alive && this.commander.hp > 1 && isBurning(this.commander)) {
+      this.commander.payHp(lavaCommanderPctPerSec * lavaTickSec);
+      this.vfx.rise(this.commander.x, this.commander.y + 14, 16, [0xff6a1f, 0xffc14d], 5);
+      if (this.worldTime - this.lavaWarnedAt > warnEverySec) {
+        this.lavaWarnedAt = this.worldTime;
+        EventBus.emit('sfx:play', { id: 'hurt' });
+        EventBus.emit('world:toast', { text: t('world.lava'), tone: 'warning' });
+      }
+    }
+    if (!this.combat.isActive) return;
+    for (const unit of this.combat.fighters) {
+      if (!unit.alive || !isBurning(unit)) continue;
+      this.combat.wound(unit, (unit.maxHp * lavaUnitPctPerSec * lavaTickSec) / 100);
+      this.vfx.rise(unit.x, unit.y + 14, 14, [0xff6a1f, 0xffc14d], 3);
+    }
+    for (const enemy of this.combat.getAliveEnemies()) {
+      if (enemy.archetype.lavaProof || !isBurning(enemy)) continue;
+      if (enemy.takeDamage((enemy.maxHp * lavaEnemyPctPerSec * lavaTickSec) / 100)) this.handleEnemyKilled(enemy);
+    }
+  }
+
   private spawnBurnZone(x: number, y: number, radius: number, damagePerSec: number): void {
     const ground = this.add.circle(x, y, radius, 0xea580c, 0.28).setDepth(11);
     ground.setStrokeStyle(2, 0xfb923c, 0.7);
@@ -1547,6 +1590,7 @@ export class ExploreCombatScene extends Phaser.Scene {
   }
 
   private handleCombatEnded(campId: string, victory: boolean, isBoss: boolean): void {
+    this.terrain.clearPools();
     if (!victory) {
       this.startFinale({
         victory: false,

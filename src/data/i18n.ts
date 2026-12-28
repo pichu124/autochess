@@ -596,6 +596,14 @@ export const vi = {
   'relic.owned': 'Di vật ({count})',
   'relic.showOwned': 'Xem di vật đang có',
   'relic.phoenix': 'Lông Phượng Hoàng cứu Chỉ huy!',
+  'stage.stage_3.name': 'Vực Tinh Thể',
+  'stage.stage_3.desc': 'Vực sâu đầy pha lê. Băng làm Chỉ huy trượt đi, dung nham đốt bất cứ ai đứng trong đó. Rồng Tinh Thể đổi cách đánh hai lần.',
+  'enemy.crystal_crab.name': 'Cua Pha Lê',
+  'enemy.ember_imp.name': 'Tiểu Quỷ Lửa',
+  'enemy.boss_crystal_dragon.name': 'Rồng Tinh Thể',
+  'world.lava': 'Dung nham! Bước ra ngay!',
+  'combat.bossLastPhase': '{name} dốc toàn lực!',
+  'combat.bossEruption': 'Dung nham sắp phun! Tránh vòng đỏ!',
 } as const;
 
 export type I18nKey = keyof typeof vi;

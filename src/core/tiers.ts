@@ -22,7 +22,8 @@ export function getHighestSelectableTier(
   lastStageIndex: number,
   config: TierConfig,
 ): number {
-  if (saveState.highestStageCleared < lastStageIndex) return 0;
+  // Whoever beat a tier keeps it when a later stage is added.
+  if (saveState.highestStageCleared < lastStageIndex && saveState.highestTierCleared === 0) return 0;
   return Math.min(config.maxTier, saveState.highestTierCleared + 1);
 }
 

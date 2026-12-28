@@ -1,8 +1,10 @@
 import Phaser from 'phaser';
 import { type PlacedProp, scatterScenery } from '../../core/scenery';
 import { createSeededRng } from '../../core/rng';
-import type { StageDefinition, StageScenery } from '../../core/types';
+import { stagePath } from '../../core/terrain';
+import type { StageDefinition, StageScenery, TerrainPatch } from '../../core/types';
 import { getRenderScale } from '../renderScale';
+import { paintPatch } from './TerrainSystem';
 import { hexColor } from './VfxSystem';
 
 const GROUND_KEY = 'ground_canvas';
@@ -48,11 +50,11 @@ export class WorldScenery {
   private time = 0;
   private refreshIn = 0;
 
-  constructor(scene: Phaser.Scene, stage: StageDefinition, scenery: StageScenery, seed: number, extraZones: readonly Point[]) {
+  constructor(scene: Phaser.Scene, stage: StageDefinition, scenery: StageScenery, seed: number, extraZones: readonly Point[], terrain: readonly TerrainPatch[] = []) {
     this.scene = scene;
     const random = createSeededRng(seed);
     const { spawnPoint, camps, shrines, chests, boss, mapWidth, mapHeight } = stage;
-    const path = [spawnPoint, ...[...camps, ...shrines].sort((a, b) => b.y - a.y), boss];
+    const path = stagePath(stage);
     const props = scatterScenery({
       width: mapWidth,
       height: mapHeight,
@@ -62,12 +64,13 @@ export class WorldScenery {
         ...camps.map(({ x, y, aggroRadius }) => ({ x, y, radius: aggroRadius + ARENA_ROOM })),
         { x: boss.x, y: boss.y, radius: boss.aggroRadius + ARENA_ROOM },
         { ...spawnPoint, radius: 110 },
+        ...terrain.map(({ x, y, rx }) => ({ x, y, radius: rx + 12 })),
         ...[...shrines, ...chests, ...extraZones].map(({ x, y }) => ({ x, y, radius: 64 })),
       ],
       random,
     });
 
-    this.drawGround(stage, scenery.ground, path, props, random);
+    this.drawGround(stage, scenery.ground, path, props, terrain, random);
     this.props = props.map((prop) => this.addProp(prop));
     this.addDrifters(scenery);
   }
@@ -197,6 +200,7 @@ export class WorldScenery {
     ground: StageScenery['ground'],
     path: readonly Point[],
     props: readonly PlacedProp[],
+    terrain: readonly TerrainPatch[],
     random: () => number,
   ): void {
     if (this.scene.textures.exists(GROUND_KEY)) this.scene.textures.remove(GROUND_KEY);
@@ -276,6 +280,10 @@ export class WorldScenery {
         ctx.ellipse(a.x + (b.x - a.x) * p + (random() - 0.5) * 74, a.y + (b.y - a.y) * p + (random() - 0.5) * 60, r * 1.3, r, 0, 0, 7);
         ctx.fill();
       }
+    }
+
+    for (const kind of ['ice', 'lava']) {
+      for (const patch of terrain) if (patch.kind === kind) paintPatch(this.scene, ctx, patch);
     }
 
     // Shadows belong to the ground, so they are painted on it.

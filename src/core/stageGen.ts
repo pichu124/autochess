@@ -1,3 +1,4 @@
+import { placeTerrain } from './terrain';
 import type {
   RunStage,
   RunVariationConfig,
@@ -120,7 +121,10 @@ function tryLayout(
     eventPoints.push({ id: `event_${event.id}`, eventId: event.id, ...point });
   }
 
-  return { stage: { ...base, camps, chests, shrines, boss }, eventPoints, eliteCampId: rollEliteCamp(base, rng) };
+  const stage = { ...base, camps, chests, shrines, boss };
+  const eliteCampId = rollEliteCamp(base, rng);
+  const terrain = placeTerrain(stage, [...chests, ...shrines, ...eventPoints], config.terrain, rng);
+  return { stage, eventPoints, eliteCampId, terrain };
 }
 
 /** Rearranges a stage for one run. Falls back to the hand-made layout if nothing fits. */
@@ -134,5 +138,7 @@ export function generateRunStage(
     const layout = tryLayout(base, events, config, rng);
     if (layout) return layout;
   }
-  return { stage: base, eventPoints: [], eliteCampId: rollEliteCamp(base, rng) };
+  const eliteCampId = rollEliteCamp(base, rng);
+  const terrain = placeTerrain(base, [...base.chests, ...base.shrines], config.terrain, rng);
+  return { stage: base, eventPoints: [], eliteCampId, terrain };
 }

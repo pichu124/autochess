@@ -1,43 +1,48 @@
 import type { BossAbility, BossPhaseConfig } from './types';
 
 export interface BossPhaseState {
-  enraged: boolean;
+  /** Index of the phase the boss is in; -1 while calm. */
+  phase: number;
   nextMoveSec: number;
   lastIndex: number;
 }
 
 export function createBossPhaseState(): BossPhaseState {
-  return { enraged: false, nextMoveSec: 0, lastIndex: -1 };
+  return { phase: -1, nextMoveSec: 0, lastIndex: -1 };
 }
 
 /**
- * Advances a boss's second phase. Moves come in random order without repeating the last one.
+ * Advances a boss through its phases. Moves come in random order without repeating the last one.
+ * `entered` is the phase that just began.
  * `cooldownMult` below 1 makes the boss act more often.
  */
 export function tickBossPhase(
   state: BossPhaseState,
-  config: BossPhaseConfig,
+  phases: readonly BossPhaseConfig[],
   dtSec: number,
   hpPct: number,
   cooldownMult = 1,
   rng: () => number = Math.random,
-): { enraged: boolean; ability: BossAbility | null } {
-  if (!state.enraged) {
-    if (hpPct > config.hpPct) return { enraged: false, ability: null };
-    state.enraged = true;
-    state.nextMoveSec = config.firstDelaySec;
-    return { enraged: true, ability: null };
+): { entered: number | null; ability: BossAbility | null } {
+  const reached = phases.reduce((last, phase, index) => (hpPct <= phase.hpPct ? index : last), -1);
+  if (reached > state.phase) {
+    state.phase = reached;
+    state.nextMoveSec = phases[reached]!.firstDelaySec;
+    state.lastIndex = -1;
+    return { entered: reached, ability: null };
   }
+  const config = phases[state.phase];
+  if (!config) return { entered: null, ability: null };
 
   state.nextMoveSec -= dtSec;
-  if (state.nextMoveSec > 0) return { enraged: false, ability: null };
+  if (state.nextMoveSec > 0) return { entered: null, ability: null };
   state.nextMoveSec += config.intervalSec * cooldownMult;
 
   const choices = config.abilities
     .map((_, index) => index)
     .filter((index) => index !== state.lastIndex || config.abilities.length === 1);
   state.lastIndex = choices[Math.min(choices.length - 1, Math.floor(rng() * choices.length))] ?? 0;
-  return { enraged: false, ability: config.abilities[state.lastIndex] ?? null };
+  return { entered: null, ability: config.abilities[state.lastIndex] ?? null };
 }
 
 export interface Lane {

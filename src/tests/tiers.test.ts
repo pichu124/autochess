@@ -55,6 +55,11 @@ describe('difficulty tiers', () => {
     expect(getHighestSelectableTier(save, LAST, TIER_CONFIG)).toBe(TIER_CONFIG.maxTier);
   });
 
+  it('keeps tiers open for a save that beat them before the last stage was added', () => {
+    const save = { ...createDefaultSaveState(0), highestStageCleared: LAST - 1, highestTierCleared: 3 };
+    expect(getHighestSelectableTier(save, LAST, TIER_CONFIG)).toBe(4);
+  });
+
   it('keeps idle rewards growing with tiers', () => {
     const save = { ...createDefaultSaveState(0), highestStageCleared: 2 };
     expect(getIdleStageIndex(save, IDLE_CONFIG)).toBe(2);

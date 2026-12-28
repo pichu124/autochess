@@ -128,6 +128,41 @@
       }
     },
     {
+      "id": "crystal_crab",
+      "nameKey": "enemy.crystal_crab.name",
+      "role": "tank",
+      "hp": 1150,
+      "atk": 72,
+      "def": 24,
+      "attackSpeed": 0.7,
+      "range": 62,
+      "moveSpeed": 88,
+      "goldReward": 14,
+      "expReward": 26,
+      "color": "#a78bfa",
+      "radius": 22,
+      "behavior": {
+        "kind": "shield",
+        "blockPct": 45
+      }
+    },
+    {
+      "id": "ember_imp",
+      "nameKey": "enemy.ember_imp.name",
+      "role": "ranged",
+      "hp": 560,
+      "atk": 88,
+      "def": 9,
+      "attackSpeed": 0.9,
+      "range": 205,
+      "moveSpeed": 112,
+      "goldReward": 12,
+      "expReward": 22,
+      "color": "#fb923c",
+      "radius": 17,
+      "lavaProof": true
+    },
+    {
       "id": "gold_champion",
       "nameKey": "enemy.gold_champion.name",
       "role": "tank",
@@ -147,20 +182,22 @@
         "slamTelegraphSec": 1.4,
         "slamRadius": 92,
         "slamDamageMult": 1.5,
-        "phase": {
-          "hpPct": 60,
-          "firstDelaySec": 1,
-          "intervalSec": 6,
-          "abilities": [
-            {
-              "kind": "charge",
-              "telegraphSec": 1.1,
-              "width": 70,
-              "length": 320,
-              "damageMult": 1.4
-            }
-          ]
-        }
+        "phases": [
+          {
+            "hpPct": 60,
+            "firstDelaySec": 1,
+            "intervalSec": 6,
+            "abilities": [
+              {
+                "kind": "charge",
+                "telegraphSec": 1.1,
+                "width": 70,
+                "length": 320,
+                "damageMult": 1.4
+              }
+            ]
+          }
+        ]
       }
     },
     {
@@ -182,36 +219,38 @@
         "slamTelegraphSec": 1.6,
         "slamRadius": 120,
         "slamDamageMult": 1.8,
-        "phase": {
-          "hpPct": 50,
-          "firstDelaySec": 1.2,
-          "intervalSec": 5.5,
-          "abilities": [
-            {
-              "kind": "summon",
-              "telegraphSec": 0.8,
-              "archetypeId": "mist_slime",
-              "count": 2,
-              "maxAlive": 4
-            },
-            {
-              "kind": "row_strike",
-              "telegraphSec": 1.6,
-              "damageMult": 1.3
-            },
-            {
-              "kind": "bullet_ring",
-              "telegraphSec": 1.1,
-              "bullets": 10,
-              "waves": 1,
-              "waveGapSec": 0.6,
-              "speed": 150,
-              "range": 420,
-              "bulletRadius": 9,
-              "damageMult": 0.7
-            }
-          ]
-        }
+        "phases": [
+          {
+            "hpPct": 50,
+            "firstDelaySec": 1.2,
+            "intervalSec": 5.5,
+            "abilities": [
+              {
+                "kind": "summon",
+                "telegraphSec": 0.8,
+                "archetypeId": "mist_slime",
+                "count": 2,
+                "maxAlive": 4
+              },
+              {
+                "kind": "row_strike",
+                "telegraphSec": 1.6,
+                "damageMult": 1.3
+              },
+              {
+                "kind": "bullet_ring",
+                "telegraphSec": 1.1,
+                "bullets": 10,
+                "waves": 1,
+                "waveGapSec": 0.6,
+                "speed": 150,
+                "range": 420,
+                "bulletRadius": 9,
+                "damageMult": 0.7
+              }
+            ]
+          }
+        ]
       }
     },
     {
@@ -233,43 +272,139 @@
         "slamTelegraphSec": 1.35,
         "slamRadius": 150,
         "slamDamageMult": 2.3,
-        "phase": {
-          "hpPct": 50,
-          "firstDelaySec": 1.2,
-          "intervalSec": 4.6,
-          "abilities": [
-            {
-              "kind": "charge",
-              "telegraphSec": 1.1,
-              "width": 90,
-              "length": 420,
-              "damageMult": 1.6
-            },
-            {
-              "kind": "bullet_ring",
-              "telegraphSec": 1.0,
-              "bullets": 12,
-              "waves": 2,
-              "waveGapSec": 0.6,
-              "speed": 175,
-              "range": 480,
-              "bulletRadius": 9,
-              "damageMult": 0.7
-            },
-            {
-              "kind": "row_strike",
-              "telegraphSec": 1.4,
-              "damageMult": 1.4
-            },
-            {
-              "kind": "summon",
-              "telegraphSec": 0.8,
-              "archetypeId": "void_wraith",
-              "count": 1,
-              "maxAlive": 2
-            }
-          ]
-        }
+        "phases": [
+          {
+            "hpPct": 50,
+            "firstDelaySec": 1.2,
+            "intervalSec": 4.6,
+            "abilities": [
+              {
+                "kind": "charge",
+                "telegraphSec": 1.1,
+                "width": 90,
+                "length": 420,
+                "damageMult": 1.6
+              },
+              {
+                "kind": "bullet_ring",
+                "telegraphSec": 1.0,
+                "bullets": 12,
+                "waves": 2,
+                "waveGapSec": 0.6,
+                "speed": 175,
+                "range": 480,
+                "bulletRadius": 9,
+                "damageMult": 0.7
+              },
+              {
+                "kind": "row_strike",
+                "telegraphSec": 1.4,
+                "damageMult": 1.4
+              },
+              {
+                "kind": "summon",
+                "telegraphSec": 0.8,
+                "archetypeId": "void_wraith",
+                "count": 1,
+                "maxAlive": 2
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "boss_crystal_dragon",
+      "nameKey": "enemy.boss_crystal_dragon.name",
+      "role": "boss",
+      "hp": 19500,
+      "atk": 235,
+      "def": 42,
+      "attackSpeed": 0.8,
+      "range": 105,
+      "moveSpeed": 98,
+      "goldReward": 240,
+      "expReward": 340,
+      "color": "#8b5cf6",
+      "radius": 48,
+      "lavaProof": true,
+      "bossConfig": {
+        "slamCooldownSec": 5,
+        "slamTelegraphSec": 1.35,
+        "slamRadius": 150,
+        "slamDamageMult": 2.1,
+        "phases": [
+          {
+            "hpPct": 70,
+            "firstDelaySec": 1.2,
+            "intervalSec": 5,
+            "abilities": [
+              {
+                "kind": "bullet_ring",
+                "telegraphSec": 1.0,
+                "bullets": 12,
+                "waves": 2,
+                "waveGapSec": 0.6,
+                "speed": 170,
+                "range": 480,
+                "bulletRadius": 9,
+                "damageMult": 0.65
+              },
+              {
+                "kind": "charge",
+                "telegraphSec": 1.1,
+                "width": 96,
+                "length": 430,
+                "damageMult": 1.5
+              },
+              {
+                "kind": "summon",
+                "telegraphSec": 0.8,
+                "archetypeId": "crystal_crab",
+                "count": 1,
+                "maxAlive": 2
+              }
+            ]
+          },
+          {
+            "hpPct": 35,
+            "firstDelaySec": 1.6,
+            "intervalSec": 4,
+            "abilities": [
+              {
+                "kind": "eruption",
+                "telegraphSec": 1.3,
+                "count": 4,
+                "radius": 62,
+                "damageMult": 1.2,
+                "poolSec": 7
+              },
+              {
+                "kind": "bullet_ring",
+                "telegraphSec": 0.9,
+                "bullets": 14,
+                "waves": 3,
+                "waveGapSec": 0.5,
+                "speed": 185,
+                "range": 520,
+                "bulletRadius": 9,
+                "damageMult": 0.6
+              },
+              {
+                "kind": "row_strike",
+                "telegraphSec": 1.3,
+                "damageMult": 1.4
+              },
+              {
+                "kind": "summon",
+                "telegraphSec": 0.8,
+                "archetypeId": "ember_imp",
+                "count": 2,
+                "maxAlive": 3
+              }
+            ]
+          }
+        ]
       }
     }
   ],
@@ -602,6 +737,241 @@
       "elite": {
         "archetypeId": "gold_champion",
         "chancePct": 60
+      }
+    },
+    {
+      "id": "stage_3",
+      "index": 3,
+      "nameKey": "stage.stage_3.name",
+      "descriptionKey": "stage.stage_3.desc",
+      "recommendedPower": 420,
+      "mapWidth": 1632,
+      "mapHeight": 2400,
+      "tileSize": 48,
+      "spawnPoint": {
+        "x": 816,
+        "y": 2200
+      },
+      "camps": [
+        {
+          "id": "s3_camp_1",
+          "x": 480,
+          "y": 1920,
+          "aggroRadius": 185,
+          "enemies": [
+            {
+              "archetypeId": "ember_imp",
+              "count": 2
+            },
+            {
+              "archetypeId": "crystal_crab",
+              "count": 1
+            }
+          ],
+          "lootChance": 0.6
+        },
+        {
+          "id": "s3_camp_2",
+          "x": 1160,
+          "y": 1780,
+          "aggroRadius": 185,
+          "enemies": [
+            {
+              "archetypeId": "crystal_crab",
+              "count": 2
+            },
+            {
+              "archetypeId": "spore_bomb",
+              "count": 2
+            }
+          ],
+          "lootChance": 0.65
+        },
+        {
+          "id": "s3_camp_3",
+          "x": 820,
+          "y": 1450,
+          "aggroRadius": 195,
+          "enemies": [
+            {
+              "archetypeId": "crystal_crab",
+              "count": 1
+            },
+            {
+              "archetypeId": "ember_imp",
+              "count": 2
+            },
+            {
+              "archetypeId": "moss_witch",
+              "count": 1
+            }
+          ],
+          "lootChance": 0.7
+        },
+        {
+          "id": "s3_camp_4",
+          "x": 430,
+          "y": 1130,
+          "aggroRadius": 195,
+          "enemies": [
+            {
+              "archetypeId": "stone_golem",
+              "count": 2
+            },
+            {
+              "archetypeId": "void_wraith",
+              "count": 2
+            }
+          ],
+          "lootChance": 0.75
+        },
+        {
+          "id": "s3_camp_5",
+          "x": 1200,
+          "y": 980,
+          "aggroRadius": 200,
+          "enemies": [
+            {
+              "archetypeId": "crystal_crab",
+              "count": 2
+            },
+            {
+              "archetypeId": "ember_imp",
+              "count": 1
+            },
+            {
+              "archetypeId": "moss_witch",
+              "count": 1
+            }
+          ],
+          "lootChance": 0.8
+        },
+        {
+          "id": "s3_camp_6",
+          "x": 620,
+          "y": 690,
+          "aggroRadius": 200,
+          "enemies": [
+            {
+              "archetypeId": "stone_golem",
+              "count": 1
+            },
+            {
+              "archetypeId": "shield_guard",
+              "count": 1
+            },
+            {
+              "archetypeId": "ember_imp",
+              "count": 3
+            }
+          ],
+          "lootChance": 0.9
+        }
+      ],
+      "chests": [
+        {
+          "id": "s3_chest_1",
+          "x": 260,
+          "y": 1980,
+          "gold": 55,
+          "exp": 45,
+          "guaranteedItem": true,
+          "locked": false
+        },
+        {
+          "id": "s3_chest_2",
+          "x": 1390,
+          "y": 1560,
+          "gold": 65,
+          "exp": 55,
+          "guaranteedItem": true,
+          "locked": false
+        },
+        {
+          "id": "s3_chest_3",
+          "x": 250,
+          "y": 1380,
+          "gold": 75,
+          "exp": 65,
+          "guaranteedItem": true,
+          "locked": true
+        },
+        {
+          "id": "s3_chest_4",
+          "x": 1390,
+          "y": 1240,
+          "gold": 85,
+          "exp": 75,
+          "guaranteedItem": true,
+          "locked": false
+        },
+        {
+          "id": "s3_chest_5",
+          "x": 1330,
+          "y": 560,
+          "gold": 110,
+          "exp": 90,
+          "guaranteedItem": true,
+          "locked": true
+        }
+      ],
+      "shrines": [
+        {
+          "id": "s3_shrine_1",
+          "x": 816,
+          "y": 1700,
+          "healPct": 55,
+          "cooldownSec": 30
+        },
+        {
+          "id": "s3_shrine_2",
+          "x": 820,
+          "y": 1130,
+          "healPct": 60,
+          "cooldownSec": 30
+        },
+        {
+          "id": "s3_shrine_3",
+          "x": 1000,
+          "y": 640,
+          "healPct": 70,
+          "cooldownSec": 30
+        }
+      ],
+      "boss": {
+        "id": "s3_boss",
+        "archetypeId": "boss_crystal_dragon",
+        "x": 816,
+        "y": 270,
+        "aggroRadius": 240,
+        "goldReward": 260,
+        "expReward": 380,
+        "guaranteedRarityMin": "epic"
+      },
+      "terrain": [
+        {
+          "kind": "ice",
+          "count": 8,
+          "size": [
+            110,
+            190
+          ]
+        },
+        {
+          "kind": "lava",
+          "count": 9,
+          "size": [
+            58,
+            105
+          ]
+        }
+      ],
+      "themeColor": "#1b1838",
+      "fogColor": "#080916",
+      "enemyStatScale": 1.35,
+      "elite": {
+        "archetypeId": "gold_champion",
+        "chancePct": 75
       }
     }
   ],

@@ -377,6 +377,8 @@ export type BossAbility =
       bulletRadius: number;
       damageMult: number;
     }
+  /** Lava bursts out under the Commander and the squad, and stays for a while. */
+  | { kind: 'eruption'; telegraphSec: number; count: number; radius: number; damageMult: number; poolSec: number }
   /** Hits the whole grid row that holds the most units. */
   | { kind: 'row_strike'; telegraphSec: number; damageMult: number };
 
@@ -393,7 +395,44 @@ export interface EnemyBossConfig {
   slamTelegraphSec: number;
   slamRadius: number;
   slamDamageMult: number;
-  phase?: BossPhaseConfig;
+  /** From the first to the last one, each at less health than the one before. */
+  phases?: BossPhaseConfig[];
+}
+
+export type TerrainKind = 'ice' | 'lava';
+
+/** An ellipse of special ground. */
+export interface TerrainPatch {
+  kind: TerrainKind;
+  x: number;
+  y: number;
+  rx: number;
+  ry: number;
+}
+
+export interface TerrainLook {
+  tile: string;
+  color: string;
+  rim: string;
+  shore: string;
+}
+
+export interface TerrainConfig {
+  /** How fast the Commander's speed follows the stick on ice, per second. */
+  iceGrip: number;
+  lavaTickSec: number;
+  lavaCommanderPctPerSec: number;
+  lavaUnitPctPerSec: number;
+  lavaEnemyPctPerSec: number;
+  warnEverySec: number;
+  triesPerPatch: number;
+  /** Height of a patch as a share of its width. */
+  flatness: [number, number];
+  spawnRoom: number;
+  patchGap: number;
+  lavaPathRoom: number;
+  lavaGoalRoom: number;
+  looks: Record<TerrainKind, TerrainLook>;
 }
 
 /** What a monster does besides walking up and hitting. */
@@ -406,6 +445,8 @@ export type EnemyBehavior =
   | { kind: 'shield'; blockPct: number };
 
 export interface EnemyArchetype {
+  /** Walks through lava unharmed. */
+  lavaProof?: boolean;
   id: string;
   nameKey: string;
   role: 'melee' | 'ranged' | 'tank' | 'boss';
@@ -469,6 +510,8 @@ export interface BossDefinition {
 }
 
 export interface StageDefinition {
+  /** Special ground, spread anew each run. */
+  terrain?: Array<{ kind: TerrainKind; count: number; size: [number, number] }>;
   id: string;
   index: number;
   nameKey: string;
@@ -491,6 +534,7 @@ export interface StageDefinition {
 
 /** Rules for rearranging a stage at the start of a run. Distances are in world pixels. */
 export interface RunVariationConfig {
+  terrain: TerrainConfig;
   eventsPerRun: number;
   layoutTries: number;
   triesPerPoint: number;
@@ -549,11 +593,12 @@ export interface WorldEventOutcome {
 }
 
 export interface EventsConfigFile {
-  variation: RunVariationConfig;
+  variation: Omit<RunVariationConfig, 'terrain'>;
   events: WorldEventDefinition[];
 }
 
 export interface RunStage {
+  terrain: TerrainPatch[];
   stage: StageDefinition;
   eventPoints: WorldEventPoint[];
   /** The camp led by an elite this run. */

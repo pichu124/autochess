@@ -2,9 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { ENEMY_ARCHETYPES } from '../data';
 
 describe('enemy slam data', () => {
-  it('gives the stone golem, the elite and both bosses a slam from data', () => {
+  it('gives the stone golem, the elite and every boss a slam from data', () => {
     const slammers = ENEMY_ARCHETYPES.filter((enemy) => enemy.bossConfig).map((enemy) => enemy.id);
-    expect(slammers).toEqual(['stone_golem', 'gold_champion', 'boss_mist_treant', 'boss_ruin_warden']);
+    expect(slammers).toEqual(['stone_golem', 'gold_champion', 'boss_mist_treant', 'boss_ruin_warden', 'boss_crystal_dragon']);
   });
 
   it('gives every slam a warning the player can react to', () => {

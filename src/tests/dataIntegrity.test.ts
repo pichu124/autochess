@@ -97,8 +97,8 @@ describe('data integrity & architectural rules', () => {
     }
   });
 
-  it('defines 2 playable stages with exact camp, chest, and boss counts', () => {
-    expect(STAGES).toHaveLength(2);
+  it('defines 3 playable stages with exact camp, chest, and boss counts', () => {
+    expect(STAGES).toHaveLength(3);
 
     const stage1 = STAGES[0]!;
     expect(stage1.id).toBe('stage_1');
@@ -112,6 +112,12 @@ describe('data integrity & architectural rules', () => {
     expect(stage2.chests).toHaveLength(4);
     expect(stage2.boss.archetypeId).toBe('boss_ruin_warden');
     expect(ENEMY_MAP[stage2.boss.archetypeId]?.bossConfig?.slamRadius).toBeGreaterThan(0);
+
+    const stage3 = STAGES[2]!;
+    expect(stage3.id).toBe('stage_3');
+    expect(stage3.camps).toHaveLength(6);
+    expect(stage3.chests).toHaveLength(5);
+    expect(stage3.boss.archetypeId).toBe('boss_crystal_dragon');
 
     for (const stage of STAGES) {
       assertHasI18nKey(stage.nameKey);

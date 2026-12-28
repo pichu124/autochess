@@ -1,6 +1,6 @@
 import type Phaser from 'phaser';
 import type { BoneName, StarLevel } from '../../core/types';
-import { SCENERY_CONFIG, VFX_CONFIG } from '../../data';
+import { SCENERY_CONFIG, TERRAIN_CONFIG, VFX_CONFIG } from '../../data';
 import { artDataUrl, rigLayers, rigSheetSvg, rigSheetUrl } from '../art';
 import { BAKED_RIGS, bakedSheetUrl, bakedUrl } from '../art/baked';
 import { ASSET_MANIFEST, type AssetManifestEntry } from './assetManifest';
@@ -104,7 +104,8 @@ export async function createArtTextures(scene: Phaser.Scene): Promise<void> {
     jobs.push(drawPicture(scene, entry));
   }
   const tiles = Object.values(SCENERY_CONFIG).flatMap(({ ground }) => Object.values(ground.tiles ?? {}));
-  for (const key of [...tiles, ...VFX_CONFIG.pictures]) {
+  const terrain = Object.values(TERRAIN_CONFIG.looks).map(({ tile }) => tile);
+  for (const key of [...tiles, ...terrain, ...VFX_CONFIG.pictures]) {
     const url = bakedUrl(key);
     if (url && !scene.textures.exists(key)) jobs.push(draw(scene, key, url));
   }
