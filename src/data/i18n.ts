@@ -1210,6 +1210,24 @@ export const vi = {
   'advice.merge': 'Phần lớn tướng mới 1 sao. Gom 3 tướng giống nhau để ghép, mạnh hơn nhiều so với mua lẻ.',
   'advice.talents': 'Còn {points} điểm Thiên phú chưa dùng. Vào Doanh Trại để học.',
   'advice.stronger': 'Đội hình đã ổn. Lên thêm một cấp hoặc một bậc sao trước khi quay lại trận này.',
+  // Squads of friends
+  'stage.arena.name': 'Sân Đấu',
+  'army.title': 'Đấu với đội của bạn bè',
+  'army.hint': 'Đội hình cuối mỗi lượt được giữ lại thành mã. Dán mã của bạn bè để cho đội của bạn đấu với đội của họ, do máy điều khiển.',
+  'army.placeholder': 'Dán mã đội hình của bạn bè',
+  'army.invalid': 'Mã đội hình chưa đúng. Hãy chép lại cả dòng.',
+  'army.foe': 'Đội của bạn bè',
+  'army.fresh': 'Bạn chưa đấu với đội này.',
+  'army.record': 'Đã thắng {wins} trong {tries} trận.',
+  'army.mine': 'Chọn đội của bạn',
+  'army.none': 'Chưa có đội nào được giữ. Chơi hết một lượt với ít nhất 3 tướng trên sân.',
+  'army.start': 'Vào sân đấu',
+  'army.send': 'Gửi đội cho bạn bè',
+  'army.invite': 'Thử đánh thắng đội hình của tôi trong Cờ Tự Động nhé! Mã: {code}\nMở tại đây: {link}',
+  'army.fight': '{camp} · Còn {alive}/{total} tướng',
+  'army.again': 'Đấu lại',
+  'army.won': 'Đội của bạn đã đánh bại đội của bạn bè!',
+  'army.lost': 'Đội của bạn bè mạnh hơn lần này. Thử đổi chỗ đứng hoặc chọn đội khác.',
 } as const;
 
 export type I18nKey = keyof typeof vi;

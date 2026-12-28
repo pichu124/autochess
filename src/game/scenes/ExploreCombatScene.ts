@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { computeMitigatedDamage } from '../../core/combat';
+import { computeGridSlotPosition, computeMitigatedDamage } from '../../core/combat';
 import { computeCommanderEffectiveStats, computeCommanderSkillPower } from '../../core/commander';
 import {
   COMMANDER_TARGET_ID,
@@ -44,6 +44,7 @@ import { NO_RELIC_RULES, applyRelicStats, collectRelicRules, damageTakenMult, ro
 import { countSpawns, fightPower, rateFight } from '../../core/scout';
 import { advanceSecret, secretSpot } from '../../core/secrets';
 import { bondModifiers, lookOf } from '../../core/bonds';
+import { decodeArmy, foeArchetype, rosterOf } from '../../core/army';
 import { isFeatureOpen } from '../../core/features';
 import { startSiege, waveGroups } from '../../core/siege';
 import { campStrength, generateRunStage } from '../../core/stageGen';
@@ -56,6 +57,7 @@ import { getTierModifiers } from '../../core/tiers';
 import { buildTowerFloor, prizeGold, rollDoor, slotsAfterFloor, towerFloorReward } from '../../core/tower';
 import type {
   Duel,
+  SquadMatch,
   ActiveSkillDefinition,
   CampDefinition,
   CampEnemySpawn,
@@ -126,6 +128,9 @@ import {
   TERRAIN_CONFIG,
   TOWER_CONFIG,
   TOWER_STAGE,
+  ARENA_STAGE,
+  ARMY_CONFIG,
+  ARMY_LISTS,
   SYNERGIES,
   TIER_CONFIG,
   UNIT_MAP,
@@ -236,6 +241,7 @@ interface SceneInitData {
   stageId?: string;
   tier?: number;
   challenge?: DailyChallenge & Partial<Duel>;
+  match?: SquadMatch;
   resume?: RunSnapshot | null;
 }
 
@@ -276,6 +282,8 @@ export class ExploreCombatScene extends Phaser.Scene {
   private lavaWarnedAt = -Infinity;
   private eliteCampId: string | null = null;
   private challenge: (DailyChallenge & Partial<Duel>) | null = null;
+  /** Set while two squads fight each other. */
+  private match: SquadMatch | null = null;
   private rule: ChallengeRule | null = null;
   private layoutSeed = 0;
   private tier = 0;
@@ -359,6 +367,7 @@ export class ExploreCombatScene extends Phaser.Scene {
     this.tier = data.tier ?? 0;
     this.tierMods = getTierModifiers(this.tier, TIER_CONFIG);
     this.resume = data.resume ?? null;
+    this.match = data.match ?? null;
     const played = this.resume?.runState.challenge;
     this.challenge = played
       ? played.duel
@@ -370,7 +379,7 @@ export class ExploreCombatScene extends Phaser.Scene {
     this.layoutSeed = this.resume?.seed ?? this.challenge?.seed ?? Math.floor(Math.random() * 0xffffffff);
     // The tower is one fixed arena, with nothing to rearrange.
     const { stage, eventPoints, eliteCampId, terrain } =
-      base === TOWER_STAGE
+      base === TOWER_STAGE || base === ARENA_STAGE
         ? { stage: base, eventPoints: [], eliteCampId: null, terrain: [] }
         : generateRunStage(base, WORLD_EVENTS, RUN_VARIATION_CONFIG, createSeededRng(this.layoutSeed));
     this.stage = stage;
@@ -495,7 +504,8 @@ export class ExploreCombatScene extends Phaser.Scene {
     this.spawnChests();
     this.spawnShrines();
     this.spawnWorldEvents();
-    if (!this.runState.tower && !this.siege) this.spawnBossZone(this.stage.boss.archetypeId);
+    if (this.match) this.spawnFoes(this.match);
+    else if (!this.runState.tower && !this.siege) this.spawnBossZone(this.stage.boss.archetypeId);
 
     // Fog of War & Input systems
     this.fog = new FogOfWarSystem(
@@ -505,7 +515,7 @@ export class ExploreCombatScene extends Phaser.Scene {
       this.stage.tileSize,
       4.8,
     );
-    if (this.runState.tower) this.fog.lightArea(this.stage.boss.x, this.stage.boss.y, this.stage.mapHeight);
+    if (this.runState.tower || this.match) this.fog.lightArea(this.stage.boss.x, this.stage.boss.y, this.stage.mapHeight);
     else this.fog.update(this.commander.x, this.commander.y);
     if (this.siege) this.fog.lightArea(this.stage.boss.x, this.stage.boss.y, SIEGE_LIGHT_RADIUS);
     if (this.resume) this.restoreRun(this.resume);
@@ -519,8 +529,8 @@ export class ExploreCombatScene extends Phaser.Scene {
 
     // EventBus bindings
     this.unsubscribers.push(
-      EventBus.on('game:resetStage', ({ stageId, tier, challenge }) => {
-        this.scene.restart({ stageId, tier, challenge });
+      EventBus.on('game:resetStage', ({ stageId, tier, challenge, match }) => {
+        this.scene.restart({ stageId, tier, challenge, match });
       }),
       EventBus.on('siege:callWave', () => {
         if (this.isPaused || this.runEnded || this.bossIntro || !this.siege || this.combat.isActive) return;
@@ -642,10 +652,46 @@ export class ExploreCombatScene extends Phaser.Scene {
           ...(!this.challenge.dayKey && { duel: this.duelOf(this.challenge) }),
         },
       }),
+      ...this.matchState(),
       ...(isTower && {
         tower: { floor: 1, bossId: null, fighting: false, bestBefore: this.saveState.towerBest, gold: 0, exp: 0 },
       }),
     };
+  }
+
+  /** A match is fought with a finished squad and nothing to buy. */
+  private matchState(): Partial<RunState> {
+    if (!this.match) return {};
+    const roster = rosterOf(decodeArmy(this.match.mine, ARMY_LISTS) ?? [], 'mine');
+    return { match: this.match, roster, maxSquadSlots: roster.length, gold: 0 };
+  }
+
+  private spawnFoes({ foe }: SquadMatch): void {
+    const roster = rosterOf(decodeArmy(foe, ARMY_LISTS) ?? [], 'foe');
+    const synergies = calculateSynergies(roster, UNIT_MAP, SYNERGIES, 0);
+    const { x, y, aggroRadius } = this.stage.boss;
+    const enemies = roster.map((unit, i) => {
+      const def = UNIT_MAP[unit.definitionId]!;
+      const stats = computeUnitEffectiveStats({
+        unit,
+        unitDef: def,
+        starScaling: STAR_SCALING,
+        synergyStatuses: synergies,
+        synergyDefs: SYNERGIES,
+        equipmentModifiers: [CHALLENGE_CONFIG.fairMeta, ...gearModifiers(unit, GEAR_MAP)],
+      });
+      const archetype = foeArchetype(unit, def, stats, STAR_SCALING[`${unit.star}`].skillMult, ARMY_CONFIG);
+      const cell = { col: unit.gridCol!, row: unit.gridRow! };
+      const at = computeGridSlotPosition(x, y, 'enemy', cell.col, cell.row);
+      const enemy = new Enemy(this, archetype, at.x, at.y, { stat: 1, reward: 0, attackSpeedPct: 0, cooldownPct: 0 }, i * 1.4, false);
+      enemy.cell = cell;
+      return enemy;
+    });
+    this.minions.push(...enemies);
+    const ring = this.add.circle(x, y, aggroRadius, 0xf97316, 0.05).setDepth(8).setStrokeStyle(2, 0xfb923c, 0.4);
+    const label = this.add.text(x, y - aggroRadius, '').setVisible(false);
+    const def: CampDefinition = { id: 'match', x, y, aggroRadius, enemies: [], lootChance: 0 };
+    this.camps.push({ def, name: '', ring, label, enemies, cleared: false, inAggro: false });
   }
 
   /** Puts a freshly built stage back the way it was left. */
@@ -725,7 +771,7 @@ export class ExploreCombatScene extends Phaser.Scene {
   }
 
   private get isFair(): boolean {
-    return this.challenge?.fair === true;
+    return this.challenge?.fair === true || this.match !== null;
   }
 
   private duelOf({ seed, stageId, ruleId, target = 0, fair }: DailyChallenge & Partial<Duel>): Duel {
@@ -742,7 +788,7 @@ export class ExploreCombatScene extends Phaser.Scene {
   }
 
   private get resolve(): number {
-    if (this.challenge) return 0;
+    if (this.challenge || this.match) return 0;
     return resolveStacks(this.saveState.losses, this.stage.id, this.tier);
   }
 
@@ -1302,7 +1348,7 @@ export class ExploreCombatScene extends Phaser.Scene {
 
   /** Tapping a camp that can be seen shows what waits there. */
   private scoutAt(x: number, y: number): void {
-    if (this.runEnded || this.bossIntro || this.isPaused || this.combat.isActive || this.siege || this.towerFloor) return;
+    if (this.runEnded || this.bossIntro || this.isPaused || this.combat.isActive || this.siege || this.towerFloor || this.match) return;
     const isTapped = (at: { x: number; y: number; aggroRadius: number }) => Math.hypot(at.x - x, at.y - y) <= at.aggroRadius && this.fog.isExplored(at.x, at.y);
     const camp = this.camps.find(({ cleared, def }) => !cleared && isTapped(def));
     if (camp) this.openScout(camp.name, [camp.enemies]);
@@ -1894,7 +1940,7 @@ export class ExploreCombatScene extends Phaser.Scene {
     if (this.runEnded) return;
 
     // Fog of War reveal
-    if (!this.runState.tower) {
+    if (!this.runState.tower && !this.match) {
       const prevPct = this.fog.getExploredPercent();
       if (this.fog.update(this.commander.x, this.commander.y) !== prevPct) this.updatePropVisibility();
     }
@@ -1951,7 +1997,7 @@ export class ExploreCombatScene extends Phaser.Scene {
     this.updateWorldEvents();
 
     this.checkpointIn -= dtSec;
-    if (this.checkpointIn <= 0 && !this.combat.isActive && !this.runState.tower?.fighting) this.checkpoint();
+    if (this.checkpointIn <= 0 && !this.match && !this.combat.isActive && !this.runState.tower?.fighting) this.checkpoint();
 
     this.telemetryTimer += dtSec;
     if (this.telemetryTimer >= 0.12) {
@@ -2295,6 +2341,7 @@ export class ExploreCombatScene extends Phaser.Scene {
         stageId: this.stage.id,
         tier: this.tier,
         ...this.challengeResult(false),
+        ...(this.match && { match: this.match }),
         gold: this.runState.gold,
         commanderExp: 0,
         campsCleared: this.runState.clearedCampIds.length,
@@ -2307,6 +2354,12 @@ export class ExploreCombatScene extends Phaser.Scene {
     // Revive knocked-out squad units to 50% HP after winning
     for (const unit of this.squad) {
       unit.reviveAfterCombat();
+    }
+
+    if (this.match) {
+      this.cheer();
+      this.startFinale({ victory: true, stageId: this.stage.id, tier: 0, match: this.match, gold: 0, commanderExp: 0, campsCleared: 1, totalCamps: 1 });
+      return;
     }
 
     if (this.runState.tower) {

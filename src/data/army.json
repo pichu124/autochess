@@ -1,0 +1,13 @@
+{
+  "kept": 6,
+  "matchesKept": 8,
+  "minUnits": 3,
+  "foeHpMult": 1.9,
+  "foeAtkMult": 1.2,
+  "manaPerHit": 10,
+  "manaPerSecTaken": 4,
+  "castPowerPct": 80,
+  "healPct": 60,
+  "maxRadius": 150,
+  "volleyTargets": 3
+}

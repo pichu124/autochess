@@ -26,6 +26,7 @@ import { RunStorage, hasRunProgress } from '../../core/runSave';
 import { addBonds, chooseLook } from '../../core/bonds';
 import { recordDuel } from '../../core/duel';
 import { recordRun, runRecord } from '../../core/history';
+import { armyFrom, encodeArmy, keepArmy, recordMatch } from '../../core/army';
 import { VETERAN_FIGHTS, seeFeature } from '../../core/features';
 import { recordSecret } from '../../core/secrets';
 import { applyTowerFloor } from '../../core/tower';
@@ -33,6 +34,7 @@ import { getHighestSelectableTier, getIdleStageIndex } from '../../core/tiers';
 import { getTutorialStep } from '../../core/tutorial';
 import type {
   Duel,
+  SquadMatch,
   FeatureId,
   FightReport,
   DraftOption,
@@ -68,6 +70,9 @@ import {
   STAGE_MAP,
   TOWER_CONFIG,
   TOWER_STAGE,
+  ARENA_STAGE,
+  ARMY_CONFIG,
+  ARMY_LISTS,
   STAGES,
   TIER_CONFIG,
   TUTORIAL_STEPS,
@@ -189,6 +194,10 @@ interface GameStoreState {
   /** Starts the challenge of a day, today unless told otherwise. */
   startChallenge: (dayKey?: string) => void;
   startDuel: (duel: Duel) => void;
+  startMatch: (match: SquadMatch) => void;
+  /** Shows the squad of a friend. */
+  offerArmy: (code: string) => void;
+  armyOffer: string | null;
   /** Shows an invitation to a duel. */
   offerDuel: (code: string) => void;
   chooseCommander: (id: string) => void;
@@ -255,6 +264,7 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
   },
   runEnded: null,
   duelOffer: null,
+  armyOffer: null,
   castsInFight: 0,
   resumeOffer: null,
   fightReport: null,
@@ -471,7 +481,11 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
   },
 
   startStage: (stageId, tier = get().runState?.tier ?? 0) => {
-    const { saveState } = get();
+    const { saveState, runState, startMatch } = get();
+    if (stageId === ARENA_STAGE.id) {
+      if (runState?.match) startMatch(runState.match);
+      return;
+    }
     if (stageId === TOWER_STAGE.id) {
       if (saveState.highestStageCleared < TOWER_CONFIG.unlockStage) return;
       set({ hubTab: null, selectedItemId: null, runEnded: null, resumeOffer: null });
@@ -496,6 +510,16 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
     if (get().saveState.highestStageCleared < CHALLENGE_CONFIG.unlockStage) return;
     set({ hubTab: null, selectedItemId: null, runEnded: null, resumeOffer: null, duelOffer: null });
     EventBus.emit('game:resetStage', { stageId: duel.stageId, tier: 0, challenge: { dayKey: '', ...duel } });
+  },
+
+  startMatch: (match) => {
+    set({ hubTab: null, selectedItemId: null, runEnded: null, resumeOffer: null, armyOffer: null });
+    EventBus.emit('game:resetStage', { stageId: ARENA_STAGE.id, tier: 0, match });
+  },
+
+  offerArmy: (code) => {
+    get().openHub('stages');
+    set({ armyOffer: code });
   },
 
   offerDuel: (code) => {
@@ -713,6 +737,7 @@ export function bindGameEvents(): () => void {
     }),
     EventBus.on('combat:ended', (outcome) => {
       const { victory, isBoss } = outcome;
+      if (useGameStore.getState().runState?.match) return;
       if (victory) track(isBoss ? 'bossesBeaten' : 'campsCleared');
       if (victory) {
         const { saveState, runState, commitSave, pushToast } = useGameStore.getState();
@@ -741,9 +766,15 @@ export function bindGameEvents(): () => void {
     EventBus.on('run:ended', (summary) => {
       useGameStore.setState({ runEnded: summary, shopOpen: false, draftOptions: null, relicOptions: null });
       const ended = useGameStore.getState();
+      if (summary.match) {
+        ended.commitSave(recordMatch(ended.saveState, summary.match.foe, summary.victory, ARMY_CONFIG));
+        return;
+      }
+      const army = armyFrom(ended.runState?.roster ?? []);
+      if (army.length >= ARMY_CONFIG.minUnits) ended.commitSave(keepArmy(ended.saveState, encodeArmy(army, ARMY_LISTS), ARMY_CONFIG));
       if (ended.runState) {
         const record = runRecord(ended.runState, summary, Date.now());
-        ended.commitSave(recordRun(ended.saveState, record, PROGRESSION_CONFIG.historyKept));
+        ended.commitSave(recordRun(useGameStore.getState().saveState, record, PROGRESSION_CONFIG.historyKept));
       }
       if (summary.challenge) {
         const { dayKey, score, duel } = summary.challenge;

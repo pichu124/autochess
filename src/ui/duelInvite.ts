@@ -5,6 +5,17 @@ import { sendText } from './sendText';
 import { useGameStore } from './store/useGameStore';
 
 const LINK_KEY = 'thi';
+const ARMY_KEY = 'doi';
+
+async function send(text: string): Promise<void> {
+  const result = await sendText(text);
+  if (result !== 'sent') useGameStore.getState().pushToast(t(`duel.${result}`), result === 'copied' ? 'info' : 'warning');
+}
+
+/** Sends a squad for friends to fight. */
+export function inviteToMatch(code: string): Promise<void> {
+  return send(t('army.invite', { code, link: `https://${SHARE_LINK}/#${ARMY_KEY}=${code}` }));
+}
 
 /** Sends a duel to friends; its target is the score they have to beat. */
 export async function inviteToDuel(duel: Duel): Promise<void> {
@@ -16,14 +27,16 @@ export async function inviteToDuel(duel: Duel): Promise<void> {
     code,
     link: `https://${SHARE_LINK}/#${LINK_KEY}=${code}`,
   });
-  const result = await sendText(text);
-  if (result !== 'sent') useGameStore.getState().pushToast(t(`duel.${result}`), result === 'copied' ? 'info' : 'warning');
+  await send(text);
 }
 
 /** Opens the invitation a link was followed for. */
 export function openDuelLink(): void {
-  const code = new URLSearchParams(window.location.hash.slice(1)).get(LINK_KEY);
-  if (!code) return;
+  const link = new URLSearchParams(window.location.hash.slice(1));
+  const code = link.get(LINK_KEY);
+  const army = link.get(ARMY_KEY);
+  if (!code && !army) return;
   window.history.replaceState(null, '', window.location.pathname + window.location.search);
-  useGameStore.getState().offerDuel(code);
+  if (code) useGameStore.getState().offerDuel(code);
+  else useGameStore.getState().offerArmy(army!);
 }

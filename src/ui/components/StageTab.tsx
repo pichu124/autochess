@@ -5,6 +5,7 @@ import { isStageUnlocked } from '../../core/progression';
 import { getHighestSelectableTier, getTierModifiers } from '../../core/tiers';
 import { resolveModifiers, resolveStacks } from '../../core/resolve';
 import { CHALLENGE_CONFIG, ENEMY_MAP, PROGRESSION_CONFIG, STAGE_MAP, STAGES, TIER_CONFIG, TOWER_CONFIG, TOWER_STAGE, t } from '../../data';
+import { ArmyCard } from './ArmyCard';
 import { DuelCard } from './DuelCard';
 import { CommanderPicker } from './CommanderPicker';
 import { useGameStore } from '../store/useGameStore';
@@ -166,6 +167,7 @@ export function StageTab(): React.ReactElement {
 
       <ChallengeCard />
       <DuelCard />
+      <ArmyCard />
 
       <TowerCard />
 

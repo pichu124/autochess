@@ -2,7 +2,8 @@ import { RARITY_ORDER } from './equipment';
 import { recordItems } from './collection';
 import { VETERAN_FIGHTS } from './features';
 import { isValidCell } from './formation';
-import type { ChallengeState, CollectionState, DuelRecord, GridCell, ItemInstance, Rarity, RunKind, RunRecord, SaveAdapter, SaveState, StarLevel, StorageLike } from './types';
+import type {
+  MatchRecord, ChallengeState, CollectionState, DuelRecord, GridCell, ItemInstance, Rarity, RunKind, RunRecord, SaveAdapter, SaveState, StarLevel, StorageLike } from './types';
 
 export const SAVE_SCHEMA_VERSION = 2;
 export const DEFAULT_SAVE_STORAGE_KEY = 'autochess_explorer_save_v1';
@@ -49,11 +50,21 @@ export function createDefaultSaveState(nowTimestamp: number = Date.now()): SaveS
     tutorialDone: false,
     fightsWon: 0,
     featuresSeen: [],
+    armies: [],
+    matches: [],
   };
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function sanitizeMatches(raw: unknown): MatchRecord[] {
+  return (Array.isArray(raw) ? raw : []).flatMap((entry) =>
+    isRecord(entry) && typeof entry['code'] === 'string'
+      ? [{ code: entry['code'], wins: Math.floor(toFiniteNonNegative(entry['wins'])), tries: Math.floor(toFiniteNonNegative(entry['tries'])) }]
+      : [],
+  );
 }
 
 function toFiniteNonNegative(value: unknown, fallback = 0): number {
@@ -258,6 +269,8 @@ export function migrateSaveState(raw: unknown, nowTimestamp: number = Date.now()
         ? VETERAN_FIGHTS
         : Math.floor(toFiniteNonNegative(raw['fightsWon'], 0)),
     featuresSeen: sanitizeStrings(raw['featuresSeen']),
+    armies: sanitizeStrings(raw['armies']),
+    matches: sanitizeMatches(raw['matches']),
   };
 }
 

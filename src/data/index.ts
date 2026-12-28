@@ -10,6 +10,7 @@ import eventsJson from './events.json';
 import feelJson from './feel.json';
 import gearJson from './gear.json';
 import goalsJson from './goals.json';
+import armyJson from './army.json';
 import adviceJson from './advice.json';
 import featuresJson from './features.json';
 import bondsJson from './bonds.json';
@@ -23,6 +24,8 @@ import towerJson from './tower.json';
 import vfxJson from './vfx.json';
 import type {
   AdviceConfig,
+  ArmyConfig,
+  ArmyLists,
   AdviceId,
   FeatureDefinition,
   BondConfig,
@@ -101,7 +104,7 @@ export const RELICS: RelicDefinition[] = relicsJson.relics.map((relic) => ({
 export const RELIC_MAP: Record<string, RelicDefinition | undefined> = Object.fromEntries(
   RELICS.map((relic) => [relic.id, relic]),
 );
-export const SCENERY_CONFIG = sceneryJson as unknown as Record<string, StageScenery>;
+export const SCENERY_CONFIG = { ...sceneryJson, arena: sceneryJson.tower } as unknown as Record<string, StageScenery>;
 export const SOUNDS = feelJson.sounds as Record<SoundId, SoundDefinition>;
 
 export const UNITS: UnitDefinition[] = UNITS_CONFIG.units;
@@ -188,8 +191,11 @@ export const TOWER_CONFIG = towerJson.config as unknown as TowerConfig;
 /** The arena of the endless tower; not one of the campaign's STAGES. */
 export const TOWER_STAGE = towerJson.stage as unknown as StageDefinition;
 
+/** Where two squads meet; it looks like the tower. */
+export const ARENA_STAGE: StageDefinition = { ...TOWER_STAGE, id: 'arena', nameKey: 'stage.arena.name', descriptionKey: 'army.hint' };
+
 export const STAGE_MAP: Record<string, StageDefinition> = Object.fromEntries(
-  [...STAGES, TOWER_STAGE].map((stage) => [stage.id, stage]),
+  [...STAGES, TOWER_STAGE, ARENA_STAGE].map((stage) => [stage.id, stage]),
 );
 
 export const WORLD_EVENT_MAP: Record<string, WorldEventDefinition> = Object.fromEntries(
@@ -200,6 +206,10 @@ export const RARITY_LIST: Rarity[] = ['common', 'uncommon', 'rare', 'epic', 'leg
 
 export { vi, t } from './i18n';
 export type { I18nKey } from './i18n';
+
+export const ARMY_CONFIG: ArmyConfig = armyJson;
+/** The order is part of the codes. */
+export const ARMY_LISTS: ArmyLists = { units: Object.keys(UNIT_MAP), gear: Object.keys(GEAR_MAP) };
 
 /** What a saved run may refer to. */
 export const RUN_CONTENT: RunContent = {

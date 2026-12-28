@@ -1,8 +1,9 @@
+import { getStarSpriteSize } from './AutoUnit';
 import Phaser from 'phaser';
 import { createBossPhaseState } from '../../core/bossPhase';
 import { type Facing, turnToward } from '../../core/facing';
 import { freezeSeconds } from '../../core/roles';
-import type { EnemyArchetype, EnemyBossConfig } from '../../core/types';
+import type { GridCell, EnemyArchetype, EnemyBossConfig } from '../../core/types';
 import { CONTROL_CONFIG, RIG_CONFIG, VFX_CONFIG, t } from '../../data';
 import { TEXT_RESOLUTION } from '../renderScale';
 import type { VfxSystem } from '../systems/VfxSystem';
@@ -58,6 +59,8 @@ export class Enemy {
   castRemainingSec = 0;
   /** What it is turned to: the side its shield covers. */
   watching = { x: 0, y: 0 };
+  /** Where it stands in the squad of a friend. */
+  cell: GridCell | null = null;
   /** Counts toward the next use of its special behaviour. */
   behaviorTimer = 0;
   private lastBlockTextAt = -Infinity;
@@ -100,7 +103,7 @@ export class Enemy {
     const displayScale = isBoss ? VFX_CONFIG.sprites.bossScale : VFX_CONFIG.sprites.enemyScale;
     const size = archetype.radius * displayScale;
     const shadow = scene.add.ellipse(0, size * 0.43, size * 0.75, size * 0.22, 0x000000, 0.35);
-    this.rig = new CharacterRig(scene, `enemy_${archetype.id}`, size);
+    this.rig = new CharacterRig(scene, archetype.textureKey ?? `enemy_${archetype.id}`, archetype.star ? getStarSpriteSize(archetype.star) : size, archetype.star);
     this.rig.face(this.facing);
     this.aura = scene.add
       .image(0, 0, 'fx_glow')
@@ -129,6 +132,10 @@ export class Enemy {
 
     const children: Phaser.GameObjects.GameObject[] = [shadow, this.aura, this.rig.view, this.hpBack, this.hpFill, this.stunBadge];
 
+    if (archetype.star) {
+      const stars = scene.add.text(0, barY - 9, '★'.repeat(archetype.star), { resolution: TEXT_RESOLUTION, fontSize: '9px', color: '#fca5a5', stroke: '#090d16', strokeThickness: 2.5 });
+      children.push(stars.setOrigin(0.5));
+    }
     if (archetype.dropMinRarity) {
       children.push(
         scene.add
@@ -315,6 +322,10 @@ export class Enemy {
     if (now - this.lastBlockTextAt < 600) return;
     this.lastBlockTextAt = now;
     this.spawnFloatingText(t('combat.blocked'), '#cbd5e1', 11);
+  }
+
+  showCallout(text: string): void {
+    this.spawnFloatingText(text, '#fdba74', 11);
   }
 
   /** Swells up while the fuse burns. */

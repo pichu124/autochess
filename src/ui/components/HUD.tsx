@@ -1,5 +1,5 @@
 import { duelRecord } from '../../core/duel';
-import { inviteToDuel } from '../duelInvite';
+import { inviteToDuel, inviteToMatch } from '../duelInvite';
 import { isFeatureOpen, nextNewFeature } from '../../core/features';
 import type { FeatureId } from '../../core/types';
 import { FeatureCard } from './FeatureCard';
@@ -73,8 +73,10 @@ export function HUD(): React.ReactElement {
   const challenge = runState?.challenge ?? null;
   const duelBest = challenge?.duel ? duelRecord(saveState, challenge.duel) : null;
   const duelTarget = Math.max(challenge?.duel?.target ?? 0, duelBest?.target ?? 0);
-  const nextStage = challenge ? undefined : STAGES.find((entry) => entry.index === stage.index + 1);
+  const nextStage = challenge || runState?.match ? undefined : STAGES.find((entry) => entry.index === stage.index + 1);
+  const latestArmy = saveState.armies[0];
   const tower = runState?.tower;
+  const match = runState?.match;
   const campNumber = stage.camps.findIndex((camp) => camp.id === combatStatus.campId) + 1;
   const isSecret = Boolean(stage.secret) && combatStatus.campId === `${stage.id}_secret`;
   const bossArch = ENEMY_MAP[tower?.bossId ?? (isSecret ? stage.secret!.bossId : stage.boss.archetypeId)];
@@ -82,7 +84,7 @@ export function HUD(): React.ReactElement {
   const towerCleared = (tower?.floor ?? 1) - 1;
   const tier = runState?.tier ?? 0;
   const nextTier =
-    !challenge && !nextStage && tier < getHighestSelectableTier(saveState, STAGES.length, TIER_CONFIG)
+    !challenge && !runState?.match && !nextStage && tier < getHighestSelectableTier(saveState, STAGES.length, TIER_CONFIG)
       ? tier + 1
       : null;
   const runLevel = runState?.runLevel ?? 1;
@@ -267,10 +269,10 @@ export function HUD(): React.ReactElement {
 
           {combatStatus.active && !combatStatus.isBoss && (
             <div className="rounded-full border border-rose-400/50 bg-[#2a1219]/90 px-3 py-1 text-[10px] font-bold text-rose-200 shadow">
-              {t('hud.combat.camp', {
+              {t(match ? 'army.fight' : 'hud.combat.camp', {
                 camp: tower
                   ? t('tower.floor', { floor: tower.floor })
-                  : t(campNumber === 0 ? 'hud.combat.extra' : stage.siege ? 'siege.wave' : 'world.camp.label', {
+                  : t(match ? 'army.foe' : campNumber === 0 ? 'hud.combat.extra' : stage.siege ? 'siege.wave' : 'world.camp.label', {
                       num: campNumber,
                       wave: campNumber,
                       total: stage.camps.length,
@@ -414,7 +416,7 @@ export function HUD(): React.ReactElement {
             )}
           </button>
 
-          <button
+          {!match && (<button
             type="button"
             id="btn-open-shop"
             onClick={() => setShopOpen(!shopOpen)}
@@ -427,7 +429,7 @@ export function HUD(): React.ReactElement {
             <span className="rounded bg-[#0b101d]/70 px-1.5 py-0.5 text-[10px] text-amber-300">
               {runState?.gold ?? 0}v
             </span>
-          </button>
+          </button>)}
         </div>
 
         {/* Commander HP + 4 Active Skill Buttons */}
@@ -524,7 +526,9 @@ export function HUD(): React.ReactElement {
                   : t('run.defeat.title')}
             </h2>
             <p className="text-xs leading-relaxed text-slate-300">
-              {runEnded.challenge && challenge?.duel
+              {match
+                ? t(runEnded.victory ? 'army.won' : 'army.lost')
+                : runEnded.challenge && challenge?.duel
                 ? duelTarget > 0
                   ? t(runEnded.challenge.score > duelTarget ? 'duel.won' : runEnded.challenge.score === duelTarget ? 'duel.tied' : 'duel.lost', {
                       gap: Math.abs(runEnded.challenge.score - duelTarget),
@@ -550,7 +554,7 @@ export function HUD(): React.ReactElement {
                 <div className="mt-0.5 text-[10px] text-slate-300">{t('challenge.scoreHint')}</div>
               </div>
             )}
-            <div className="grid grid-cols-3 gap-2 rounded-xl border border-[#24324f] bg-[#162038] p-3 text-xs">
+            {!match && <div className="grid grid-cols-3 gap-2 rounded-xl border border-[#24324f] bg-[#162038] p-3 text-xs">
               <div>
                 <div className="text-[10px] text-slate-400">
                   {tower
@@ -571,7 +575,7 @@ export function HUD(): React.ReactElement {
                   {tower ? towerCleared : `${runEnded.campsCleared}/${runEnded.totalCamps}`}
                 </div>
               </div>
-            </div>
+            </div>}
             {runEnded.challenge?.duel && (
               <button
                 type="button"
@@ -606,7 +610,7 @@ export function HUD(): React.ReactElement {
                 {t('run.nextTier', { tier: nextTier })}
               </button>
             )}
-            {!runEnded.victory && !tower && <LossAdvice />}
+            {!runEnded.victory && !tower && !match && <LossAdvice />}
             <button
               type="button"
               id="btn-run-retry"
@@ -617,16 +621,26 @@ export function HUD(): React.ReactElement {
                   : 'bg-amber-400 text-slate-950 hover:bg-amber-300'
               }`}
             >
-              {t('run.retry')}
+              {t(match ? 'army.again' : 'run.retry')}
             </button>
-            <button
+            {latestArmy && !match && (
+              <button
+                type="button"
+                id="btn-run-army"
+                onClick={() => void inviteToMatch(latestArmy)}
+                className="w-full rounded-xl border border-orange-300/60 bg-orange-500/15 py-2 text-sm font-bold text-orange-100 transition hover:bg-orange-500/25"
+              >
+                {t('army.send')}
+              </button>
+            )}
+            {!match && (<button
               type="button"
               id="btn-run-share"
               onClick={() => setSharing(true)}
               className="w-full rounded-xl border border-sky-400/50 bg-sky-500/15 py-2 text-sm font-bold text-sky-100 transition hover:bg-sky-500/25"
             >
               {t('share.open')}
-            </button>
+            </button>)}
             {hasReport && (
               <button
                 type="button"

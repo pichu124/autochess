@@ -28,7 +28,7 @@ import type {
   UnitUltimateConfig,
 } from '../../core/types';
 import { buildSummon, jumpTargets, landBehind, pickLeapTarget, strongestTargets, weakestTargets } from '../../core/roles';
-import { ASSASSIN_CONFIG, COMMANDER_BASE_STATS, CONTROL_CONFIG, FORMATION_CONFIG, GEAR_CONFIG, RELIC_CONFIG, PROGRESSION_CONFIG, STAR_SCALING, SUMMON_MAP, VFX_CONFIG, t } from '../../data';
+import { ARMY_CONFIG, ASSASSIN_CONFIG, COMMANDER_BASE_STATS, CONTROL_CONFIG, FORMATION_CONFIG, GEAR_CONFIG, RELIC_CONFIG, PROGRESSION_CONFIG, STAR_SCALING, SUMMON_MAP, VFX_CONFIG, t } from '../../data';
 import { EventBus } from '../EventBus';
 import { AutoUnit } from '../entities/AutoUnit';
 import type { Gate } from '../entities/Gate';
@@ -338,8 +338,8 @@ export class AutoChessCombatSystem {
       }
 
       const isRanged = enemy.range > MELEE_RANGE;
-      const col = gridColumnFor(idx);
-      const row = isRanged ? 2 : Math.min(1, Math.floor(idx / COMBAT_GRID_COLS));
+      const col = enemy.cell?.col ?? gridColumnFor(idx);
+      const row = enemy.cell?.row ?? (isRanged ? 2 : Math.min(1, Math.floor(idx / COMBAT_GRID_COLS)));
       const pos = computeGridSlotPosition(centerX, centerY, 'enemy', col, row);
       enemy.snapTo(pos.x, pos.y);
       enemy.attackTimer = 0.45 + idx * 0.1;
@@ -445,6 +445,7 @@ export class AutoChessCombatSystem {
       enemy.watching = { x: targetX, y: targetY };
       const { behavior } = enemy.archetype;
       if (behavior?.kind === 'healer') this.mendFriends(enemy, behavior, dtSec);
+      if (behavior?.kind === 'caster' && targetUnit) this.castAsFoe(enemy, targetUnit, behavior, dtSec);
       if (behavior?.kind === 'exploder' && dist <= enemy.range) {
         this.lightFuse(enemy, behavior, commander);
         continue;
@@ -1055,6 +1056,51 @@ export class AutoChessCombatSystem {
     healer.playAttack();
     friend.mend((friend.maxHp * behavior.healPct) / 100);
     this.vfx.mendBeam(healer, friend, hexColor(healer.archetype.color));
+  }
+
+  /** Skills of the other squad: the same ideas as those of the player's units, in a plainer form. */
+  private castAsFoe(foe: Enemy, target: AutoUnit, skill: Extract<EnemyBehavior, { kind: 'caster' }>, dtSec: number): void {
+    foe.behaviorTimer += dtSec;
+    if (foe.behaviorTimer < skill.everySec) return;
+    foe.behaviorTimer = 0;
+    foe.playAttack();
+    const color = hexColor(foe.archetype.color);
+    const { effect, power, radius, holdSec, targets } = skill;
+    this.vfx.ring(foe.x, foe.y, foe.archetype.radius * 2, color, 320);
+    foe.showCallout(t(skill.nameKey));
+
+    if (effect === 'aoe_heal') {
+      for (const friend of this.getAliveEnemies()) {
+        if (Math.hypot(friend.x - foe.x, friend.y - foe.y) > radius + 60) continue;
+        friend.mend((power * ARMY_CONFIG.healPct) / 100);
+        this.vfx.mendBeam(foe, friend, color);
+      }
+      return;
+    }
+    const standing = this.fighters.filter((unit) => unit.alive);
+    const near = (at: { x: number; y: number }) => standing.filter((unit) => Math.hypot(unit.x - at.x, unit.y - at.y) <= radius);
+    const byDistance = [...standing].sort((a, b) => Math.hypot(a.x - foe.x, a.y - foe.y) - Math.hypot(b.x - foe.x, b.y - foe.y));
+    const weakest = [...standing].sort((a, b) => a.hp - b.hp)[0]!;
+    const hit = {
+      shield_bash: () => near(target),
+      void_burst: () => near(target),
+      freeze_nova: () => near(foe),
+      storm: () => byDistance.slice(0, targets),
+      pierce_volley: () => byDistance.slice(0, targets),
+      summon: () => near(target),
+      assassinate: () => [weakest],
+    }[effect]();
+    if (effect === 'storm') this.vfx.lightning([foe, ...hit], color);
+    else if (effect === 'assassinate') this.vfx.crossCut(weakest.x, weakest.y, color);
+    else if (effect === 'pierce_volley') for (const unit of hit) this.vfx.slash(unit.x, unit.y, Math.atan2(unit.y - foe.y, unit.x - foe.x), color, 60);
+    else {
+      const at = effect === 'freeze_nova' ? foe : target;
+      this.vfx.sporeBlast(at.x, at.y, radius, color);
+    }
+    for (const unit of hit) {
+      this.hitUnit(unit, power);
+      unit.attackTimer += holdSec;
+    }
   }
 
   /** Stands still while the fuse burns; a stun or a kill in that time puts it out. */

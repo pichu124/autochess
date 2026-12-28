@@ -11,7 +11,7 @@ import { CharacterRig } from './CharacterRig';
 const FALLEN_ALPHA = 0.5;
 const LEAP_HEIGHT = 46;
 
-function getStarSpriteSize(star: StarLevel): number {
+export function getStarSpriteSize(star: StarLevel): number {
   return VFX_CONFIG.sprites.unitByStar[star];
 }
 

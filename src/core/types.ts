@@ -536,7 +536,18 @@ export type EnemyBehavior =
   /** Aimed blows from the front lose this much. */
   | { kind: 'shield'; blockPct: number }
   /** Heads for the gate, whoever stands in the way, and hits it this many times harder. */
-  | { kind: 'breaker'; gateMult: number };
+  | { kind: 'breaker'; gateMult: number }
+  /** A unit of a friend's squad, using the skill it has there. */
+  | {
+      kind: 'caster';
+      effect: UnitUltimateConfig['effect'];
+      nameKey: string;
+      everySec: number;
+      power: number;
+      radius: number;
+      holdSec: number;
+      targets: number;
+    };
 
 export interface EnemyArchetype {
   /** Walks through lava unharmed. */
@@ -556,6 +567,9 @@ export interface EnemyArchetype {
   radius: number;
   bossConfig?: EnemyBossConfig;
   behavior?: EnemyBehavior;
+  /** Drawn like this instead of by its id. */
+  textureKey?: string;
+  star?: StarLevel;
   /** Set for elites: they always drop an item at least this good. */
   dropMinRarity?: Rarity;
 }
@@ -968,6 +982,8 @@ export interface RunState {
   /** Only while climbing the endless tower. */
   tower?: TowerProgress;
   challenge?: ChallengeProgress;
+  /** Two squads against each other, as codes. */
+  match?: SquadMatch;
   /** Only in a stage with a gate to hold. */
   siege?: SiegeProgress;
 }
@@ -1688,6 +1704,9 @@ export interface SaveState {
   fightsWon: number;
   /** Features already explained. */
   featuresSeen: string[];
+  /** Codes of the squads of past runs, the newest first. */
+  armies: string[];
+  matches: MatchRecord[];
 }
 
 export interface IdleRewardPreview {
@@ -1715,6 +1734,47 @@ export interface SaveAdapter {
 
 /** A move or habit of an enemy that a squad should be ready for. */
 export type DangerId = 'ranged' | EnemyBehavior['kind'] | 'slam' | BossAbility['kind'];
+
+export interface ArmyUnit {
+  id: string;
+  star: StarLevel;
+  col: number;
+  row: number;
+  gear: string[];
+}
+
+export interface SquadMatch {
+  mine: string;
+  foe: string;
+}
+
+export interface MatchRecord {
+  /** The other squad. */
+  code: string;
+  wins: number;
+  tries: number;
+}
+
+export interface ArmyLists {
+  units: readonly string[];
+  gear: readonly string[];
+}
+
+export interface ArmyConfig {
+  kept: number;
+  matchesKept: number;
+  /** Smaller squads are not worth keeping. */
+  minUnits: number;
+  /** Makes up for the Commander, whom the other side does not have. */
+  foeHpMult: number;
+  foeAtkMult: number;
+  manaPerHit: number;
+  manaPerSecTaken: number;
+  castPowerPct: number;
+  healPct: number;
+  maxRadius: number;
+  volleyTargets: number;
+}
 
 export type FeatureId = 'synergy' | 'gear' | 'relics' | 'hub' | 'goals' | 'modes';
 
