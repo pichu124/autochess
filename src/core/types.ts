@@ -279,6 +279,9 @@ export interface ShopConfig {
   benchCapacity: number;
   /** How much likelier a unit the player already has is than another of its cost. */
   ownedWeight: number;
+  /** The same for a pinned unit, owned or not. */
+  pinnedWeight: number;
+  maxPinned: number;
   tierWeightsByLevel: TierWeightEntry[];
 }
 
@@ -861,10 +864,14 @@ export interface ShopSlot {
   unitId: string | null;
   cost: number;
   sold: boolean;
+  /** Stays when the shop is refreshed. */
+  locked?: boolean;
 }
 
 export interface ShopState {
   slots: ShopSlot[];
+  /** Units the player is looking for, oldest first. */
+  pinned?: string[];
   rerollCost: number;
 }
 

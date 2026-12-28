@@ -907,6 +907,15 @@ export const vi = {
   'unit.elder_stag.mastery.desc': 'Vùng băng rộng hơn, và một tướng đã gục đứng dậy với 60% máu.',
   'summon.shade.name': 'Bóng Ma',
   'synergy.sat_thu.t4': '+45% Chí mạng, +90% ST Chí mạng, +35% Công',
+  // Locked offers and wanted units
+  'shop.err.allLocked': 'Cả 5 ô đang khóa, mở bớt khóa rồi làm mới nhé.',
+  'shop.lock': 'Giữ ô này khi làm mới',
+  'shop.unlock': 'Bỏ khóa ô này',
+  'shop.pins': 'Tướng đang tìm ({used}/{max})',
+  'shop.pins.edit': 'Chọn',
+  'shop.pins.done': 'Xong',
+  'shop.pins.hint': 'Chọn tối đa {max} tướng muốn gom, cửa hàng sẽ ra họ nhiều hơn.',
+  'shop.pinned': 'ĐANG TÌM',
 } as const;
 
 export type I18nKey = keyof typeof vi;

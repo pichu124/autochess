@@ -25,6 +25,8 @@ export interface GameEvents {
   'combat:ended': { campId: string; victory: boolean; isBoss: boolean; fallen: number; squadSize: number };
   'shop:buyRequested': { slotIndex: number };
   'shop:rerollRequested': undefined;
+  'shop:lockToggled': { slotIndex: number };
+  'shop:pinToggled': { unitId: string };
   'shop:toggleDeployRequested': { unitId: string };
   'shop:sellRequested': { unitId: string };
   'formation:moveRequested': { unitId: string; cell: GridCell };

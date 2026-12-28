@@ -1058,7 +1058,9 @@
     "rerollCost": 2,
     "sellRefundRatio": 0.7,
     "benchCapacity": 8,
-    "ownedWeight": 2.4,
+    "ownedWeight": 2.8,
+    "pinnedWeight": 5,
+    "maxPinned": 3,
     "tierWeightsByLevel": [
       {
         "minLevel": 1,

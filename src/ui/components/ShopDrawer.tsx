@@ -1,8 +1,72 @@
-import React from 'react';
-import { SHOP_CONFIG, SYNERGY_MAP, UNIT_MAP, t } from '../../data';
+import React, { useState } from 'react';
+import { allowedUnits } from '../../core/challenge';
+import { CHALLENGE_CONFIG, SHOP_CONFIG, SYNERGY_MAP, UNITS, UNIT_MAP, t } from '../../data';
 import { EventBus } from '../../game/EventBus';
 import { useGameStore } from '../store/useGameStore';
 import { SpriteArt } from './SpriteArt';
+import type { ChallengeRule } from '../../core/types';
+
+/** The units the player is collecting, and the choice of others. */
+function WantedUnits({ pinned, rule }: { pinned: readonly string[]; rule: ChallengeRule | null }): React.ReactElement {
+  const [choosing, setChoosing] = useState(false);
+  const shown = choosing ? [...allowedUnits(UNITS, rule)].sort((a, b) => a.cost - b.cost) : pinned.flatMap((id) => UNIT_MAP[id] ?? []);
+  return (
+    <div className="rounded-xl border border-[#24324f] bg-[#0f172a]/70 px-2.5 py-1.5">
+      <div className="flex min-h-8 items-center gap-2">
+        <span className="shrink-0 text-[10px] font-semibold text-pink-200">
+          {t('shop.pins', { used: pinned.length, max: SHOP_CONFIG.maxPinned })}
+        </span>
+        {!choosing &&
+          shown.map((unit) => (
+            <SpriteArt key={unit.id} artKey={unit.visual.textureKey} color={unit.visual.primaryColor} className="h-8 w-8" />
+          ))}
+        <button
+          type="button"
+          id="btn-shop-pins"
+          onClick={() => setChoosing(!choosing)}
+          className="ml-auto rounded-lg border border-pink-400/50 bg-pink-500/15 px-3 py-1.5 text-[11px] font-semibold text-pink-100"
+        >
+          {t(choosing ? 'shop.pins.done' : 'shop.pins.edit')}
+        </button>
+      </div>
+      {choosing && (
+        <>
+          <p className="py-1 text-[10px] text-slate-300">{t('shop.pins.hint', { max: SHOP_CONFIG.maxPinned })}</p>
+          <div className="grid grid-cols-5 gap-1.5 pb-1">
+            {shown.map((unit) => {
+              const isPinned = pinned.includes(unit.id);
+              return (
+                <button
+                  key={unit.id}
+                  type="button"
+                  id={`btn-pin-${unit.id}`}
+                  aria-pressed={isPinned}
+                  disabled={!isPinned && pinned.length >= SHOP_CONFIG.maxPinned}
+                  onClick={() => EventBus.emit('shop:pinToggled', { unitId: unit.id })}
+                  className={`flex min-w-0 flex-col items-center rounded-lg border p-1 disabled:opacity-40 ${
+                    isPinned ? 'border-pink-400 bg-pink-500/20' : 'border-[#24324f] bg-[#162038]'
+                  }`}
+                >
+                  <SpriteArt artKey={unit.visual.textureKey} color={unit.visual.primaryColor} className="h-10 w-10" />
+                  <span className="w-full truncate text-center text-[9px] text-slate-200">{t(unit.nameKey)}</span>
+                </button>
+              );
+            })}
+          </div>
+        </>
+      )}
+    </div>
+  );
+}
+
+function LockIcon({ closed }: { closed: boolean }): React.ReactElement {
+  return (
+    <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden>
+      <rect x="5" y="11" width="14" height="9" rx="2" fill={closed ? 'currentColor' : 'none'} />
+      <path d={closed ? 'M8 11V8a4 4 0 0 1 8 0v3' : 'M8 11V8a4 4 0 0 1 7.6-1.7'} />
+    </svg>
+  );
+}
 
 export function ShopDrawer(): React.ReactElement | null {
   const shopOpen = useGameStore((s) => s.shopOpen);
@@ -15,6 +79,8 @@ export function ShopDrawer(): React.ReactElement | null {
   const deployed = roster.filter((u) => u.deployed);
   const bench = roster.filter((u) => !u.deployed);
   const canReroll = gold >= shop.rerollCost;
+  const pinned = shop.pinned ?? [];
+  const rule = CHALLENGE_CONFIG.rules.find(({ id }) => id === runState.challenge?.ruleId) ?? null;
 
   const oneStarCounts = new Map<string, number>();
   for (const unit of roster) {
@@ -76,6 +142,8 @@ export function ShopDrawer(): React.ReactElement | null {
           </div>
         </div>
 
+        <WantedUnits pinned={pinned} rule={rule} />
+
         {/* 5 Shop Unit Cards */}
         <div className="grid grid-cols-1 gap-1.5 overflow-y-auto pr-0.5">
           {shop.slots.map((slot) => {
@@ -83,20 +151,23 @@ export function ShopDrawer(): React.ReactElement | null {
             const ownedOneStar = slot.unitId ? oneStarCounts.get(slot.unitId) ?? 0 : 0;
             const mergeReady = !slot.sold && ownedOneStar >= 2;
             const benchFullNonMerge = bench.length >= SHOP_CONFIG.benchCapacity && !mergeReady;
+            const isWanted = !slot.sold && slot.unitId !== null && pinned.includes(slot.unitId);
             const canBuy = !slot.sold && !!def && gold >= slot.cost && !benchFullNonMerge;
 
             return (
+              <div key={slot.slotIndex} className="flex gap-1.5">
               <button
-                key={slot.slotIndex}
                 id={`btn-shop-slot-${slot.slotIndex}`}
                 type="button"
                 disabled={!canBuy}
                 onClick={() => handleBuy(slot.slotIndex)}
-                className={`flex items-center justify-between gap-2 rounded-xl border px-2.5 py-2 text-left transition ${
+                className={`flex min-w-0 flex-1 items-center justify-between gap-2 rounded-xl border px-2.5 py-2 text-left transition ${
                   slot.sold
                     ? 'border-[#1e293b] bg-[#0f172a]/70 opacity-50 cursor-not-allowed'
                     : mergeReady
                       ? 'border-amber-400 bg-amber-500/15 hover:bg-amber-500/25'
+                      : isWanted
+                        ? `border-pink-400 bg-pink-500/15 ${canBuy ? 'hover:bg-pink-500/25' : 'opacity-75'}`
                       : canBuy
                         ? 'border-[#24324f] bg-[#162038] hover:border-sky-400/50 hover:bg-[#1c2947]'
                         : 'border-[#24324f] bg-[#162038]/70 opacity-65 cursor-not-allowed'
@@ -113,6 +184,9 @@ export function ShopDrawer(): React.ReactElement | null {
                       <span className="truncate text-xs font-bold text-slate-100">
                         {slot.sold ? t('shop.sold') : def ? t(def.nameKey) : '—'}
                       </span>
+                      {isWanted && (
+                        <span className="shrink-0 rounded bg-pink-400 px-1.5 py-0.5 text-[9px] font-extrabold text-slate-950">{t('shop.pinned')}</span>
+                      )}
                       {!slot.sold && ownedOneStar > 0 && (
                         <span
                           className={`rounded px-1.5 py-0.5 text-[9px] font-extrabold ${
@@ -150,6 +224,21 @@ export function ShopDrawer(): React.ReactElement | null {
                   </span>
                 )}
               </button>
+              {!slot.sold && (
+                <button
+                  type="button"
+                  id={`btn-shop-lock-${slot.slotIndex}`}
+                  aria-pressed={slot.locked === true}
+                  aria-label={t(slot.locked ? 'shop.unlock' : 'shop.lock')}
+                  onClick={() => EventBus.emit('shop:lockToggled', { slotIndex: slot.slotIndex })}
+                  className={`flex w-10 shrink-0 items-center justify-center rounded-xl border transition ${
+                    slot.locked ? 'border-sky-400 bg-sky-500/25 text-sky-200' : 'border-[#24324f] bg-[#162038] text-slate-400'
+                  }`}
+                >
+                  <LockIcon closed={slot.locked === true} />
+                </button>
+              )}
+              </div>
             );
           })}
         </div>

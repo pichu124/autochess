@@ -28,8 +28,10 @@ export function rollShopSlots(
   shopConfig: ShopConfig,
   rng: () => number = Math.random,
   ownedIds: readonly string[] = [],
+  pinnedIds: readonly string[] = [],
 ): ShopSlot[] {
-  const weightOf = (def: UnitDefinition) => (ownedIds.includes(def.id) ? shopConfig.ownedWeight : 1);
+  const weightOf = ({ id }: UnitDefinition) =>
+    pinnedIds.includes(id) ? shopConfig.pinnedWeight : ownedIds.includes(id) ? shopConfig.ownedWeight : 1;
   const weights = pickTierWeights(playerLevel, shopConfig);
   const byCost = new Map<number, UnitDefinition[]>();
   for (const def of unitDefs) {
@@ -71,7 +73,7 @@ export function createInitialShop(
 
 export interface RerollShopResult {
   ok: boolean;
-  reason?: 'insufficient_gold';
+  reason?: 'insufficient_gold' | 'all_locked';
   gold: number;
   shop: ShopState;
 }
@@ -85,23 +87,33 @@ export function rerollShop(
   rng: () => number = Math.random,
   ownedIds: readonly string[] = [],
 ): RerollShopResult {
-  if (gold < shopState.rerollCost) {
-    return {
-      ok: false,
-      reason: 'insufficient_gold',
-      gold,
-      shop: shopState,
-    };
-  }
+  const stays = (slot: ShopSlot | undefined) => slot?.locked === true && !slot.sold;
+  if (shopState.slots.every(stays)) return { ok: false, reason: 'all_locked', gold, shop: shopState };
+  if (gold < shopState.rerollCost) return { ok: false, reason: 'insufficient_gold', gold, shop: shopState };
+
+  const fresh = rollShopSlots(playerLevel, unitDefs, shopConfig, rng, ownedIds, shopState.pinned);
 
   return {
     ok: true,
     gold: gold - shopState.rerollCost,
     shop: {
-      slots: rollShopSlots(playerLevel, unitDefs, shopConfig, rng, ownedIds),
+      ...shopState,
+      slots: fresh.map((slot, i) => (stays(shopState.slots[i]) ? shopState.slots[i]! : slot)),
       rerollCost: shopConfig.rerollCost,
     },
   };
+}
+
+export function toggleSlotLock(shop: ShopState, slotIndex: number): ShopState {
+  const flip = (slot: ShopSlot) => (slot.slotIndex === slotIndex && !slot.sold ? { ...slot, locked: !slot.locked } : slot);
+  return { ...shop, slots: shop.slots.map(flip) };
+}
+
+/** Marks a unit as wanted, or no longer. One too many is not added. */
+export function togglePinned(shop: ShopState, unitId: string, { maxPinned }: ShopConfig): ShopState {
+  const pinned = shop.pinned ?? [];
+  if (pinned.includes(unitId)) return { ...shop, pinned: pinned.filter((id) => id !== unitId) };
+  return pinned.length < maxPinned ? { ...shop, pinned: [...pinned, unitId] } : shop;
 }
 
 export interface EquipmentReassignment {

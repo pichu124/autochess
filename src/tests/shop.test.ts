@@ -6,6 +6,8 @@ import {
   rerollShop,
   resolveStarUpMerges,
   sellUnit,
+  togglePinned,
+  toggleSlotLock,
   toggleUnitDeployment,
 } from '../core/shop';
 import type { ShopState, UnitInstance } from '../core/types';
@@ -60,6 +62,41 @@ describe('shop economy & 3-to-1 star-up merges', () => {
     expect(ok.ok).toBe(true);
     expect(ok.gold).toBe(8);
     expect(ok.shop.slots).toHaveLength(5);
+  });
+
+  it('keeps locked offers when the rest is replaced', () => {
+    const shop = toggleSlotLock(createInitialShop(5, UNITS, SHOP_CONFIG), 2);
+    expect(shop.slots[2]!.locked).toBe(true);
+    for (let i = 0; i < 20; i += 1) {
+      const next = rerollShop(shop, 10, 5, UNITS, SHOP_CONFIG).shop;
+      expect(next.slots[2]).toEqual(shop.slots[2]);
+      expect(next.slots.filter(({ locked }) => locked)).toHaveLength(1);
+    }
+    expect(toggleSlotLock(shop, 2).slots[2]!.locked).toBe(false);
+  });
+
+  it('replaces a locked offer once it was bought, and takes no gold when nothing can change', () => {
+    const shop = createInitialShop(5, UNITS, SHOP_CONFIG);
+    const bought = { ...shop, slots: shop.slots.map((slot) => ({ ...slot, locked: true, sold: slot.slotIndex === 0 })) };
+    const next = rerollShop(bought, 10, 5, UNITS, SHOP_CONFIG);
+    expect(next.shop.slots[0]).toMatchObject({ sold: false });
+    const full = { ...shop, slots: shop.slots.map((slot) => ({ ...slot, locked: true })) };
+    expect(rerollShop(full, 10, 5, UNITS, SHOP_CONFIG)).toMatchObject({ ok: false, reason: 'all_locked', gold: 10 });
+  });
+
+  it('brings pinned units more often, up to a few of them', () => {
+    const shop = createInitialShop(5, UNITS, SHOP_CONFIG);
+    const pinned = togglePinned(shop, 'frost_fox', SHOP_CONFIG);
+    const share = (from: ShopState) => {
+      const slots = Array.from({ length: 400 }, () => rerollShop(from, 10, 5, UNITS, SHOP_CONFIG).shop.slots).flat();
+      return slots.filter(({ unitId }) => unitId === 'frost_fox').length / slots.length;
+    };
+    expect(share(pinned)).toBeGreaterThan(share(shop) * 1.8);
+    expect(rerollShop(pinned, 10, 5, UNITS, SHOP_CONFIG).shop.pinned).toEqual(['frost_fox']);
+    expect(togglePinned(pinned, 'frost_fox', SHOP_CONFIG).pinned).toEqual([]);
+
+    const many = UNITS.reduce((state, { id }) => togglePinned(state, id, SHOP_CONFIG), shop);
+    expect(many.pinned).toHaveLength(SHOP_CONFIG.maxPinned);
   });
 
   it('merges 3 identical 1-star units into 2-star while preserving deployed status', () => {

@@ -22,6 +22,8 @@ import {
   buyShopUnit,
   createInitialShop,
   rerollShop,
+  togglePinned,
+  toggleSlotLock,
   sellUnit,
   toggleUnitDeployment,
 } from '../../core/shop';
@@ -64,6 +66,7 @@ import type {
   RunEffects,
   RunSnapshot,
   RunState,
+  ShopState,
   SaveState,
   ShakeStrength,
   ShrineDefinition,
@@ -492,6 +495,8 @@ export class ExploreCombatScene extends Phaser.Scene {
       EventBus.on('shop:buyRequested', ({ slotIndex }) => {
         this.handleShopBuy(slotIndex);
       }),
+      EventBus.on('shop:lockToggled', ({ slotIndex }) => this.changeShop(toggleSlotLock(this.runState.shop, slotIndex))),
+      EventBus.on('shop:pinToggled', ({ unitId }) => this.changeShop(togglePinned(this.runState.shop, unitId, SHOP_CONFIG))),
       EventBus.on('shop:rerollRequested', () => {
         this.handleShopReroll();
       }),
@@ -955,6 +960,12 @@ export class ExploreCombatScene extends Phaser.Scene {
     this.emitRunState();
   }
 
+  private changeShop(shop: ShopState): void {
+    if (this.runEnded) return;
+    this.runState = { ...this.runState, shop };
+    this.emitRunState();
+  }
+
   private handleShopReroll(): void {
     if (this.runEnded || this.isDraftPaused || this.openEvent) return;
     const res = rerollShop(
@@ -967,7 +978,8 @@ export class ExploreCombatScene extends Phaser.Scene {
       this.runState.roster.map((unit) => unit.definitionId),
     );
     if (!res.ok) {
-      EventBus.emit('world:toast', { text: t('shop.err.insufficientGold'), tone: 'warning' });
+      const text = t(res.reason === 'all_locked' ? 'shop.err.allLocked' : 'shop.err.insufficientGold');
+      EventBus.emit('world:toast', { text, tone: 'warning' });
       return;
     }
     this.runState = {
