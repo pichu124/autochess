@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createSeededRng } from '../core/rng';
 import { createDefaultSaveState, migrateSaveState } from '../core/saveManager';
-import { applyTowerFloor, buildTowerFloor, towerFloorReward } from '../core/tower';
+import { applyTowerFloor, buildTowerFloor, slotsAfterFloor, towerFloorReward } from '../core/tower';
 import { ENEMY_MAP, PROGRESSION_CONFIG, STAGES, STAGE_MAP, SCENERY_CONFIG, TOWER_CONFIG, TOWER_STAGE } from '../data';
 
 const build = (floor: number, seed = 1) => buildTowerFloor(floor, TOWER_CONFIG, createSeededRng(seed));
@@ -44,6 +44,16 @@ describe('tower floors', () => {
     expect(new Set(plain).size).toBe(plain.length);
     expect(towerFloorReward(9, TOWER_CONFIG).gold).toBeGreaterThan(towerFloorReward(8, TOWER_CONFIG).gold);
     expect(towerFloorReward(10, TOWER_CONFIG).gold).toBeGreaterThan(towerFloorReward(11, TOWER_CONFIG).gold);
+  });
+});
+
+describe('squad slots', () => {
+  it('grow by one every few floors, up to the usual cap', () => {
+    const { slotEvery } = TOWER_CONFIG;
+    const cap = PROGRESSION_CONFIG.maxSquadSlotsCap;
+    expect(slotsAfterFloor(slotEvery - 1, 3, TOWER_CONFIG, PROGRESSION_CONFIG)).toBe(3);
+    expect(slotsAfterFloor(slotEvery, 3, TOWER_CONFIG, PROGRESSION_CONFIG)).toBe(4);
+    expect(slotsAfterFloor(slotEvery, cap, TOWER_CONFIG, PROGRESSION_CONFIG)).toBe(cap);
   });
 });
 

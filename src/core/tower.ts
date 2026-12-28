@@ -36,6 +36,16 @@ export function towerFloorReward(floor: number, config: TowerConfig): { gold: nu
   return { gold: (goldBase + goldPerFloor * floor) * mult, exp: (expBase + expPerFloor * floor) * mult };
 }
 
+/** Places in the squad once a floor is cleared. */
+export function slotsAfterFloor(
+  floor: number,
+  slots: number,
+  config: TowerConfig,
+  { maxSquadSlotsCap }: Pick<ProgressionConfig, 'maxSquadSlotsCap'>,
+): number {
+  return floor % config.slotEvery === 0 ? Math.min(maxSquadSlotsCap, slots + 1) : slots;
+}
+
 export function applyTowerFloor(
   saveState: SaveState,
   floor: number,

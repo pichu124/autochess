@@ -645,6 +645,7 @@ export const vi = {
   'backup.restore': 'Thay tiến trình hiện tại',
   'backup.warning': 'Tiến trình đang có trên máy này sẽ mất và lượt chơi bắt đầu lại.',
   'backup.restored': 'Đã khôi phục tiến trình!',
+  'tower.slot': 'Đội hình thêm một chỗ: {slots} quân',
 } as const;
 
 export type I18nKey = keyof typeof vi;

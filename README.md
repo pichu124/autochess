@@ -17,16 +17,22 @@ Bật một lần: Settings > Pages > Build and deployment > Source: **GitHub Ac
 
 ## Trong game có gì
 
-- **Mỗi lượt một khác:** vị trí trại, rương và sự kiện đổi theo từng lượt. Thắng màn 2 sẽ mở bậc khó 1 đến 10, quái mạnh hơn và thưởng nhiều hơn.
+- **Mỗi lượt một khác:** vị trí trại, rương và sự kiện đổi theo từng lượt. Thắng màn cuối sẽ mở bậc khó 1 đến 10, quái mạnh hơn và thưởng nhiều hơn.
+- **Ba màn chơi:** Rừng Sương Mù, Di Tích Cổ, Vực Tinh Thể. Màn 3 có mặt băng trơn trượt và vũng dung nham đốt bất cứ ai đứng trong.
+- **14 tướng và 13 loại quái, trùm.** Trong bảng Đội Hình có nút tự xếp.
+- **Trang bị ghép trong lượt:** hạ trại nhặt mảnh, ghép hai mảnh thành trang bị rồi đeo cho từng quân ở bảng Đội Hình.
+- **Di vật:** hạ xong mỗi trại được chọn 1 trong 3 di vật đổi luật chơi tới hết lượt.
+- **Tháp vô tận:** mở sau khi qua màn 1. Leo từng tầng, cứ 5 tầng gặp trùm, thưởng của tầng đã dọn được giữ ngay cả khi thua, lưu kỷ lục.
+- **Giao tranh:** nút x2 tăng tốc; sau mỗi trận có bảng sát thương, đỡ đòn, hồi máu của từng quân.
 - **Thẻ thăng cấp:** ngoài thẻ cộng chỉ số còn có thẻ đổi cách đánh, ví dụ xác quái nổ dây chuyền.
-- **Trùm:** còn nửa máu thì nổi giận, gọi quái, lao thẳng hoặc bắn đạn vòng tròn.
-- **Doanh trại (nút Chỉ Huy):** trang bị, thiên phú, chọn màn và bậc, 3 nhiệm vụ mỗi ngày, sổ tay tướng và trang bị, nút tắt âm thanh và rung.
+- **Trùm:** mất máu thì nổi giận, gọi quái, lao thẳng hoặc bắn đạn vòng tròn. Rồng Tinh Thể ở màn 3 đổi chiêu hai lần và phun dung nham.
+- **Doanh trại (nút Chỉ Huy):** trang bị, thiên phú, chọn màn và bậc, 3 nhiệm vụ mỗi ngày, sổ tay tướng và trang bị, nút tắt âm thanh, nhạc và rung. Nút Sao lưu tạo mã để mang tiến trình sang máy khác.
 
-Muốn chỉnh cân bằng, sửa các file trong `src/data/`: `stages.json` (màn, trùm, bậc khó, thẻ), `events.json` (sự kiện), `goals.json` (nhiệm vụ, hướng dẫn), `feel.json` (âm thanh, rung), `vfx.json` (cỡ hình, màu và kiểu hiệu ứng kỹ năng, cảnh trùm ra mắt), `rigs.json` (tư thế và nhịp cử động của nhân vật), `scenery.json` (nền đất, cây cối, sương và đom đóm của từng màn).
+Muốn chỉnh cân bằng, sửa các file trong `src/data/`: `stages.json` (màn, trùm, bậc khó, thẻ), `events.json` (sự kiện), `goals.json` (nhiệm vụ, hướng dẫn), `feel.json` (âm thanh, rung), `vfx.json` (cỡ hình, màu và kiểu hiệu ứng kỹ năng, cảnh trùm ra mắt), `rigs.json` (tư thế và nhịp cử động của nhân vật), `gear.json` (trang bị ghép trong lượt), `relics.json` (di vật), `terrain.json` (băng, dung nham), `tower.json` (tháp vô tận), `music.json` (nhạc nền viết bằng nốt), `scenery.json` (nền đất, cây cối, sương và đom đóm của từng màn).
 
 Bản dự phòng của nhân vật, hiệu ứng và biểu tượng kỹ năng là các file SVG trong `src/game/art/`, tên file trùng với mã hình trong game. Muốn đổi hình, ghi đè file đó (nhân vật vẽ quay mặt sang phải). Nếu một hình bị lỗi, game tự vẽ hình đơn giản thay thế.
 
-Nhân vật, quái, trùm, cảnh vật của cả hai màn, biểu tượng kỹ năng và hiệu ứng chiêu dùng hình dựng 3D bằng Blender, để trong `src/game/art/baked/`. Hình ở đây được ưu tiên hơn file SVG cùng tên; file SVG là bản dự phòng khi hình không tải được. Muốn sửa, chỉnh mô hình trong `art/blender/` (`heroes.py`, `squad.py`, `monsters.py`, `warden.py`, `scenery.py`, `effects.py`) rồi dựng lại, không cần cài phần mềm Blender (cần Python 3.13):
+Nhân vật, quái, trùm, cảnh vật của các màn, biểu tượng kỹ năng và hiệu ứng chiêu dùng hình dựng 3D bằng Blender, để trong `src/game/art/baked/`. Hình ở đây được ưu tiên hơn file SVG cùng tên; file SVG là bản dự phòng khi hình không tải được. 6 tướng, 4 loại quái và màn 3 thêm sau, cùng biểu tượng trang bị và di vật, chưa có file SVG; khi thiếu hình 3D, game vẽ hình đơn giản hoặc chấm màu. Muốn sửa, chỉnh mô hình trong `art/blender/` (`heroes.py`, `squad.py`, `monsters.py`, `warden.py`, `recruits.py`, `brood.py`, `abyss.py`, `trinkets.py`, `scenery.py`, `effects.py`) rồi dựng lại, không cần cài phần mềm Blender (cần Python 3.13):
 
 ```bash
 pip install -r art/blender/requirements.txt

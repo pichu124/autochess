@@ -34,7 +34,7 @@ import {
   mergeStatModifiers,
 } from '../../core/synergy';
 import { getTierModifiers } from '../../core/tiers';
-import { buildTowerFloor, towerFloorReward } from '../../core/tower';
+import { buildTowerFloor, slotsAfterFloor, towerFloorReward } from '../../core/tower';
 import type {
   ActiveSkillDefinition,
   CampDefinition,
@@ -1082,8 +1082,12 @@ export class ExploreCombatScene extends Phaser.Scene {
       camp.label.setVisible(false);
     }
     const next = floor + 1;
+    const maxSquadSlots = slotsAfterFloor(floor, this.runState.maxSquadSlots, TOWER_CONFIG, PROGRESSION_CONFIG);
+    const hasNewSlot = maxSquadSlots > this.runState.maxSquadSlots;
     this.runState = {
       ...this.runState,
+      maxSquadSlots,
+      roster: hasNewSlot ? autoDeployUpToLimit(this.runState.roster, maxSquadSlots) : this.runState.roster,
       tower: {
         ...tower,
         floor: next,
@@ -1105,6 +1109,10 @@ export class ExploreCombatScene extends Phaser.Scene {
     this.cheer();
     EventBus.emit('tower:floorCleared', { floor });
     EventBus.emit('world:toast', { text: t('tower.cleared', { floor, ...reward }), tone: 'heal' });
+    if (hasNewSlot) {
+      this.syncSquadVisuals();
+      EventBus.emit('world:toast', { text: t('tower.slot', { slots: maxSquadSlots }), tone: 'loot' });
+    }
     if (floor > tower.bestBefore) EventBus.emit('world:toast', { text: t('tower.record', { floor }), tone: 'loot' });
     this.emitRunState();
   }

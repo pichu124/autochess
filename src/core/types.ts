@@ -807,6 +807,8 @@ export interface TowerConfig {
   /** Extra gold and EXP monsters drop, per floor. */
   runRewardPctPerFloor: number;
   relicEvery: number;
+  /** A place in the squad is added every so many floors. */
+  slotEvery: number;
   /** Health given back after each floor. */
   healPct: number;
   floorsPerLootStage: number;

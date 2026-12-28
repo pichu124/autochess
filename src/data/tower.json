@@ -12,6 +12,7 @@
     "bossStatMult": 0.85,
     "runRewardPctPerFloor": 4,
     "relicEvery": 3,
+    "slotEvery": 2,
     "healPct": 25,
     "floorsPerLootStage": 8,
     "itemMinRarityOnBoss": "uncommon",
