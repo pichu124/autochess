@@ -2,10 +2,14 @@ import Phaser from 'phaser';
 import { type PlacedProp, scatterScenery } from '../../core/scenery';
 import { createSeededRng } from '../../core/rng';
 import type { StageDefinition, StageScenery } from '../../core/types';
+import { getRenderScale } from '../renderScale';
 import { hexColor } from './VfxSystem';
 
 const GROUND_KEY = 'ground_canvas';
 const GROUND_DEPTH = 0;
+/** World pixels along one side of a repeating ground tile. */
+const TILE_SIZE = 340;
+const GROUND_DENSITY = 1.5;
 const PROP_DEPTH = 4;
 /** In front of the characters, for someone standing behind a tree. */
 const FRONT_DEPTH = 38;
@@ -154,6 +158,39 @@ export class WorldScenery {
     }
   }
 
+  /** A worn track with ragged edges, made of many overlapping patches of dirt. */
+  private paintTrack(
+    ctx: CanvasRenderingContext2D,
+    path: readonly Point[],
+    dirt: CanvasPattern,
+    colors: readonly string[],
+    random: () => number,
+  ): void {
+    const curve = new Phaser.Curves.Path(path[0]!.x, path[0]!.y);
+    for (let i = 1; i < path.length - 1; i += 1) {
+      const at = path[i]!;
+      const next = path[i + 1]!;
+      const last = i === path.length - 2;
+      curve.quadraticBezierTo(last ? next.x : (at.x + next.x) / 2, last ? next.y : (at.y + next.y) / 2, at.x, at.y);
+    }
+    const spots = curve.getSpacedPoints(Math.ceil(curve.getLength() / 9)).map(({ x, y }) => ({
+      x: x + (random() - 0.5) * 16,
+      y: y + (random() - 0.5) * 16,
+      r: 21 + random() * 9,
+    }));
+    const [edge, , worn] = colors;
+    for (const [style, grow, alpha] of [[edge, 5, 1], [dirt, 0, 1], [worn, -8, 0.1], [worn, -14, 0.1]] as const) {
+      ctx.fillStyle = style ?? dirt;
+      ctx.globalAlpha = alpha;
+      ctx.beginPath();
+      for (const { x, y, r } of spots) {
+        ctx.moveTo(x + r + grow, y);
+        ctx.ellipse(x, y, r + grow, (r + grow) * 0.86, 0, 0, Math.PI * 2);
+      }
+      ctx.fill();
+    }
+  }
+
   /** The ground is one picture painted once, so it costs next to nothing to show. */
   private drawGround(
     { mapWidth, mapHeight }: StageDefinition,
@@ -163,10 +200,22 @@ export class WorldScenery {
     random: () => number,
   ): void {
     if (this.scene.textures.exists(GROUND_KEY)) this.scene.textures.remove(GROUND_KEY);
-    const texture = this.scene.textures.createCanvas(GROUND_KEY, mapWidth, mapHeight);
+    // Rendered tiles have finer detail than one pixel per world pixel can hold.
+    const density = ground.tiles && getRenderScale() > 1 ? GROUND_DENSITY : 1;
+    const texture = this.scene.textures.createCanvas(GROUND_KEY, mapWidth * density, mapHeight * density);
     if (!texture) return;
     const ctx = texture.getContext();
-    ctx.fillStyle = ground.base;
+    ctx.scale(density, density);
+    const tile = (key: string | undefined) => {
+      if (!key || !this.scene.textures.exists(key)) return null;
+      const image = this.scene.textures.get(key).getSourceImage() as HTMLCanvasElement;
+      const pattern = ctx.createPattern(image, 'repeat');
+      pattern?.setTransform(new DOMMatrix().scale(TILE_SIZE / image.width));
+      return pattern;
+    };
+    const floor = tile(ground.tiles?.floor);
+    const dirt = tile(ground.tiles?.path);
+    ctx.fillStyle = floor ?? ground.base;
     ctx.fillRect(0, 0, mapWidth, mapHeight);
 
     const blob = (x: number, y: number, rx: number, ry: number, color: string, alpha: number) => {
@@ -186,7 +235,7 @@ export class WorldScenery {
     for (let i = 0; i < 230; i += 1) {
       const rx = 40 + random() * 130;
       const color = ground.patches[i % ground.patches.length]!;
-      blob(random() * mapWidth, random() * mapHeight, rx, rx * (0.45 + random() * 0.3), color, 0.4 + random() * 0.35);
+      blob(random() * mapWidth, random() * mapHeight, rx, rx * (0.45 + random() * 0.3), color, (0.4 + random() * 0.35) * (floor ? 0.5 : 1));
     }
 
     // A trodden path: a smooth curve, drawn wide and dark first.
@@ -202,13 +251,16 @@ export class WorldScenery {
       }
       ctx.lineTo(path.at(-1)!.x, path.at(-1)!.y);
     };
-    ground.path.forEach((color, i) => {
-      trace();
-      ctx.strokeStyle = color;
-      ctx.globalAlpha = 0.75;
-      ctx.lineWidth = [70, 50, 26][i] ?? 20;
-      ctx.stroke();
-    });
+    if (dirt) this.paintTrack(ctx, path, dirt, ground.path, random);
+    else {
+      ground.path.forEach((color, i) => {
+        trace();
+        ctx.strokeStyle = color;
+        ctx.globalAlpha = 0.75;
+        ctx.lineWidth = [70, 50, 26][i] ?? 20;
+        ctx.stroke();
+      });
+    }
 
     // Pebbles and dirt specks, thickest along the path.
     ctx.fillStyle = ground.pebble;
@@ -228,7 +280,7 @@ export class WorldScenery {
 
     // Shadows belong to the ground, so they are painted on it.
     for (const { kind, x, y, size } of props) {
-      if (kind.solid) blob(x, y, size * 0.52, size * 0.2, '#04070d', 0.6);
+      if (kind.solid) blob(x + size * 0.06, y, size * 0.52, size * 0.2, '#04070d', 0.6);
     }
 
     ctx.globalAlpha = 1;
@@ -247,6 +299,6 @@ export class WorldScenery {
     }
     texture.refresh();
     texture.setFilter(Phaser.Textures.FilterMode.LINEAR);
-    this.scene.add.image(0, 0, GROUND_KEY).setOrigin(0, 0).setDepth(GROUND_DEPTH);
+    this.scene.add.image(0, 0, GROUND_KEY).setOrigin(0, 0).setScale(1 / density).setDepth(GROUND_DEPTH);
   }
 }

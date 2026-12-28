@@ -1,0 +1,64 @@
+"""What to render: characters by texture key, with their parts in drawing order, and still pictures."""
+
+import heroes
+import monsters
+import scenery
+
+UNIT_STARS = (1, 2, 3)
+
+CHARACTERS = {
+    "commander": {
+        "model": heroes.commander,
+        "order": ["cloak", "legB", "legF", "armF.shoulder", "body", "head", "armB", "armF"],
+    },
+    "unit_iron_vanguard": {
+        "model": heroes.iron_vanguard,
+        "stars": UNIT_STARS,
+        "order": ["armF.shoulder", "legB", "armB", "legF", "body", "head", "armF"],
+    },
+    "unit_bark_guardian": {
+        "model": heroes.bark_guardian,
+        "stars": UNIT_STARS,
+        "order": ["armF.shoulder", "armB", "legB", "legF", "body", "head", "armF"],
+    },
+    "unit_forest_ranger": {
+        "model": heroes.forest_ranger,
+        "stars": UNIT_STARS,
+        "order": ["cloak", "legB", "legF", "body", "head", "armF", "armB"],
+    },
+    "enemy_mist_slime": {"model": monsters.mist_slime, "scale": 0.82, "order": ["orb", "body", "orb.2"]},
+    "enemy_forest_wolf": {
+        "model": monsters.forest_wolf,
+        "yaw": 62,
+        "scale": 0.85,
+        "order": ["legB", "legF", "tail", "body", "legF.near", "legB.near", "jaw", "head"],
+    },
+    "enemy_void_wraith": {
+        "model": monsters.void_wraith,
+        "order": ["tail", "armF.sleeve", "body", "head", "armB", "orb", "armF"],
+    },
+    "enemy_stone_golem": {
+        "model": monsters.stone_golem,
+        "scale": 0.92,
+        "order": ["armF", "legF", "legB", "body", "head", "armB"],
+    },
+    "enemy_boss_mist_treant": {
+        "model": monsters.mist_treant,
+        "yaw": 18,
+        "scale": 0.83,
+        "order": ["armF", "legB", "legF", "body", "jaw", "head", "armB"],
+    },
+}
+
+PICTURES = {
+    "prop_forest_tree": scenery.pine,
+    "prop_forest_oak": scenery.oak,
+    "prop_forest_bush": scenery.bush,
+    "prop_forest_rock": scenery.boulder,
+    "prop_forest_stump": scenery.stump,
+    "prop_forest_mushroom": scenery.mushrooms,
+    "prop_forest_grass": scenery.grass,
+    "prop_forest_fern": scenery.fern,
+    "ground_forest": scenery.forest_floor,
+    "ground_forest_path": scenery.forest_path,
+}

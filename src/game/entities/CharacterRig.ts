@@ -3,8 +3,8 @@ import type { Facing } from '../../core/facing';
 import { BONES, poseRig, type PlayingClip, type RigPose } from '../../core/rigPose';
 import type { BoneName, RigClipId, RigClipKey, RigProfile, StarLevel } from '../../core/types';
 import { RIG_CONFIG } from '../../data';
-import { RIG_PADDING, rigLayers } from '../art';
-import { rigTextureKey } from '../textures/artTextures';
+import { RIG_PADDING } from '../art';
+import { rigShape, rigTextureKey } from '../textures/artTextures';
 
 /** Scene event that moves every character forward by the given seconds. Stops while the game is paused. */
 export const RIG_TICK = 'rig:tick';
@@ -73,8 +73,9 @@ export class CharacterRig {
     this.size = size;
     this.view.removeAll(true);
     const sheet = rigTextureKey(this.key, star);
-    const { layers, viewBox } = rigLayers(this.key);
-    if (layers.length > 0 && this.scene.textures.exists(sheet)) {
+    const shape = rigShape(this.scene, sheet);
+    if (shape) {
+      const { layers, viewBox } = shape;
       this.viewBox = viewBox;
       const box = viewBox + RIG_PADDING * 2;
       this.parts = layers.map(({ bone, pivotX, pivotY }, i) => {

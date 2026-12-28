@@ -765,7 +765,14 @@ export interface SceneryKind {
 }
 
 export interface StageScenery {
-  ground: { base: string; patches: string[]; path: string[]; pebble: string };
+  ground: {
+    base: string;
+    patches: string[];
+    path: string[];
+    pebble: string;
+    /** Rendered pictures that repeat over the ground and the path, by file name. */
+    tiles?: { floor: string; path: string };
+  };
   motes: { count: number; color: string; size: [number, number]; speed: number; rise: number };
   mist: { count: number; color: string; alpha: number };
   props: SceneryKind[];

@@ -1,0 +1,48 @@
+import { describe, expect, it } from 'vitest';
+import { BONES } from '../core/rigPose';
+import { SCENERY_CONFIG } from '../data';
+import { BAKED_RIGS, bakedPortraitUrl, bakedSheetUrl, bakedUrl } from '../game/art/baked';
+import { ASSET_MANIFEST_MAP } from '../game/textures/assetManifest';
+
+describe('pictures rendered in Blender', () => {
+  const rigs = Object.entries(BAKED_RIGS);
+
+  it('cover the sample stage', () => {
+    expect(Object.keys(BAKED_RIGS)).toEqual(
+      expect.arrayContaining(['commander', 'unit_iron_vanguard', 'unit_bark_guardian', 'unit_forest_ranger', 'enemy_mist_slime', 'enemy_boss_mist_treant']),
+    );
+  });
+
+  it.each(rigs)('%s is a known character with a sheet and portrait for each star level', (key, rig) => {
+    expect(ASSET_MANIFEST_MAP[key]).toBeDefined();
+    expect(rig.stars).toEqual(key.startsWith('unit_') ? [1, 2, 3] : [1]);
+    for (const star of rig.stars) {
+      expect(bakedSheetUrl(key, star), `${key} ${star}`).toBeTruthy();
+      expect(bakedPortraitUrl(key, star), `${key} ${star}`).toBeTruthy();
+    }
+  });
+
+  it.each(rigs)('%s has known parts that turn on a joint inside the picture', (_key, { layers, viewBox }) => {
+    expect(layers.some((layer) => layer.bone === 'body')).toBe(true);
+    for (const { bone, pivotX, pivotY } of layers) {
+      expect(BONES).toContain(bone);
+      for (const value of [pivotX, pivotY]) {
+        expect(value).toBeGreaterThan(0);
+        expect(value).toBeLessThan(viewBox);
+      }
+    }
+  });
+
+  it('say so when there is no picture', () => {
+    expect(bakedSheetUrl('unit_void_archon', 1)).toBeNull();
+    expect(bakedPortraitUrl('nobody', 1)).toBeNull();
+    expect(bakedUrl('nothing')).toBeNull();
+  });
+
+  it('include the ground tiles that the stages ask for', () => {
+    for (const { ground } of Object.values(SCENERY_CONFIG)) {
+      for (const key of Object.values(ground.tiles ?? {})) expect(bakedUrl(key), key).toBeTruthy();
+    }
+    expect(SCENERY_CONFIG['stage_1']!.ground.tiles).toBeDefined();
+  });
+});

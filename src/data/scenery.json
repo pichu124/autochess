@@ -1,13 +1,16 @@
 {
   "stage_1": {
-    "ground": { "base": "#17352a", "patches": ["#1c3f31", "#13291f", "#214a37"], "path": ["#33291c", "#4a3b28", "#5a4a33"], "pebble": "#6b5a42" },
+    "ground": { "base": "#17352a", "patches": ["#1c3f31", "#13291f", "#214a37"], "path": ["#2b2418", "#4a3b28", "#a08457"], "pebble": "#6b5a42", "tiles": { "floor": "ground_forest", "path": "ground_forest_path" } },
     "motes": { "count": 16, "color": "#d9f99d", "size": [5, 11], "speed": 14, "rise": 0 },
     "mist": { "count": 5, "color": "#8fd3c0", "alpha": 0.07 },
     "props": [
-      { "key": "prop_forest_tree", "count": 46, "size": [84, 122], "solid": true, "tall": true, "pathGap": 78, "gap": 62, "sway": 1.6 },
-      { "key": "prop_forest_bush", "count": 34, "size": [32, 46], "solid": true, "pathGap": 46, "gap": 40, "sway": 2.2 },
-      { "key": "prop_forest_rock", "count": 20, "size": [26, 42], "solid": true, "pathGap": 42, "gap": 40 },
+      { "key": "prop_forest_tree", "count": 30, "size": [92, 132], "solid": true, "tall": true, "pathGap": 78, "gap": 62, "sway": 1.4 },
+      { "key": "prop_forest_oak", "count": 18, "size": [96, 128], "solid": true, "tall": true, "pathGap": 82, "gap": 68, "sway": 1.2 },
+      { "key": "prop_forest_stump", "count": 9, "size": [34, 44], "solid": true, "pathGap": 44, "gap": 44 },
+      { "key": "prop_forest_bush", "count": 26, "size": [36, 52], "solid": true, "pathGap": 46, "gap": 40, "sway": 2.2 },
+      { "key": "prop_forest_rock", "count": 20, "size": [30, 50], "solid": true, "pathGap": 42, "gap": 40 },
       { "key": "prop_forest_mushroom", "count": 20, "size": [22, 32], "solid": true, "pathGap": 38, "gap": 30, "glow": "#22d3ee" },
+      { "key": "prop_forest_fern", "count": 34, "size": [30, 46], "solid": true, "pathGap": 40, "gap": 30, "sway": 3 },
       { "key": "prop_forest_grass", "count": 170, "size": [16, 26], "pathGap": 0, "gap": 0, "sway": 7 }
     ]
   },

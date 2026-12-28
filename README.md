@@ -26,6 +26,18 @@ Muốn chỉnh cân bằng, sửa các file trong `src/data/`: `stages.json` (m�
 
 Hình nhân vật, quái, trùm và hiệu ứng là các file SVG trong `src/game/art/`, tên file trùng với mã hình trong game. Muốn đổi hình, ghi đè file đó (nhân vật vẽ quay mặt sang phải). Nếu một hình bị lỗi, game tự vẽ hình đơn giản thay thế.
 
+Màn Rừng Sương Mù, Chỉ huy và 3 tướng khởi đầu dùng hình dựng 3D bằng Blender, để trong `src/game/art/baked/`. Hình ở đây được ưu tiên hơn file SVG cùng tên; file SVG là bản dự phòng khi hình không tải được. Muốn sửa, chỉnh mô hình trong `art/blender/` (`heroes.py`, `monsters.py`, `scenery.py`) rồi dựng lại, không cần cài phần mềm Blender (cần Python 3.13):
+
+```bash
+pip install -r art/blender/requirements.txt
+```
+
+```bash
+python art/blender/build.py unit_iron_vanguard
+```
+
+Lệnh thứ hai không kèm tên thì dựng lại tất cả. Thêm `--preview thu_muc` để xem thử mà không ghi vào game.
+
 Mỗi nhân vật gồm nhiều bộ phận: `<g data-bone="armF" data-pivot="x,y">`, với `data-pivot` là khớp xoay. Phần chỉ hiện từ 2★ hoặc 3★ nằm trong `<g data-star="2">` hoặc `<g data-star="3">`. Tên bộ phận dùng được: `cloak`, `tail`, `wingB`, `wingF`, `legB`, `legF`, `body`, `head`, `jaw`, `armB`, `armF`, `orb`.
 
 Game tự chọn độ nét theo màn hình và tự hạ xuống nếu máy yếu. Người chơi tắt được bằng "Nét cao" trong Doanh Trại.

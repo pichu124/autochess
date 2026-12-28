@@ -1,6 +1,8 @@
 import type Phaser from 'phaser';
-import type { StarLevel } from '../../core/types';
-import { artDataUrl, rigSheetSvg, rigSheetUrl } from '../art';
+import type { BoneName, StarLevel } from '../../core/types';
+import { SCENERY_CONFIG } from '../../data';
+import { artDataUrl, rigLayers, rigSheetSvg, rigSheetUrl } from '../art';
+import { BAKED_RIGS, bakedSheetUrl, bakedUrl } from '../art/baked';
 import { ASSET_MANIFEST, type AssetManifestEntry } from './assetManifest';
 
 /** Characters are drawn larger than shown, so they stay sharp on dense screens. */
@@ -15,21 +17,35 @@ export function rigTextureKey(key: string, star: StarLevel): string {
   return `rig_${key}_${star}`;
 }
 
+/** How the parts on a sheet fit together. */
+interface RigShape {
+  viewBox: number;
+  layers: ReadonlyArray<{ bone: BoneName; pivotX: number; pivotY: number }>;
+}
+
+const SHAPE = 'rigShape';
+
+/** The shape that belongs to a loaded sheet, or null when there is no such sheet. */
+export function rigShape(scene: Phaser.Scene, sheet: string): RigShape | null {
+  if (!scene.textures.exists(sheet)) return null;
+  return (scene.textures.get(sheet).customData as Record<string, RigShape | undefined>)[SHAPE] ?? null;
+}
+
 async function draw(
   scene: Phaser.Scene,
   textureKey: string,
   url: string,
-  width: number,
-  height: number,
+  width?: number,
+  height?: number,
 ): Promise<Phaser.Textures.CanvasTexture | null> {
   try {
     const image = new Image();
     image.src = url;
     await image.decode();
     if (scene.textures.exists(textureKey)) return null;
-    const texture = scene.textures.createCanvas(textureKey, width, height);
+    const texture = scene.textures.createCanvas(textureKey, width ?? image.naturalWidth, height ?? image.naturalHeight);
     if (!texture) return null;
-    texture.getContext().drawImage(image, 0, 0, width, height);
+    texture.getContext().drawImage(image, 0, 0, texture.width, texture.height);
     texture.refresh();
     return texture;
   } catch (error) {
@@ -38,15 +54,39 @@ async function draw(
   }
 }
 
+function cutSheet(texture: Phaser.Textures.Texture, cell: number, shape: RigShape): void {
+  const columns = Math.round(texture.source[0]!.width / cell);
+  shape.layers.forEach((_, i) => texture.add(i, 0, (i % columns) * cell, Math.floor(i / columns) * cell, cell, cell));
+  (texture.customData as Record<string, RigShape>)[SHAPE] = shape;
+}
+
+/** The sheet rendered from the 3D model. False when there is none, or it does not load. */
+async function drawBakedRig(scene: Phaser.Scene, key: string, star: StarLevel): Promise<boolean> {
+  const rig = BAKED_RIGS[key];
+  const url = bakedSheetUrl(key, star);
+  if (!rig || !url) return false;
+  const texture = await draw(scene, rigTextureKey(key, star), url);
+  if (texture) cutSheet(texture, rig.cell, rig);
+  return texture !== null;
+}
+
+async function drawPicture(scene: Phaser.Scene, { key, width, height }: AssetManifestEntry): Promise<void> {
+  const baked = bakedUrl(key);
+  if (baked && (await draw(scene, key, baked))) return;
+  const url = artDataUrl(key, width, height);
+  if (url) await draw(scene, key, url, width, height);
+}
+
 async function drawRig(scene: Phaser.Scene, entry: AssetManifestEntry, star: StarLevel): Promise<void> {
+  if (await drawBakedRig(scene, entry.key, star)) return;
   const cell = entry.key.startsWith('enemy_boss_') ? BOSS_PX : CHARACTER_PX;
   const sheet = rigSheetSvg(entry.key, star, cell);
   if (!sheet) return;
   const texture = await draw(scene, rigTextureKey(entry.key, star), rigSheetUrl(sheet), sheet.width, sheet.height);
-  sheet.frames.forEach(({ x, y }, i) => texture?.add(i, 0, x, y, cell, cell));
+  if (texture) cutSheet(texture, cell, rigLayers(entry.key));
 }
 
-/** Turns the SVG drawings into textures. Any that fail are left to the procedural generator. */
+/** Turns the pictures and SVG drawings into textures. Any that fail are left to the procedural generator. */
 export async function createArtTextures(scene: Phaser.Scene): Promise<void> {
   const jobs: Array<Promise<unknown>> = [];
   for (const entry of ASSET_MANIFEST) {
@@ -55,8 +95,13 @@ export async function createArtTextures(scene: Phaser.Scene): Promise<void> {
       for (const star of entry.category === 'unit' ? STARS : STARS.slice(0, 1)) jobs.push(drawRig(scene, entry, star));
       continue;
     }
-    const url = artDataUrl(entry.key, entry.width, entry.height);
-    if (url) jobs.push(draw(scene, entry.key, url, entry.width, entry.height));
+    jobs.push(drawPicture(scene, entry));
+  }
+  for (const { ground } of Object.values(SCENERY_CONFIG)) {
+    for (const key of Object.values(ground.tiles ?? {})) {
+      const url = bakedUrl(key);
+      if (url && !scene.textures.exists(key)) jobs.push(draw(scene, key, url));
+    }
   }
   await Promise.all(jobs);
 }
