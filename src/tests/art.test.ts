@@ -44,17 +44,18 @@ describe('skill effects data', () => {
     pierce_volley: ['arrows', 'laser'],
     void_burst: ['implosion', 'thorns', 'black_hole'],
     assassinate: ['ice_blades', 'shadow_blades'],
-    summon: ['spores', 'blueprint'],
+    summon: ['spores', 'blueprint', 'eclipse'],
     freeze_nova: ['blizzard', 'glacier'],
+    storm: ['storm'],
   };
 
   it('gives every unit its own ultimate look that fits what the ultimate does', () => {
-    const styles = UNITS.map((unit) => {
+    const looks = UNITS.map((unit) => {
       const look = VFX_CONFIG.ultimates[unit.id];
       expect(stylesByEffect[unit.ultimate.effect], unit.id).toContain(look?.style);
-      return look?.style;
+      return `${look?.style} ${look?.color}`;
     });
-    expect(new Set(styles).size).toBe(UNITS.length);
+    expect(new Set(looks).size).toBe(UNITS.length);
   });
 
   it('defines a look for every Commander skill', () => {

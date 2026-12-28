@@ -45,7 +45,9 @@ export type UnitUltimateEffect =
   /** Calls helpers that fight until the end or until they fall. */
   | 'summon'
   /** Damages and freezes everyone around the target. */
-  | 'freeze_nova';
+  | 'freeze_nova'
+  /** Lightning that jumps from enemy to enemy. */
+  | 'storm';
 
 export interface UnitUltimateConfig {
   id: string;
@@ -55,11 +57,19 @@ export interface UnitUltimateConfig {
   powerMultiplier: number;
   radius: number;
   durationSec?: number;
-  /** Enemies struck by an assassination, or helpers called by a summon. */
+  /** Enemies struck by an assassination or a storm, or helpers called by a summon. */
   count?: number;
   summonId?: string;
   /** Most enemies shot at by a volley. */
   maxTargets?: number;
+  /** Whom an assassination goes for: the weakest unless told otherwise. */
+  prey?: 'strongest';
+  /** Its wounds go on bleeding for this share of the strike. */
+  bleedPct?: number;
+  /** Freezes whoever a volley hits. */
+  hitFreezeSec?: number;
+  /** Health every friend gets back, as a share of their own. */
+  squadHealPct?: number;
   /** What it becomes at 3 stars. */
   mastery?: UltimateMastery;
 }
@@ -69,7 +79,7 @@ export interface UltimateMastery {
   nameKey: string;
   descriptionKey: string;
   /** Numbers of the ultimate itself that differ. */
-  change?: Partial<Pick<UnitUltimateConfig, 'radius' | 'count' | 'durationSec' | 'maxTargets'>>;
+  change?: Partial<Pick<UnitUltimateConfig, 'radius' | 'count' | 'durationSec' | 'maxTargets' | 'bleedPct' | 'hitFreezeSec'>>;
   /** Shield for the whole squad, as a share of the caster's health. */
   squadShieldPct?: number;
   /** Health with which one fallen friend stands up again. */
@@ -254,9 +264,12 @@ export interface StarScalingEntry {
 
 export type StarScalingTable = Record<'1' | '2' | '3', StarScalingEntry>;
 
+/** Gold a unit costs, as the shop's weights are keyed. */
+export type UnitCost = '1' | '2' | '3' | '4';
+
 export interface TierWeightEntry {
   minLevel: number;
-  weights: Record<'1' | '2' | '3', number>;
+  weights: Record<UnitCost, number>;
 }
 
 export interface ShopConfig {
@@ -1335,7 +1348,9 @@ export type UltimateStyle =
   | 'spores'
   | 'blueprint'
   | 'blizzard'
-  | 'glacier';
+  | 'glacier'
+  | 'storm'
+  | 'eclipse';
 
 export type ProjectileStyle = 'orb' | 'arrow' | 'bolt';
 

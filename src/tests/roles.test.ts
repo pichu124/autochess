@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildSummon, freezeSeconds, landBehind, pickLeapTarget, weakestTargets } from '../core/roles';
+import { buildSummon, freezeSeconds, landBehind, jumpTargets, pickLeapTarget, strongestTargets, weakestTargets } from '../core/roles';
 import { rollShopSlots } from '../core/shop';
 import { NO_RUN_EFFECTS } from '../core/runEffects';
 import { CONTROL_CONFIG, SHOP_CONFIG, SUMMON_MAP, UNITS } from '../data';
@@ -83,5 +83,21 @@ describe('shop with many kinds of unit', () => {
     const ratio = count([cheap[0]!.id]) / count([]);
     expect(ratio).toBeGreaterThan(1.3);
     expect(ratio).toBeLessThan(SHOP_CONFIG.ownedWeight + 0.2);
+  });
+});
+
+describe('legend targets', () => {
+  it('a duel goes for whoever has the most health left', () => {
+    const [a, b, c] = [{ hp: 50 }, { hp: 90 }, { hp: 70 }];
+    expect(strongestTargets([a, b, c], 2)).toEqual([b, c]);
+  });
+
+  it('a storm jumps to the nearest enemy not struck yet, as long as one is in reach', () => {
+    const first = { x: 0, y: 0 };
+    const near = { x: 60, y: 0 };
+    const next = { x: 140, y: 0 };
+    const far = { x: 900, y: 0 };
+    expect(jumpTargets(first, [far, next, first, near], 5, 120)).toEqual([first, near, next]);
+    expect(jumpTargets(first, [far, next, first, near], 2, 120)).toEqual([first, near]);
   });
 });

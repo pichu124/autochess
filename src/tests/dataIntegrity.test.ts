@@ -25,10 +25,11 @@ function assertHasI18nKey(key: string): void {
 }
 
 describe('data integrity & architectural rules', () => {
-  it('defines 14 units of every cost, and enough of each trait to reach its last threshold', () => {
-    expect(UNITS).toHaveLength(14);
-    expect(new Set(UNITS.map((u) => u.id)).size).toBe(14);
+  it('defines 20 units of every cost, and enough of each trait to reach its last threshold', () => {
+    expect(UNITS).toHaveLength(20);
+    expect(new Set(UNITS.map((u) => u.id)).size).toBe(20);
     for (const cost of [1, 2, 3]) expect(UNITS.filter((u) => u.cost === cost).length).toBeGreaterThanOrEqual(4);
+    expect(UNITS.filter((u) => u.cost === 4)).toHaveLength(3);
 
     for (const { id, thresholds } of SYNERGIES) {
       const count = UNITS.filter((u) => ([...u.origins, ...u.classes] as string[]).includes(id)).length;

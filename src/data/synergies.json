@@ -77,7 +77,9 @@
             "critChancePct": 22,
             "critDamagePct": 35
           },
-          "effects": { "critBouncePct": 50 }
+          "effects": {
+            "critBouncePct": 50
+          }
         }
       ]
     },
@@ -207,6 +209,15 @@
             "critChancePct": 25,
             "critDamagePct": 45,
             "atkPct": 15
+          }
+        },
+        {
+          "count": 4,
+          "labelKey": "synergy.sat_thu.t4",
+          "modifiers": {
+            "critChancePct": 45,
+            "critDamagePct": 90,
+            "atkPct": 35
           }
         }
       ]

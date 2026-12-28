@@ -4,8 +4,12 @@
       "id": "iron_vanguard",
       "nameKey": "unit.iron_vanguard.name",
       "cost": 1,
-      "origins": ["thiet_giap"],
-      "classes": ["do_don"],
+      "origins": [
+        "thiet_giap"
+      ],
+      "classes": [
+        "do_don"
+      ],
       "baseStats": {
         "hp": 680,
         "atk": 46,
@@ -43,8 +47,12 @@
       "id": "bark_guardian",
       "nameKey": "unit.bark_guardian.name",
       "cost": 1,
-      "origins": ["rung_sau"],
-      "classes": ["do_don"],
+      "origins": [
+        "rung_sau"
+      ],
+      "classes": [
+        "do_don"
+      ],
       "baseStats": {
         "hp": 720,
         "atk": 40,
@@ -85,8 +93,12 @@
       "id": "forest_ranger",
       "nameKey": "unit.forest_ranger.name",
       "cost": 1,
-      "origins": ["rung_sau"],
-      "classes": ["xa_thu"],
+      "origins": [
+        "rung_sau"
+      ],
+      "classes": [
+        "xa_thu"
+      ],
       "baseStats": {
         "hp": 420,
         "atk": 62,
@@ -125,8 +137,12 @@
       "id": "void_acolyte",
       "nameKey": "unit.void_acolyte.name",
       "cost": 1,
-      "origins": ["hu_khong"],
-      "classes": ["phap_su"],
+      "origins": [
+        "hu_khong"
+      ],
+      "classes": [
+        "phap_su"
+      ],
       "baseStats": {
         "hp": 390,
         "atk": 56,
@@ -172,8 +188,14 @@
       "id": "steel_gunner",
       "nameKey": "unit.steel_gunner.name",
       "cost": 2,
-      "origins": ["thiet_giap", "hu_khong"],
-      "classes": ["xa_thu", "do_don"],
+      "origins": [
+        "thiet_giap",
+        "hu_khong"
+      ],
+      "classes": [
+        "xa_thu",
+        "do_don"
+      ],
       "baseStats": {
         "hp": 580,
         "atk": 68,
@@ -216,8 +238,14 @@
       "id": "thorn_weaver",
       "nameKey": "unit.thorn_weaver.name",
       "cost": 2,
-      "origins": ["rung_sau", "hu_khong"],
-      "classes": ["phap_su", "xa_thu"],
+      "origins": [
+        "rung_sau",
+        "hu_khong"
+      ],
+      "classes": [
+        "phap_su",
+        "xa_thu"
+      ],
       "baseStats": {
         "hp": 470,
         "atk": 72,
@@ -259,8 +287,14 @@
       "id": "moss_colossus",
       "nameKey": "unit.moss_colossus.name",
       "cost": 3,
-      "origins": ["thiet_giap", "rung_sau"],
-      "classes": ["do_don", "phap_su"],
+      "origins": [
+        "thiet_giap",
+        "rung_sau"
+      ],
+      "classes": [
+        "do_don",
+        "phap_su"
+      ],
       "baseStats": {
         "hp": 960,
         "atk": 64,
@@ -304,8 +338,14 @@
       "id": "void_archon",
       "nameKey": "unit.void_archon.name",
       "cost": 3,
-      "origins": ["hu_khong", "thiet_giap"],
-      "classes": ["phap_su", "xa_thu"],
+      "origins": [
+        "hu_khong",
+        "thiet_giap"
+      ],
+      "classes": [
+        "phap_su",
+        "xa_thu"
+      ],
       "baseStats": {
         "hp": 590,
         "atk": 88,
@@ -348,8 +388,12 @@
       "id": "frost_fox",
       "nameKey": "unit.frost_fox.name",
       "cost": 1,
-      "origins": ["bang_tinh"],
-      "classes": ["sat_thu"],
+      "origins": [
+        "bang_tinh"
+      ],
+      "classes": [
+        "sat_thu"
+      ],
       "baseStats": {
         "hp": 430,
         "atk": 60,
@@ -388,8 +432,12 @@
       "id": "mush_shaman",
       "nameKey": "unit.mush_shaman.name",
       "cost": 1,
-      "origins": ["rung_sau"],
-      "classes": ["trieu_hoi"],
+      "origins": [
+        "rung_sau"
+      ],
+      "classes": [
+        "trieu_hoi"
+      ],
       "baseStats": {
         "hp": 440,
         "atk": 42,
@@ -431,8 +479,12 @@
       "id": "shadow_stalker",
       "nameKey": "unit.shadow_stalker.name",
       "cost": 2,
-      "origins": ["hu_khong"],
-      "classes": ["sat_thu"],
+      "origins": [
+        "hu_khong"
+      ],
+      "classes": [
+        "sat_thu"
+      ],
       "baseStats": {
         "hp": 500,
         "atk": 74,
@@ -473,8 +525,13 @@
       "id": "rune_tinker",
       "nameKey": "unit.rune_tinker.name",
       "cost": 2,
-      "origins": ["thiet_giap", "bang_tinh"],
-      "classes": ["trieu_hoi"],
+      "origins": [
+        "thiet_giap",
+        "bang_tinh"
+      ],
+      "classes": [
+        "trieu_hoi"
+      ],
       "baseStats": {
         "hp": 620,
         "atk": 56,
@@ -516,8 +573,13 @@
       "id": "frost_oracle",
       "nameKey": "unit.frost_oracle.name",
       "cost": 3,
-      "origins": ["bang_tinh"],
-      "classes": ["phap_su", "trieu_hoi"],
+      "origins": [
+        "bang_tinh"
+      ],
+      "classes": [
+        "phap_su",
+        "trieu_hoi"
+      ],
       "baseStats": {
         "hp": 560,
         "atk": 80,
@@ -558,8 +620,12 @@
       "id": "ice_bear",
       "nameKey": "unit.ice_bear.name",
       "cost": 3,
-      "origins": ["bang_tinh"],
-      "classes": ["do_don"],
+      "origins": [
+        "bang_tinh"
+      ],
+      "classes": [
+        "do_don"
+      ],
       "baseStats": {
         "hp": 980,
         "atk": 66,
@@ -600,12 +666,323 @@
         "accentColor": "#8fe6ff",
         "shape": "shield"
       }
+    },
+    {
+      "id": "thorn_panther",
+      "nameKey": "unit.thorn_panther.name",
+      "cost": 2,
+      "origins": [
+        "rung_sau"
+      ],
+      "classes": [
+        "sat_thu"
+      ],
+      "baseStats": {
+        "hp": 510,
+        "atk": 70,
+        "def": 18,
+        "attackSpeed": 1.02,
+        "range": 62,
+        "moveSpeed": 188,
+        "maxMana": 95,
+        "startingMana": 20,
+        "critChancePct": 22,
+        "critDamagePct": 175
+      },
+      "ultimate": {
+        "id": "briar_claws",
+        "nameKey": "unit.thorn_panther.ult.name",
+        "descriptionKey": "unit.thorn_panther.ult.desc",
+        "effect": "assassinate",
+        "powerMultiplier": 1.8,
+        "radius": 70,
+        "count": 2,
+        "bleedPct": 60,
+        "mastery": {
+          "nameKey": "unit.thorn_panther.mastery.name",
+          "descriptionKey": "unit.thorn_panther.mastery.desc",
+          "change": {
+            "count": 3,
+            "bleedPct": 140
+          },
+          "huntMax": 5
+        }
+      },
+      "visual": {
+        "textureKey": "unit_thorn_panther",
+        "primaryColor": "#2f5b3a",
+        "accentColor": "#ff4f79",
+        "shape": "diamond"
+      }
+    },
+    {
+      "id": "crystal_archer",
+      "nameKey": "unit.crystal_archer.name",
+      "cost": 2,
+      "origins": [
+        "bang_tinh"
+      ],
+      "classes": [
+        "xa_thu"
+      ],
+      "baseStats": {
+        "hp": 460,
+        "atk": 70,
+        "def": 15,
+        "attackSpeed": 0.94,
+        "range": 230,
+        "moveSpeed": 138,
+        "maxMana": 100,
+        "startingMana": 25,
+        "critChancePct": 18,
+        "critDamagePct": 170
+      },
+      "ultimate": {
+        "id": "prism_volley",
+        "nameKey": "unit.crystal_archer.ult.name",
+        "descriptionKey": "unit.crystal_archer.ult.desc",
+        "effect": "pierce_volley",
+        "powerMultiplier": 2.3,
+        "radius": 70,
+        "maxTargets": 3,
+        "hitFreezeSec": 0.9,
+        "mastery": {
+          "nameKey": "unit.crystal_archer.mastery.name",
+          "descriptionKey": "unit.crystal_archer.mastery.desc",
+          "change": {
+            "maxTargets": 7,
+            "hitFreezeSec": 1.6
+          }
+        }
+      },
+      "visual": {
+        "textureKey": "unit_crystal_archer",
+        "primaryColor": "#2b7fb8",
+        "accentColor": "#8fe6ff",
+        "shape": "triangle"
+      }
+    },
+    {
+      "id": "steel_duelist",
+      "nameKey": "unit.steel_duelist.name",
+      "cost": 3,
+      "origins": [
+        "thiet_giap"
+      ],
+      "classes": [
+        "sat_thu"
+      ],
+      "baseStats": {
+        "hp": 700,
+        "atk": 94,
+        "def": 26,
+        "attackSpeed": 1.0,
+        "range": 64,
+        "moveSpeed": 180,
+        "maxMana": 100,
+        "startingMana": 25,
+        "critChancePct": 26,
+        "critDamagePct": 190
+      },
+      "ultimate": {
+        "id": "royal_duel",
+        "nameKey": "unit.steel_duelist.ult.name",
+        "descriptionKey": "unit.steel_duelist.ult.desc",
+        "effect": "assassinate",
+        "powerMultiplier": 3.6,
+        "radius": 70,
+        "count": 1,
+        "prey": "strongest",
+        "mastery": {
+          "nameKey": "unit.steel_duelist.mastery.name",
+          "descriptionKey": "unit.steel_duelist.mastery.desc",
+          "change": {
+            "count": 3
+          },
+          "untouchable": true,
+          "beam": {
+            "width": 60,
+            "powerPct": 60
+          }
+        }
+      },
+      "visual": {
+        "textureKey": "unit_steel_duelist",
+        "primaryColor": "#b3203f",
+        "accentColor": "#fbbf24",
+        "shape": "diamond"
+      }
+    },
+    {
+      "id": "storm_titan",
+      "nameKey": "unit.storm_titan.name",
+      "cost": 4,
+      "origins": [
+        "thiet_giap"
+      ],
+      "classes": [
+        "do_don"
+      ],
+      "baseStats": {
+        "hp": 1250,
+        "atk": 84,
+        "def": 50,
+        "attackSpeed": 0.68,
+        "range": 72,
+        "moveSpeed": 115,
+        "maxMana": 110,
+        "startingMana": 35,
+        "critChancePct": 12,
+        "critDamagePct": 160
+      },
+      "ultimate": {
+        "id": "thunder_roar",
+        "nameKey": "unit.storm_titan.ult.name",
+        "descriptionKey": "unit.storm_titan.ult.desc",
+        "effect": "storm",
+        "powerMultiplier": 2.3,
+        "radius": 190,
+        "count": 5,
+        "durationSec": 0.8,
+        "mastery": {
+          "nameKey": "unit.storm_titan.mastery.name",
+          "descriptionKey": "unit.storm_titan.mastery.desc",
+          "change": {
+            "count": 9,
+            "durationSec": 1.3
+          },
+          "squadShieldPct": 14
+        }
+      },
+      "visual": {
+        "textureKey": "unit_storm_titan",
+        "primaryColor": "#3454a4",
+        "accentColor": "#ffe45c",
+        "shape": "shield"
+      }
+    },
+    {
+      "id": "night_queen",
+      "nameKey": "unit.night_queen.name",
+      "cost": 4,
+      "origins": [
+        "hu_khong"
+      ],
+      "classes": [
+        "trieu_hoi"
+      ],
+      "baseStats": {
+        "hp": 720,
+        "atk": 96,
+        "def": 24,
+        "attackSpeed": 0.82,
+        "range": 225,
+        "moveSpeed": 132,
+        "maxMana": 110,
+        "startingMana": 45,
+        "critChancePct": 16,
+        "critDamagePct": 170
+      },
+      "ultimate": {
+        "id": "eclipse",
+        "nameKey": "unit.night_queen.ult.name",
+        "descriptionKey": "unit.night_queen.ult.desc",
+        "effect": "summon",
+        "powerMultiplier": 1,
+        "radius": 90,
+        "count": 2,
+        "summonId": "shade",
+        "mastery": {
+          "nameKey": "unit.night_queen.mastery.name",
+          "descriptionKey": "unit.night_queen.mastery.desc",
+          "change": {
+            "count": 3
+          },
+          "field": {
+            "sec": 4,
+            "tickSec": 0.4,
+            "powerPct": 60,
+            "radius": 150,
+            "pull": 0.12
+          }
+        }
+      },
+      "visual": {
+        "textureKey": "unit_night_queen",
+        "primaryColor": "#4b2a8c",
+        "accentColor": "#ff7af0",
+        "shape": "circle"
+      }
+    },
+    {
+      "id": "elder_stag",
+      "nameKey": "unit.elder_stag.name",
+      "cost": 4,
+      "origins": [
+        "rung_sau",
+        "bang_tinh"
+      ],
+      "classes": [
+        "phap_su"
+      ],
+      "baseStats": {
+        "hp": 820,
+        "atk": 92,
+        "def": 28,
+        "attackSpeed": 0.8,
+        "range": 220,
+        "moveSpeed": 128,
+        "maxMana": 110,
+        "startingMana": 35,
+        "critChancePct": 12,
+        "critDamagePct": 160
+      },
+      "ultimate": {
+        "id": "winter_blossom",
+        "nameKey": "unit.elder_stag.ult.name",
+        "descriptionKey": "unit.elder_stag.ult.desc",
+        "effect": "freeze_nova",
+        "powerMultiplier": 2.4,
+        "radius": 135,
+        "durationSec": 1.4,
+        "squadHealPct": 16,
+        "mastery": {
+          "nameKey": "unit.elder_stag.mastery.name",
+          "descriptionKey": "unit.elder_stag.mastery.desc",
+          "change": {
+            "radius": 190,
+            "durationSec": 1.8
+          },
+          "reviveAllyPct": 60
+        }
+      },
+      "visual": {
+        "textureKey": "unit_elder_stag",
+        "primaryColor": "#2f8f7a",
+        "accentColor": "#9ff0ff",
+        "shape": "hex"
+      }
     }
   ],
   "starScaling": {
-    "1": { "hpMult": 1.0, "atkMult": 1.0, "defMult": 1.0, "skillMult": 1.0 },
-    "2": { "hpMult": 1.8, "atkMult": 1.75, "defMult": 1.5, "skillMult": 1.65 },
-    "3": { "hpMult": 3.2, "atkMult": 3.0, "defMult": 2.2, "skillMult": 2.75 }
+    "1": {
+      "hpMult": 1.0,
+      "atkMult": 1.0,
+      "defMult": 1.0,
+      "skillMult": 1.0
+    },
+    "2": {
+      "hpMult": 1.8,
+      "atkMult": 1.75,
+      "defMult": 1.5,
+      "skillMult": 1.65
+    },
+    "3": {
+      "hpMult": 3.2,
+      "atkMult": 3.0,
+      "defMult": 2.2,
+      "skillMult": 2.75
+    }
   },
   "summons": [
     {
@@ -643,6 +1020,24 @@
         "accentColor": "#7ee0ff",
         "shape": "hex"
       }
+    },
+    {
+      "id": "shade",
+      "nameKey": "summon.shade.name",
+      "hpPct": 42,
+      "atkPct": 80,
+      "def": 10,
+      "attackSpeed": 1.15,
+      "range": 60,
+      "moveSpeed": 175,
+      "maxAlive": 4,
+      "size": 38,
+      "visual": {
+        "textureKey": "ally_shade",
+        "primaryColor": "#5a34a8",
+        "accentColor": "#ff7af0",
+        "shape": "diamond"
+      }
     }
   ],
   "control": {
@@ -663,14 +1058,15 @@
     "rerollCost": 2,
     "sellRefundRatio": 0.7,
     "benchCapacity": 8,
-    "ownedWeight": 1.8,
+    "ownedWeight": 2.4,
     "tierWeightsByLevel": [
       {
         "minLevel": 1,
         "weights": {
           "1": 75,
           "2": 22,
-          "3": 3
+          "3": 3,
+          "4": 0
         }
       },
       {
@@ -678,23 +1074,35 @@
         "weights": {
           "1": 50,
           "2": 38,
-          "3": 12
+          "3": 12,
+          "4": 0
         }
       },
       {
         "minLevel": 5,
         "weights": {
           "1": 30,
-          "2": 42,
-          "3": 28
+          "2": 41,
+          "3": 26,
+          "4": 3
         }
       },
       {
         "minLevel": 7,
         "weights": {
           "1": 18,
-          "2": 37,
-          "3": 45
+          "2": 34,
+          "3": 38,
+          "4": 10
+        }
+      },
+      {
+        "minLevel": 9,
+        "weights": {
+          "1": 12,
+          "2": 28,
+          "3": 40,
+          "4": 20
         }
       }
     ]

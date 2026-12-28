@@ -624,6 +624,23 @@ export class VfxSystem {
         this.growIce(target.x, target.y, radius, color);
         this.burst(target.x, target.y, [color, glow], look.particles, { speed: 260, lifeMs: 560, gravityY: 260, texture: 'fx_shard' });
         break;
+      case 'storm':
+        this.dustRing(caster.x, caster.y + 10, 70, 8);
+        this.ring(caster.x, caster.y, 110, color, 420);
+        this.glow(caster.x, caster.y, 120, glow, 380);
+        for (let i = 0; i < 5; i += 1) {
+          const angle = (Math.PI * 2 * i) / 5;
+          this.lightning([caster, { x: caster.x + Math.cos(angle) * 84, y: caster.y + Math.sin(angle) * 60 }], color);
+        }
+        this.burst(caster.x, caster.y, [color, glow, 0xffffff], look.particles, { speed: 280, lifeMs: 460, texture: 'fx_shard' });
+        break;
+      case 'eclipse':
+        this.runeCircle(caster.x, caster.y + 6, radius, color, 1100);
+        this.glow(caster.x, caster.y - 24, radius * 1.3, 0x1e1038, 700, GROUND_DEPTH);
+        this.gather(caster.x, caster.y - 24, radius * 1.2, [color, glow], look.particles, 360);
+        this.ring(caster.x, caster.y - 24, radius * 0.6, glow, 700);
+        this.puff(caster.x, caster.y, radius, color, 520, { alpha: 0.6 });
+        break;
       case 'black_hole':
         this.openBlackHole(target.x, target.y, radius, color, glow, look.particles);
         break;

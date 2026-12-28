@@ -2,6 +2,7 @@
 
 import effects
 import heroes
+import legends
 import lords
 import monsters
 import abyss
@@ -104,6 +105,41 @@ CHARACTERS = {
         "scale": 0.95,
         "order": ["armF.shoulder", "legB", "legF", "body", "armB", "head", "armF"],
     },
+    "unit_thorn_panther": {
+        "model": legends.thorn_panther,
+        "stars": UNIT_STARS,
+        "order": ["tail", "legB", "legF", "armB", "body", "head", "armF"],
+    },
+    "unit_crystal_archer": {
+        "model": legends.crystal_archer,
+        "stars": UNIT_STARS,
+        "order": ["cloak", "legB", "legF", "body", "head", "armF", "armB"],
+    },
+    "unit_steel_duelist": {
+        "model": legends.steel_duelist,
+        "stars": UNIT_STARS,
+        "scale": 0.96,
+        "order": ["cloak", "legB", "legF", "armB", "body", "head", "armF"],
+    },
+    "unit_storm_titan": {
+        "model": legends.storm_titan,
+        "stars": UNIT_STARS,
+        "scale": 0.9,
+        "order": ["orb", "legB", "legF", "body", "armB", "head", "armF"],
+    },
+    "unit_night_queen": {
+        "model": legends.night_queen,
+        "stars": UNIT_STARS,
+        "scale": 0.9,
+        "order": ["orb", "cloak", "body", "head", "armB", "armF"],
+    },
+    "unit_elder_stag": {
+        "model": legends.elder_stag,
+        "stars": UNIT_STARS,
+        "scale": 0.94,
+        "order": ["cloak", "legB", "legF", "body", "head", "armB", "armF"],
+    },
+    "ally_shade": {"model": legends.shade, "scale": 0.96, "order": ["tail", "armB", "body", "armF"]},
     "ally_sprout": {"model": recruits.sprout, "order": ["armB", "legB", "legF", "body", "head", "armF"]},
     "ally_frost_turret": {"model": recruits.frost_turret, "order": ["body", "head", "armF"]},
     "enemy_mist_slime": {"model": monsters.mist_slime, "scale": 0.82, "order": ["orb", "body", "orb.2"]},

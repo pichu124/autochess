@@ -32,6 +32,23 @@ export function weakestTargets<T extends { hp: number }>(enemies: readonly T[], 
   return [...enemies].sort((a, b) => a.hp - b.hp).slice(0, Math.max(0, count));
 }
 
+export function strongestTargets<T extends { hp: number }>(enemies: readonly T[], count: number): T[] {
+  return [...enemies].sort((a, b) => b.hp - a.hp).slice(0, count);
+}
+
+/** Where a storm goes: from one enemy to the nearest fresh one within reach. */
+export function jumpTargets<T extends Point>(first: T, enemies: readonly T[], count: number, reach: number): T[] {
+  const path = [first];
+  while (path.length < count) {
+    const from = path.at(-1)!;
+    const away = (to: T) => Math.hypot(to.x - from.x, to.y - from.y);
+    const next = enemies.filter((enemy) => !path.includes(enemy) && away(enemy) <= reach).sort((a, b) => away(a) - away(b))[0];
+    if (!next) break;
+    path.push(next);
+  }
+  return path;
+}
+
 /** A helper called into the fight; its health and attack are shares of the caller's. */
 export function buildSummon(
   summon: SummonDefinition,

@@ -39,6 +39,16 @@ describe('shop economy & 3-to-1 star-up merges', () => {
     }
   });
 
+  it('offers 4-gold legends only later in a run, and seldom', () => {
+    const legends = (level: number) => {
+      const rolls = Array.from({ length: 400 }, () => createInitialShop(level, UNITS, SHOP_CONFIG).slots).flat();
+      return rolls.filter(({ cost }) => cost === 4).length / rolls.length;
+    };
+    expect(legends(1)).toBe(0);
+    expect(legends(9)).toBeGreaterThan(0.05);
+    expect(legends(9)).toBeLessThan(0.3);
+  });
+
   it('prevents reroll when gold is insufficient and deducts cost otherwise', () => {
     const initial = createInitialShop(1, UNITS, SHOP_CONFIG, seqRng([0.1]));
     const fail = rerollShop(initial, 1, 1, UNITS, SHOP_CONFIG, seqRng([0.5]));

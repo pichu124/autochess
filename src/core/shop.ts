@@ -4,29 +4,22 @@ import type {
   ShopSlot,
   ShopState,
   StarLevel,
+  UnitCost,
   UnitDefinition,
   UnitInstance,
 } from './types';
 
-function pickTierWeights(playerLevel: number, shopConfig: ShopConfig): Record<'1' | '2' | '3', number> {
+const COSTS: readonly UnitCost[] = ['1', '2', '3', '4'];
+
+function pickTierWeights(playerLevel: number, shopConfig: ShopConfig): Record<UnitCost, number> {
   const sorted = [...shopConfig.tierWeightsByLevel].sort((a, b) => a.minLevel - b.minLevel);
-  const fallback: Record<'1' | '2' | '3', number> = { '1': 100, '2': 0, '3': 0 };
-  let selected = sorted[0]?.weights ?? fallback;
-  for (const entry of sorted) {
-    if (playerLevel >= entry.minLevel) {
-      selected = entry.weights;
-    }
-  }
-  return selected;
+  const reached = sorted.filter(({ minLevel }) => playerLevel >= minLevel).at(-1) ?? sorted[0];
+  return reached?.weights ?? { '1': 100, '2': 0, '3': 0, '4': 0 };
 }
 
-function rollTierCost(weights: Record<'1' | '2' | '3', number>, rng: () => number): 1 | 2 | 3 {
-  const total = weights['1'] + weights['2'] + weights['3'];
-  if (total <= 0) return 1;
-  const roll = rng() * total;
-  if (roll < weights['1']) return 1;
-  if (roll < weights['1'] + weights['2']) return 2;
-  return 3;
+function rollTierCost(weights: Record<UnitCost, number>, rng: () => number): number {
+  let left = rng() * COSTS.reduce((sum, cost) => sum + weights[cost], 0);
+  return Number(COSTS.find((cost) => (left -= weights[cost]) < 0) ?? 1);
 }
 
 export function rollShopSlots(

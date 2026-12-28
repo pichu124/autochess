@@ -23,7 +23,8 @@
   "projectiles": {
     "forest_ranger": "arrow",
     "steel_gunner": "bolt",
-    "frost_turret": "bolt"
+    "frost_turret": "bolt",
+    "crystal_archer": "arrow"
   },
   "ultimates": {
     "iron_vanguard": { "style": "shield", "color": "#38bdf8", "glow": "#e0f2fe", "particles": 14 },
@@ -39,7 +40,13 @@
     "mush_shaman": { "style": "spores", "color": "#a3e635", "glow": "#fef9c3", "particles": 16 },
     "rune_tinker": { "style": "blueprint", "color": "#67e8f9", "glow": "#fde68a", "particles": 14 },
     "frost_oracle": { "style": "blizzard", "color": "#38bdf8", "glow": "#e0f2fe", "particles": 24 },
-    "ice_bear": { "style": "glacier", "color": "#7dd3fc", "glow": "#ffffff", "particles": 20 }
+    "ice_bear": { "style": "glacier", "color": "#7dd3fc", "glow": "#ffffff", "particles": 20 },
+    "thorn_panther": { "style": "shadow_blades", "color": "#22c55e", "glow": "#ff4f79", "particles": 14 },
+    "crystal_archer": { "style": "arrows", "color": "#67e8f9", "glow": "#e0f7ff", "particles": 12 },
+    "steel_duelist": { "style": "ice_blades", "color": "#fbbf24", "glow": "#fecdd3", "particles": 16 },
+    "storm_titan": { "style": "storm", "color": "#facc15", "glow": "#93c5fd", "particles": 22 },
+    "night_queen": { "style": "eclipse", "color": "#a855f7", "glow": "#ffe9a8", "particles": 22 },
+    "elder_stag": { "style": "blizzard", "color": "#5eead4", "glow": "#ffb3d9", "particles": 24 }
   },
   "skills": {
     "rally_heal": { "color": "#22c55e", "glow": "#bbf7d0", "particles": 24 },

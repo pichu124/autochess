@@ -27,7 +27,7 @@ import type {
   UltimateMastery,
   UnitUltimateConfig,
 } from '../../core/types';
-import { buildSummon, landBehind, pickLeapTarget, weakestTargets } from '../../core/roles';
+import { buildSummon, jumpTargets, landBehind, pickLeapTarget, strongestTargets, weakestTargets } from '../../core/roles';
 import { ASSASSIN_CONFIG, COMMANDER_BASE_STATS, CONTROL_CONFIG, FORMATION_CONFIG, GEAR_CONFIG, RELIC_CONFIG, PROGRESSION_CONFIG, STAR_SCALING, SUMMON_MAP, VFX_CONFIG, t } from '../../data';
 import { EventBus } from '../EventBus';
 import { AutoUnit } from '../entities/AutoUnit';
@@ -100,6 +100,9 @@ const NEXT_GROUP_SEC = 0.8;
 /** Enemies a volley aims at. */
 const VOLLEY_TARGETS = 3;
 const MAX_DRAWN_RADIUS = 210;
+const STORM_JUMP_SEC = 0.07;
+const BLEED_TICKS = 5;
+const BLEED_TICK_SEC = 0.6;
 
 export class AutoChessCombatSystem {
   private readonly scene: Phaser.Scene;
@@ -759,7 +762,7 @@ export class AutoChessCombatSystem {
             onHit: () => {
               if (!tgt.alive) return;
               const dmg = computeMitigatedDamage(basePower * 0.78, tgt.def);
-              this.hurtEnemy(tgt, dmg, true, unit, unit);
+              if (!this.hurtEnemy(tgt, dmg, true, unit, unit) && ult.hitFreezeSec) this.freeze(tgt, ult.hitFreezeSec);
             },
           }),
         );
@@ -768,7 +771,12 @@ export class AutoChessCombatSystem {
     }
 
     if (ult.effect === 'assassinate') {
-      this.assassinate(unit, ult.count ?? 1, basePower, mastery);
+      this.assassinate(unit, ult, basePower, mastery);
+      return;
+    }
+
+    if (ult.effect === 'storm') {
+      this.storm(unit, primaryTarget, ult, basePower, look ? hexColor(look.color) : 0xfacc15);
       return;
     }
 
@@ -778,6 +786,13 @@ export class AutoChessCombatSystem {
     }
 
     if (ult.effect === 'freeze_nova') {
+      if (ult.squadHealPct) {
+        for (const ally of this.fighters) {
+          if (!ally.alive) continue;
+          this.credit(unit, 'healed', ally.heal((ally.maxHp * ult.squadHealPct) / 100));
+          this.vfx.rise(ally.x, ally.y, 26, [0x86efac, 0xffb3d9], 6, 'fx_leaf');
+        }
+      }
       for (const enemy of this.getAliveEnemies()) {
         if (Math.hypot(enemy.x - primaryTarget.x, enemy.y - primaryTarget.y) > ult.radius) continue;
         if (!this.hurtEnemy(enemy, computeMitigatedDamage(basePower, enemy.def), true, unit)) {
@@ -796,8 +811,35 @@ export class AutoChessCombatSystem {
     }
   }
 
-  /** Jumps to the weakest enemy, strikes, and goes on to the next. */
-  private assassinate(unit: AutoUnit, strikes: number, power: number, mastery: UltimateMastery | null): void {
+  /** Lightning from the caster through one enemy after the other. */
+  private storm(unit: AutoUnit, first: Enemy, { count = 1, radius, durationSec = 0 }: UnitUltimateConfig, power: number, color: number): void {
+    const path = jumpTargets(first, this.getAliveEnemies(), count, radius);
+    path.forEach((enemy, i) => {
+      this.later(i * STORM_JUMP_SEC, () => {
+        if (!enemy.alive) return;
+        this.vfx.lightning([path[i - 1] ?? unit, enemy], color);
+        this.vfx.glow(enemy.x, enemy.y, 54, color, 260);
+        const killed = this.hurtEnemy(enemy, computeMitigatedDamage(power, enemy.def), true, unit);
+        if (!killed && durationSec > 0) enemy.applyStun(durationSec);
+      });
+    });
+  }
+
+  /** A wound that keeps hurting for a while. */
+  private bleed(enemy: Enemy, damage: number, by: AutoUnit): void {
+    for (let i = 1; i <= BLEED_TICKS; i += 1) {
+      this.later(i * BLEED_TICK_SEC, () => {
+        if (!enemy.alive) return;
+        this.vfx.burst(enemy.x, enemy.y, [0xef4444, 0xfb7185], 4, { speed: 90, lifeMs: 320 });
+        this.hurtEnemy(enemy, damage / BLEED_TICKS, false, by);
+      });
+    }
+  }
+
+  /** Jumps to its prey, strikes, and goes on to the next. */
+  private assassinate(unit: AutoUnit, ult: UnitUltimateConfig, power: number, mastery: UltimateMastery | null): void {
+    const strikes = ult.count ?? 1;
+    const pickPrey = ult.prey === 'strongest' ? strongestTargets : weakestTargets;
     const struck = new Set<Enemy>();
     const color = hexColor(unit.definition.visual.accentColor);
     unit.busySec = strikes * STRIKE_GAP_SEC + 0.1;
@@ -807,7 +849,7 @@ export class AutoChessCombatSystem {
         if (!unit.alive) return;
         const alive = this.getAliveEnemies();
         const fresh = alive.filter((enemy) => !struck.has(enemy));
-        const target = weakestTargets(fresh.length > 0 ? fresh : alive, 1)[0];
+        const target = pickPrey(fresh.length > 0 ? fresh : alive, 1)[0];
         if (!target) return;
         struck.add(target);
         const leapSec = STRIKE_GAP_SEC * 0.7;
@@ -819,6 +861,7 @@ export class AutoChessCombatSystem {
           this.vfx.crossCut(target.x, target.y, color);
           EventBus.emit('sfx:play', { id: 'crit' });
           const killed = this.hurtEnemy(target, computeMitigatedDamage(power, target.def), true, unit, unit);
+          if (!killed && ult.bleedPct) this.bleed(target, (power * ult.bleedPct) / 100, unit);
           if (!killed && mastery?.strikeFreezeSec) this.freeze(target, mastery.strikeFreezeSec);
           if (killed && i + 1 >= strikes && i + 1 < hunts) {
             unit.busySec = STRIKE_GAP_SEC + 0.1;
