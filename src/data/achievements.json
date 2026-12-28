@@ -1,0 +1,26 @@
+{
+  "limits": { "smallSquad": 3 },
+  "achievements": [
+    { "id": "first_boss", "metric": "bossesBeaten", "target": 1, "rewardGold": 40 },
+    { "id": "campaign", "metric": "highestStageCleared", "target": 3, "rewardGold": 150, "outfitId": "gold" },
+    { "id": "flawless", "metric": "flawlessBosses", "target": 1, "rewardGold": 80, "outfitId": "royal" },
+    { "id": "small_squad", "metric": "smallSquadBosses", "target": 1, "rewardGold": 120, "outfitId": "night" },
+    { "id": "all_commanders", "metric": "commandersWon", "target": 3, "rewardGold": 150, "outfitId": "snow" },
+    { "id": "tower_10", "metric": "towerBest", "target": 10, "rewardGold": 100, "outfitId": "jade" },
+    { "id": "tower_25", "metric": "towerBest", "target": 25, "rewardGold": 300 },
+    { "id": "challenger", "metric": "challengesWon", "target": 5, "rewardGold": 200, "outfitId": "rose" },
+    { "id": "hard_way", "metric": "highestTierCleared", "target": 3, "rewardGold": 300 },
+    { "id": "merger", "metric": "unitsMerged", "target": 100, "rewardGold": 120 },
+    { "id": "explorer", "metric": "chestsOpened", "target": 50, "rewardGold": 120 },
+    { "id": "caster", "metric": "skillsCast", "target": 300, "rewardGold": 120 }
+  ],
+  "outfits": [
+    { "id": "classic", "color": "#94a3b8", "dye": null },
+    { "id": "gold", "color": "#f0b429", "dye": { "hue": 42, "saturation": 1.05, "lightness": 1.25 } },
+    { "id": "royal", "color": "#8b5cf6", "dye": { "hue": 266, "saturation": 0.9, "lightness": 1.1 } },
+    { "id": "night", "color": "#334155", "dye": { "hue": 222, "saturation": 0.28, "lightness": 0.6 } },
+    { "id": "snow", "color": "#e8eef7", "dye": { "hue": 212, "saturation": 0.25, "lightness": 1.9 } },
+    { "id": "jade", "color": "#14b8a6", "dye": { "hue": 174, "saturation": 0.95, "lightness": 1.0 } },
+    { "id": "rose", "color": "#f472b6", "dye": { "hue": 330, "saturation": 0.95, "lightness": 1.4 } }
+  ]
+}

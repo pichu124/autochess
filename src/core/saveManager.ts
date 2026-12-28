@@ -17,6 +17,9 @@ export function createDefaultSaveState(nowTimestamp: number = Date.now()): SaveS
     towerBest: 0,
     commanderId: 'knight',
     challenge: { dayKey: '', best: 0, tries: 0, won: false, bestEver: 0 },
+    stats: {},
+    achievements: [],
+    outfits: {},
     losses: {},
     commander: {
       level: 1,
@@ -64,6 +67,10 @@ function sanitizeNumberMap(
     }
   }
   return result;
+}
+
+function sanitizeStrings(raw: unknown): string[] {
+  return Array.isArray(raw) ? raw.filter((id): id is string => typeof id === 'string') : [];
 }
 
 function sanitizeInventory(raw: unknown): ItemInstance[] {
@@ -137,7 +144,6 @@ export function migrateSaveState(raw: unknown, nowTimestamp: number = Date.now()
 
   const rawSettings = isRecord(raw['settings']) ? raw['settings'] : {};
   const rawDaily = isRecord(raw['daily']) ? raw['daily'] : {};
-  const rawClaimed = Array.isArray(rawDaily['claimed']) ? rawDaily['claimed'] : [];
   const inventory = sanitizeInventory(raw['inventory']);
   const totalRunsCompleted = Math.floor(toFiniteNonNegative(raw['totalRunsCompleted'], 0));
   const rawCommander = isRecord(raw['commander']) ? raw['commander'] : {};
@@ -155,6 +161,13 @@ export function migrateSaveState(raw: unknown, nowTimestamp: number = Date.now()
     towerBest: Math.floor(toFiniteNonNegative(raw['towerBest'], 0)),
     commanderId: typeof raw['commanderId'] === 'string' ? raw['commanderId'] : defaults.commanderId,
     challenge: sanitizeChallenge(raw['challenge']),
+    stats: sanitizeNumberMap(raw['stats'], {}),
+    achievements: sanitizeStrings(raw['achievements']),
+    outfits: Object.fromEntries(
+      Object.entries(isRecord(raw['outfits']) ? raw['outfits'] : {}).filter(
+        (entry): entry is [string, string] => typeof entry[1] === 'string',
+      ),
+    ),
     losses: sanitizeNumberMap(raw['losses'], {}, 1),
     commander: {
       level: Math.max(1, Math.floor(toFiniteNonNegative(rawCommander['level'], 1))),
@@ -177,7 +190,7 @@ export function migrateSaveState(raw: unknown, nowTimestamp: number = Date.now()
     daily: {
       dayKey: typeof rawDaily['dayKey'] === 'string' ? rawDaily['dayKey'] : '',
       progress: sanitizeNumberMap(rawDaily['progress'], {}),
-      claimed: rawClaimed.filter((id): id is string => typeof id === 'string'),
+      claimed: sanitizeStrings(rawDaily['claimed']),
     },
     collection: recordItems(sanitizeCollection(raw['collection']), inventory),
     formation: sanitizeFormation(raw['formation']),

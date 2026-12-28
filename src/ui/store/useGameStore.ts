@@ -1,6 +1,8 @@
 import { create } from 'zustand';
+import { addStat, claimAchievement, countFeats, newlyDone, winKey } from '../../core/achievements';
 import { challengeFor, recordChallenge } from '../../core/challenge';
 import { chooseCommander } from '../../core/commanders';
+import { chooseOutfit } from '../../core/outfits';
 import { recordItems, recordUnits } from '../../core/collection';
 import {
   createUniqueIdGenerator,
@@ -38,7 +40,9 @@ import type {
   TutorialSignal,
 } from '../../core/types';
 import {
+  ACHIEVEMENTS,
   CHALLENGE_CONFIG,
+  FEAT_LIMITS,
   COMMANDERS,
   ENHANCE_CONFIG,
   FUSION_CONFIG,
@@ -164,6 +168,10 @@ interface GameStoreState {
   chooseCommander: (id: string) => void;
   checkIdleRewards: () => void;
   claimIdle: () => void;
+  /** Adds to a lifetime counter. */
+  addStat: (key: string) => void;
+  claimAchievement: (id: string) => void;
+  chooseOutfit: (commanderId: string, outfitId: string) => void;
   commitSave: (next: SaveState) => void;
   /** Replaces the progress with the one in a save code. Returns false, changing nothing, for a bad code. */
   restoreSave: (code: string) => boolean;
@@ -250,7 +258,19 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
     return true;
   },
 
+  addStat: (key) => get().commitSave(addStat(get().saveState, key)),
+
+  claimAchievement: (id) => {
+    const next = claimAchievement(get().saveState, id, ACHIEVEMENTS);
+    if (next) get().commitSave(next);
+  },
+
+  chooseOutfit: (commanderId, outfitId) => {
+    get().commitSave(chooseOutfit(get().saveState, commanderId, outfitId, ACHIEVEMENTS));
+  },
+
   commitSave: (next) => {
+    const done = newlyDone(get().saveState, next, ACHIEVEMENTS);
     const saveState: SaveState = {
       ...next,
       collection: recordItems(next.collection, next.inventory),
@@ -261,6 +281,7 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
     saveAdapter.save(saveState);
     set({ saveState });
     EventBus.emit('save:updated', { saveState });
+    for (const { nameKey } of done) get().pushToast(t('achievement.doneToast', { name: t(nameKey) }), 'loot');
   },
 
   openHub: (tab, itemId) =>
@@ -339,6 +360,7 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
   },
 
   trackQuest: (metric, amount = 1) => {
+    get().addStat(metric);
     get().refreshQuests();
     const { saveState, commitSave, pushToast } = get();
     const daily = recordQuestProgress(saveState.daily, metric, amount, QUEST_CONFIG);
@@ -632,8 +654,10 @@ export function bindGameEvents(): () => void {
     EventBus.on('combat:started', ({ isBoss }) => {
       teach(isBoss ? 'boss' : 'fought');
     }),
-    EventBus.on('combat:ended', ({ victory, isBoss }) => {
+    EventBus.on('combat:ended', (outcome) => {
+      const { victory, isBoss } = outcome;
       if (victory) track(isBoss ? 'bossesBeaten' : 'campsCleared');
+      for (const feat of countFeats(outcome, FEAT_LIMITS)) useGameStore.getState().addStat(feat);
     }),
     EventBus.on('world:chestOpened', () => track('chestsOpened')),
     EventBus.on('draft:selected', () => track('draftsPicked')),
@@ -653,7 +677,7 @@ export function bindGameEvents(): () => void {
         const { dayKey, score } = summary.challenge;
         const state = useGameStore.getState();
         const result = recordChallenge(state.saveState, dayKey, score, summary.victory, CHALLENGE_CONFIG);
-        state.commitSave(result.saveState);
+        state.commitSave(result.gold > 0 ? addStat(result.saveState, 'challengesWon') : result.saveState);
         useGameStore.setState({ runEnded: { ...summary, gold: result.gold, commanderExp: 0, challenge: { dayKey, score, isRecord: result.isRecord } } });
         return;
       }
@@ -695,7 +719,9 @@ export function bindGameEvents(): () => void {
     }),
     EventBus.on('run:checkpoint', ({ snapshot }) => runStorage.save(snapshot)),
     EventBus.on('stage:completed', ({ stageId, tier, goldEarned, expEarned }) => {
-      useGameStore.getState().recordStageCompletion(stageId, tier, goldEarned, expEarned);
+      const { recordStageCompletion, runState } = useGameStore.getState();
+      recordStageCompletion(stageId, tier, goldEarned, expEarned);
+      if (runState) useGameStore.getState().addStat(winKey(runState.commanderId));
     }),
     EventBus.on('combat:started', () => useGameStore.setState({ fightReport: null, reportOpen: false })),
     EventBus.on('combat:report', ({ report }) => useGameStore.setState({ fightReport: report })),

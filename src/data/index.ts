@@ -1,3 +1,4 @@
+import achievementsJson from './achievements.json';
 import challengeJson from './challenge.json';
 import commandersJson from './commanders.json';
 import unitsJson from './units.json';
@@ -19,7 +20,10 @@ import vfxJson from './vfx.json';
 import type {
   RunContent,
   ActiveSkillDefinition,
+  AchievementDefinition,
   ChallengeConfig,
+  FeatLimits,
+  OutfitDefinition,
   CommanderDefinition,
   EnemyArchetype,
   EventsConfigFile,
@@ -149,6 +153,16 @@ export const ENEMY_MAP: Record<string, EnemyArchetype> = Object.fromEntries(
 );
 
 export const MUSIC_CONFIG = musicJson as unknown as MusicConfig;
+export const FEAT_LIMITS: FeatLimits = achievementsJson.limits;
+export const ACHIEVEMENTS: AchievementDefinition[] = achievementsJson.achievements.map((entry) => ({
+  ...(entry as AchievementDefinition),
+  nameKey: `achievement.${entry.id}.name`,
+  descriptionKey: `achievement.${entry.id}.desc`,
+}));
+export const OUTFITS: OutfitDefinition[] = achievementsJson.outfits.map((outfit) => ({
+  ...outfit,
+  nameKey: `outfit.${outfit.id}`,
+}));
 export const CHALLENGE_CONFIG = challengeJson as unknown as ChallengeConfig;
 export const TOWER_CONFIG = towerJson.config as unknown as TowerConfig;
 /** The arena of the endless tower; not one of the campaign's STAGES. */

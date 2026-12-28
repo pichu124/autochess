@@ -1,9 +1,11 @@
 import React, { useEffect, useMemo } from 'react';
 import { commanderOf } from '../../core/commanders';
 import { getRunExpForNextLevel } from '../../core/progression';
+import { countClaimableAchievements } from '../../core/achievements';
 import { countClaimableQuests } from '../../core/quests';
 import { getHighestSelectableTier } from '../../core/tiers';
 import {
+  ACHIEVEMENTS,
   COMMANDERS,
   SKILL_MAP,
   ENEMY_MAP,
@@ -47,7 +49,9 @@ export function HUD(): React.ReactElement {
   const openHub = useGameStore((s) => s.openHub);
   const saveState = useGameStore((s) => s.saveState);
   const hubBadge =
-    saveState.commander.talentPoints + countClaimableQuests(saveState.daily, QUEST_CONFIG);
+    saveState.commander.talentPoints +
+    countClaimableQuests(saveState.daily, QUEST_CONFIG) +
+    countClaimableAchievements(saveState, ACHIEVEMENTS);
 
   const stageId = runState?.stageId ?? 'stage_1';
   const stage = STAGE_MAP[stageId] ?? STAGE_MAP['stage_1']!;

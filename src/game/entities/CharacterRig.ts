@@ -4,7 +4,7 @@ import { BONES, poseRig, type PlayingClip, type RigPose } from '../../core/rigPo
 import type { BoneName, RigClipId, RigClipKey, RigProfile, StarLevel } from '../../core/types';
 import { RIG_CONFIG } from '../../data';
 import { RIG_PADDING } from '../art';
-import { rigShape, rigTextureKey } from '../textures/artTextures';
+import { plainKey, rigShape, rigTextureKey } from '../textures/artTextures';
 
 /** Scene event that moves every character forward by the given seconds. Stops while the game is paused. */
 export const RIG_TICK = 'rig:tick';
@@ -60,7 +60,7 @@ export class CharacterRig {
     this.scene = scene;
     this.key = key;
     this.size = size;
-    this.profile = RIG_CONFIG.profiles[key] ?? DEFAULT_PROFILE;
+    this.profile = RIG_CONFIG.profiles[plainKey(key)] ?? DEFAULT_PROFILE;
     this.view = scene.add.container(0, 0);
     this.pose = poseRig(this.profile, { timeSec: this.timeOffset, walk: 0, stepPhase: 0, clips: [] });
     this.setLook(size, star);
@@ -88,7 +88,7 @@ export class CharacterRig {
     } else {
       // One-piece art: move it as a body standing on its feet.
       this.viewBox = 128;
-      const image = this.scene.add.image(0, 0, this.key).setOrigin(0.5, 0.92).setDisplaySize(128, 128);
+      const image = this.scene.add.image(0, 0, plainKey(this.key)).setOrigin(0.5, 0.92).setDisplaySize(128, 128);
       this.parts = [{ image, bone: 'body', x: 0, y: 128 * 0.42 }];
     }
     this.view.add(this.parts.map((part) => part.image));

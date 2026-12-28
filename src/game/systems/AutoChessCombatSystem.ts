@@ -1211,6 +1211,8 @@ export class AutoChessCombatSystem {
     EventBus.emit('combat:report', { report: this.tally.report({ isBoss, victory, seconds: this.fightSec }) });
     this.clearVisuals();
     this.commander?.dropShield();
+    const squadSize = this.squad.length;
+    const fallen = this.squad.filter((unit) => !unit.alive).length;
     for (const unit of this.squad) {
       unit.closeFight();
       unit.setHasteAura(false);
@@ -1227,7 +1229,7 @@ export class AutoChessCombatSystem {
       enemiesAlive: 0,
       enemiesTotal: 0,
     });
-    EventBus.emit('combat:ended', { campId, victory, isBoss });
+    EventBus.emit('combat:ended', { campId, victory, isBoss, fallen, squadSize });
     this.callbacks.onCombatEnded(campId, victory, isBoss);
   }
 

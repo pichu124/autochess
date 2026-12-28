@@ -1,8 +1,52 @@
 import React, { useState } from 'react';
 import { commanderOf, isCommanderUnlocked } from '../../core/commanders';
-import { COMMANDERS, SKILL_MAP, t } from '../../data';
+import { isOutfitUnlocked, outfitOf } from '../../core/outfits';
+import { ACHIEVEMENTS, COMMANDERS, OUTFITS, SKILL_MAP, t } from '../../data';
 import { useGameStore } from '../store/useGameStore';
+import { CommanderPortrait } from './CommanderPortrait';
 import { SpriteArt } from './SpriteArt';
+
+/** Colours for one Commander. A locked one tells how to get it. */
+function OutfitRow({ commanderId }: { commanderId: string }): React.ReactElement {
+  const saveState = useGameStore((s) => s.saveState);
+  const choose = useGameStore((s) => s.chooseOutfit);
+  const [lockedId, setLockedId] = useState<string | null>(null);
+  const worn = outfitOf(saveState, commanderId, OUTFITS);
+  const source = ACHIEVEMENTS.find((entry) => entry.outfitId !== undefined && entry.outfitId === lockedId);
+
+  return (
+    <div className="space-y-1">
+      <div className="flex items-center gap-1.5">
+        <span className="mr-1 text-[11px] text-slate-300">{t('outfit.title')}</span>
+        {OUTFITS.map((outfit) => {
+          const unlocked = isOutfitUnlocked(outfit.id, saveState, ACHIEVEMENTS);
+          return (
+            <button
+              key={outfit.id}
+              type="button"
+              id={`btn-outfit-${outfit.id}`}
+              aria-label={t(outfit.nameKey)}
+              aria-pressed={outfit.id === worn.id}
+              onClick={() => {
+                setLockedId(unlocked ? null : outfit.id);
+                choose(commanderId, outfit.id);
+              }}
+              className={`flex h-8 w-8 items-center justify-center rounded-full border-2 text-[11px] ${
+                outfit.id === worn.id ? 'border-white' : 'border-[#334155]'
+              } ${unlocked ? '' : 'opacity-50'}`}
+              style={{ backgroundColor: outfit.color }}
+            >
+              {!unlocked && <span className="h-0.5 w-5 -rotate-45 rounded bg-slate-950" />}
+            </button>
+          );
+        })}
+      </div>
+      <p className="text-[11px] text-slate-400">
+        {source ? t('outfit.locked', { name: t(source.nameKey) }) : t(worn.nameKey)}
+      </p>
+    </div>
+  );
+}
 
 /** Who leads the next run, and what they can do. */
 export function CommanderPicker(): React.ReactElement {
@@ -38,9 +82,8 @@ export function CommanderPicker(): React.ReactElement {
               }`}
               style={{ borderColor: isChosen ? commander.color : '#334155' }}
             >
-              <SpriteArt
-                artKey={commander.textureKey}
-                color={commander.color}
+              <CommanderPortrait
+                commander={commander}
                 className={`h-16 w-16 ${unlocked ? '' : 'opacity-40 grayscale'}`}
               />
               <span className="text-[11px] font-bold text-slate-100">{t(commander.nameKey)}</span>
@@ -51,6 +94,7 @@ export function CommanderPicker(): React.ReactElement {
           );
         })}
       </div>
+      {isCommanderUnlocked(shown, highestStageCleared) && <OutfitRow commanderId={shown.id} />}
       <p className="text-[11px] leading-relaxed text-slate-300">{t(shown.descriptionKey)}</p>
       <ul className="space-y-1">
         {shown.skills.map((id) => {

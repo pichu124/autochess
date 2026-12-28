@@ -33,6 +33,7 @@ import {
   challengeStage,
   starterUnits,
 } from '../../core/challenge';
+import { outfitOf } from '../../core/outfits';
 import { commanderOf } from '../../core/commanders';
 import { NO_RUN_EFFECTS, collectRunEffects } from '../../core/runEffects';
 import { equipGear, gearEffects, gearModifiers, reclaimLostGear, rollFragment, unequipGear } from '../../core/gear';
@@ -96,6 +97,7 @@ import {
   ITEM_TEMPLATE_MAP,
   ITEM_TEMPLATES,
   PASSIVE_TALENTS,
+  OUTFITS,
   PROGRESSION_CONFIG,
   RUN_VARIATION_CONFIG,
   SHOP_CONFIG,
@@ -123,6 +125,7 @@ import { RIG_TICK } from '../entities/CharacterRig';
 import { TerrainSystem } from '../systems/TerrainSystem';
 import { WorldScenery } from '../systems/WorldScenery';
 import { AutoUnit } from '../entities/AutoUnit';
+import { dressCommander } from '../textures/artTextures';
 import { Commander } from '../entities/Commander';
 import { Enemy, type EnemyScaling } from '../entities/Enemy';
 import { LootDrop } from '../entities/LootDrop';
@@ -430,7 +433,8 @@ export class ExploreCombatScene extends Phaser.Scene {
     });
 
     // Entities
-    this.commander = new Commander(this, this.stage.spawnPoint.x, this.stage.spawnPoint.y, this.computeCommanderStats(), this.leader.textureKey);
+    const look = dressCommander(this, this.leader, outfitOf(this.saveState, this.leader.id, OUTFITS));
+    this.commander = new Commander(this, this.stage.spawnPoint.x, this.stage.spawnPoint.y, this.computeCommanderStats(), look);
     this.commander.onFatal = () => this.usePhoenix();
     this.syncSquadVisuals();
     this.spawnCamps();

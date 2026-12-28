@@ -1,8 +1,9 @@
 import React, { useEffect, useState } from 'react';
+import { countClaimableAchievements } from '../../core/achievements';
 import type { GameSettings } from '../../core/types';
 import { getCommanderExpForNextLevel } from '../../core/progression';
 import { countClaimableQuests } from '../../core/quests';
-import { PROGRESSION_CONFIG, QUEST_CONFIG, t } from '../../data';
+import { ACHIEVEMENTS, PROGRESSION_CONFIG, QUEST_CONFIG, t } from '../../data';
 import { useInstall } from '../install';
 import { type HubTab, useGameStore } from '../store/useGameStore';
 import { BackupPanel } from './BackupPanel';
@@ -22,6 +23,7 @@ export function HubModal(): React.ReactElement | null {
   const closeHub = useGameStore((s) => s.closeHub);
   const commander = useGameStore((s) => s.saveState.commander);
   const claimable = useGameStore((s) => countClaimableQuests(s.saveState.daily, QUEST_CONFIG));
+  const goals = useGameStore((s) => countClaimableAchievements(s.saveState, ACHIEVEMENTS));
   const settings = useGameStore((s) => s.saveState.settings);
   const toggleSetting = useGameStore((s) => s.toggleSetting);
 
@@ -36,7 +38,7 @@ export function HubModal(): React.ReactElement | null {
 
   const badges: Partial<Record<HubTab, number>> = {
     talents: commander.talentPoints,
-    quests: claimable,
+    quests: claimable + goals,
   };
 
   const expNeeded = getCommanderExpForNextLevel(commander.level, PROGRESSION_CONFIG);

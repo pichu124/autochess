@@ -1,6 +1,7 @@
 import React from 'react';
 import { getDailyQuests, isQuestDone } from '../../core/quests';
 import { ITEM_RARITIES, QUEST_CONFIG, t } from '../../data';
+import { AchievementList } from './AchievementList';
 import { useGameStore } from '../store/useGameStore';
 
 export function QuestTab(): React.ReactElement {
@@ -54,6 +55,7 @@ export function QuestTab(): React.ReactElement {
           </div>
         );
       })}
+      <AchievementList />
     </div>
   );
 }

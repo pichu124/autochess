@@ -292,6 +292,7 @@ export type CommanderSkillEffect =
   | 'freeze_nova';
 
 export interface CommanderDefinition {
+  cloth: ClothColor;
   id: string;
   nameKey: string;
   descriptionKey: string;
@@ -1036,6 +1037,53 @@ export type QuestMetric =
   | 'itemsEnhanced'
   | 'draftsPicked';
 
+/** Feats noticed at the end of a fight. */
+export type FeatMetric = 'flawlessBosses' | 'smallSquadBosses';
+
+export interface FeatLimits {
+  /** Largest squad that still counts as small. */
+  smallSquad: number;
+}
+
+export interface AchievementDefinition {
+  id: string;
+  nameKey: string;
+  descriptionKey: string;
+  metric:
+    | QuestMetric
+    | FeatMetric
+    | 'challengesWon'
+    | 'commandersWon'
+    | 'towerBest'
+    | 'highestStageCleared'
+    | 'highestTierCleared';
+  target: number;
+  rewardGold: number;
+  outfitId?: string;
+}
+
+/** Which colour of a picture is cloth, in degrees around the colour wheel. */
+export interface ClothColor {
+  hue: number;
+  range: number;
+}
+
+export interface OutfitDye {
+  hue: number;
+  /** Factors on the cloth's own values, so folds stay visible. */
+  saturation: number;
+  lightness: number;
+}
+
+export interface OutfitDefinition {
+  id: string;
+  nameKey: string;
+  /** Swatch in the menu. */
+  color: string;
+  /** Null keeps the colours of the model. */
+  dye: OutfitDye | null;
+}
+
 export interface QuestDefinition {
   id: string;
   metric: QuestMetric;
@@ -1353,6 +1401,12 @@ export interface SaveState {
   /** Who leads the next run. */
   commanderId: string;
   challenge: ChallengeState;
+  /** Lifetime counters behind the achievements. */
+  stats: Record<string, number>;
+  /** Achievements whose reward was taken. */
+  achievements: string[];
+  /** Outfit by Commander. */
+  outfits: Record<string, string>;
   /** Losses in a row by stage and tier. */
   losses: Record<string, number>;
   commander: CommanderSaveState;

@@ -526,3 +526,48 @@ describe('daily challenge', () => {
     expect(useGameStore.getState().saveState.losses).toEqual({});
   });
 });
+
+describe('achievements', () => {
+  let unbind: () => void;
+  beforeEach(() => {
+    unbind = bindGameEvents();
+  });
+  afterEach(() => {
+    unbind();
+    useGameStore.setState({ runState: null, runEnded: null });
+  });
+
+  it('counts deeds and feats, and announces a finished one', () => {
+    seed({ tutorialDone: true });
+    EventBus.emit('combat:ended', { campId: 'x', victory: true, isBoss: true, fallen: 0, squadSize: 5 });
+    const { saveState, toasts } = useGameStore.getState();
+    expect(saveState.stats).toMatchObject({ bossesBeaten: 1, flawlessBosses: 1 });
+    expect(saveState.stats['smallSquadBosses']).toBeUndefined();
+    expect(toasts.some((toast) => toast.text.includes('Khởi Đầu Rực Rỡ'))).toBe(true);
+  });
+
+  it('remembers with whom a stage was won', () => {
+    seed();
+    useGameStore.setState({ runState: { ...makeRun(['forest_ranger']), commanderId: 'grove' } });
+    EventBus.emit('stage:completed', { stageId: 'stage_1', tier: 0, goldEarned: 1, expEarned: 1 });
+    expect(useGameStore.getState().saveState.stats).toEqual({ win_grove: 1 });
+  });
+
+  it('counts a won challenge once a day', () => {
+    seed({ highestStageCleared: 1 });
+    const win = { victory: true, stageId: 'stage_1', tier: 0, gold: 0, commanderExp: 0, campsCleared: 4, totalCamps: 4, challenge: { dayKey: getDayKey(NOW), score: 900 } };
+    EventBus.emit('run:ended', win);
+    EventBus.emit('run:ended', win);
+    expect(useGameStore.getState().saveState.stats['challengesWon']).toBe(1);
+  });
+
+  it('gives gold and an outfit that can then be worn', () => {
+    seed({ towerBest: 10 });
+    useGameStore.getState().chooseOutfit('knight', 'jade');
+    expect(useGameStore.getState().saveState.outfits).toEqual({});
+    useGameStore.getState().claimAchievement('tower_10');
+    useGameStore.getState().chooseOutfit('knight', 'jade');
+    expect(useGameStore.getState().saveState.outfits).toEqual({ knight: 'jade' });
+    expect(useGameStore.getState().saveState.commander.gold).toBeGreaterThan(0);
+  });
+});
