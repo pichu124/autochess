@@ -21,6 +21,7 @@ import {
   autoDeployUpToLimit,
   buyShopUnit,
   createInitialShop,
+  recruitUnit,
   rerollShop,
   togglePinned,
   toggleSlotLock,
@@ -83,10 +84,12 @@ import type {
   TowerProgress,
   UnitDefinition,
   UnitInstance,
+  WorldEventChoice,
   WorldEventDefinition,
   WorldEventPoint,
+  WorldEventReward,
 } from '../../core/types';
-import { canAffordChoice, resolveEventChoice } from '../../core/worldEvents';
+import { arriveFollowUps, canAffordChoice, resolveEventChoice } from '../../core/worldEvents';
 import {
   CHALLENGE_CONFIG,
   COMMANDERS,
@@ -160,6 +163,15 @@ interface CampRuntime {
   enemies: Enemy[];
   cleared: boolean;
   inAggro: boolean;
+}
+
+/** A fight on the way, with whatever winning it brings. */
+interface ExtraFight {
+  id: string;
+  x: number;
+  y: number;
+  enemies: Enemy[];
+  won: () => void;
 }
 
 interface ChestRuntime {
@@ -271,6 +283,7 @@ export class ExploreCombatScene extends Phaser.Scene {
   private shrines: ShrineRuntime[] = [];
   private worldEvents: EventRuntime[] = [];
   private openEvent: EventRuntime | null = null;
+  private extraFight: ExtraFight | null = null;
   /** Absent in the tower, except on a boss floor. */
   private bossZone: BossRuntime | null = null;
   private minions: Enemy[] = [];
@@ -357,6 +370,7 @@ export class ExploreCombatScene extends Phaser.Scene {
     this.shrines = [];
     this.worldEvents = [];
     this.openEvent = null;
+    this.extraFight = null;
     this.squad = [];
     this.lootDrops = [];
     this.unsubscribers = [];
@@ -629,6 +643,9 @@ export class ExploreCombatScene extends Phaser.Scene {
       chest.opened = true;
       chest.sprite.setTexture('world_chest_open');
       chest.glow.setVisible(false);
+    }
+    for (const { id, eventId, at } of runState.followUps ?? []) {
+      if (at) this.placeWorldEvent({ id, eventId, ...at });
     }
     for (const event of this.worldEvents) {
       if (runState.resolvedEventIds.includes(event.point.id)) this.closeWorldEvent(event);
@@ -1489,30 +1506,28 @@ export class ExploreCombatScene extends Phaser.Scene {
   }
 
   private spawnWorldEvents(): void {
-    for (const point of this.eventPoints) {
-      const def = WORLD_EVENT_MAP[point.eventId];
-      if (!def) continue;
-      const color = Phaser.Display.Color.HexStringToColor(def.color).color;
-      const ring = this.add.circle(point.x, point.y, 36, color, 0.14).setDepth(10);
-      ring.setStrokeStyle(2, color, 0.7);
-      const sprite = this.add
-        .image(point.x, point.y, 'world_event')
-        .setDisplaySize(44, 44)
-        .setTint(color)
-        .setDepth(24);
-      const label = this.add
-        .text(point.x, point.y - 44, t(def.nameKey), {
-          resolution: TEXT_RESOLUTION,
-          fontSize: '11px',
-          fontStyle: 'bold',
-          color: def.color,
-          stroke: '#090d16',
-          strokeThickness: 3,
-        })
-        .setOrigin(0.5)
-        .setDepth(26);
-      this.worldEvents.push({ point, def, ring, sprite, label, resolved: false, waitForExit: false });
-    }
+    for (const point of this.eventPoints) this.placeWorldEvent(point);
+  }
+
+  private placeWorldEvent(point: WorldEventPoint): void {
+    const def = WORLD_EVENT_MAP[point.eventId];
+    if (!def) return;
+    const color = Phaser.Display.Color.HexStringToColor(def.color).color;
+    const ring = this.add.circle(point.x, point.y + 8, 40, color, 0.16).setDepth(10);
+    ring.setStrokeStyle(2, color, 0.7);
+    const sprite = this.add.image(point.x, point.y - 6, `event_${def.id}`).setDisplaySize(64, 64).setDepth(24);
+    const label = this.add
+      .text(point.x, point.y - 52, t(def.nameKey), {
+        resolution: TEXT_RESOLUTION,
+        fontSize: '11px',
+        fontStyle: 'bold',
+        color: def.color,
+        stroke: '#090d16',
+        strokeThickness: 3,
+      })
+      .setOrigin(0.5)
+      .setDepth(26);
+    this.worldEvents.push({ point, def, ring, sprite, label, resolved: false, waitForExit: false });
   }
 
   private updateWorldEvents(): void {
@@ -1550,6 +1565,43 @@ export class ExploreCombatScene extends Phaser.Scene {
       return;
     }
 
+    if (choice.fight) {
+      this.startEventFight(event, choice, choice.fight);
+      return;
+    }
+    this.settleEvent(event, choice);
+  }
+
+  /** The reward waits until these enemies are beaten; until then the event stays open. */
+  private startEventFight(event: EventRuntime, choice: WorldEventChoice, spawns: readonly CampEnemySpawn[]): void {
+    const { x, y } = event.point;
+    const index = Math.min(this.runState.clearedCampIds.length, this.stage.camps.length - 1);
+    const scaling = this.campScaling(Math.max(0, index));
+    const who = spawns.flatMap(({ archetypeId, count }) => Array.from({ length: count }, () => ENEMY_MAP[archetypeId]!));
+    const enemies = who.map((arch, i) => new Enemy(this, arch, x + (i - (who.length - 1) / 2) * MARCH_GAP, y - 70, scaling, i * 1.4, false));
+    EventBus.emit('world:toast', { text: t('event.fight'), tone: 'warning' });
+    this.startExtraFight({ id: event.point.id, x, y, enemies, won: () => this.settleEvent(event, choice) });
+  }
+
+  /** A fight that is neither a camp nor the boss of the stage. */
+  private startExtraFight(fight: ExtraFight): void {
+    this.extraFight = fight;
+    const { id, x, y, enemies } = fight;
+    this.fog.lightArea(x, y, ARENA_LIGHT_RADIUS);
+    this.combat.startCombat({
+      commander: this.commander,
+      campId: id,
+      isBoss: false,
+      arenaX: x,
+      arenaY: y,
+      mapWidth: this.stage.mapWidth,
+      mapHeight: this.stage.mapHeight,
+      squad: this.squad,
+      enemies,
+    });
+  }
+
+  private settleEvent(event: EventRuntime, choice: WorldEventChoice): void {
     this.closeWorldEvent(event);
     EventBus.emit('quest:progress', { metric: 'eventsResolved' });
 
@@ -1580,28 +1632,71 @@ export class ExploreCombatScene extends Phaser.Scene {
       );
       this.dropItem(item, event.point.x, event.point.y);
     }
+    if (reward.fragments) this.dropFragments(reward.fragments, event.point.x, event.point.y);
+    if (reward.relic) this.pendingRelics += 1;
+    if (reward.followUp) {
+      const { eventId, camps } = reward.followUp;
+      const promised = { id: `event_${eventId}`, eventId, dueAtCamps: this.runState.clearedCampIds.length + camps };
+      this.runState = { ...this.runState, followUps: [...(this.runState.followUps ?? []), promised] };
+    }
 
     EventBus.emit('world:toast', {
       text: outcome.success
         ? choice.successPct === undefined
-          ? t(choice.labelKey)
+          ? t(choice.resultKey ?? choice.labelKey)
           : t('event.successToast', { name: t(event.def.nameKey) })
-        : t('event.failToast', { name: t(event.def.nameKey), pct: outcome.hpCostPct }),
+        : t(outcome.hpCostPct > 0 ? 'event.failToast' : 'event.lostToast', { name: t(event.def.nameKey), pct: outcome.hpCostPct }),
       tone: outcome.success ? 'loot' : 'warning',
     });
 
+    if (reward.unitCost || reward.copyUnit) this.welcomeUnit(reward);
     this.syncSquadVisuals();
     const levels = reward.exp ? this.gainRunExp(reward.exp) : 0;
     this.emitRunState();
     this.emitTelemetry(null, false);
-    this.queueDrafts(levels);
+    this.pendingDraftLevels += levels;
+    if ((levels > 0 || reward.relic) && !this.isDraftPaused) this.openNextDraft();
+  }
+
+  /** Someone joins the squad for free, or leaves their price when the bench is full. */
+  private welcomeUnit({ unitCost, copyUnit }: WorldEventReward): void {
+    const { roster, maxSquadSlots } = this.runState;
+    const cost = Math.min(unitCost ?? 0, Math.max(...this.unitPool.map((unit) => unit.cost)));
+    const pool = copyUnit ? roster.filter(({ deployed }) => deployed).flatMap(({ definitionId }) => UNIT_MAP[definitionId] ?? []) : this.unitPool.filter((unit) => unit.cost === cost);
+    const unit = pool[Math.floor(Math.random() * pool.length)];
+    if (!unit) return;
+    const name = t(unit.nameKey);
+    const joined = recruitUnit(roster, unit.id, UNIT_MAP, SHOP_CONFIG, () => `unit_${this.stage.id}_${this.nextUnitSeq++}`);
+    if (!joined) {
+      this.runState = { ...this.runState, gold: this.runState.gold + unit.cost };
+      EventBus.emit('world:toast', { text: t('event.noRoom', { name, gold: unit.cost }), tone: 'info' });
+      return;
+    }
+    const nextRoster = autoDeployUpToLimit(joined.roster, maxSquadSlots);
+    this.runState = { ...this.runState, roster: nextRoster, gearBag: reclaimLostGear(roster, nextRoster, this.runState.gearBag) };
+    for (const event of joined.merges) EventBus.emit('shop:merged', { event });
+    EventBus.emit('world:toast', { text: t('event.joined', { name }), tone: 'loot' });
+  }
+
+  /** Whoever promised to come back does so near the Commander. */
+  private bringFollowUps(): void {
+    const side = this.commander.x < this.stage.mapWidth / 2 ? 1 : -1;
+    const near = { x: this.commander.x + side * 120, y: Math.min(this.stage.mapHeight - 90, this.commander.y + 40) };
+    const { followUps, arrived } = arriveFollowUps(this.runState.followUps ?? [], this.runState.clearedCampIds.length, near);
+    if (arrived.length === 0) return;
+    this.runState = { ...this.runState, followUps };
+    for (const point of arrived) {
+      this.placeWorldEvent(point);
+      this.vfx.helperArrive(point.x, point.y, 0xfbbf24);
+      EventBus.emit('world:toast', { text: t('event.arrived', { name: t(WORLD_EVENT_MAP[point.eventId]!.nameKey) }), tone: 'loot' });
+    }
   }
 
   private closeWorldEvent(event: EventRuntime): void {
     event.resolved = true;
     event.ring.setVisible(false);
     event.label.setVisible(false);
-    event.sprite.clearTint().setAlpha(0.3);
+    event.sprite.setTint(0x64748b).setAlpha(0.45);
   }
 
   private spawnBossZone(archetypeId: string): void {
@@ -2148,6 +2243,15 @@ export class ExploreCombatScene extends Phaser.Scene {
       return;
     }
 
+    const extra = this.extraFight;
+    this.extraFight = null;
+    if (extra?.id === campId) {
+      this.cheer();
+      extra.won();
+      this.emitRunState();
+      return;
+    }
+
     const camp = this.camps.find((c) => c.def.id === campId);
     if (camp) {
       camp.cleared = true;
@@ -2179,6 +2283,7 @@ export class ExploreCombatScene extends Phaser.Scene {
 
       if (this.unlockChests()) EventBus.emit('world:toast', { text: t('combat.chestUnlocked'), tone: 'loot' });
 
+      this.bringFollowUps();
       this.siege?.waveWon();
       this.cheer();
       if (!this.siege) EventBus.emit('world:toast', { text: t('combat.victoryCamp'), tone: 'heal' });

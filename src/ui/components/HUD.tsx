@@ -256,7 +256,7 @@ export function HUD(): React.ReactElement {
               {t('hud.combat.camp', {
                 camp: tower
                   ? t('tower.floor', { floor: tower.floor })
-                  : t(stage.siege ? 'siege.wave' : 'world.camp.label', {
+                  : t(campNumber === 0 ? 'hud.combat.extra' : stage.siege ? 'siege.wave' : 'world.camp.label', {
                       num: campNumber,
                       wave: campNumber,
                       total: stage.camps.length,

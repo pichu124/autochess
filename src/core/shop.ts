@@ -456,3 +456,16 @@ export function autoDeployUpToLimit(
 
   return working;
 }
+
+/** Adds a unit that costs nothing. Null when the bench is full and it would not merge. */
+export function recruitUnit(
+  roster: readonly UnitInstance[],
+  definitionId: string,
+  unitDefs: Record<string, UnitDefinition>,
+  { benchCapacity }: ShopConfig,
+  idGenerator: () => string,
+): { roster: UnitInstance[]; merges: MergeEvent[] } | null {
+  const alike = roster.filter((unit) => unit.definitionId === definitionId && unit.star === 1).length;
+  if (alike < 2 && roster.filter((unit) => !unit.deployed).length >= benchCapacity) return null;
+  return resolveStarUpMerges([...roster, { instanceId: idGenerator(), definitionId, star: 1, deployed: false }], unitDefs);
+}

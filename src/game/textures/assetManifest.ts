@@ -8,6 +8,7 @@ import {
   SCENERY_CONFIG,
   SUMMONS,
   UNITS,
+  WORLD_EVENTS,
 } from '../../data';
 
 export type AssetCategory =
@@ -68,13 +69,6 @@ const staticEntries: AssetManifestEntry[] = [
     fallbackColor: '#10b981',
   },
   {
-    key: 'world_event',
-    category: 'world',
-    width: 44,
-    height: 44,
-    fallbackColor: '#ffffff',
-  },
-  {
     key: 'world_gate',
     category: 'world',
     width: 128,
@@ -132,6 +126,14 @@ const unitEntries: AssetManifestEntry[] = [...UNITS, ...SUMMONS].map((unit) => (
   width: 44,
   height: 44,
   fallbackColor: unit.visual.primaryColor,
+}));
+
+const eventEntries: AssetManifestEntry[] = WORLD_EVENTS.map(({ id, color }) => ({
+  key: `event_${id}`,
+  category: 'world',
+  width: 64,
+  height: 64,
+  fallbackColor: color,
 }));
 
 const enemyEntries: AssetManifestEntry[] = ENEMY_ARCHETYPES.map((enemy) => ({
@@ -209,6 +211,7 @@ export const ASSET_MANIFEST: readonly AssetManifestEntry[] = [
   ...commanderEntries,
   ...unitEntries,
   ...enemyEntries,
+  ...eventEntries,
   ...fragmentEntries,
   ...beamEntries,
   ...effectEntries,

@@ -673,6 +673,24 @@ export interface WorldEventReward {
   healPct?: number;
   itemMinRarity?: Rarity;
   squadBuffs?: StatModifier;
+  /** Gear fragments to pick up. */
+  fragments?: number;
+  /** Opens a choice of relics. */
+  relic?: boolean;
+  /** A unit of this cost joins for free. */
+  unitCost?: number;
+  /** One more of a unit in the squad joins for free. */
+  copyUnit?: boolean;
+  /** Another event that comes after this many more camps. */
+  followUp?: { eventId: string; camps: number };
+}
+
+/** An event promised by an earlier one. It has a place once it came. */
+export interface FollowUp {
+  id: string;
+  eventId: string;
+  dueAtCamps: number;
+  at?: { x: number; y: number };
 }
 
 export interface WorldEventChoice {
@@ -684,6 +702,10 @@ export interface WorldEventChoice {
   successPct?: number;
   failHpCostPct?: number;
   reward?: WorldEventReward & { gold?: number };
+  /** Enemies to beat first; the reward comes with the victory. */
+  fight?: CampEnemySpawn[];
+  /** What happened, told afterwards. */
+  resultKey?: string;
   /** Walks away; the event can be visited again. */
   leaves?: boolean;
 }
@@ -693,6 +715,7 @@ export interface WorldEventDefinition {
   nameKey: string;
   descriptionKey: string;
   color: string;
+  /** How often it is found; 0 for one that only follows from another. */
   weight: number;
   choices: WorldEventChoice[];
 }
@@ -904,6 +927,7 @@ export interface RunState {
   clearedCampIds: string[];
   openedChestIds: string[];
   resolvedEventIds: string[];
+  followUps?: FollowUp[];
   bossDefeated: boolean;
   /** Only while climbing the endless tower. */
   tower?: TowerProgress;

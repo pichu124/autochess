@@ -1,4 +1,5 @@
 import { placeTerrain } from './terrain';
+import { offeredEvents } from './worldEvents';
 import type {
   RunStage,
   RunVariationConfig,
@@ -122,7 +123,7 @@ function tryLayout(
   if (!shrines || !chests) return null;
 
   const eventPoints: WorldEventPoint[] = [];
-  for (const event of pickWeighted(events, config.eventsPerRun, rng)) {
+  for (const event of pickWeighted(offeredEvents(events), config.eventsPerRun, rng)) {
     const point = placeProp(() =>
       randomPoint(base.mapHeight / 2, base.mapHeight / 2, config.propMargin),
     );

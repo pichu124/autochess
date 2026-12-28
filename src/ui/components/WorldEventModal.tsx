@@ -1,8 +1,9 @@
 import React from 'react';
 import { canAffordChoice } from '../../core/worldEvents';
 import type { WorldEventChoice } from '../../core/types';
-import { WORLD_EVENT_MAP, t } from '../../data';
+import { ENEMY_MAP, WORLD_EVENT_MAP, t } from '../../data';
 import { EventBus } from '../../game/EventBus';
+import { SpriteArt } from './SpriteArt';
 import { useGameStore } from '../store/useGameStore';
 
 function describeCosts(choice: WorldEventChoice): string[] {
@@ -10,7 +11,11 @@ function describeCosts(choice: WorldEventChoice): string[] {
   if (choice.goldCost) costs.push(t('event.cost.gold', { gold: choice.goldCost }));
   if (choice.hpCostPct) costs.push(t('event.cost.hp', { pct: choice.hpCostPct }));
   if (choice.successPct !== undefined) {
-    costs.push(t('event.chance', { pct: choice.successPct, hp: choice.failHpCostPct ?? 0 }));
+    costs.push(t(choice.failHpCostPct ? 'event.chance' : 'event.odds', { pct: choice.successPct, hp: choice.failHpCostPct ?? 0 }));
+  }
+  if (choice.fight) {
+    const enemies = choice.fight.map(({ archetypeId, count }) => `${count} ${t(ENEMY_MAP[archetypeId]!.nameKey)}`).join(', ');
+    costs.push(t('event.cost.fight', { enemies }));
   }
   return costs;
 }
@@ -35,6 +40,7 @@ export function WorldEventModal(): React.ReactElement | null {
         style={{ borderColor: event.color }}
       >
         <div className="text-center">
+          <SpriteArt artKey={`event_${event.id}`} color={event.color} className="mx-auto mb-1 h-28 w-28" />
           <h2
             id="event-title"
             className="text-lg font-extrabold tracking-tight"
@@ -63,6 +69,9 @@ export function WorldEventModal(): React.ReactElement | null {
                   <p className="mt-0.5 text-[11px] font-semibold text-rose-300">
                     {costs.join(' · ')}
                   </p>
+                )}
+                {choice.reward?.followUp && (
+                  <p className="mt-0.5 text-[11px] font-semibold text-sky-300">{t('event.more')}</p>
                 )}
                 {!affordable && (
                   <p className="mt-0.5 text-[11px] text-slate-300">

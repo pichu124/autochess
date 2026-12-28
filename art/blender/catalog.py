@@ -11,6 +11,7 @@ import brood
 import recruits
 import scenery
 import squad
+import tales
 import trinkets
 import warden
 
@@ -200,6 +201,7 @@ PICTURES = {
     **effects.PICTURES,
     **lords.PICTURES,
     **trinkets.PICTURES,
+    **tales.PICTURES,
     **abyss.PROPS,
     **abyss.GROUND,
     **bastion.PROPS,

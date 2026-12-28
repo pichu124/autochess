@@ -1,6 +1,6 @@
 {
   "variation": {
-    "eventsPerRun": 2,
+    "eventsPerRun": 3,
     "layoutTries": 60,
     "triesPerPoint": 40,
     "campMargin": 190,
@@ -21,8 +21,19 @@
       "color": "#ef4444",
       "weight": 10,
       "choices": [
-        { "id": "offer", "labelKey": "event.blood_altar.offer", "hpCostPct": 30, "reward": { "itemMinRarity": "rare" } },
-        { "id": "leave", "labelKey": "event.leave", "leaves": true }
+        {
+          "id": "offer",
+          "labelKey": "event.blood_altar.offer",
+          "hpCostPct": 30,
+          "reward": {
+            "itemMinRarity": "rare"
+          }
+        },
+        {
+          "id": "leave",
+          "labelKey": "event.leave",
+          "leaves": true
+        }
       ]
     },
     {
@@ -32,8 +43,22 @@
       "color": "#c084fc",
       "weight": 10,
       "choices": [
-        { "id": "open", "labelKey": "event.cursed_chest.open", "successPct": 50, "failHpCostPct": 40, "reward": { "itemMinRarity": "epic" } },
-        { "id": "strip", "labelKey": "event.cursed_chest.strip", "reward": { "gold": 12 } }
+        {
+          "id": "open",
+          "labelKey": "event.cursed_chest.open",
+          "successPct": 50,
+          "failHpCostPct": 40,
+          "reward": {
+            "itemMinRarity": "epic"
+          }
+        },
+        {
+          "id": "strip",
+          "labelKey": "event.cursed_chest.strip",
+          "reward": {
+            "gold": 12
+          }
+        }
       ]
     },
     {
@@ -43,8 +68,26 @@
       "color": "#f59e0b",
       "weight": 10,
       "choices": [
-        { "id": "fury", "labelKey": "event.war_drum.fury", "reward": { "squadBuffs": { "atkPct": 25, "hpPct": -12 } } },
-        { "id": "guard", "labelKey": "event.war_drum.guard", "reward": { "squadBuffs": { "hpPct": 25, "atkPct": -8 } } }
+        {
+          "id": "fury",
+          "labelKey": "event.war_drum.fury",
+          "reward": {
+            "squadBuffs": {
+              "atkPct": 25,
+              "hpPct": -12
+            }
+          }
+        },
+        {
+          "id": "guard",
+          "labelKey": "event.war_drum.guard",
+          "reward": {
+            "squadBuffs": {
+              "hpPct": 25,
+              "atkPct": -8
+            }
+          }
+        }
       ]
     },
     {
@@ -54,9 +97,27 @@
       "color": "#fbbf24",
       "weight": 10,
       "choices": [
-        { "id": "item", "labelKey": "event.merchant.item", "goldCost": 30, "reward": { "itemMinRarity": "uncommon" } },
-        { "id": "potion", "labelKey": "event.merchant.potion", "goldCost": 12, "reward": { "healPct": 70 } },
-        { "id": "leave", "labelKey": "event.leave", "leaves": true }
+        {
+          "id": "item",
+          "labelKey": "event.merchant.item",
+          "goldCost": 30,
+          "reward": {
+            "itemMinRarity": "uncommon"
+          }
+        },
+        {
+          "id": "potion",
+          "labelKey": "event.merchant.potion",
+          "goldCost": 12,
+          "reward": {
+            "healPct": 70
+          }
+        },
+        {
+          "id": "leave",
+          "labelKey": "event.leave",
+          "leaves": true
+        }
       ]
     },
     {
@@ -66,8 +127,20 @@
       "color": "#38bdf8",
       "weight": 10,
       "choices": [
-        { "id": "learn", "labelKey": "event.old_sage.learn", "reward": { "exp": 70 } },
-        { "id": "beg", "labelKey": "event.old_sage.beg", "reward": { "gold": 25 } }
+        {
+          "id": "learn",
+          "labelKey": "event.old_sage.learn",
+          "reward": {
+            "exp": 70
+          }
+        },
+        {
+          "id": "beg",
+          "labelKey": "event.old_sage.beg",
+          "reward": {
+            "gold": 25
+          }
+        }
       ]
     },
     {
@@ -77,8 +150,430 @@
       "color": "#34d399",
       "weight": 10,
       "choices": [
-        { "id": "drink", "labelKey": "event.mana_spring.drink", "reward": { "squadBuffs": { "skillPowerPct": 25, "manaRegenPct": 25 } } },
-        { "id": "bathe", "labelKey": "event.mana_spring.bathe", "reward": { "healPct": 60 } }
+        {
+          "id": "drink",
+          "labelKey": "event.mana_spring.drink",
+          "reward": {
+            "squadBuffs": {
+              "skillPowerPct": 25,
+              "manaRegenPct": 25
+            }
+          }
+        },
+        {
+          "id": "bathe",
+          "labelKey": "event.mana_spring.bathe",
+          "reward": {
+            "healPct": 60
+          }
+        }
+      ]
+    },
+    {
+      "id": "trapped_merchant",
+      "nameKey": "event.trapped_merchant.name",
+      "descriptionKey": "event.trapped_merchant.desc",
+      "color": "#fbbf24",
+      "weight": 10,
+      "choices": [
+        {
+          "id": "rescue",
+          "labelKey": "event.trapped_merchant.rescue",
+          "fight": [
+            {
+              "archetypeId": "forest_wolf",
+              "count": 3
+            }
+          ],
+          "reward": {
+            "gold": 8,
+            "followUp": {
+              "eventId": "merchant_returns",
+              "camps": 2
+            }
+          },
+          "resultKey": "event.trapped_merchant.rescue.result"
+        },
+        {
+          "id": "ransom",
+          "labelKey": "event.trapped_merchant.ransom",
+          "goldCost": 14,
+          "reward": {
+            "followUp": {
+              "eventId": "merchant_returns",
+              "camps": 2
+            }
+          },
+          "resultKey": "event.trapped_merchant.ransom.result"
+        },
+        {
+          "id": "rob",
+          "labelKey": "event.trapped_merchant.rob",
+          "reward": {
+            "gold": 18
+          },
+          "resultKey": "event.trapped_merchant.rob.result"
+        }
+      ]
+    },
+    {
+      "id": "lost_cub",
+      "nameKey": "event.lost_cub.name",
+      "descriptionKey": "event.lost_cub.desc",
+      "color": "#a3e635",
+      "weight": 10,
+      "choices": [
+        {
+          "id": "feed",
+          "labelKey": "event.lost_cub.feed",
+          "hpCostPct": 15,
+          "reward": {
+            "followUp": {
+              "eventId": "wolf_mother",
+              "camps": 2
+            }
+          },
+          "resultKey": "event.lost_cub.feed.result"
+        },
+        {
+          "id": "ignore",
+          "labelKey": "event.lost_cub.ignore",
+          "reward": {
+            "exp": 25
+          },
+          "resultKey": "event.lost_cub.ignore.result"
+        }
+      ]
+    },
+    {
+      "id": "strange_egg",
+      "nameKey": "event.strange_egg.name",
+      "descriptionKey": "event.strange_egg.desc",
+      "color": "#f0abfc",
+      "weight": 10,
+      "choices": [
+        {
+          "id": "warm",
+          "labelKey": "event.strange_egg.warm",
+          "goldCost": 8,
+          "reward": {
+            "followUp": {
+              "eventId": "egg_hatched",
+              "camps": 2
+            }
+          },
+          "resultKey": "event.strange_egg.warm.result"
+        },
+        {
+          "id": "sell",
+          "labelKey": "event.strange_egg.sell",
+          "reward": {
+            "gold": 18
+          },
+          "resultKey": "event.strange_egg.sell.result"
+        }
+      ]
+    },
+    {
+      "id": "rival_captain",
+      "nameKey": "event.rival_captain.name",
+      "descriptionKey": "event.rival_captain.desc",
+      "color": "#fb7185",
+      "weight": 10,
+      "choices": [
+        {
+          "id": "duel",
+          "labelKey": "event.rival_captain.duel",
+          "fight": [
+            {
+              "archetypeId": "shield_guard",
+              "count": 2
+            },
+            {
+              "archetypeId": "void_wraith",
+              "count": 1
+            }
+          ],
+          "reward": {
+            "exp": 40,
+            "followUp": {
+              "eventId": "rival_friend",
+              "camps": 1
+            }
+          },
+          "resultKey": "event.rival_captain.duel.result"
+        },
+        {
+          "id": "bow",
+          "labelKey": "event.rival_captain.bow",
+          "reward": {
+            "exp": 30
+          },
+          "resultKey": "event.rival_captain.bow.result"
+        }
+      ]
+    },
+    {
+      "id": "gambler",
+      "nameKey": "event.gambler.name",
+      "descriptionKey": "event.gambler.desc",
+      "color": "#facc15",
+      "weight": 10,
+      "choices": [
+        {
+          "id": "small",
+          "labelKey": "event.gambler.small",
+          "goldCost": 10,
+          "successPct": 50,
+          "failHpCostPct": 0,
+          "reward": {
+            "gold": 22
+          }
+        },
+        {
+          "id": "big",
+          "labelKey": "event.gambler.big",
+          "goldCost": 25,
+          "successPct": 50,
+          "failHpCostPct": 0,
+          "reward": {
+            "gold": 55
+          }
+        },
+        {
+          "id": "leave",
+          "labelKey": "event.leave",
+          "leaves": true
+        }
+      ]
+    },
+    {
+      "id": "fallen_star",
+      "nameKey": "event.fallen_star.name",
+      "descriptionKey": "event.fallen_star.desc",
+      "color": "#93c5fd",
+      "weight": 9,
+      "choices": [
+        {
+          "id": "touch",
+          "labelKey": "event.fallen_star.touch",
+          "successPct": 65,
+          "failHpCostPct": 35,
+          "reward": {
+            "relic": true
+          }
+        },
+        {
+          "id": "chip",
+          "labelKey": "event.fallen_star.chip",
+          "reward": {
+            "fragments": 1
+          },
+          "resultKey": "event.fallen_star.chip.result"
+        }
+      ]
+    },
+    {
+      "id": "magic_mirror",
+      "nameKey": "event.magic_mirror.name",
+      "descriptionKey": "event.magic_mirror.desc",
+      "color": "#c4b5fd",
+      "weight": 9,
+      "choices": [
+        {
+          "id": "look",
+          "labelKey": "event.magic_mirror.look",
+          "hpCostPct": 20,
+          "reward": {
+            "copyUnit": true
+          },
+          "resultKey": "event.magic_mirror.look.result"
+        },
+        {
+          "id": "smash",
+          "labelKey": "event.magic_mirror.smash",
+          "reward": {
+            "exp": 45
+          },
+          "resultKey": "event.magic_mirror.smash.result"
+        }
+      ]
+    },
+    {
+      "id": "wandering_smith",
+      "nameKey": "event.wandering_smith.name",
+      "descriptionKey": "event.wandering_smith.desc",
+      "color": "#fdba74",
+      "weight": 10,
+      "choices": [
+        {
+          "id": "buy",
+          "labelKey": "event.wandering_smith.buy",
+          "goldCost": 16,
+          "reward": {
+            "fragments": 2
+          },
+          "resultKey": "event.wandering_smith.buy.result"
+        },
+        {
+          "id": "sharpen",
+          "labelKey": "event.wandering_smith.sharpen",
+          "reward": {
+            "squadBuffs": {
+              "atkPct": 8
+            }
+          },
+          "resultKey": "event.wandering_smith.sharpen.result"
+        }
+      ]
+    },
+    {
+      "id": "old_battlefield",
+      "nameKey": "event.old_battlefield.name",
+      "descriptionKey": "event.old_battlefield.desc",
+      "color": "#cbd5e1",
+      "weight": 10,
+      "choices": [
+        {
+          "id": "search",
+          "labelKey": "event.old_battlefield.search",
+          "fight": [
+            {
+              "archetypeId": "void_wraith",
+              "count": 3
+            }
+          ],
+          "reward": {
+            "itemMinRarity": "epic",
+            "fragments": 1
+          },
+          "resultKey": "event.old_battlefield.search.result"
+        },
+        {
+          "id": "pray",
+          "labelKey": "event.old_battlefield.pray",
+          "reward": {
+            "healPct": 60
+          },
+          "resultKey": "event.old_battlefield.pray.result"
+        }
+      ]
+    },
+    {
+      "id": "merchant_returns",
+      "nameKey": "event.merchant_returns.name",
+      "descriptionKey": "event.merchant_returns.desc",
+      "color": "#fbbf24",
+      "weight": 0,
+      "choices": [
+        {
+          "id": "relic",
+          "labelKey": "event.merchant_returns.relic",
+          "goldCost": 22,
+          "reward": {
+            "relic": true
+          }
+        },
+        {
+          "id": "legend",
+          "labelKey": "event.merchant_returns.legend",
+          "goldCost": 28,
+          "reward": {
+            "unitCost": 4
+          },
+          "resultKey": "event.merchant_returns.legend.result"
+        },
+        {
+          "id": "gift",
+          "labelKey": "event.merchant_returns.gift",
+          "reward": {
+            "fragments": 1,
+            "healPct": 40
+          },
+          "resultKey": "event.merchant_returns.gift.result"
+        }
+      ]
+    },
+    {
+      "id": "wolf_mother",
+      "nameKey": "event.wolf_mother.name",
+      "descriptionKey": "event.wolf_mother.desc",
+      "color": "#a3e635",
+      "weight": 0,
+      "choices": [
+        {
+          "id": "pack",
+          "labelKey": "event.wolf_mother.pack",
+          "reward": {
+            "squadBuffs": {
+              "attackSpeedPct": 15,
+              "atkPct": 10
+            }
+          },
+          "resultKey": "event.wolf_mother.pack.result"
+        },
+        {
+          "id": "hoard",
+          "labelKey": "event.wolf_mother.hoard",
+          "reward": {
+            "fragments": 2,
+            "gold": 10
+          },
+          "resultKey": "event.wolf_mother.hoard.result"
+        }
+      ]
+    },
+    {
+      "id": "egg_hatched",
+      "nameKey": "event.egg_hatched.name",
+      "descriptionKey": "event.egg_hatched.desc",
+      "color": "#f0abfc",
+      "weight": 0,
+      "choices": [
+        {
+          "id": "keep",
+          "labelKey": "event.egg_hatched.keep",
+          "reward": {
+            "unitCost": 3
+          },
+          "resultKey": "event.egg_hatched.keep.result"
+        },
+        {
+          "id": "free",
+          "labelKey": "event.egg_hatched.free",
+          "reward": {
+            "squadBuffs": {
+              "hpPct": 15,
+              "skillPowerPct": 15
+            }
+          },
+          "resultKey": "event.egg_hatched.free.result"
+        }
+      ]
+    },
+    {
+      "id": "rival_friend",
+      "nameKey": "event.rival_friend.name",
+      "descriptionKey": "event.rival_friend.desc",
+      "color": "#fb7185",
+      "weight": 0,
+      "choices": [
+        {
+          "id": "join",
+          "labelKey": "event.rival_friend.join",
+          "reward": {
+            "unitCost": 3
+          },
+          "resultKey": "event.rival_friend.join.result"
+        },
+        {
+          "id": "train",
+          "labelKey": "event.rival_friend.train",
+          "reward": {
+            "exp": 90
+          },
+          "resultKey": "event.rival_friend.train.result"
+        }
       ]
     }
   ]

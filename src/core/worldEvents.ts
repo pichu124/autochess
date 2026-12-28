@@ -1,4 +1,6 @@
-import type { WorldEventChoice, WorldEventOutcome } from './types';
+import type { FollowUp, WorldEventChoice, WorldEventDefinition, WorldEventOutcome, WorldEventPoint } from './types';
+
+const SIDE_BY_SIDE = 110;
 
 /** A choice needs its gold, and enough health that paying in blood leaves the Commander alive. */
 export function canAffordChoice(choice: WorldEventChoice, gold: number, hpPct = 100): boolean {
@@ -18,4 +20,25 @@ export function resolveEventChoice(
     hpCostPct: (choice.hpCostPct ?? 0) + (success ? 0 : (choice.failHpCostPct ?? 0)),
     reward,
   };
+}
+
+/** Those a player may come across; the others only follow from a choice. */
+export function offeredEvents(events: readonly WorldEventDefinition[]): WorldEventDefinition[] {
+  return events.filter(({ weight }) => weight > 0);
+}
+
+/** Gives a place to every promised event that is due and has none yet. */
+export function arriveFollowUps(
+  followUps: readonly FollowUp[],
+  campsCleared: number,
+  near: { x: number; y: number },
+): { followUps: FollowUp[]; arrived: WorldEventPoint[] } {
+  const arrived: WorldEventPoint[] = [];
+  const next = followUps.map((entry) => {
+    if (entry.at || entry.dueAtCamps > campsCleared) return entry;
+    const at = { x: near.x + arrived.length * SIDE_BY_SIDE, y: near.y };
+    arrived.push({ id: entry.id, eventId: entry.eventId, ...at });
+    return { ...entry, at };
+  });
+  return { followUps: next, arrived };
 }

@@ -612,7 +612,7 @@ export function generateProceduralTextures(scene: Phaser.Scene): void {
       drawChest(scene, entry.key, 'open', entry.width, entry.height);
     } else if (entry.key === 'world_shrine') {
       drawShrine(scene, entry);
-    } else if (entry.key === 'world_event') {
+    } else if (entry.key.startsWith('event_')) {
       drawWorldEvent(scene, entry);
     } else if (unitByKey.has(entry.key)) {
       drawUnit(scene, unitByKey.get(entry.key)!, entry);
