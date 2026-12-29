@@ -1,6 +1,7 @@
 import React, { useEffect } from 'react';
 import { COMFORT_CONFIG, t } from '../data';
 import { bindSound } from '../game/systems/SoundSystem';
+import { FightReplayModal } from './components/FightReplay';
 import { FightReportModal } from './components/FightReport';
 import { FormationPanel } from './components/FormationPanel';
 import { BossIntro } from './components/BossIntro';
@@ -77,6 +78,7 @@ export function App(): React.ReactElement {
         <WorldEventModal />
         <ScoutModal />
         <FightReportModal />
+        <FightReplayModal />
         <HubModal />
         <VillageScreen />
         <SettingsPanel />

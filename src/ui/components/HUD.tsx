@@ -5,6 +5,7 @@ import { isFeatureOpen, nextNewFeature } from '../../core/features';
 import type { FeatureId } from '../../core/types';
 import { FeatureCard } from './FeatureCard';
 import { HuntResult } from './HuntResult';
+import { ReplayButton } from './FightReplay';
 import { LossAdvice } from './LossAdvice';
 import React, { useEffect, useMemo, useState } from 'react';
 import { commanderOf } from '../../core/commanders';
@@ -643,6 +644,7 @@ export function HUD(): React.ReactElement {
               </button>
             )}
             {!runEnded.victory && !tower && !match && <LossAdvice />}
+            {!runEnded.victory && <ReplayButton />}
             {!(journey && runEnded.victory) && <button
               type="button"
               id="btn-run-retry"

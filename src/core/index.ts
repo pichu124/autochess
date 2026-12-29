@@ -18,6 +18,7 @@ export * from './features';
 export * from './quickRun';
 export * from './duos';
 export * from './plans';
+export * from './replay';
 export * from './army';
 export * from './journey';
 export * from './advice';

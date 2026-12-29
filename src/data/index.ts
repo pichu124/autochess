@@ -23,6 +23,7 @@ import goalsJson from './goals.json';
 import journeyJson from './journey.json';
 import armyJson from './army.json';
 import adviceJson from './advice.json';
+import replayJson from './replay.json';
 import plansJson from './plans.json';
 import duosJson from './duos.json';
 import quickJson from './quick.json';
@@ -48,6 +49,7 @@ import type {
   QuickConfig,
   DuoConfig,
   PlanConfig,
+  ReplayConfig,
   ArmyLists,
   AdviceId,
   FeatureDefinition,
@@ -265,6 +267,7 @@ export const RARITY_LIST: Rarity[] = ['common', 'uncommon', 'rare', 'epic', 'leg
 export { vi, t } from './i18n';
 export type { I18nKey } from './i18n';
 
+export const REPLAY_CONFIG = replayJson as ReplayConfig;
 export const DUO_CONFIG = duosJson as DuoConfig;
 export const QUICK_CONFIG: QuickConfig = quickJson;
 export const JOURNEY_CONFIG = journeyJson as JourneyConfig;

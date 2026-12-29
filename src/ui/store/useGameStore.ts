@@ -49,6 +49,7 @@ import type {
   ArmyUnit,
   FeatureId,
   FightReport,
+  FightReplay,
   DraftOption,
   GameSettings,
   IdleRewardPreview,
@@ -171,6 +172,9 @@ interface GameStoreState {
   resumeOffer: RunState | null;
   /** Of the last fight, until the next one starts. */
   fightReport: FightReport | null;
+  /** The end of the fight just lost. */
+  fightReplay: FightReplay | null;
+  replayOpen: boolean;
   reportOpen: boolean;
   shopOpen: boolean;
   /** The squad board; the game waits while it is open. */
@@ -284,6 +288,7 @@ interface GameStoreState {
   setShopOpen: (open: boolean) => void;
   setFormationOpen: (open: boolean) => void;
   setReportOpen: (open: boolean) => void;
+  setReplayOpen: (open: boolean) => void;
   pushToast: (text: string, tone: ToastMessage['tone']) => void;
   dismissToast: (id: number) => void;
   addInventoryItem: (item: ItemInstance) => void;
@@ -337,6 +342,8 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
   castsInFight: 0,
   resumeOffer: null,
   fightReport: null,
+  fightReplay: null,
+  replayOpen: false,
   reportOpen: false,
   shopOpen: false,
   formationOpen: false,
@@ -505,6 +512,8 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
   },
 
   setReportOpen: (open) => set({ reportOpen: open }),
+
+  setReplayOpen: (open) => set({ replayOpen: open }),
 
   toggleSetting: (key) => {
     const { saveState, commitSave } = get();
@@ -907,6 +916,8 @@ export function bindGameEvents(): () => void {
       useGameStore.setState({
         runEnded: null,
         fightReport: null,
+        fightReplay: null,
+        replayOpen: false,
         reportOpen: false,
         shopOpen: false,
         formationOpen: false,
@@ -1133,10 +1144,10 @@ export function bindGameEvents(): () => void {
       commitSave(next);
       pushToast(t('duo.found', { name: t(`duo.${duoId}.name`), gold: DUO_CONFIG.foundGold }), 'loot');
     }),
-    EventBus.on('combat:started', () => useGameStore.setState({ fightReport: null, reportOpen: false, castsInFight: 0 })),
+    EventBus.on('combat:started', () => useGameStore.setState({ fightReport: null, fightReplay: null, replayOpen: false, reportOpen: false, castsInFight: 0 })),
     EventBus.on('perf:progress', ({ secondsLeft }) => useGameStore.setState({ perf: { secondsLeft, report: null, device: '' } })),
     EventBus.on('perf:done', ({ report, device }) => useGameStore.setState({ perf: { secondsLeft: 0, report, device } })),
-    EventBus.on('combat:report', ({ report }) => useGameStore.setState({ fightReport: report })),
+    EventBus.on('combat:report', ({ report, replay }) => useGameStore.setState({ fightReport: report, fightReplay: replay ?? null })),
     EventBus.on('tower:floorCleared', ({ floor }) => {
       const { saveState, commitSave, pushToast } = useGameStore.getState();
       const next = applyTowerFloor(saveState, floor, TOWER_CONFIG, PROGRESSION_CONFIG);

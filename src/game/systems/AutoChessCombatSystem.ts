@@ -21,9 +21,12 @@ import { blocksFromFront, pickHealTarget } from '../../core/enemyBehavior';
 import { damageDealtMult } from '../../core/relics';
 import { goesForGate } from '../../core/siege';
 import { findDuo } from '../../core/duos';
+import { FightRecorder } from '../../core/replay';
 import { masteryOf, ultimateFor } from '../../core/mastery';
 import type {
   BossAbility,
+  ReplayActor,
+  ReplayBlame,
   EnemyBehavior,
   RelicRules,
   RunEffects,
@@ -37,7 +40,7 @@ import type {
 } from '../../core/types';
 import { pickRisen, risenFrom } from '../../core/risen';
 import { buildSummon, jumpTargets, landBehind, pickLeapTarget, strongestTargets, weakestTargets } from '../../core/roles';
-import { ARMY_CONFIG, ASSASSIN_CONFIG, BURN_CONFIG, COMMANDER_BASE_STATS, CONTROL_CONFIG, DUO_CONFIG, FORMATION_CONFIG, GEAR_CONFIG, RELIC_CONFIG, PROGRESSION_CONFIG, STAR_SCALING, SUMMON_MAP, VFX_CONFIG, t } from '../../data';
+import { ARMY_CONFIG, ASSASSIN_CONFIG, BURN_CONFIG, COMMANDER_BASE_STATS, CONTROL_CONFIG, DUO_CONFIG, REPLAY_CONFIG, FORMATION_CONFIG, GEAR_CONFIG, RELIC_CONFIG, PROGRESSION_CONFIG, STAR_SCALING, SUMMON_MAP, VFX_CONFIG, t } from '../../data';
 import { EventBus } from '../EventBus';
 import { AutoUnit } from '../entities/AutoUnit';
 import type { Gate } from '../entities/Gate';
@@ -78,6 +81,8 @@ interface EnemyBullet {
   vy: number;
   radius: number;
   damage: number;
+  /** Whose bullet it is. */
+  nameKey: string;
   lifeSec: number;
 }
 
@@ -116,6 +121,7 @@ const NEXT_GROUP_SEC = 0.8;
 
 /** Enemies a volley aims at. */
 const VOLLEY_TARGETS = 3;
+const REPLAY_UNIT_SIZE = 62;
 const MAX_DRAWN_RADIUS = 210;
 const STORM_JUMP_SEC = 0.07;
 const BLEED_TICKS = 5;
@@ -140,6 +146,10 @@ export class AutoChessCombatSystem {
   private readonly masters: MasterUltimates;
   /** When each pair may join forces again, in seconds of the fight. */
   private duoReadyAt: Record<string, number> = {};
+  private recorder = new FightRecorder(REPLAY_CONFIG);
+  private readonly foeIds = new Map<Enemy, string>();
+  /** Whose blow is landing now. */
+  private blame: ReplayBlame = { move: 'hit' };
   private scheduled: Array<{ delaySec: number; fire: () => void }> = [];
   private mapWidth = 0;
   private mapHeight = 0;
@@ -262,6 +272,8 @@ export class AutoChessCombatSystem {
     this.tally = new FightTally();
     this.firstFallSec = undefined;
     this.duoReadyAt = {};
+    this.recorder = new FightRecorder(REPLAY_CONFIG);
+    this.foeIds.clear();
     this.commander = params.commander;
     this.commanderHurtBefore = params.commander.damageTaken;
     for (const unit of params.squad) this.enlist(unit);
@@ -393,6 +405,7 @@ export class AutoChessCombatSystem {
     }
     this.projectiles = remainingProj;
     this.fightSec += dtSec;
+    if (this.recorder.isDue(this.fightSec)) this.recorder.watch(this.fightSec, this.actors());
     if (this.firstFallSec === undefined && this.squad.some((unit) => !unit.alive)) this.firstFallSec = this.fightSec;
     this.updateScheduled(dtSec);
     this.updateFires(dtSec);
@@ -626,7 +639,10 @@ export class AutoChessCombatSystem {
     }
     this.credit(by, 'dealt', hpBefore - enemy.hp);
     const back = from && by.effectiveStats.range <= MELEE_RANGE ? reflected(enemy.mutation, hpBefore - enemy.hp, by.maxHp) : 0;
-    if (back >= 1 && by.alive) this.wound(by, back);
+    if (back >= 1 && by.alive) {
+      this.blame = { nameKey: enemy.archetype.nameKey, move: 'thorns' };
+      this.wound(by, back);
+    }
     if (killed) this.callbacks.onEnemyKilled(enemy);
     return killed;
   }
@@ -714,12 +730,67 @@ export class AutoChessCombatSystem {
     this.stored = 0;
   }
 
-  /** Damage that nothing dodges or softens, such as burning ground. */
-  wound(unit: AutoUnit, damage: number, isCrit = false): void {
+  /** Burning ground. */
+  scorch(unit: AutoUnit, damage: number): void {
+    this.blame = { move: 'lava' };
+    this.wound(unit, damage);
+  }
+
+  private hitCommander(damage: number, isCrit: boolean): void {
+    const { commander } = this;
+    if (!commander?.alive) return;
+    commander.takeDamage(damage, isCrit);
+    if (!commander.alive) this.recorder.fell(this.fightSec, COMMANDER_ROW, this.blame);
+  }
+
+  private actorId(foe: Enemy): string {
+    const known = this.foeIds.get(foe) ?? `foe_${this.foeIds.size + 1}`;
+    this.foeIds.set(foe, known);
+    return known;
+  }
+
+  /** Everyone to be seen in the replay. The fallen of the player's side stay where they are. */
+  private actors(): ReplayActor[] {
+    const { commander } = this;
+    const foes = this.getAliveEnemies().map((foe) => ({
+      id: this.actorId(foe),
+      x: foe.x,
+      y: foe.y,
+      hp: foe.hp,
+      maxHp: foe.maxHp,
+      isFoe: true,
+      nameKey: foe.archetype.nameKey,
+      textureKey: foe.artKey,
+      color: foe.archetype.color,
+      star: foe.archetype.star ?? 1,
+      size: foe.archetype.radius * 2.6,
+    }));
+    const friends = this.squad.map((unit) => ({
+      id: unit.instance.instanceId,
+      x: unit.x,
+      y: unit.y,
+      hp: unit.hp,
+      maxHp: unit.maxHp,
+      isFoe: false,
+      nameKey: unit.definition.nameKey,
+      textureKey: unit.definition.visual.textureKey,
+      color: unit.definition.visual.accentColor,
+      star: unit.instance.star,
+      size: REPLAY_UNIT_SIZE,
+    }));
+    const lead: ReplayActor[] = commander
+      ? [{ id: COMMANDER_ROW, x: commander.x, y: commander.y, hp: commander.hp, maxHp: commander.maxHp, isFoe: false, nameKey: 'report.commander', textureKey: commander.textureKey, color: '#fbbf24', star: 1, size: REPLAY_UNIT_SIZE }]
+      : [];
+    return [...foes, ...friends, ...lead];
+  }
+
+  /** Damage that nothing dodges or softens. */
+  private wound(unit: AutoUnit, damage: number, isCrit = false): void {
     const before = unit.hp + unit.shield;
     unit.takeDamage(damage, isCrit);
     this.credit(unit, 'taken', before - unit.hp - unit.shield);
     if (unit.alive) return;
+    if (!unit.isHelper) this.recorder.fell(this.fightSec, unit.instance.instanceId, this.blame);
     EventBus.emit('sfx:play', { id: 'unitDown' });
 
     const effects = this.callbacks.getEffects();
@@ -774,6 +845,7 @@ export class AutoChessCombatSystem {
     const basePower = unit.effectiveStats.atk * ult.powerMultiplier * starMult * skillPowerMult * (this.weather ? elementMult(this.weather, ult.element) : 1);
 
     unit.showUltimateCallout(t(ult.nameKey));
+    if (!unit.isHelper) this.recorder.said(this.fightSec, unit.instance.instanceId, t(ult.nameKey));
     const look = VFX_CONFIG.ultimates[unit.definition.id];
     const cast = { caster: unit, target: { x: primaryTarget.x, y: primaryTarget.y }, power: basePower, look };
     if (mastery) this.masters.prepare(mastery, cast);
@@ -795,6 +867,7 @@ export class AutoChessCombatSystem {
       const struck = target.alive ? target : this.findNearestEnemy(unit.x, unit.y);
       if (!struck || !unit.alive || !partner.alive) return;
       partner.showUltimateCallout(t(`duo.${duo.id}.name`));
+      this.recorder.said(this.fightSec, partner.instance.instanceId, t(`duo.${duo.id}.name`));
       const cast = { caster: unit, target: { x: struck.x, y: struck.y }, power, look: duo };
       this.vfx.duoFlash(unit, partner, cast.target, duo);
       this.masters.prepare(duo.strike, cast);
@@ -1156,6 +1229,7 @@ export class AutoChessCombatSystem {
 
   private performEnemyAttack(enemy: Enemy, targetUnit: AutoUnit | null, commander: Commander): void {
     const dealHit = () => {
+      this.blame = { nameKey: enemy.archetype.nameKey, move: 'hit' };
       if (targetUnit && targetUnit.alive) {
         const covered = enemy.range > MELEE_RANGE && isCovered(targetUnit, this.fighters.filter((u) => u.alive));
         const dmg = computeMitigatedDamage(
@@ -1169,7 +1243,7 @@ export class AutoChessCombatSystem {
           this.hurtEnemy(enemy, (dmg * targetUnit.gear.thornsPct) / 100, false, targetUnit);
         }
       } else if (commander.alive) {
-        commander.takeDamage(enemy.atk, false);
+        this.hitCommander(enemy.atk, false);
       }
     };
 
@@ -1221,6 +1295,8 @@ export class AutoChessCombatSystem {
     const { effect, power, radius, holdSec, targets } = skill;
     this.vfx.ring(foe.x, foe.y, foe.archetype.radius * 2, color, 320);
     foe.showCallout(t(skill.nameKey));
+    this.recorder.said(this.fightSec, this.actorId(foe), t(skill.nameKey));
+    this.blame = { nameKey: foe.archetype.nameKey, move: 'skill' };
 
     if (effect === 'aoe_heal') {
       for (const friend of this.getAliveEnemies()) {
@@ -1270,13 +1346,14 @@ export class AutoChessCombatSystem {
       isCancelled: () => !bomb.alive || bomb.stunRemainingSec > 0,
       onDetonate: () => {
         if (!this.activeCampId) return;
+        this.blame = { nameKey: bomb.archetype.nameKey, move: 'explode' };
         const damage = Math.round(bomb.atk * behavior.damageMult);
         this.vfx.sporeBlast(x, y, behavior.radius, hexColor(bomb.archetype.color));
         EventBus.emit('fx:shake', { strength: 'light' });
         const distance = Math.hypot(commander.x - x, commander.y - y);
         const wall = this.siege?.gate.spotFor(x);
         if (wall && Math.hypot(wall.x - x, wall.y - y) <= behavior.radius) this.siege!.gate.takeDamage(damage);
-        if (distance <= behavior.radius) commander.takeDamage(damage, true);
+        if (distance <= behavior.radius) this.hitCommander(damage, true);
         else if (distance <= behavior.radius + 55) commander.showDodgeText();
         for (const unit of this.fighters) {
           if (unit.alive && Math.hypot(unit.x - x, unit.y - y) <= behavior.radius) this.hitUnit(unit, damage);
@@ -1304,7 +1381,11 @@ export class AutoChessCombatSystem {
 
   /** Every move is announced first; stunning the boss before it lands cancels it. */
   private startBossMove(boss: Enemy, ability: BossAbility, commander: Commander): void {
-    const canAct = () => this.activeCampId !== null && boss.alive && boss.stunRemainingSec <= 0;
+    // Asked right before each blow of the move, so this is also where the blow gets its name.
+    const canAct = () => {
+      this.blame = { nameKey: boss.archetype.nameKey, move: ability.kind };
+      return this.activeCampId !== null && boss.alive && boss.stunRemainingSec <= 0;
+    };
     boss.playRoar();
 
     if (ability.kind === 'charge') {
@@ -1318,7 +1399,7 @@ export class AutoChessCombatSystem {
           CHARGE_DASH_SEC,
         );
         const damage = Math.round(boss.atk * ability.damageMult);
-        if (isInsideLane(commander, lane)) commander.takeDamage(damage, true);
+        if (isInsideLane(commander, lane)) this.hitCommander(damage, true);
         else commander.showDodgeText();
         for (const unit of this.fighters) {
           if (unit.alive && isInsideLane(unit, lane)) this.hitUnit(unit, damage);
@@ -1408,7 +1489,7 @@ export class AutoChessCombatSystem {
           const isHit = (who: { x: number; y: number }) => Math.hypot(who.x - x, who.y - y) <= ability.radius;
           this.vfx.sporeBlast(x, y, ability.radius, 0xff5a1f);
           this.callbacks.addLavaPool(x, y, ability.radius, ability.poolSec);
-          if (isHit(commander)) commander.takeDamage(damage, true);
+          if (isHit(commander)) this.hitCommander(damage, true);
           for (const unit of this.fighters) if (unit.alive && isHit(unit)) this.hitUnit(unit, damage);
         },
       });
@@ -1437,7 +1518,7 @@ export class AutoChessCombatSystem {
         const isHit = (who: { x: number; y: number }) => Math.hypot(who.x - x, who.y - y) <= radius;
         this.vfx.sporeBlast(x, y, radius, 0x4db9c9);
         EventBus.emit('sfx:play', { id: 'splash' });
-        if (isHit(commander)) commander.takeDamage(damage, true);
+        if (isHit(commander)) this.hitCommander(damage, true);
         else commander.showDodgeText();
         for (const unit of this.fighters) if (unit.alive && isHit(unit)) this.hitUnit(unit, damage);
       },
@@ -1474,7 +1555,7 @@ export class AutoChessCombatSystem {
         const damage = Math.round(boss.atk * damageMult);
         const isHit = (who: { x: number; y: number }) => Math.hypot(who.x - x, who.y - y) <= radius;
         this.vfx.sporeBlast(x, y, radius, hexColor(boss.archetype.color));
-        if (isHit(commander)) commander.takeDamage(damage, true);
+        if (isHit(commander)) this.hitCommander(damage, true);
         else if (Math.hypot(commander.x - x, commander.y - y) <= radius + 55) commander.showDodgeText();
         for (const unit of this.fighters) if (unit.alive && isHit(unit)) this.hitUnit(unit, damage);
       },
@@ -1499,7 +1580,7 @@ export class AutoChessCombatSystem {
           this.vfx.beam({ x, y }, { x: x + Math.cos(angle) * lane.length, y: y + Math.sin(angle) * lane.length }, ability.width * 0.7, color);
           if (!hit.has(commander) && isInsideLane(commander, lane)) {
             hit.add(commander);
-            commander.takeDamage(damage, true);
+            this.hitCommander(damage, true);
           }
           for (const unit of this.fighters) {
             if (!unit.alive || hit.has(unit) || !isInsideLane(unit, lane)) continue;
@@ -1530,7 +1611,7 @@ export class AutoChessCombatSystem {
       this.vfx.ring(boss.x, boss.y, 460, hexColor(boss.archetype.color), 520);
       this.vfx.ring(boss.x, boss.y, 320, 0xffffff, 420, 80);
       if (Math.hypot(commander.x - x, commander.y - y) <= radius) commander.showDodgeText();
-      else commander.takeDamage(Math.round(boss.atk * ability.damageMult), true);
+      else this.hitCommander(Math.round(boss.atk * ability.damageMult), true);
     });
   }
 
@@ -1561,7 +1642,7 @@ export class AutoChessCombatSystem {
       for (let col = 0; col < COMBAT_GRID_COLS; col += 1) {
         this.vfx.slamImpact(lane.x + (col + 0.5) * DEFAULT_CELL_W, lane.y, DEFAULT_CELL_H * 0.6);
       }
-      if (isInsideLane(commander, lane)) commander.takeDamage(damage, true);
+      if (isInsideLane(commander, lane)) this.hitCommander(damage, true);
       for (const unit of this.fighters) {
         if (unit.alive && isInsideLane(unit, lane)) this.hitUnit(unit, damage);
       }
@@ -1635,6 +1716,7 @@ export class AutoChessCombatSystem {
         vy: Math.sin(angle) * ability.speed,
         radius: ability.bulletRadius,
         damage: Math.round(boss.atk * ability.damageMult),
+        nameKey: boss.archetype.nameKey,
         lifeSec: ability.range / ability.speed,
       });
     }
@@ -1659,7 +1741,10 @@ export class AutoChessCombatSystem {
       bullet.lifeSec -= dtSec;
       const distance = Math.hypot(commander.x - bullet.sprite.x, commander.y - bullet.sprite.y);
       const hit = commander.alive && distance <= bullet.radius + COMMANDER_HIT_RADIUS;
-      if (hit) commander.takeDamage(bullet.damage, false);
+      if (hit) {
+        this.blame = { nameKey: bullet.nameKey, move: 'bullet_ring' };
+        this.hitCommander(bullet.damage, false);
+      }
       if (!hit && bullet.lifeSec > 0) return true;
       bullet.sprite.destroy();
       return false;
@@ -1689,10 +1774,11 @@ export class AutoChessCombatSystem {
       durationSec: cfg.slamTelegraphSec,
       onDetonate: () => {
         if (!this.activeCampId) return;
+        this.blame = { nameKey: enemy.archetype.nameKey, move: 'slam' };
         if (enemy.alive) enemy.playAttack();
         const cmdDist = Math.hypot(commander.x - slamX, commander.y - slamY);
         if (cmdDist <= cfg.slamRadius) {
-          commander.takeDamage(rawDamage, true);
+          this.hitCommander(rawDamage, true);
         } else if (cmdDist <= cfg.slamRadius + 55) {
           commander.showDodgeText();
         }
@@ -1713,7 +1799,7 @@ export class AutoChessCombatSystem {
   }
 
   /** A fallen foe blows up a moment later. */
-  burstLater({ x, y, atk, mutation }: Enemy): void {
+  burstLater({ x, y, atk, mutation, archetype }: Enemy): void {
     const { commander } = this;
     if (!mutation?.burst || !commander || !this.activeCampId) return;
     const { radius, fuseSec, damageMult } = mutation.burst;
@@ -1725,10 +1811,11 @@ export class AutoChessCombatSystem {
       durationSec: fuseSec,
       isCancelled: () => !this.activeCampId,
       onDetonate: () => {
+        this.blame = { nameKey: archetype.nameKey, move: 'burst' };
         const damage = Math.round(atk * damageMult);
         this.vfx.sporeBlast(x, y, radius, hexColor(mutation.color));
         const distance = Math.hypot(commander.x - x, commander.y - y);
-        if (distance <= radius) commander.takeDamage(damage, true);
+        if (distance <= radius) this.hitCommander(damage, true);
         else if (distance <= radius + 55) commander.showDodgeText();
         for (const unit of this.fighters) {
           if (unit.alive && Math.hypot(unit.x - x, unit.y - y) <= radius) this.hitUnit(unit, damage);
@@ -1776,6 +1863,7 @@ export class AutoChessCombatSystem {
         enemyIds: [...new Set(this.enemies.map(({ archetype }) => archetype.id))],
         enemyHpPct: Math.round((100 * sumOf(this.enemies, ({ alive, hp }) => (alive ? hp : 0))) / Math.max(1, sumOf(this.enemies, ({ maxHp }) => maxHp))),
       }),
+      ...(!victory && { replay: this.recorder.finish(this.fightSec, this.actors()) }),
     });
     this.clearVisuals();
     this.commander?.dropShield();

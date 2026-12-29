@@ -153,6 +153,67 @@ export interface DuoMove {
   strike: Pick<UltimateMastery, 'squadShieldPct' | 'pull' | 'aftershock' | 'field' | 'beam'>;
 }
 
+export type ReplayMove =
+  | 'hit' | 'slam' | 'charge' | 'row_strike' | 'eruption' | 'whirlpool' | 'sweep' | 'chase' | 'refuge' | 'bullet_ring' | 'summon'
+  | 'explode' | 'burst' | 'skill' | 'thorns' | 'lava';
+
+/** Who struck a blow, and how. */
+export interface ReplayBlame {
+  /** Missing when it was the ground. */
+  nameKey?: string;
+  move: ReplayMove;
+}
+
+export interface ReplayLooks {
+  isFoe: boolean;
+  nameKey: string;
+  textureKey: string;
+  color: string;
+  star: StarLevel;
+  /** Height on the map. */
+  size: number;
+}
+
+export interface ReplayActor extends ReplayLooks {
+  id: string;
+  x: number;
+  y: number;
+  hp: number;
+  maxHp: number;
+}
+
+export interface ReplaySpot {
+  id: string;
+  x: number;
+  y: number;
+  hpPct: number;
+}
+
+/** The end of a fight. Times are seconds since it began. */
+export interface FightReplay {
+  fromSec: number;
+  toSec: number;
+  cast: Record<string, ReplayLooks>;
+  frames: Array<{ sec: number; spots: ReplaySpot[] }>;
+  /** Everyone of the player's side who fell, also before `fromSec`. */
+  falls: Array<{ sec: number; id: string; by: ReplayBlame }>;
+  /** Skills called out. */
+  lines: Array<{ sec: number; id: string; text: string }>;
+}
+
+export interface ReplayConfig {
+  keepSec: number;
+  everySec: number;
+  /** A tap on a fall starts this long before it. */
+  leadInSec: number;
+  /** How long a skill's name stays. */
+  lineSec: number;
+  slowPct: number;
+  /** The picture never shows less of the map than this, in both directions. */
+  minViewPx: number;
+  moves: ReplayMove[];
+}
+
 export interface PlanConfig {
   kept: number;
 }

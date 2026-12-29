@@ -7,6 +7,7 @@ import type {
   JourneyPlace,
   DailyChallenge,
   FightReport,
+  FightReplay,
   DraftOption,
   GridCell,
   ItemInstance,
@@ -85,7 +86,8 @@ export interface GameEvents {
   'village:visited': { open: boolean };
   'cinematic:skip': undefined;
   /** What everyone did in the fight that just ended. */
-  'combat:report': { report: FightReport };
+  /** `replay` is there after a lost fight. */
+  'combat:report': { report: FightReport; replay?: FightReplay };
   /** Where a siege stands. `restSec` is null while a wave is being fought. */
   'siege:status': { wave: number; waves: number; restSec: number | null; gatePct: number };
   'siege:callWave': undefined;

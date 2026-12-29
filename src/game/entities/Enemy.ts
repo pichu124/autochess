@@ -125,7 +125,7 @@ export class Enemy {
     const displayScale = isBoss ? VFX_CONFIG.sprites.bossScale : VFX_CONFIG.sprites.enemyScale;
     const size = archetype.radius * displayScale;
     const shadow = scene.add.ellipse(0, size * 0.43, size * 0.75, size * 0.22, 0x000000, 0.35);
-    this.rig = new CharacterRig(scene, archetype.textureKey ?? `enemy_${archetype.id}`, archetype.star ? getStarSpriteSize(archetype.star) : size, archetype.star);
+    this.rig = new CharacterRig(scene, this.artKey, archetype.star ? getStarSpriteSize(archetype.star) : size, archetype.star);
     this.rig.face(this.facing);
     this.aura = scene.add
       .image(0, 0, 'fx_glow')
@@ -378,6 +378,10 @@ export class Enemy {
     if (now - this.lastBlockTextAt < 600) return;
     this.lastBlockTextAt = now;
     this.spawnFloatingText(t('combat.blocked'), '#cbd5e1', 11);
+  }
+
+  get artKey(): string {
+    return this.archetype.textureKey ?? `enemy_${this.archetype.id}`;
   }
 
   showCallout(text: string): void {

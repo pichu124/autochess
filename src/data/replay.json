@@ -1,0 +1,9 @@
+{
+  "keepSec": 10,
+  "everySec": 0.1,
+  "leadInSec": 1.2,
+  "lineSec": 1.1,
+  "slowPct": 40,
+  "minViewPx": 420,
+  "moves": ["hit", "slam", "charge", "row_strike", "eruption", "whirlpool", "sweep", "chase", "refuge", "bullet_ring", "summon", "explode", "burst", "skill", "thorns", "lava"]
+}

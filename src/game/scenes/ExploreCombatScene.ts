@@ -2739,7 +2739,7 @@ export class ExploreCombatScene extends Phaser.Scene {
     if (!this.combat.isActive) return;
     for (const unit of this.combat.fighters) {
       if (!unit.alive || !isBurning(unit)) continue;
-      this.combat.wound(unit, (unit.maxHp * lavaUnitPctPerSec * lavaTickSec) / 100);
+      this.combat.scorch(unit, (unit.maxHp * lavaUnitPctPerSec * lavaTickSec) / 100);
       this.vfx.rise(unit.x, unit.y + 14, 14, [0xff6a1f, 0xffc14d], 3);
     }
     for (const enemy of this.combat.getAliveEnemies()) {

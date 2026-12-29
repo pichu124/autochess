@@ -30,7 +30,7 @@ export class Commander {
   /** World pixels per second; on ice it lags behind the stick. */
   private speed = { x: 0, y: 0 };
 
-  constructor(scene: Phaser.Scene, x: number, y: number, stats: CommanderEffectiveStats, textureKey: string) {
+  constructor(scene: Phaser.Scene, x: number, y: number, stats: CommanderEffectiveStats, readonly textureKey: string) {
     this.scene = scene;
     this.stats = stats;
     this.hp = stats.hp;
