@@ -100,6 +100,7 @@ import type {
   VillageConfig,
   VoiceConfig,
   OrdersConfig,
+  BoardId,
   ReactionConfig,
   ParryConfig,
   VoiceMood,
@@ -149,7 +150,8 @@ export const GEAR_CONFIG = gearJson as unknown as GearConfig;
 export const PATH_CONFIG = pathsJson as PathConfig;
 export const HUNT_CONFIG = huntJson as HuntConfig;
 /** Address and public key of the server; empty while there is none. */
-export const CLOUD_CONFIG: { url: string; key: string } = cloudJson;
+/** `boards` names those the server knows. */
+export const CLOUD_CONFIG = cloudJson as { url: string; key: string; boards: BoardId[] };
 /** Where the Android app looks for new builds, and the oldest app build this code can run in. */
 export const UPDATE_CONFIG: { url: string; needs: number } = updateJson;
 export const PET_CONFIG = petsJson as PetConfig;

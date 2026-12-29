@@ -1,7 +1,9 @@
 import React, { useEffect, useState } from 'react';
-import type { CloudRow } from '../../core/types';
-import { t } from '../../data';
-import { bestToday, useCloudStore } from '../cloud/cloudStore';
+import type { BoardId, CloudRow } from '../../core/types';
+import { CLOUD_CONFIG, t } from '../../data';
+import { boardEntry } from '../../core/boards';
+import { getDayKey } from '../../core/quests';
+import { useCloudStore } from '../cloud/cloudStore';
 import { useGameStore } from '../store/useGameStore';
 
 const MEDALS = ['bg-amber-300 text-amber-950', 'bg-slate-300 text-slate-900', 'bg-orange-400 text-orange-950'];
@@ -11,35 +13,53 @@ function Row({ rank, name, score, isMe }: CloudRow): React.ReactElement {
     <li className={`flex items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-sm ${isMe ? 'bg-cyan-400/25 font-bold text-cyan-50' : 'bg-[#0f172a] text-slate-100'}`}>
       <span className={`flex h-6 min-w-6 shrink-0 items-center justify-center rounded-full px-1 text-xs font-bold tabular-nums ${MEDALS[rank - 1] ?? 'text-slate-300'}`}>{rank}</span>
       <span className="min-w-0 flex-1 truncate">{name}</span>
-      <span className="shrink-0 tabular-nums">{score}</span>
+      <span className="shrink-0 tabular-nums">{score.toLocaleString('vi-VN')}</span>
     </li>
   );
 }
 
-/** Everyone's best score in today's challenge. */
-export function BoardModal({ dayKey, onClose }: { dayKey: string; onClose: () => void }): React.ReactElement {
+/** Everyone's best scores: today's challenge, the tower, and this week's boss. */
+export function BoardModal({ first, onClose }: { first: BoardId; onClose: () => void }): React.ReactElement {
   const { name, board: held, boardFailed } = useCloudStore();
   const { loadBoard, setName } = useCloudStore.getState();
-  const best = useGameStore((s) => bestToday(s.saveState));
+  const [id, setId] = useState(first);
+  const best = useGameStore((s) => boardEntry(id, s.saveState, getDayKey(Date.now())).score);
   const [typed, setTyped] = useState(name ?? '');
   const [editing, setEditing] = useState(name === null);
-  const board = held?.dayKey === dayKey ? held : null;
-  useEffect(() => void loadBoard(dayKey, best), [loadBoard, dayKey, best]);
+  const board = held?.id === id ? held : null;
+  useEffect(() => void loadBoard(id), [loadBoard, id, best]);
 
   const join = (event: React.FormEvent) => {
     event.preventDefault();
     if (!setName(typed)) return;
     setEditing(false);
-    void loadBoard(dayKey, best);
+    void loadBoard(id);
   };
 
   return (
     <div className="pointer-events-auto fixed inset-0 z-[75] flex items-center justify-center bg-black/80 p-3">
       <div id="board" role="dialog" aria-modal="true" aria-labelledby="board-title" className="flex max-h-full w-full max-w-[380px] flex-col gap-3 rounded-2xl border border-cyan-400/50 bg-[#121a2d] p-4">
         <div>
-          <h3 id="board-title" className="text-base font-extrabold text-slate-50">{t('board.title')}</h3>
+          <h3 id="board-title" className="text-base font-extrabold text-slate-50">{t(`board.title.${id}`)}</h3>
           <p className="text-xs text-slate-300">{t('board.people', { total: board?.total ?? 0 })}</p>
         </div>
+        {CLOUD_CONFIG.boards.length > 1 && (
+          <div role="tablist" className="flex gap-1 rounded-lg bg-[#0b101d] p-1">
+            {CLOUD_CONFIG.boards.map((each) => (
+              <button
+                key={each}
+                type="button"
+                role="tab"
+                id={`tab-board-${each}`}
+                aria-selected={each === id}
+                onClick={() => setId(each)}
+                className={`min-h-[36px] flex-1 rounded-md text-xs font-bold ${each === id ? 'bg-cyan-400 text-slate-950' : 'text-slate-300'}`}
+              >
+                {t(`board.tab.${each}`)}
+              </button>
+            ))}
+          </div>
+        )}
         <ol className="min-h-24 flex-1 space-y-1 overflow-y-auto">
           {board?.rows.map((row) => <Row key={row.rank} {...row} />)}
           {board?.mine && board.mine.rank > board.rows.length && (
@@ -66,7 +86,7 @@ export function BoardModal({ dayKey, onClose }: { dayKey: string; onClose: () =>
           </form>
         ) : (
           <p className="flex items-center justify-between gap-2 text-xs text-slate-300">
-            <span className="min-w-0 truncate">{t(best > 0 ? 'board.as' : 'board.noScore', { name: name ?? '' })}</span>
+            <span className="min-w-0 truncate">{t(best > 0 ? 'board.as' : `board.noScore.${id}`, { name: name ?? '' })}</span>
             <button type="button" id="btn-board-rename" onClick={() => setEditing(true)} className="shrink-0 px-2 py-1.5 font-semibold text-cyan-200 underline">
               {t('board.rename')}
             </button>

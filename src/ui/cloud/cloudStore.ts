@@ -1,10 +1,11 @@
 import { create, type StoreApi, type UseBoundStore } from 'zustand';
+import { boardEntry } from '../../core/boards';
 import { cleanName, decideSync, newSyncCode, readSyncCode } from '../../core/cloud';
 import { getDayKey } from '../../core/quests';
 import { decodeSave, encodeSave } from '../../core/saveCode';
 import { getDefaultBrowserStorage } from '../../core/saveManager';
-import type { CloudApi, CloudBoard, CloudSave, SaveState, StorageLike } from '../../core/types';
-import { CLOUD_CONFIG } from '../../data';
+import type { BoardId, CloudApi, CloudBoard, CloudSave, SaveState, StorageLike } from '../../core/types';
+import { CLOUD_CONFIG, TOWER_STAGE } from '../../data';
 import { EventBus } from '../../game/EventBus';
 import { useGameStore } from '../store/useGameStore';
 import { createCloudClient } from './cloudClient';
@@ -27,7 +28,7 @@ export interface CloudState extends CloudPlace {
   status: 'idle' | 'busy' | 'saved' | 'offline';
   /** Progress from the network that waits for a decision. */
   found: (CloudSave & { code: string; progress: SaveState }) | null;
-  board: (CloudBoard & { dayKey: string }) | null;
+  board: (CloudBoard & { id: BoardId }) | null;
   boardFailed: boolean;
   turnOn: () => Promise<void>;
   /** Also wipes what the server holds. */
@@ -45,7 +46,7 @@ export interface CloudState extends CloudPlace {
   keepMine: () => Promise<void>;
   setName: (typed: string) => boolean;
   /** Fetches the board, after handing in the player's best score if they gave a name. */
-  loadBoard: (dayKey: string, best: number) => Promise<void>;
+  loadBoard: (id: BoardId) => Promise<void>;
 }
 
 function load(storage: StorageLike | null): CloudPlace {
@@ -182,13 +183,15 @@ export function createCloudStore(api: CloudApi, storage: StorageLike | null): Us
         return name !== null;
       },
 
-      loadBoard: async (dayKey, best) => {
+      loadBoard: async (id) => {
         const code = ownCode();
         const { name } = get();
+        const entry = boardEntry(id, useGameStore.getState().saveState, getDayKey(Date.now()));
         set({ boardFailed: false });
         try {
-          if (name && best > 0) await api.putScore(code, dayKey, name, best);
-          set({ board: { ...(await api.board(code, dayKey)), dayKey } });
+          if (name && entry.score > 0) await api.putScore(code, name, entry);
+          const board = await api.board(code, entry);
+          set({ board: { ...board, id } });
         } catch {
           set({ boardFailed: true });
         }
@@ -218,9 +221,9 @@ export function bindCloud(): () => void {
       if (useCloudStore.getState().isDirty) timer ??= setTimeout(flush, PUSH_DELAY_MS);
     }),
     // Listens after the game store, so today's best already counts this run.
-    EventBus.on('run:ended', ({ challenge }) => {
-      const { dayKey, best } = useGameStore.getState().saveState.challenge;
-      if (challenge?.dayKey && challenge.dayKey === dayKey && useCloudStore.getState().name) void loadBoard(dayKey, best);
+    EventBus.on('run:ended', ({ challenge, stageId, hunt }) => {
+      const id: BoardId | null = challenge?.dayKey ? 'daily' : stageId === TOWER_STAGE.id ? 'tower' : hunt ? 'hunt' : null;
+      if (id && CLOUD_CONFIG.boards.includes(id) && useCloudStore.getState().name) void loadBoard(id);
     }),
   ];
   offs.push(useCloudStore.subscribe(({ found }) => useGameStore.setState({ choosingSave: found !== null })));
@@ -234,9 +237,4 @@ export function bindCloud(): () => void {
     document.removeEventListener('visibilitychange', onVisibility);
     window.removeEventListener('online', onVisibility);
   };
-}
-
-/** Today's best score, or 0. */
-export function bestToday({ challenge }: SaveState): number {
-  return challenge.dayKey === getDayKey(Date.now()) ? challenge.best : 0;
 }

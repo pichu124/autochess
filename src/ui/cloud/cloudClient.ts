@@ -19,7 +19,11 @@ export function createCloudClient(url: string, key: string): CloudApi {
     putSave: (code, save, baseRev) => call('save_put', { p_code: code, p_save: save, p_base: baseRev }),
     getSave: (code) => call('save_get', { p_code: code }),
     forget: (code) => call('forget', { p_code: code }),
-    putScore: (code, dayKey, name, score) => call('score_put', { p_code: code, p_day: dayKey, p_name: name, p_score: score }),
-    board: (code, dayKey) => call('board', { p_code: code, p_day: dayKey }),
+    putScore: (code, name, { board, period, score }) =>
+      board === 'daily'
+        ? call('score_put', { p_code: code, p_day: period, p_name: name, p_score: score })
+        : call('rank_put', { p_code: code, p_board: board, p_period: period, p_name: name, p_score: score }),
+    board: (code, { board, period }) =>
+      board === 'daily' ? call('board', { p_code: code, p_day: period }) : call('ranks', { p_code: code, p_board: board, p_period: period }),
   };
 }

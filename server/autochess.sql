@@ -1,7 +1,7 @@
 -- Online saves and the daily board of "Cờ Tự Động". Safe to run again.
 --
 -- The tables live in a schema of their own that the web API does not show. Players reach them only
--- through the five functions at the end. A save belongs to whoever knows its sync code; the server
+-- through the seven functions at the end. A save belongs to whoever knows its sync code; the server
 -- keeps a fingerprint of the code, never the code itself. No e-mail, no password, no personal data.
 
 create schema if not exists autochess;
@@ -26,6 +26,19 @@ create table if not exists autochess.scores (
 );
 create index if not exists scores_board on autochess.scores (day, score desc, updated_at);
 
+-- Boards that last longer than a day: `tower` for ever, `hunt` for a week.
+create table if not exists autochess.ranks (
+  board text not null check (board in ('tower', 'hunt')),
+  period date not null,
+  owner text not null,
+  name text not null check (length(name) between 2 and 16),
+  score integer not null check (score between 1 and 100000000),
+  updated_at timestamptz not null default now(),
+  primary key (board, period, owner)
+);
+create index if not exists ranks_board on autochess.ranks (board, period, score desc, updated_at);
+
+alter table autochess.ranks enable row level security;
 alter table autochess.saves enable row level security;
 alter table autochess.scores enable row level security;
 
@@ -41,7 +54,7 @@ end $$;
 -- Bytes on disk, so the game never uses up the project's quota.
 create or replace function autochess.used() returns bigint
 language sql volatile set search_path = '' as $$
-  select pg_total_relation_size('autochess.saves') + pg_total_relation_size('autochess.scores')
+  select pg_total_relation_size('autochess.saves') + pg_total_relation_size('autochess.scores') + pg_total_relation_size('autochess.ranks')
 $$;
 
 -- `p_base` is the revision the device last saw; null writes over whatever is there.
@@ -93,6 +106,7 @@ declare
 begin
   delete from autochess.saves where owner = v_owner;
   delete from autochess.scores where owner = v_owner;
+  delete from autochess.ranks where owner = v_owner;
 end $$;
 
 create or replace function public.autochess_score_put(p_code text, p_day date, p_name text, p_score integer) returns void
@@ -129,7 +143,45 @@ language sql stable security definer set search_path = '' as $$
   )
 $$;
 
+create or replace function public.autochess_rank_put(p_code text, p_board text, p_period date, p_name text, p_score integer) returns void
+language plpgsql security definer set search_path = '' as $$
+declare
+  v_owner text := autochess.owner_of(p_code);
+  v_today date := (now() at time zone 'utc')::date;
+begin
+  if p_period is null
+    or not ((p_board = 'tower' and p_period = date '2026-01-01' and p_score between 1 and 2000)
+      or (p_board = 'hunt' and extract(isodow from p_period) = 1 and v_today - p_period between -1 and 7)) then
+    raise exception 'bad board' using errcode = '22023';
+  end if;
+  if not exists (select 1 from autochess.ranks where board = p_board and period = p_period and owner = v_owner)
+    and ((select count(*) from autochess.ranks where board = p_board and period = p_period) >= 20000 or autochess.used() >= 100000000) then
+    raise exception 'busy' using errcode = '53400';
+  end if;
+  insert into autochess.ranks as r (board, period, owner, name, score) values (p_board, p_period, v_owner, p_name, p_score)
+  on conflict (board, period, owner) do update set
+    name = excluded.name,
+    score = greatest(r.score, excluded.score),
+    updated_at = case when excluded.score > r.score then now() else r.updated_at end;
+  delete from autochess.ranks where board = 'hunt' and period < v_today - 60;
+end $$;
+
+create or replace function public.autochess_ranks(p_code text, p_board text, p_period date) returns json
+language sql stable security definer set search_path = '' as $$
+  with ranked as (
+    select row_number() over (order by score desc, updated_at) as rank, name, score, owner = autochess.owner_of(p_code) as "isMe"
+    from autochess.ranks where board = p_board and period = p_period
+  )
+  select json_build_object(
+    'rows', coalesce((select json_agg(r order by r.rank) from ranked r where r.rank <= 20), '[]'::json),
+    'mine', (select row_to_json(r) from ranked r where r."isMe"),
+    'total', (select count(*) from ranked)
+  )
+$$;
+
 revoke all on function autochess.owner_of(text) from public;
+revoke all on function public.autochess_rank_put(text, text, date, text, integer) from public;
+revoke all on function public.autochess_ranks(text, text, date) from public;
 revoke all on function autochess.used() from public;
 revoke all on function public.autochess_save_put(text, text, integer) from public;
 revoke all on function public.autochess_save_get(text) from public;
@@ -141,3 +193,5 @@ grant execute on function public.autochess_save_get(text) to anon;
 grant execute on function public.autochess_forget(text) to anon;
 grant execute on function public.autochess_score_put(text, date, text, integer) to anon;
 grant execute on function public.autochess_board(text, date) to anon;
+grant execute on function public.autochess_rank_put(text, text, date, text, integer) to anon;
+grant execute on function public.autochess_ranks(text, text, date) to anon;

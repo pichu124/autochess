@@ -2413,14 +2413,23 @@ export interface CloudBoard {
   total: number;
 }
 
+export type BoardId = 'daily' | 'tower' | 'hunt';
+
+export interface BoardEntry {
+  board: BoardId;
+  /** First day of the time this board covers. */
+  period: string;
+  score: number;
+}
+
 /** The server. Every call may fail when there is no network. */
 export interface CloudApi {
   /** Refuses when the stored revision is not `baseRev`; null writes over anything. */
   putSave(code: string, save: string, baseRev: number | null): Promise<{ ok: boolean; rev: number }>;
   getSave(code: string): Promise<CloudSave | null>;
   forget(code: string): Promise<void>;
-  putScore(code: string, dayKey: string, name: string, score: number): Promise<void>;
-  board(code: string, dayKey: string): Promise<CloudBoard>;
+  putScore(code: string, name: string, entry: BoardEntry): Promise<void>;
+  board(code: string, place: Omit<BoardEntry, 'score'>): Promise<CloudBoard>;
 }
 
 export interface SaveAdapter {

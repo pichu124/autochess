@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { cleanName, decideSync, newSyncCode, readSyncCode } from '../core/cloud';
+import { getDayKey } from '../core/quests';
 import { decodeSave } from '../core/saveCode';
 import { createDefaultSaveState } from '../core/saveManager';
 import type { CloudApi, StorageLike } from '../core/types';
@@ -64,14 +65,14 @@ function fakeServer() {
       reach();
       saves.delete(code);
     },
-    async putScore(code, dayKey, name, score) {
+    async putScore(code, name, { board, period, score }) {
       reach();
-      const key = `${dayKey}|${code}`;
+      const key = `${board}|${period}|${code}`;
       scores.set(key, { name, score: Math.max(score, scores.get(key)?.score ?? 0) });
     },
-    async board(code, dayKey) {
+    async board(code, { board, period }) {
       reach();
-      const rows = [...scores].filter(([key]) => key.startsWith(dayKey)).sort(([, a], [, b]) => b.score - a.score);
+      const rows = [...scores].filter(([key]) => key.startsWith(`${board}|${period}`)).sort(([, a], [, b]) => b.score - a.score);
       const list = rows.map(([key, { name, score }], i) => ({ rank: i + 1, name, score, isMe: key.endsWith(code) }));
       return { rows: list, mine: list.find(({ isMe }) => isMe) ?? null, total: list.length };
     },
@@ -168,14 +169,29 @@ describe('progress on the network', () => {
 describe('the board of the day', () => {
   beforeEach(() => withGold(0));
 
+  const withScores = () => {
+    const { saveState } = useGameStore.getState();
+    useGameStore.setState({ saveState: { ...saveState, towerBest: 12, challenge: { ...saveState.challenge, dayKey: getDayKey(Date.now()), best: 900 } } });
+  };
+
   it('is only joined with a name', async () => {
     const server = fakeServer();
     const cloud = createCloudStore(server.api, memory());
-    await cloud.getState().loadBoard('2026-05-01', 900);
+    withScores();
+    await cloud.getState().loadBoard('daily');
     expect(server.scores.size).toBe(0);
     expect(cloud.getState().board).toMatchObject({ total: 0, mine: null });
     cloud.getState().setName('Bé Na');
-    await cloud.getState().loadBoard('2026-05-01', 900);
+    await cloud.getState().loadBoard('daily');
     expect(cloud.getState().board?.mine).toEqual({ rank: 1, name: 'Bé Na', score: 900, isMe: true });
+  });
+
+  it('keeps the boards apart', async () => {
+    const cloud = createCloudStore(fakeServer().api, memory());
+    withScores();
+    cloud.getState().setName('Bé Na');
+    await cloud.getState().loadBoard('daily');
+    await cloud.getState().loadBoard('tower');
+    expect(cloud.getState().board).toMatchObject({ id: 'tower', total: 1, mine: { score: 12 } });
   });
 });

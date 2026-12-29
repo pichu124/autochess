@@ -2,8 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { isFeatureOpen, nextToOpen } from '../../core/features';
 import type { FeatureId } from '../../core/types';
 import { challengeFor } from '../../core/challenge';
-import { isCloudReady } from '../cloud/cloudStore';
-import { BoardModal } from './BoardModal';
+import { BoardButton } from './BoardButton';
 import { getDayKey } from '../../core/quests';
 import { isStageUnlocked } from '../../core/progression';
 import { getHighestSelectableTier, getTierModifiers } from '../../core/tiers';
@@ -104,6 +103,7 @@ function TowerCard(): React.ReactElement {
             ? t('tower.current')
             : t('tower.start')}
       </button>
+      {unlocked && <BoardButton board="tower" />}
     </div>
   );
 }
@@ -115,7 +115,6 @@ function ChallengeCard(): React.ReactElement {
   const { dayKey, stageId, ruleId } = challengeFor(getDayKey(Date.now()), CHALLENGE_CONFIG);
   const today = saved.dayKey === dayKey ? saved : null;
   const unlocked = highestStageCleared >= CHALLENGE_CONFIG.unlockStage;
-  const [boardOpen, setBoardOpen] = useState(false);
 
   return (
     <div id="challenge-card" className="space-y-2 rounded-xl border border-cyan-400/50 bg-[#0f2234] p-3">
@@ -143,12 +142,7 @@ function ChallengeCard(): React.ReactElement {
       >
         {!unlocked ? t('challenge.locked', { index: CHALLENGE_CONFIG.unlockStage }) : t(isCurrent ? 'challenge.current' : 'challenge.start')}
       </button>
-      {isCloudReady && unlocked && (
-        <button type="button" id="btn-open-board" onClick={() => setBoardOpen(true)} className="w-full rounded-lg border border-cyan-400/50 py-2 text-xs font-bold text-cyan-100">
-          {t('board.open')}
-        </button>
-      )}
-      {boardOpen && <BoardModal dayKey={dayKey} onClose={() => setBoardOpen(false)} />}
+      {unlocked && <BoardButton board="daily" />}
     </div>
   );
 }

@@ -56,3 +56,4 @@ export * from './voices';
 export * from './orders';
 export * from './parry';
 export * from './reactions';
+export * from './boards';

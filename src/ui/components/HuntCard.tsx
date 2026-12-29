@@ -4,6 +4,7 @@ import { daysLeft, weekKeyOf } from '../../core/journey';
 import { getDayKey } from '../../core/quests';
 import type { HuntProgress } from '../../core/types';
 import { ARMY_LISTS, ENEMY_MAP, HUNT_CONFIG, ITEM_RARITIES, t } from '../../data';
+import { BoardButton } from './BoardButton';
 import { useGameStore } from '../store/useGameStore';
 import { Faces } from './ArmyCard';
 import { SpriteArt } from './SpriteArt';
@@ -102,6 +103,7 @@ export function HuntCard(): React.ReactElement {
               ? `${t('hunt.start')} · ${t('hunt.tries', { count: tries })}`
               : t('hunt.noTries')}
       </button>
+      {unlocked && <BoardButton board="hunt" />}
     </div>
   );
 }
