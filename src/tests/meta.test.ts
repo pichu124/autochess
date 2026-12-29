@@ -143,12 +143,12 @@ describe('commander effective stats', () => {
 
   it('scales damage skills with attack and skill power', () => {
     const stats = computeCommanderEffectiveStats(COMMANDER_BASE_STATS, [{ atkPct: 100, skillPowerPct: 50 }]);
-    expect(computeCommanderSkillPower(SKILL_MAP['meteor_strike']!, 1, stats, COMMANDER_BASE_STATS)).toBe(780);
+    expect(computeCommanderSkillPower(SKILL_MAP['meteor_strike']!, 1, stats, COMMANDER_BASE_STATS)).toBe(SKILL_MAP['meteor_strike']!.powerValue * 3);
   });
 
   it('scales healing with skill power only', () => {
     const stats = computeCommanderEffectiveStats(COMMANDER_BASE_STATS, [{ atkPct: 100, skillPowerPct: 50 }]);
-    expect(computeCommanderSkillPower(SKILL_MAP['rally_heal']!, 1, stats, COMMANDER_BASE_STATS)).toBe(270);
+    expect(computeCommanderSkillPower(SKILL_MAP['rally_heal']!, 1, stats, COMMANDER_BASE_STATS)).toBe(SKILL_MAP['rally_heal']!.powerValue * 1.5);
   });
 
   it('leaves the squad haste percentage untouched by gear', () => {

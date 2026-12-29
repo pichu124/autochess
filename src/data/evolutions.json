@@ -36,7 +36,7 @@
     {"id": "blood_scent", "modifiers": {"atkPct": 20}, "effects": {"lifestealPct": 16, "executePct": 10}}
   ],
   "mush_shaman": [
-    {"id": "great_mother", "modifiers": {"manaRegenPct": 20}, "mastery": {"giantHelper": {"powerPct": 235, "sizePct": 190}}},
+    {"id": "great_mother", "modifiers": {"manaRegenPct": 20, "hpPct": 15}, "mastery": {"giantHelper": {"powerPct": 235, "sizePct": 190}}},
     {"id": "healing_cap", "modifiers": {"hpPct": 25}, "effects": {"castHealPct": 11, "openingManaPct": 50}}
   ],
   "shadow_stalker": [
@@ -72,7 +72,7 @@
     {"id": "thunder_hammer", "modifiers": {"atkPct": 30}, "effects": {"chainPct": 55}}
   ],
   "night_queen": [
-    {"id": "shade_court", "modifiers": {"manaRegenPct": 25}, "effects": {"openingManaPct": 50}, "mastery": {"change": {"count": 4}}},
+    {"id": "shade_court", "modifiers": {"manaRegenPct": 25}, "effects": {"openingManaPct": 15}, "mastery": {"change": {"count": 4}}},
     {"id": "red_moon", "modifiers": {"atkPct": 20}, "effects": {"lifestealPct": 14}, "mastery": {"field": {"sec": 5, "tickSec": 0.4, "powerPct": 80, "radius": 190, "pull": 0.16}}}
   ],
   "elder_stag": [

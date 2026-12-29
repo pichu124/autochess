@@ -52,8 +52,7 @@ describe('pure combat math & 3x4 grid positioning', () => {
   it('scales commander active skill power value by skill level', () => {
     const meteor = SKILL_MAP['meteor_strike']!;
     expect(computeCommanderSkillValue(meteor, 1)).toBe(meteor.powerValue);
-    // level 2: +30% -> 260 * 1.3 = 338
-    expect(computeCommanderSkillValue(meteor, 2)).toBe(338);
+    expect(computeCommanderSkillValue(meteor, 2)).toBe(Math.round(meteor.powerValue * (1 + meteor.levelScalingPct / 100)));
     expect(computeCommanderSkillValue(meteor, 3)).toBe(Math.round(260 * 1.6));
   });
 

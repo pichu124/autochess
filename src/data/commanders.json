@@ -6,7 +6,7 @@
     "cloth": { "hue": 356, "range": 3 },
     "unlockStage": 0,
     "skills": ["rally_heal", "attack_order", "loot_vortex", "meteor_strike"],
-    "modifiers": { "hpPct": 5, "atkPct": 5 }
+    "modifiers": { "hpPct": 9, "atkPct": 10 }
   },
   {
     "id": "grove",
@@ -16,7 +16,7 @@
     "unlockStage": 1,
     "skills": ["call_sprouts", "root_grasp", "bark_shield", "life_spring"],
     "modifiers": { "hpPct": 8 },
-    "effects": { "summonPowerPct": 30 }
+    "effects": { "summonPowerPct": 20 }
   },
   {
     "id": "frost",
@@ -35,7 +35,7 @@
     "cloth": { "hue": 258, "range": 22 },
     "unlockStage": 3,
     "skills": ["raise_dead", "soul_drain", "dark_curse", "blood_pact"],
-    "modifiers": { "hpPct": 4, "atkPct": 6 },
+    "modifiers": { "hpPct": 12, "atkPct": 8 },
     "effects": { "corpseBlastPct": 6 }
   }
 ]

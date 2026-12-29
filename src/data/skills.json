@@ -15,7 +15,7 @@
       "cooldownSec": 10,
       "radius": 150,
       "durationSec": 1.0,
-      "powerValue": 180,
+      "powerValue": 210,
       "levelScalingPct": 25,
       "color": "#22c55e",
       "iconKey": "skill_rally_heal",
@@ -28,7 +28,7 @@
       "effect": "squad_haste",
       "cooldownSec": 12,
       "radius": 999,
-      "durationSec": 5.0,
+      "durationSec": 6.0,
       "powerValue": 40,
       "levelScalingPct": 20,
       "color": "#f59e0b",
@@ -57,7 +57,7 @@
       "cooldownSec": 15,
       "radius": 115,
       "durationSec": 1.8,
-      "powerValue": 260,
+      "powerValue": 330,
       "levelScalingPct": 30,
       "color": "#ef4444",
       "iconKey": "skill_meteor_strike"
@@ -100,7 +100,7 @@
       "cooldownSec": 13,
       "radius": 999,
       "durationSec": 0,
-      "powerValue": 340,
+      "powerValue": 310,
       "levelScalingPct": 25,
       "color": "#d6a05c",
       "iconKey": "skill_bark_shield",
@@ -188,7 +188,7 @@
       "cooldownSec": 10,
       "radius": 60,
       "durationSec": 0,
-      "powerValue": 330,
+      "powerValue": 360,
       "levelScalingPct": 25,
       "color": "#6dffb0",
       "iconKey": "skill_raise_dead",
@@ -239,7 +239,7 @@
       "color": "#e11d48",
       "iconKey": "skill_blood_pact",
       "sfx": "order",
-      "hpCostPct": 8
+      "hpCostPct": 6
     }
   ],
   "passiveTalents": [

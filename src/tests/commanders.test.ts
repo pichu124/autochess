@@ -7,7 +7,7 @@ import { collectRunEffects } from '../core/runEffects';
 import { createDefaultSaveState, migrateSaveState } from '../core/saveManager';
 import { pickRisen, rememberFallen, risenFrom } from '../core/risen';
 import type { EnemyArchetype, RunState } from '../core/types';
-import { ACTIVE_SKILLS, COMMANDERS, COMMANDER_BASE_STATS, ENEMY_MAP, PROGRESSION_CONFIG, SKILL_MAP, SUMMON_MAP, VFX_CONFIG, vi } from '../data';
+import { ACTIVE_SKILLS, COMMANDERS, COMMANDER_BASE_STATS, ENEMY_MAP, PROGRESSION_CONFIG, SKILL_MAP, t, SUMMON_MAP, VFX_CONFIG, vi } from '../data';
 import { ASSET_MANIFEST_MAP } from '../game/textures/assetManifest';
 
 const run = (commanderId?: string) =>
@@ -125,7 +125,17 @@ describe('the shadow commander', () => {
 
   it('pays with blood for calling the dead, and gets some back by draining', () => {
     expect(SKILL_MAP['raise_dead']!.hpCostPct).toBeGreaterThan(0);
+    for (const id of ['raise_dead', 'blood_pact'] as const) expect(t(`skill.${id}.desc`)).toContain(`${SKILL_MAP[id]!.hpCostPct}% máu`);
     expect(SKILL_MAP['blood_pact']!.hpCostPct).toBeGreaterThan(0);
     expect(SKILL_MAP['soul_drain']!.healPct).toBeGreaterThan(0);
+  });
+});
+
+describe('what a Commander says about themselves', () => {
+  it('names the numbers that are in the data', () => {
+    for (const { id, modifiers, effects } of COMMANDERS) {
+      const text = t(`commander.${id}.desc`);
+      for (const value of [...Object.values(modifiers ?? {}), ...Object.values(effects ?? {})]) expect(text, id).toContain(`${value}%`);
+    }
   });
 });
