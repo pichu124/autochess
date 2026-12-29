@@ -1,6 +1,6 @@
 import { duelRecord } from '../../core/duel';
 import { BeatBar } from './BeatBar';
-import { inviteToDuel, inviteToMatch } from '../duelInvite';
+import { inviteToDuel, inviteToMap, inviteToMatch } from '../duelInvite';
 import { quickStage } from '../../core/quickRun';
 import { decodeMap, mapStage } from '../../core/workshop';
 import { isFeatureOpen, nextNewFeature } from '../../core/features';
