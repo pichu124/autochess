@@ -118,7 +118,7 @@ export interface GameEvents {
   'world:chestOpened': { chestId: string; gold: number; exp: number; item?: ItemInstance };
   'world:shrineUsed': { shrineId: string; healAmount: number };
   'world:toast': { text: string; tone: 'info' | 'loot' | 'heal' | 'warning' };
-  'game:resetStage': { stageId: string; tier: number; challenge?: DailyChallenge; match?: SquadMatch; journey?: JourneyPlace; hunt?: HuntRun; quick?: boolean };
+  'game:resetStage': { stageId: string; tier: number; challenge?: DailyChallenge; match?: SquadMatch; journey?: JourneyPlace; hunt?: HuntRun; quick?: boolean; workshop?: string };
   'combat:status': {
     active: boolean;
     campId: string | null;
@@ -145,6 +145,8 @@ export interface GameEvents {
     totalCamps: number;
     gateLost?: boolean;
     quick?: boolean;
+    /** The code of a map somebody made. */
+    workshop?: string;
     /** `dayKey` is empty for a duel; `duel` lets friends play the same. */
     challenge?: { dayKey: string; score: number; isRecord?: boolean; duel?: Duel };
     match?: SquadMatch;

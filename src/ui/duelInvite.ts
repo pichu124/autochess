@@ -6,6 +6,7 @@ import { useGameStore } from './store/useGameStore';
 
 const LINK_KEY = 'thi';
 const ARMY_KEY = 'doi';
+const MAP_KEY = 'man';
 
 async function send(text: string): Promise<void> {
   const result = await sendText(text);
@@ -15,6 +16,11 @@ async function send(text: string): Promise<void> {
 /** Sends a squad for friends to fight. */
 export function inviteToMatch(code: string): Promise<void> {
   return send(t('army.invite', { code, link: `https://${SHARE_LINK}/#${ARMY_KEY}=${code}` }));
+}
+
+/** Sends a map for friends to play. */
+export function inviteToMap(code: string): Promise<void> {
+  return send(t('workshop.invite', { code, link: `https://${SHARE_LINK}/#${MAP_KEY}=${code}` }));
 }
 
 /** Sends a duel to friends; its target is the score they have to beat. */
@@ -35,8 +41,10 @@ export function openDuelLink(): void {
   const link = new URLSearchParams(window.location.hash.slice(1));
   const code = link.get(LINK_KEY);
   const army = link.get(ARMY_KEY);
-  if (!code && !army) return;
+  const map = link.get(MAP_KEY);
+  if (!code && !army && !map) return;
   window.history.replaceState(null, '', window.location.pathname + window.location.search);
   if (code) useGameStore.getState().offerDuel(code);
-  else useGameStore.getState().offerArmy(army!);
+  else if (army) useGameStore.getState().offerArmy(army);
+  else useGameStore.getState().offerMap(map!);
 }

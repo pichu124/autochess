@@ -2,6 +2,7 @@ import { duelRecord } from '../../core/duel';
 import { BeatBar } from './BeatBar';
 import { inviteToDuel, inviteToMatch } from '../duelInvite';
 import { quickStage } from '../../core/quickRun';
+import { decodeMap, mapStage } from '../../core/workshop';
 import { isFeatureOpen, nextNewFeature } from '../../core/features';
 import type { FeatureId } from '../../core/types';
 import { FeatureCard } from './FeatureCard';
@@ -21,7 +22,7 @@ import {
   SKILL_MAP,
   ENEMY_MAP,
   FEATURES,
-  QUICK_CONFIG,
+  QUICK_CONFIG, WORKSHOP_CONFIG,
   JOURNEY_CONFIG,
   FEEL_CONFIG,
   PROGRESSION_CONFIG,
@@ -84,12 +85,14 @@ export function HUD(): React.ReactElement {
   const stageId = runState?.stageId ?? 'stage_1';
   const known = STAGE_MAP[stageId] ?? STAGE_MAP['stage_1']!;
   const quick = runState?.quick === true;
-  const stage = quick ? quickStage(known, QUICK_CONFIG) : known;
+  const workshop = runState?.workshop;
+  const made = workshop ? decodeMap(workshop, WORKSHOP_CONFIG) : null;
+  const stage = quick ? quickStage(known, QUICK_CONFIG) : made ? mapStage(made, WORKSHOP_CONFIG, STAGE_MAP) : known;
   const challenge = runState?.challenge ?? null;
   const duelBest = challenge?.duel ? duelRecord(saveState, challenge.duel) : null;
   const duelTarget = Math.max(challenge?.duel?.target ?? 0, duelBest?.target ?? 0);
   const journey = runState?.journey;
-  const nextStage = challenge || runState?.match || runState?.hunt || journey || quick ? undefined : STAGES.find((entry) => entry.index === stage.index + 1);
+  const nextStage = challenge || runState?.match || runState?.hunt || journey || quick || workshop ? undefined : STAGES.find((entry) => entry.index === stage.index + 1);
   const latestArmy = saveState.armies[0];
   const tower = runState?.tower;
   const match = runState?.match;
@@ -101,7 +104,7 @@ export function HUD(): React.ReactElement {
   const towerCleared = (tower?.floor ?? 1) - 1;
   const tier = runState?.tier ?? 0;
   const nextTier =
-    !challenge && !runState?.match && !runState?.hunt && !journey && !quick && !nextStage && tier < getHighestSelectableTier(saveState, STAGES.length, TIER_CONFIG)
+    !challenge && !runState?.match && !runState?.hunt && !journey && !quick && !workshop && !nextStage && tier < getHighestSelectableTier(saveState, STAGES.length, TIER_CONFIG)
       ? tier + 1
       : null;
   const runLevel = runState?.runLevel ?? 1;
@@ -661,6 +664,16 @@ export function HUD(): React.ReactElement {
             >
               {t(match ? 'army.again' : quick ? 'quick.again' : 'run.retry')}
             </button>}
+            {workshop && runEnded.victory && (
+              <button
+                type="button"
+                id="btn-run-map"
+                onClick={() => void inviteToMap(workshop)}
+                className="w-full rounded-xl border border-lime-300/60 bg-lime-500/15 py-2 text-sm font-bold text-lime-100 transition hover:bg-lime-500/25"
+              >
+                {t('workshop.send')}
+              </button>
+            )}
             {latestArmy && !match && (
               <button
                 type="button"

@@ -16,11 +16,12 @@ const placeText = ({ kind, stageId, tier }: RunRecord): string => {
   if (kind === 'tower') return t('stage.tower.name');
   const stage = t(STAGE_MAP[stageId]?.nameKey ?? '');
   if (kind === 'quick') return `${t('quick.title')} · ${stage}`;
+  if (kind === 'workshop') return `${t('workshop.title')} · ${stage}`;
   if (kind !== 'stage') return `${t(kind === 'duel' ? 'duel.badge' : 'challenge.badge')} · ${stage}`;
   return tier > 0 ? `${stage} · ${t('tier.label', { tier })}` : stage;
 };
 const resultText = ({ kind, result, total }: RunRecord): string =>
-  kind === 'tower' ? t('stats.floors', { floors: result }) : kind === 'stage' || kind === 'quick' ? t('stats.camps', { result, total }) : t('challenge.score', { score: result });
+  kind === 'tower' ? t('stats.floors', { floors: result }) : kind === 'stage' || kind === 'quick' || kind === 'workshop' ? t('stats.camps', { result, total }) : t('challenge.score', { score: result });
 
 function Bar({ share, color }: { share: number; color: string }): React.ReactElement {
   return (

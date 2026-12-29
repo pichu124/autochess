@@ -26,7 +26,7 @@ export function parseRunSnapshot(text: string, content: RunContent): RunSnapshot
       [commander.x, commander.y, commander.hpPct].every(Number.isFinite) &&
       Array.isArray(raw.loot) &&
       isSquadKnown(runState, content) &&
-      runState.clearedCampIds.every((id) => camps.includes(id)) &&
+      (runState.workshop !== undefined || runState.clearedCampIds.every((id) => camps.includes(id))) &&
       !runState.bossDefeated;
     if (!isKnown) return null;
     const { tower } = runState;

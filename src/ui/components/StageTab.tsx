@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { isFeatureOpen, nextToOpen } from '../../core/features';
 import type { FeatureId } from '../../core/types';
 import { challengeFor } from '../../core/challenge';
+import { WorkshopCard } from './WorkshopCard';
 import { BoardButton } from './BoardButton';
 import { getDayKey } from '../../core/quests';
 import { isStageUnlocked } from '../../core/progression';
@@ -172,8 +173,8 @@ function QuickCard(): React.ReactElement {
 
 /** The campaign on one side, every other way to play on the other. */
 export function StageTab(): React.ReactElement {
-  const invited = useGameStore((s) => s.duelOffer !== null || s.armyOffer !== null);
-  const inMode = useGameStore((s) => Boolean(s.runState?.challenge || s.runState?.tower || s.runState?.match || s.runState?.hunt || s.runState?.journey || s.runState?.quick));
+  const invited = useGameStore((s) => s.duelOffer !== null || s.armyOffer !== null || s.mapOffer !== null);
+  const inMode = useGameStore((s) => Boolean(s.runState?.challenge || s.runState?.tower || s.runState?.match || s.runState?.hunt || s.runState?.journey || s.runState?.quick || s.runState?.workshop));
   const modeShown = useGameStore((s) => s.modeShown);
   const [showModes, setShowModes] = useState(inMode || invited || modeShown !== null);
   const saveState = useGameStore((s) => s.saveState);
@@ -215,6 +216,7 @@ export function StageTab(): React.ReactElement {
             <>
               <DuelCard />
               <ArmyCard />
+              <WorkshopCard />
             </>
           )}
           {next && (
@@ -238,7 +240,7 @@ function Campaign(): React.ReactElement {
   // Opens on the hardest tier already beaten, which is the one most players come back to.
   const [tier, setTier] = useState(() => Math.max(currentTier, saveState.highestTierCleared));
   const currentStageId = useGameStore((s) => s.runState?.stageId);
-  const inChallenge = useGameStore((s) => Boolean(s.runState?.challenge || s.runState?.journey || s.runState?.quick));
+  const inChallenge = useGameStore((s) => Boolean(s.runState?.challenge || s.runState?.journey || s.runState?.quick || s.runState?.workshop));
   const startStage = useGameStore((s) => s.startStage);
 
   return (

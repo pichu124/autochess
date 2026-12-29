@@ -1395,6 +1395,8 @@ export interface RunState {
   journey?: JourneyPlace;
   /** A short run on a small map. */
   quick?: boolean;
+  /** A map somebody made, as its code. */
+  workshop?: string;
   /** Only in a stage with a gate to hold. */
   siege?: SiegeProgress;
   /** Kegs that went off and towers that were taken. */
@@ -1484,7 +1486,7 @@ export interface DailyChallenge {
   ruleId: string;
 }
 
-export type RunKind = 'stage' | 'tower' | 'challenge' | 'duel' | 'quick';
+export type RunKind = 'stage' | 'tower' | 'challenge' | 'duel' | 'quick' | 'workshop';
 
 /** A finished run as the history shows it. */
 export interface RunRecord {
@@ -2328,6 +2330,7 @@ export interface SaveState {
   tally: { runs: Record<string, number>; wins: Record<string, number>; units: Record<string, number> };
   /** Newest first. */
   duels: DuelRecord[];
+  workshop: WorkshopState;
   /** Points of friendship per kind of unit. */
   bonds: Record<string, number>;
   /** Lifetime counters behind the achievements. */
@@ -2411,6 +2414,56 @@ export interface CloudBoard {
   rows: CloudRow[];
   mine: CloudRow | null;
   total: number;
+}
+
+/** A map put together from ready pieces. `place`, `strength` and `boss` count from the start of their lists. */
+export interface WorkshopMap {
+  place: number;
+  strength: number;
+  boss: number;
+  bossCell: number;
+  /** Chests, shrines and groups of foes. */
+  items: Array<{ piece: string; cell: number }>;
+}
+
+export interface WorkshopRecord {
+  code: string;
+  tries: number;
+  wins: number;
+}
+
+export interface WorkshopState {
+  /** The map being made, as its code. */
+  draft: string | null;
+  maps: WorkshopRecord[];
+}
+
+export interface WorkshopConfig {
+  cols: number;
+  rows: number;
+  cellPx: number;
+  originX: number;
+  originY: number;
+  mapWidth: number;
+  mapHeight: number;
+  spawnY: number;
+  /** Stages whose look a map can have. New ones go last: codes count from the start. */
+  places: Array<{ id: string; statScale: number }>;
+  strengths: number[];
+  bossStatMult: number;
+  campAggro: number;
+  bossAggro: number;
+  startingGold: number;
+  runExpPct: number;
+  /** Maps remembered. */
+  kept: number;
+  maxCamps: number;
+  maxChests: number;
+  maxShrines: number;
+  chest: { gold: number; exp: number };
+  shrine: { healPct: number; cooldownSec: number };
+  bosses: string[];
+  packs: Array<{ id: string; enemies: CampEnemySpawn[] }>;
 }
 
 export type BoardId = 'daily' | 'tower' | 'hunt';

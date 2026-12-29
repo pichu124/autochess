@@ -1,0 +1,41 @@
+{
+  "cols": 6,
+  "rows": 8,
+  "cellPx": 180,
+  "originX": 170,
+  "originY": 200,
+  "mapWidth": 1240,
+  "mapHeight": 1800,
+  "spawnY": 1640,
+  "places": [
+    { "id": "stage_1", "statScale": 1.15 },
+    { "id": "stage_2", "statScale": 1.15 },
+    { "id": "stage_3", "statScale": 1.15 },
+    { "id": "stage_4", "statScale": 1.15 },
+    { "id": "stage_7", "statScale": 1.15 }
+  ],
+  "strengths": [0.75, 1, 1.35],
+  "bossStatMult": 0.8,
+  "campAggro": 160,
+  "bossAggro": 190,
+  "startingGold": 20,
+  "runExpPct": 45,
+  "kept": 12,
+  "maxCamps": 6,
+  "maxChests": 4,
+  "maxShrines": 2,
+  "chest": { "gold": 45, "exp": 35 },
+  "shrine": { "healPct": 50, "cooldownSec": 30 },
+  "bosses": ["boss_mist_treant", "boss_ruin_warden", "boss_mushroom_king", "boss_crystal_dragon", "boss_mimic_king", "boss_frost_giant", "boss_shade_knight", "boss_mirror_queen"],
+  "packs": [
+    { "id": "slimes", "enemies": [{ "archetypeId": "mist_slime", "count": 4 }] },
+    { "id": "wolves", "enemies": [{ "archetypeId": "forest_wolf", "count": 3 }] },
+    { "id": "spores", "enemies": [{ "archetypeId": "spore_bomb", "count": 2 }, { "archetypeId": "mist_slime", "count": 2 }] },
+    { "id": "shields", "enemies": [{ "archetypeId": "shield_guard", "count": 2 }, { "archetypeId": "moss_witch", "count": 1 }] },
+    { "id": "golems", "enemies": [{ "archetypeId": "stone_golem", "count": 2 }] },
+    { "id": "wraiths", "enemies": [{ "archetypeId": "void_wraith", "count": 3 }] },
+    { "id": "crabs", "enemies": [{ "archetypeId": "crystal_crab", "count": 2 }, { "archetypeId": "ember_imp", "count": 1 }] },
+    { "id": "hawks", "enemies": [{ "archetypeId": "wind_hawk", "count": 2 }, { "archetypeId": "cloud_ram", "count": 1 }] },
+    { "id": "mirrors", "enemies": [{ "archetypeId": "mirror_guard", "count": 1 }, { "archetypeId": "glass_sprite", "count": 1 }] }
+  ]
+}

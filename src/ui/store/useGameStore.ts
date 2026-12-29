@@ -39,6 +39,7 @@ import { discoverDuo } from '../../core/duos';
 import { discoverReaction } from '../../core/reactions';
 import { choosePlan, removePlan, savePlan } from '../../core/plans';
 import { applyQuickRun, quickStages } from '../../core/quickRun';
+import { decodeMap, encodeMap, isPlayable, recordMap } from '../../core/workshop';
 import { journeyFor, journeyOf, recordLeg, weekKeyOf } from '../../core/journey';
 import { VETERAN_FIGHTS, seeFeature } from '../../core/features';
 import { recordSecret } from '../../core/secrets';
@@ -111,6 +112,7 @@ import {
   UNIT_MAP,
   WORLD_EVENT_MAP,
   t,
+  WORKSHOP_CONFIG,
 } from '../../data';
 import { EventBus, type GameEvents } from '../../game/EventBus';
 
@@ -273,6 +275,11 @@ interface GameStoreState {
   /** Goes on with the journey of this week, or begins it. */
   startJourney: () => void;
   startMatch: (match: SquadMatch) => void;
+  /** Plays a map somebody made. */
+  startMap: (code: string) => void;
+  keepDraft: (code: string) => void;
+  offerMap: (code: string) => void;
+  mapOffer: string | null;
   /** Fights the boss of the week with one of the player's last squads. */
   startHunt: (army?: ArmyUnit[]) => void;
   /** Shows the squad of a friend. */
@@ -347,6 +354,7 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
   runEnded: null,
   duelOffer: null,
   armyOffer: null,
+  mapOffer: null,
   castsInFight: 0,
   resumeOffer: null,
   fightReport: null,
@@ -649,6 +657,7 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
     else if (runState?.challenge) startChallenge();
     else if (runState?.journey) startJourney();
     else if (runState?.quick) get().startQuick();
+    else if (runState?.workshop) get().startMap(runState.workshop);
     else if (runState?.hunt) get().startHunt(runState.hunt.army);
     else startStage(runState?.stageId ?? 'stage_1');
   },
@@ -732,6 +741,19 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
     EventBus.emit('game:resetStage', { stageId, tier: 0, journey: { weekKey, leg } });
   },
 
+  startMap: (code) => {
+    const map = decodeMap(code, WORKSHOP_CONFIG);
+    if (!map || !isPlayable(map)) return;
+    set({ hubTab: null, selectedItemId: null, runEnded: null, resumeOffer: null, mapOffer: null });
+    // Written anew, so the same map always counts as the same.
+    EventBus.emit('game:resetStage', { stageId: WORKSHOP_CONFIG.places[map.place]!.id, tier: 0, workshop: encodeMap(map, WORKSHOP_CONFIG) });
+  },
+
+  keepDraft: (draft) => {
+    const { saveState, commitSave } = get();
+    commitSave({ ...saveState, workshop: { ...saveState.workshop, draft } });
+  },
+
   startMatch: (match) => {
     set({ hubTab: null, selectedItemId: null, runEnded: null, resumeOffer: null, armyOffer: null });
     EventBus.emit('game:resetStage', { stageId: ARENA_STAGE.id, tier: 0, match });
@@ -749,6 +771,11 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
   offerArmy: (code) => {
     get().openHub('stages');
     set({ armyOffer: code });
+  },
+
+  offerMap: (code) => {
+    get().openHub('stages');
+    set({ mapOffer: code });
   },
 
   offerDuel: (code) => {
@@ -1111,6 +1138,12 @@ export function bindGameEvents(): () => void {
         const next = applyQuickRun(saveState, summary.gold, summary.commanderExp, PROGRESSION_CONFIG);
         commitSave(next);
         if (next.commander.level > saveState.commander.level) pushToast(t('commander.levelUpToast', { level: next.commander.level }), 'loot');
+        return;
+      }
+      if (summary.workshop) {
+        const { saveState, commitSave } = useGameStore.getState();
+        commitSave(recordMap(saveState, summary.workshop, summary.victory, WORKSHOP_CONFIG));
+        useGameStore.setState({ runEnded: { ...summary, gold: 0, commanderExp: 0 } });
         return;
       }
       if (summary.stageId === TOWER_STAGE.id) return;

@@ -4,6 +4,7 @@ import { recordItems } from './collection';
 import { VETERAN_FIGHTS, splitFeatures } from './features';
 import { isValidCell } from './formation';
 import type {
+  WorkshopState,
   MatchRecord,
   PetState,
   JourneyCarry,
@@ -31,6 +32,7 @@ export function createDefaultSaveState(nowTimestamp: number = Date.now()): SaveS
     history: [],
     tally: { runs: {}, wins: {}, units: {} },
     duels: [],
+    workshop: { draft: null, maps: [] },
     bonds: {},
     duosFound: [],
     reactionsFound: [],
@@ -202,7 +204,17 @@ function sanitizeDuels(raw: unknown): DuelRecord[] {
   return duels;
 }
 
-const RUN_KINDS: ReadonlySet<unknown> = new Set<RunKind>(['stage', 'tower', 'challenge', 'duel', 'quick']);
+function sanitizeWorkshop(raw: unknown): WorkshopState {
+  const source = isRecord(raw) ? raw : {};
+  const maps = (Array.isArray(source['maps']) ? source['maps'] : []).flatMap((entry): WorkshopState['maps'] =>
+    isRecord(entry) && typeof entry['code'] === 'string'
+      ? [{ code: entry['code'], tries: Math.floor(toFiniteNonNegative(entry['tries'], 0)), wins: Math.floor(toFiniteNonNegative(entry['wins'], 0)) }]
+      : [],
+  );
+  return { draft: typeof source['draft'] === 'string' ? source['draft'] : null, maps };
+}
+
+const RUN_KINDS: ReadonlySet<unknown> = new Set<RunKind>(['stage', 'tower', 'challenge', 'duel', 'quick', 'workshop']);
 
 function sanitizeHistory(raw: unknown): RunRecord[] {
   const history: RunRecord[] = [];
@@ -288,6 +300,7 @@ export function migrateSaveState(raw: unknown, nowTimestamp: number = Date.now()
     history: sanitizeHistory(raw['history']),
     tally: sanitizeTally(raw['tally']),
     duels: sanitizeDuels(raw['duels']),
+    workshop: sanitizeWorkshop(raw['workshop']),
     bonds: sanitizeNumberMap(raw['bonds'], {}),
     duosFound: sanitizeStrings(raw['duosFound']),
     reactionsFound: sanitizeStrings(raw['reactionsFound']),

@@ -37,6 +37,7 @@ import rhythmJson from './rhythm.json';
 import mirrorJson from './mirror.json';
 import duosJson from './duos.json';
 import quickJson from './quick.json';
+import workshopJson from './workshop.json';
 import featuresJson from './features.json';
 import bondsJson from './bonds.json';
 import relicsJson from './relics.json';
@@ -101,6 +102,7 @@ import type {
   VoiceConfig,
   OrdersConfig,
   BoardId,
+  WorkshopConfig,
   ReactionConfig,
   ParryConfig,
   VoiceMood,
@@ -306,6 +308,7 @@ export const RHYTHM_CONFIG: RhythmConfig = rhythmJson;
 export const MIRROR_CONFIG = mirrorJson as unknown as MirrorConfig;
 export const DUO_CONFIG = duosJson as DuoConfig;
 export const QUICK_CONFIG: QuickConfig = quickJson;
+export const WORKSHOP_CONFIG: WorkshopConfig = workshopJson;
 export const JOURNEY_CONFIG = journeyJson as JourneyConfig;
 export const ARMY_CONFIG: ArmyConfig = armyJson;
 /** The order is part of the codes. */
