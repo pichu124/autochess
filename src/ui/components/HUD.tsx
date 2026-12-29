@@ -29,6 +29,7 @@ import {
 import { EventBus } from '../../game/EventBus';
 import { useGameStore } from '../store/useGameStore';
 import { TutorialHint } from './TutorialHint';
+import { TideChip } from './TideChip';
 import { WeatherChip, WeatherNote } from './WeatherChip';
 import { RelicIcon } from './RelicModal';
 import { ShareModal } from './ShareModal';
@@ -168,6 +169,7 @@ export function HUD(): React.ReactElement {
                 {t('hud.level', { level: runLevel })}
               </span>
               <WeatherChip />
+              <TideChip />
               {tower && (
                 <span
                   id="tower-floor"

@@ -662,7 +662,11 @@
         ]
       }
     },
-    {"id": "boss_sun_lion", "nameKey": "enemy.boss_sun_lion.name", "role": "boss", "hp": 23000, "atk": 255, "def": 44, "attackSpeed": 0.9, "range": 105, "moveSpeed": 112, "goldReward": 320, "expReward": 460, "color": "#ff8a2b", "radius": 48, "lavaProof": true, "bossConfig": {"slamCooldownSec": 5, "slamTelegraphSec": 1.3, "slamRadius": 150, "slamDamageMult": 2.0, "phases": [{"hpPct": 100, "firstDelaySec": 3.5, "intervalSec": 5.8, "abilities": [{"kind": "charge", "telegraphSec": 1.1, "width": 104, "length": 450, "damageMult": 1.5}, {"kind": "eruption", "telegraphSec": 1.3, "count": 3, "radius": 60, "damageMult": 1.15, "poolSec": 5}]}, {"hpPct": 50, "firstDelaySec": 1.4, "intervalSec": 4.4, "abilities": [{"kind": "bullet_ring", "telegraphSec": 1.0, "bullets": 16, "waves": 3, "waveGapSec": 0.5, "speed": 190, "range": 520, "bulletRadius": 9, "damageMult": 0.55}, {"kind": "eruption", "telegraphSec": 1.2, "count": 5, "radius": 60, "damageMult": 1.2, "poolSec": 6}, {"kind": "charge", "telegraphSec": 1.1, "width": 104, "length": 470, "damageMult": 1.6}]}]}}
+    {"id": "boss_sun_lion", "nameKey": "enemy.boss_sun_lion.name", "role": "boss", "hp": 23000, "atk": 255, "def": 44, "attackSpeed": 0.9, "range": 105, "moveSpeed": 112, "goldReward": 320, "expReward": 460, "color": "#ff8a2b", "radius": 48, "lavaProof": true, "bossConfig": {"slamCooldownSec": 5, "slamTelegraphSec": 1.3, "slamRadius": 150, "slamDamageMult": 2.0, "phases": [{"hpPct": 100, "firstDelaySec": 3.5, "intervalSec": 5.8, "abilities": [{"kind": "charge", "telegraphSec": 1.1, "width": 104, "length": 450, "damageMult": 1.5}, {"kind": "eruption", "telegraphSec": 1.3, "count": 3, "radius": 60, "damageMult": 1.15, "poolSec": 5}]}, {"hpPct": 50, "firstDelaySec": 1.4, "intervalSec": 4.4, "abilities": [{"kind": "bullet_ring", "telegraphSec": 1.0, "bullets": 16, "waves": 3, "waveGapSec": 0.5, "speed": 190, "range": 520, "bulletRadius": 9, "damageMult": 0.55}, {"kind": "eruption", "telegraphSec": 1.2, "count": 5, "radius": 60, "damageMult": 1.2, "poolSec": 6}, {"kind": "charge", "telegraphSec": 1.1, "width": 104, "length": 470, "damageMult": 1.6}]}]}},
+    {"id": "shell_hermit", "nameKey": "enemy.shell_hermit.name", "role": "tank", "hp": 1420, "atk": 84, "def": 26, "attackSpeed": 0.75, "range": 60, "moveSpeed": 98, "goldReward": 16, "expReward": 30, "color": "#e58a5c", "radius": 23, "behavior": {"kind": "shield", "blockPct": 45}},
+    {"id": "reef_shark", "nameKey": "enemy.reef_shark.name", "role": "melee", "hp": 760, "atk": 104, "def": 12, "attackSpeed": 1.05, "range": 60, "moveSpeed": 150, "goldReward": 14, "expReward": 26, "color": "#4f8fb8", "radius": 19},
+    {"id": "boss_kraken", "nameKey": "enemy.boss_kraken.name", "role": "boss", "hp": 25500, "atk": 262, "def": 48, "attackSpeed": 0.8, "range": 115, "moveSpeed": 84, "goldReward": 360, "expReward": 520, "color": "#c2476f", "radius": 52, "windProof": true, "bossConfig": {"slamCooldownSec": 5, "slamTelegraphSec": 1.35, "slamRadius": 140, "slamDamageMult": 2.0, "phases": [{"hpPct": 100, "firstDelaySec": 3.5, "intervalSec": 6, "abilities": [{"kind": "whirlpool", "telegraphSec": 2.0, "radius": 88, "reach": 300, "pullPxPerSec": 78, "damageMult": 1.25}, {"kind": "summon", "telegraphSec": 0.9, "archetypeId": "reef_shark", "count": 1, "maxAlive": 2}]}, {"hpPct": 70, "firstDelaySec": 1.6, "intervalSec": 5.2, "abilities": [{"kind": "row_strike", "telegraphSec": 1.25, "damageMult": 1.35}, {"kind": "whirlpool", "telegraphSec": 2.0, "radius": 88, "reach": 300, "pullPxPerSec": 84, "damageMult": 1.35}, {"kind": "summon", "telegraphSec": 0.9, "archetypeId": "shell_hermit", "count": 1, "maxAlive": 2}]}, {"hpPct": 35, "firstDelaySec": 1.6, "intervalSec": 4.4, "abilities": [{"kind": "whirlpool", "telegraphSec": 2.0, "radius": 88, "reach": 300, "pullPxPerSec": 92, "damageMult": 1.45}, {"kind": "row_strike", "telegraphSec": 1.25, "damageMult": 1.45}, {"kind": "charge", "telegraphSec": 1.1, "width": 100, "length": 400, "damageMult": 1.5}, {"kind": "summon", "telegraphSec": 0.9, "archetypeId": "reef_shark", "count": 2, "maxAlive": 3}]}]}},
+    {"id": "boss_moon_jelly", "nameKey": "enemy.boss_moon_jelly.name", "role": "boss", "hp": 24500, "atk": 258, "def": 42, "attackSpeed": 0.9, "range": 170, "moveSpeed": 96, "goldReward": 360, "expReward": 520, "color": "#8f7bff", "radius": 46, "windProof": true, "bossConfig": {"slamCooldownSec": 5.5, "slamTelegraphSec": 1.3, "slamRadius": 135, "slamDamageMult": 1.9, "phases": [{"hpPct": 100, "firstDelaySec": 3.2, "intervalSec": 5.6, "abilities": [{"kind": "bullet_ring", "telegraphSec": 1.0, "bullets": 12, "waves": 2, "waveGapSec": 0.5, "speed": 170, "range": 520, "bulletRadius": 9, "damageMult": 0.56}, {"kind": "row_strike", "telegraphSec": 1.25, "damageMult": 1.35}]}, {"hpPct": 50, "firstDelaySec": 1.4, "intervalSec": 4.4, "abilities": [{"kind": "bullet_ring", "telegraphSec": 1.0, "bullets": 16, "waves": 3, "waveGapSec": 0.5, "speed": 170, "range": 520, "bulletRadius": 9, "damageMult": 0.56}, {"kind": "whirlpool", "telegraphSec": 2.0, "radius": 88, "reach": 300, "pullPxPerSec": 88, "damageMult": 1.4}, {"kind": "row_strike", "telegraphSec": 1.2, "damageMult": 1.4}]}]}}
   ],
   "stages": [
     {
@@ -1594,6 +1598,47 @@
       "campRamp": [0.72, 1.28],
       "bossStatMult": 0.74,
       "elite": {"archetypeId": "gold_champion", "chancePct": 35}
+    },
+    {
+      "id": "stage_6",
+      "index": 6,
+      "nameKey": "stage.stage_6.name",
+      "descriptionKey": "stage.stage_6.desc",
+      "recommendedPower": 820,
+      "mapWidth": 1632,
+      "mapHeight": 2700,
+      "tileSize": 48,
+      "secret": {"metric": "seaChests", "goal": 3, "bossId": "boss_moon_jelly", "itemId": "moon_pearl", "goldReward": 80, "expReward": 260, "aggroRadius": 140},
+      "spawnPoint": {"x": 816, "y": 2520},
+      "tide": {"lowSec": 16, "highSec": 13, "turnSec": 3, "deepFrom": 0.6, "washPct": 6, "room": {"low": 330, "high": 190}, "bossHoldsPct": 50, "flats": [{"x": 816, "y": 2050, "rx": 330, "ry": 170}, {"x": 816, "y": 1270, "rx": 360, "ry": 190}, {"x": 330, "y": 640, "rx": 210, "ry": 130}, {"x": 1310, "y": 640, "rx": 210, "ry": 130}], "eventSpots": [{"x": 300, "y": 2400}, {"x": 1330, "y": 2380}, {"x": 250, "y": 1735}, {"x": 1390, "y": 1690}, {"x": 340, "y": 1130}]},
+      "camps": [
+        {"id": "s6_camp_1", "x": 260, "y": 2080, "aggroRadius": 175, "enemies": [{"archetypeId": "shell_hermit", "count": 1}, {"archetypeId": "reef_shark", "count": 2}], "lootChance": 0.65},
+        {"id": "s6_camp_2", "x": 1370, "y": 1960, "aggroRadius": 175, "enemies": [{"archetypeId": "shell_hermit", "count": 2}, {"archetypeId": "wind_hawk", "count": 1}], "lootChance": 0.65},
+        {"id": "s6_camp_3", "x": 250, "y": 1400, "aggroRadius": 180, "enemies": [{"archetypeId": "reef_shark", "count": 2}, {"archetypeId": "shell_hermit", "count": 1}, {"archetypeId": "moss_witch", "count": 1}], "lootChance": 0.7},
+        {"id": "s6_camp_4", "x": 1385, "y": 1400, "aggroRadius": 180, "enemies": [{"archetypeId": "shell_hermit", "count": 2}, {"archetypeId": "reef_shark", "count": 2}], "lootChance": 0.75},
+        {"id": "s6_camp_5", "x": 1385, "y": 980, "aggroRadius": 180, "enemies": [{"archetypeId": "crystal_crab", "count": 2}, {"archetypeId": "reef_shark", "count": 2}, {"archetypeId": "moss_witch", "count": 1}], "lootChance": 0.85},
+        {"id": "s6_camp_6", "x": 816, "y": 860, "aggroRadius": 180, "enemies": [{"archetypeId": "shell_hermit", "count": 2}, {"archetypeId": "reef_shark", "count": 3}], "lootChance": 0.9}
+      ],
+      "chests": [
+        {"id": "s6_chest_1", "x": 816, "y": 2050, "gold": 60, "exp": 50, "guaranteedItem": true, "locked": false},
+        {"id": "s6_chest_2", "x": 816, "y": 1270, "gold": 75, "exp": 65, "guaranteedItem": true, "locked": false},
+        {"id": "s6_chest_3", "x": 330, "y": 640, "gold": 85, "exp": 75, "guaranteedItem": true, "locked": false},
+        {"id": "s6_chest_4", "x": 1310, "y": 640, "gold": 85, "exp": 75, "guaranteedItem": true, "locked": false},
+        {"id": "s6_chest_5", "x": 180, "y": 960, "gold": 120, "exp": 100, "guaranteedItem": true, "locked": true},
+        {"id": "s6_chest_6", "x": 1440, "y": 2300, "gold": 45, "exp": 40, "guaranteedItem": true, "locked": false}
+      ],
+      "shrines": [
+        {"id": "s6_shrine_1", "x": 816, "y": 2330, "healPct": 50, "cooldownSec": 30},
+        {"id": "s6_shrine_2", "x": 816, "y": 1650, "healPct": 60, "cooldownSec": 30},
+        {"id": "s6_shrine_3", "x": 560, "y": 930, "healPct": 65, "cooldownSec": 30}
+      ],
+      "boss": {"id": "s6_boss", "archetypeId": "boss_kraken", "x": 816, "y": 300, "aggroRadius": 235, "goldReward": 380, "expReward": 560, "guaranteedRarityMin": "epic"},
+      "themeColor": "#1f7f8c",
+      "fogColor": "#06202b",
+      "enemyStatScale": 1.45,
+      "campRamp": [0.72, 1.28],
+      "bossStatMult": 0.72,
+      "elite": {"archetypeId": "gold_champion", "chancePct": 40}
     }
   ],
   "progressionConfig": {

@@ -28,6 +28,15 @@ function traceShore(ctx: CanvasRenderingContext2D, { x, y, rx, ry }: TerrainPatc
   ctx.closePath();
 }
 
+/** A rendered tile laid out from a spot, or null when there is no picture. */
+export function tilePattern(scene: Phaser.Scene, ctx: CanvasRenderingContext2D, key: string, { x, y }: Point): CanvasPattern | null {
+  if (!scene.textures.exists(key)) return null;
+  const image = scene.textures.get(key).getSourceImage() as HTMLCanvasElement;
+  const pattern = ctx.createPattern(image, 'repeat');
+  pattern?.setTransform(new DOMMatrix().translate(x, y).scale(TILE_SIZE / image.width));
+  return pattern;
+}
+
 /** Paints ice or lava onto a picture of the ground. */
 export function paintPatch(scene: Phaser.Scene, ctx: CanvasRenderingContext2D, patch: TerrainPatch): void {
   const look = TERRAIN_CONFIG.looks[patch.kind];
@@ -40,14 +49,7 @@ export function paintPatch(scene: Phaser.Scene, ctx: CanvasRenderingContext2D, p
   fill(13, look.shore, 0.45);
   fill(7, look.shore, 1);
   fill(1.5, look.rim, 1);
-  let surface: string | CanvasPattern = look.color;
-  if (scene.textures.exists(look.tile)) {
-    const image = scene.textures.get(look.tile).getSourceImage() as HTMLCanvasElement;
-    const pattern = ctx.createPattern(image, 'repeat');
-    pattern?.setTransform(new DOMMatrix().translate(patch.x, patch.y).scale(TILE_SIZE / image.width));
-    surface = pattern ?? surface;
-  }
-  fill(-1.5, surface, 1);
+  fill(-1.5, tilePattern(scene, ctx, look.tile, patch) ?? look.color, 1);
   // Deeper toward the middle, so that the shore looks thin.
   ctx.save();
   traceShore(ctx, patch, -1.5);

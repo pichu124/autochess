@@ -79,5 +79,21 @@
       { "key": "prop_ruin_rubble", "count": 12, "size": [28, 44], "solid": true, "pathGap": 80, "gap": 60 },
       { "key": "prop_abyss_shards", "count": 40, "size": [12, 20], "pathGap": 30, "gap": 0 }
     ]
+  },
+  "stage_6": {
+    "ground": { "base": "#c9b483", "patches": ["#d8c698", "#bda876", "#8fb3a4"], "path": ["#8d7b57", "#b5a27a", "#e6d8b6"], "pebble": "#efe3c8", "tiles": { "floor": "ground_sea", "path": "ground_sea_path" } },
+    "motes": { "count": 22, "color": "#d5fbff", "size": [4, 9], "speed": 9, "rise": 20 },
+    "mist": { "count": 4, "color": "#9fe6ea", "alpha": 0.06 },
+    "props": [
+      { "key": "prop_sea_coral", "count": 26, "size": [88, 122], "solid": true, "tall": true, "pathGap": 78, "gap": 78 },
+      { "key": "prop_sea_fan", "count": 18, "size": [72, 100], "solid": true, "tall": true, "pathGap": 74, "gap": 74, "sway": 1.2 },
+      { "key": "prop_sea_kelp", "count": 26, "size": [84, 118], "solid": true, "tall": true, "pathGap": 74, "gap": 64, "sway": 2.4 },
+      { "key": "prop_sea_wreck", "count": 6, "size": [120, 150], "solid": true, "tall": true, "pathGap": 100, "gap": 170 },
+      { "key": "prop_sea_anchor", "count": 7, "size": [66, 82], "solid": true, "pathGap": 62, "gap": 130 },
+      { "key": "prop_sea_clam", "count": 14, "size": [46, 60], "solid": true, "pathGap": 54, "gap": 90, "glow": "#ffe9f6" },
+      { "key": "prop_sea_rock", "count": 28, "size": [42, 64], "solid": true, "pathGap": 50, "gap": 48 },
+      { "key": "prop_sea_grass", "count": 120, "size": [22, 34], "pathGap": 30, "gap": 0, "sway": 6 },
+      { "key": "prop_sea_starfish", "count": 44, "size": [16, 24], "pathGap": 10, "gap": 0 }
+    ]
   }
 }

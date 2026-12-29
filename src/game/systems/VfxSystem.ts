@@ -243,6 +243,19 @@ export class VfxSystem {
     this.rise(x, y, radius * 0.8, [color, 0xffffff], 14);
   }
 
+  /** Water that turns faster and faster until it bursts. */
+  whirlpool(x: number, y: number, radius: number, sec: number): void {
+    const layers = [2.5, 1.7].map((size, i) =>
+      this.scene.add.image(x, y, 'fx_vortex').setDisplaySize(radius * size, radius * size).setTint(i === 0 ? 0x2f9db0 : 0xbff4f6).setAlpha(0).setDepth(GROUND_DEPTH),
+    );
+    layers.forEach((layer, i) => {
+      const { scale } = layer;
+      layer.setScale(scale * 1.5);
+      this.scene.tweens.add({ targets: layer, scale, alpha: 0.9, duration: 260 });
+      this.scene.tweens.add({ targets: layer, rotation: (i + 1) * 9, duration: sec * 1000, ease: 'Quad.easeIn', onComplete: () => layer.destroy() });
+    });
+  }
+
   /** Marks ground that stays dangerous for a while. */
   groundZone(x: number, y: number, radius: number, color: number, sec: number): void {
     const zone = this.scene.add.circle(x, y, radius, color, 0.2).setStrokeStyle(2, color, 0.7).setDepth(GROUND_DEPTH);

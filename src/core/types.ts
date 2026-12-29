@@ -605,6 +605,8 @@ export type BossAbility =
   | { kind: 'chase'; telegraphSec: number; count: number; gapSec: number; radius: number; damageMult: number }
   /** Only one circle is safe for the Commander. */
   | { kind: 'refuge'; telegraphSec: number; radius: number; distance: number; damageMult: number }
+  /** Draws the Commander in, then bursts. */
+  | { kind: 'whirlpool'; telegraphSec: number; radius: number; reach: number; pullPxPerSec: number; damageMult: number }
   /** Hits the whole grid row that holds the most units. */
   | { kind: 'row_strike'; telegraphSec: number; damageMult: number };
 
@@ -826,7 +828,9 @@ export type SecretMetric =
   /** Siege waves called before their time. */
   | 'earlyWaves'
   /** Camps beaten on the dangerous side of a fork. */
-  | 'riskyCamps';
+  | 'riskyCamps'
+  /** Chests taken from the sea bed. */
+  | 'seaChests';
 
 /** A boss the stage only shows to those who do the right thing. */
 export interface SecretDefinition {
@@ -879,7 +883,33 @@ export interface WindConfig {
   driftPx: number;
 }
 
+/** A stretch of sea bed that can only be walked while the tide is out. */
+export interface TideFlat {
+  x: number;
+  y: number;
+  rx: number;
+  ry: number;
+}
+
+export interface TideConfig {
+  lowSec: number;
+  highSec: number;
+  /** How long the water takes from one mark to the other. */
+  turnSec: number;
+  /** The share of the way up from which nobody can stand in it. */
+  deepFrom: number;
+  /** What it costs the Commander to be washed ashore, in percent of full HP. */
+  washPct: number;
+  /** How far from the middle of a fight one can stand. */
+  room: { low: number; high: number };
+  /** Below this much HP the boss of the stage keeps the water in. */
+  bossHoldsPct: number;
+  flats: TideFlat[];
+  eventSpots: Array<{ x: number; y: number }>;
+}
+
 export interface StageDefinition {
+  tide?: TideConfig;
   islands?: IslandLayout;
   wind?: WindConfig;
   secret?: SecretDefinition;

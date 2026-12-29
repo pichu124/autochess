@@ -2,11 +2,13 @@ import Phaser from 'phaser';
 import { bridgeLines, islandAt } from '../../core/islands';
 import { type PlacedProp, distanceToPath, scatterScenery } from '../../core/scenery';
 import { createSeededRng } from '../../core/rng';
+import { flatAt } from '../../core/tide';
 import { stagePath } from '../../core/terrain';
 import type { SceneryKind, StageDefinition, StageScenery, TerrainPatch } from '../../core/types';
 import { getRenderScale } from '../renderScale';
 import { paintIslands } from './SkySystem';
 import { paintPatch } from './TerrainSystem';
+import { paintSeaBed } from './TideSystem';
 import { hexColor } from './VfxSystem';
 
 const GROUND_KEY = 'ground_canvas';
@@ -60,7 +62,7 @@ export class WorldScenery {
     this.scene = scene;
     const random = createSeededRng(seed);
     const { spawnPoint, camps, shrines, chests, boss, mapWidth, mapHeight } = stage;
-    const { islands } = stage;
+    const { islands, tide } = stage;
     // Nobody walks from camp to camp in the sky; the bridges are the only way.
     const path = islands ? [spawnPoint] : stagePath(stage);
     const arenaRoom = islands ? ISLAND_ARENA_ROOM : ARENA_ROOM;
@@ -69,7 +71,7 @@ export class WorldScenery {
       islandAt({ ...islands!, islands: islands!.islands.map((island) => ({ ...island, rx: island.rx - 6, ry: island.ry - 6 })) }, spot) !== null &&
       lines.every((line) => distanceToPath(spot, line) >= kind.pathGap);
     const props = scatterScenery({
-      allows: islands && onIsland,
+      allows: islands ? onIsland : tide && ((spot, kind) => !kind.solid || flatAt(tide.flats.map((flat) => ({ ...flat, rx: flat.rx + 20, ry: flat.ry + 20 })), spot) === null),
       width: mapWidth,
       height: mapHeight,
       kinds: scenery.props,
@@ -210,7 +212,7 @@ export class WorldScenery {
 
   /** The ground is one picture painted once, so it costs next to nothing to show. */
   private drawGround(
-    { mapWidth, mapHeight, islands }: StageDefinition,
+    { mapWidth, mapHeight, islands, tide }: StageDefinition,
     { ground, sky }: StageScenery,
     path: readonly Point[],
     props: readonly PlacedProp[],
@@ -318,6 +320,7 @@ export class WorldScenery {
       }
     }
 
+    for (const flat of tide?.flats ?? []) paintSeaBed(this.scene, ctx, flat);
     for (const kind of ['ice', 'lava']) {
       for (const patch of terrain) if (patch.kind === kind) paintPatch(this.scene, ctx, patch);
     }

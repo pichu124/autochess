@@ -48,6 +48,17 @@
       {"picture": "story_morning", "speaker": "narrator"},
       {"picture": "story_morning", "speaker": "commander"},
       {"picture": "story_morning", "speaker": "narrator"}
+    ] },
+    { "id": "stage_6_start", "stageId": "stage_6", "when": "start", "panels": [
+      {"picture": "story_sea", "speaker": "narrator"},
+      {"picture": "story_sea", "speaker": "commander"},
+      {"picture": "story_sea", "speaker": "boss_kraken"}
+    ] },
+    { "id": "stage_6_end", "stageId": "stage_6", "when": "end", "panels": [
+      {"picture": "story_sea", "speaker": "boss_kraken"},
+      {"picture": "story_sea", "speaker": "commander"},
+      {"picture": "story_sea", "speaker": "boss_kraken"},
+      {"picture": "story_sea", "speaker": "narrator"}
     ] }
   ]
 }

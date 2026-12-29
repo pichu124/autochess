@@ -30,6 +30,8 @@ export interface GameEvents {
   'perf:done': { report: PerfReport; device: string };
   /** `seed` rebuilds the same map layout, which helps when chasing a bug report. */
   /** Null where there is no sky. */
+  /** `sec` until the water turns; 0 while something holds it. Null where there is no sea. */
+  'tide:changed': { tide: { isHigh: boolean; sec: number } | null };
   'weather:changed': { weatherId: string | null };
   'game:ready': { stageId: string; tier: number; seed: number; isCampaign: boolean };
   'run:stateChanged': { runState: RunState; synergies: SynergyStatus[] };

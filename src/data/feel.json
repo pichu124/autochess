@@ -26,6 +26,13 @@
         { "wave": "noise", "from": 700, "to": 200, "durationSec": 0.12, "gain": 0.12 }
       ]
     },
+    "splash": {
+      "throttleMs": 200,
+      "layers": [
+        { "wave": "noise", "from": 500, "to": 2400, "durationSec": 0.18, "gain": 0.16 },
+        { "wave": "noise", "from": 2000, "to": 300, "durationSec": 0.5, "gain": 0.14, "delaySec": 0.12 }
+      ]
+    },
     "boom": {
       "throttleMs": 80,
       "layers": [

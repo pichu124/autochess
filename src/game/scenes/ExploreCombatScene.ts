@@ -49,6 +49,8 @@ import { chooseEvolution, evolutionOf, nextToEvolve, unitEffects, unitModifiers 
 import { equipGear, reclaimLostGear, rollFragment, unequipGear } from '../../core/gear';
 import { islandAt, secretIsland } from '../../core/islands';
 import { elementMult, pctMult, rollWeather } from '../../core/weather';
+import { TideSystem } from '../systems/TideSystem';
+import { fightRoom, flatAt, isDeep, keepWithin, moveTide, shoreNear, tideAhead, tideTarget } from '../../core/tide';
 import { gustAt } from '../../core/wind';
 import { SkySystem } from '../systems/SkySystem';
 import { foeDamagePct } from '../../core/bestiary';
@@ -296,6 +298,8 @@ const HUD_ROOM = { top: 130, bottom: 170 };
 const ARENA_LIGHT_RADIUS = 240;
 /** How far from the Commander a hidden boss shows up. */
 const SECRET_DISTANCE = 250;
+/** How fast the water carries people back into a fight. */
+const TIDE_PUSH_PX_PER_SEC = 320;
 const SECRET_COLOR = 0xa855f7;
 /** Height of a boss above its middle, as a multiple of its radius. */
 const BOSS_HEADROOM = 1.7;
@@ -332,6 +336,12 @@ export class ExploreCombatScene extends Phaser.Scene {
   private eventPoints: WorldEventPoint[] = [];
   private terrainPatches: readonly TerrainPatch[] = [];
   private terrain!: TerrainSystem;
+  private tide: TideSystem | null = null;
+  /** 0 when the water is out, 1 when it is in. */
+  private tideLevel = 0;
+  private tideRising = false;
+  /** The last countdown told to the HUD. */
+  private tideSec = -1;
   private lavaTickIn = 0;
   private lavaWarnedAt = -Infinity;
   private eliteCampId: string | null = null;
@@ -524,6 +534,10 @@ export class ExploreCombatScene extends Phaser.Scene {
     const look = SCENERY_CONFIG[this.hunt ? homeOf(this.hunt.bossId, VILLAGE_CONFIG) : this.stage.id];
     this.sky = this.stage.islands && look?.sky ? new SkySystem(this, this.stage, look.sky, this.resume?.runState.closedIslands ?? []) : null;
     this.gust = 0;
+    this.tide = this.stage.tide ? new TideSystem(this, this.stage.tide) : null;
+    this.tideLevel = 0;
+    this.tideSec = -1;
+    this.tideRising = false;
     this.scenery = new WorldScenery(
       this,
       this.stage,
@@ -707,6 +721,7 @@ export class ExploreCombatScene extends Phaser.Scene {
       enemiesAlive: 0,
       enemiesTotal: 0,
     });
+    EventBus.emit('tide:changed', { tide: null });
     EventBus.emit('weather:changed', { weatherId: this.towerFloor || this.isDuelGround || this.runState.tower ? null : this.weather.id });
     EventBus.emit('game:ready', {
       stageId: this.stage.id,
@@ -2033,7 +2048,10 @@ export class ExploreCombatScene extends Phaser.Scene {
       const taken = [boss, ...this.camps.filter(({ cleared }) => !cleared).map(({ def }) => def), ...(siege ? [siege.gate] : [])];
       const at = this.sky
         ? secretIsland(this.sky.open, this.commander, [...taken, this.commander])
-        : secretSpot(this.commander, { width, height }, taken, { distance: SECRET_DISTANCE, margin: secret.aggroRadius });
+        : shoreNear(
+            this.stage.tide?.flats ?? [],
+            secretSpot(this.commander, { width, height }, [...taken, ...(this.stage.tide?.flats ?? [])], { distance: SECRET_DISTANCE, margin: secret.aggroRadius }),
+          );
       this.runState = { ...this.runState, secret: { ...progress, at } };
       this.wakeSecret(at);
       const { name, enemy } = this.secretZone!;
@@ -2109,6 +2127,7 @@ export class ExploreCombatScene extends Phaser.Scene {
     this.trample(dtSec);
     this.updateTerrain(dtSec);
     this.updateSky(dtSec);
+    this.updateTide(dtSec);
 
     // Tick skill cooldowns & active buffs
     this.updateSkillsAndBuffs(dtSec);
@@ -2131,6 +2150,7 @@ export class ExploreCombatScene extends Phaser.Scene {
           this.stage.mapHeight,
         );
         if (this.sky) unit.container.copyPosition(this.sky.ground(unit));
+        if (this.isTideIn) unit.container.copyPosition(shoreNear(this.stage.tide!.flats, unit));
         unit.setHasteAura(this.hasteRemainingSec > 0);
       }
     }
@@ -2217,6 +2237,52 @@ export class ExploreCombatScene extends Phaser.Scene {
     if (gust !== 0 && this.gust === 0 && this.combat.isActive) EventBus.emit('world:toast', { text: t('sky.gust'), tone: 'warning' });
     this.gust = gust;
     sky.update(dtSec, gust);
+  }
+
+  private get isTideIn(): boolean {
+    return this.stage.tide !== undefined && isDeep(this.stage.tide, this.tideLevel);
+  }
+
+  /** Moves the water, keeps everyone out of it, and tells how long it stays. */
+  private updateTide(dtSec: number): void {
+    const { tide } = this.stage;
+    if (!tide || !this.tide) return;
+    const boss = this.combat.isActive && this.bossZone?.inZone ? this.bossZone.enemy : null;
+    const isHeld = boss !== null && boss.alive && (boss.hp / boss.maxHp) * 100 <= tide.bossHoldsPct;
+    const target = isHeld ? 1 : tideTarget(tide, this.worldTime);
+    if ((target === 1) !== this.tideRising) {
+      this.tideRising = target === 1;
+      EventBus.emit('world:toast', { text: t(isHeld ? 'tide.held' : target === 1 ? 'tide.rises' : 'tide.falls'), tone: target === 1 ? 'warning' : 'info' });
+      EventBus.emit('sfx:play', { id: 'splash' });
+    }
+    const sec = isHeld ? 0 : Math.ceil(tideAhead(tide, this.worldTime));
+    if (sec !== this.tideSec) {
+      this.tideSec = sec;
+      EventBus.emit('tide:changed', { tide: { isHigh: target === 1, sec } });
+    }
+
+    const wasIn = this.isTideIn;
+    this.tideLevel = moveTide(this.tideLevel, target, tide.turnSec, dtSec);
+    const { commander } = this;
+    if (this.isTideIn && flatAt(tide.flats, commander)) {
+      if (!wasIn && commander.alive) {
+        commander.payHp(tide.washPct);
+        this.vfx.rise(commander.x, commander.y, 30, [0x7fd9e0, 0xffffff], 14);
+        EventBus.emit('sfx:play', { id: 'splash' });
+        EventBus.emit('world:toast', { text: t('tide.washed'), tone: 'warning' });
+      }
+      commander.container.copyPosition(shoreNear(tide.flats, commander));
+    }
+
+    const room = fightRoom(tide, this.tideLevel);
+    if (this.combat.isActive && this.tideLevel > 0) {
+      const { middle } = this.combat;
+      const step = TIDE_PUSH_PX_PER_SEC * dtSec;
+      for (const who of [commander, ...this.combat.fighters, ...this.combat.getAliveEnemies()]) {
+        who.container.copyPosition(keepWithin(middle, room, who, step));
+      }
+    }
+    this.tide.update(dtSec, this.tideLevel, this.combat.isActive ? { ...this.combat.middle, room } : null);
   }
 
   private closeIslands(falling: readonly string[]): void {
@@ -3066,6 +3132,8 @@ export class ExploreCombatScene extends Phaser.Scene {
         ...this.runState,
         openedChestIds: [...this.runState.openedChestIds, chest.def.id],
       };
+      const { tide } = this.stage;
+      if (tide && flatAt(tide.flats, chest.def)) this.noteSecret('seaChests', (this.runState.secret?.count ?? 0) + 1);
 
       const burst = this.add.particles(chest.def.x, chest.def.y, 'particle_dot', {
         speed: { min: 40, max: 130 },

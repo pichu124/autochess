@@ -105,7 +105,7 @@ export async function createArtTextures(scene: Phaser.Scene): Promise<void> {
     jobs.push(drawPicture(scene, entry));
   }
   const tiles = Object.values(SCENERY_CONFIG).flatMap(({ ground }) => Object.values(ground.tiles ?? {}));
-  const terrain = Object.values(TERRAIN_CONFIG.looks).map(({ tile }) => tile);
+  const terrain = [...Object.values(TERRAIN_CONFIG.looks).map(({ tile }) => tile), 'ground_sea_bed', 'ground_water'];
   for (const key of [...tiles, ...terrain, ...VFX_CONFIG.pictures]) {
     const url = bakedUrl(key);
     if (url && !scene.textures.exists(key)) jobs.push(draw(scene, key, url));

@@ -57,7 +57,11 @@
     "enemy_cloud_ram": { "gait": "walk", "attack": "bite" },
     "enemy_wind_hawk": { "gait": "hover", "attack": "cast" },
     "enemy_boss_storm_lord": { "gait": "hover", "attack": "smash" },
-    "enemy_boss_sun_lion": { "gait": "walk", "attack": "claws" }
+    "enemy_boss_sun_lion": { "gait": "walk", "attack": "claws" },
+    "enemy_shell_hermit": { "gait": "walk", "attack": "bash" },
+    "enemy_reef_shark": { "gait": "walk", "attack": "bite" },
+    "enemy_boss_kraken": { "gait": "walk", "attack": "smash" },
+    "enemy_boss_moon_jelly": { "gait": "hover", "attack": "cast" }
   },
   "attacks": {
     "swing": {

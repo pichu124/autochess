@@ -123,6 +123,14 @@
       "baseStats": { "atkPct": 14, "hpPct": 8, "damageReductionPct": 4 },
       "iconKey": "item_sun_mane",
       "secret": true
+    },
+    {
+      "id": "moon_pearl",
+      "nameKey": "item.moon_pearl.name",
+      "slot": "accessory",
+      "baseStats": { "skillPowerPct": 18, "manaRegenPct": 14, "hpPct": 6 },
+      "iconKey": "item_moon_pearl",
+      "secret": true
     }
   ],
   "rarities": {

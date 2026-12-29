@@ -11,6 +11,7 @@ import bastion
 import brood
 import recruits
 import scenery
+import sea
 import sky
 import story
 import tactics
@@ -226,6 +227,10 @@ CHARACTERS = {
     "enemy_wind_hawk": {"model": sky.wind_hawk, "scale": 0.9, "order": ["tail", "wingB", "legB", "legF", "wingF", "body", "head", "orb"]},
     "enemy_boss_storm_lord": {"model": sky.storm_lord, "yaw": 16, "scale": 0.72, "order": ["armB", "tail", "body", "jaw", "head", "armF"]},
     "enemy_boss_sun_lion": {"model": sky.sun_lion, "yaw": 18, "scale": 0.74, "order": ["tail", "armB", "legB", "legF", "body", "cloak", "head", "armF"]},
+    "enemy_shell_hermit": {"model": sea.shell_hermit, "scale": 0.82, "order": ["legB", "legF", "armB", "body", "head", "armF"]},
+    "enemy_reef_shark": {"model": sea.reef_shark, "scale": 0.94, "order": ["tail", "armB", "legB", "legF", "body", "jaw", "head", "armF"]},
+    "enemy_boss_kraken": {"model": sea.kraken, "yaw": 14, "scale": 0.72, "order": ["tail", "armB", "legB", "legF", "body", "head", "armF"]},
+    "enemy_boss_moon_jelly": {"model": sea.moon_jelly, "yaw": 14, "scale": 0.76, "order": ["tail", "armB", "body", "head", "armF"]},
     "enemy_boss_mist_treant": {
         "model": monsters.mist_treant,
         "yaw": 18,
@@ -252,6 +257,9 @@ PICTURES = {
     **sky.PROPS,
     **sky.GROUND,
     **sky.ITEMS,
+    **sea.PROPS,
+    **sea.GROUND,
+    **sea.ITEMS,
     **story.PICTURES,
     **tactics.PICTURES,
     **village.PICTURES,

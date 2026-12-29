@@ -13,6 +13,7 @@ import heroes
 import monsters
 import recruits
 import scenery
+import sea
 import sky
 import warden
 from effects import _shoot
@@ -231,6 +232,25 @@ def _morning(s, rng):
         _put(s, sky._flowers, x, y, 0.55, z=-2.75, seed=int(x * 5 + 30))
 
 
+@scene("#0f3f5f", "#6fd0c8", (0.5, 0.4, 0.55, "#fff3c0"))
+def _sea(s, rng):
+    _land(s, ("#d8c48f", "#4f9fa3"), [(-4.2, 9, 3.0, 1.2), (4.0, 9, 3.2, 1.5)])
+    with s.part("water"):
+        s.ball((0, 6.5, -2.62), (9, 3.6, 0.5), s.mat("#2f9db0", 0.15, 0, 0.1), line=0)
+        for i in range(15):
+            x = -5.0 + i * 0.72
+            r = 0.44 + 0.1 * math.sin(i * 2.1)
+            s.ball((x, 2.9 + 0.2 * math.cos(i * 1.7), -2.35), (r, r * 0.6, r * 0.5), s.mat("#d8f6f4" if i % 2 else "#8fdce0", 0.6), line=0.06)
+    for x, y, k in ((-3.6, 2.0, 1.5), (3.7, 1.9, 1.6)):
+        _put(s, sea._coral, x, y, k, z=-2.75)
+    _put(s, sea._wreck, -3.4, 5.0, 1.3, z=-2.6)
+    _put(s, sea._kelp, 2.9, 4.6, 1.35, z=-2.6)
+    _being(s, sea.kraken, 0, 0.8, 1.42, 12, z=-2.75)
+    _put(s, sea._clam, 2.6, -1.3, 0.7, z=-2.75)
+    _put(s, sea._starfish, -2.4, -1.7, 0.42, z=-2.75)
+    _put(s, sea._grass, -3.6, -1.0, 0.7, z=-2.75)
+
+
 PICTURES = {
     "story_breaking": _breaking,
     "story_forest": _forest,
@@ -239,4 +259,5 @@ PICTURES = {
     "story_snow": _snow,
     "story_city": _city,
     "story_morning": _morning,
+    "story_sea": _sea,
 }

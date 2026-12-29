@@ -39,6 +39,8 @@
     { "id": "boss_shade_knight", "moves": ["sweep", "chase"] },
     { "id": "boss_storm_lord", "moves": ["sweep", "refuge"] },
     { "id": "boss_snow_owl", "moves": ["chase", "refuge"] },
-    { "id": "boss_sun_lion", "moves": ["chase", "sweep"] }
+    { "id": "boss_sun_lion", "moves": ["chase", "sweep"] },
+    { "id": "boss_kraken", "moves": ["chase", "refuge"] },
+    { "id": "boss_moon_jelly", "moves": ["refuge", "sweep"] }
   ]
 }

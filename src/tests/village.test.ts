@@ -16,7 +16,7 @@ describe('the village', () => {
   it('is home to every boss the player freed', () => {
     expect(residents(rich(0), VILLAGE_CONFIG)).toEqual([]);
     expect(residents(rich(2), VILLAGE_CONFIG).map(({ id }) => id)).toEqual(['boss_mist_treant', 'boss_ruin_warden']);
-    const all = residents({ ...rich(5), secretsBeaten: STAGES.map(({ id }) => id) }, VILLAGE_CONFIG);
+    const all = residents({ ...rich(STAGES.length), secretsBeaten: STAGES.map(({ id }) => id) }, VILLAGE_CONFIG);
     expect(all.map(({ id }) => id).sort()).toEqual(STAGES.flatMap(({ boss, secret }) => [boss.archetypeId, secret!.bossId]).sort());
     for (const { id } of all) {
       expect(ENEMY_MAP[id]).toBeDefined();

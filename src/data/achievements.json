@@ -2,7 +2,7 @@
   "limits": { "smallSquad": 3 },
   "achievements": [
     { "id": "first_boss", "metric": "bossesBeaten", "target": 1, "rewardGold": 40 },
-    { "id": "campaign", "metric": "highestStageCleared", "target": 5, "rewardGold": 150, "outfitId": "gold" },
+    { "id": "campaign", "metric": "highestStageCleared", "target": 6, "rewardGold": 150, "outfitId": "gold" },
     { "id": "flawless", "metric": "flawlessBosses", "target": 1, "rewardGold": 80, "outfitId": "royal" },
     { "id": "small_squad", "metric": "smallSquadBosses", "target": 1, "rewardGold": 120, "outfitId": "night" },
     { "id": "all_commanders", "metric": "commandersWon", "target": 4, "rewardGold": 150, "outfitId": "snow" },

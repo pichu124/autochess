@@ -44,6 +44,7 @@ import { MasterUltimates } from './MasterUltimates';
 import type { Commander } from '../entities/Commander';
 import type { Enemy } from '../entities/Enemy';
 import { Projectile, type ProjectileTarget } from '../entities/Projectile';
+import { pullToward } from '../../core/tide';
 import { missesInWind } from '../../core/wind';
 import type { AoETelegraphSystem } from './AoETelegraphSystem';
 import { type VfxSystem, hexColor } from './VfxSystem';
@@ -160,6 +161,7 @@ export class AutoChessCombatSystem {
   /** What the Commander took for others and has not given back yet. */
   private stored = 0;
   private burstIn = 0;
+  private whirlpools: Array<Extract<BossAbility, { kind: 'whirlpool' }> & { x: number; y: number; leftSec: number; canAct: () => boolean }> = [];
   /** Units that already used their second wind in this fight. */
   private readonly secondWindUsed = new Set<string>();
   /** Units whose gear already brought them back in this fight. */
@@ -262,6 +264,7 @@ export class AutoChessCombatSystem {
     this.secondWindUsed.clear();
     this.revived.clear();
     this.fires.clear();
+    this.whirlpools = [];
 
     const center = clampArenaCenter(
       params.arenaX,
@@ -390,6 +393,7 @@ export class AutoChessCombatSystem {
     this.updateScheduled(dtSec);
     this.updateFires(dtSec);
     this.updateBullets(dtSec, commander);
+    this.updateWhirlpools(dtSec, commander);
     this.releaseStored(dtSec, commander);
     this.updateGroups(dtSec);
 
@@ -1306,6 +1310,11 @@ export class AutoChessCombatSystem {
       return;
     }
 
+    if (ability.kind === 'whirlpool') {
+      this.whirl(boss, ability, commander, canAct);
+      return;
+    }
+
     if (ability.kind === 'sweep') {
       this.sweep(boss, ability, commander, canAct);
       return;
@@ -1377,6 +1386,52 @@ export class AutoChessCombatSystem {
         },
       });
     }
+  }
+
+  /** Opens beside the Commander, who has to walk against the pull until it bursts. */
+  private whirl(boss: Enemy, ability: Extract<BossAbility, { kind: 'whirlpool' }>, commander: Commander, canAct: () => boolean): void {
+    this.warn(t('combat.bossWhirlpool'));
+    EventBus.emit('sfx:play', { id: 'splash' });
+    const { radius, telegraphSec } = ability;
+    const away = Math.random() * Math.PI * 2;
+    const x = Phaser.Math.Clamp(commander.x + Math.cos(away) * radius * 0.5, radius, this.mapWidth - radius);
+    const y = Phaser.Math.Clamp(commander.y + Math.sin(away) * radius * 0.5, radius, this.mapHeight - radius);
+    const pool = { ...ability, x, y, leftSec: telegraphSec, canAct };
+    this.whirlpools.push(pool);
+    this.vfx.whirlpool(x, y, radius, telegraphSec);
+    this.telegraphs.spawnEnemyTelegraph({
+      x,
+      y,
+      radius,
+      durationSec: telegraphSec,
+      onDetonate: () => {
+        if (!canAct()) return;
+        const damage = Math.round(boss.atk * ability.damageMult);
+        const isHit = (who: { x: number; y: number }) => Math.hypot(who.x - x, who.y - y) <= radius;
+        this.vfx.sporeBlast(x, y, radius, 0x4db9c9);
+        EventBus.emit('sfx:play', { id: 'splash' });
+        if (isHit(commander)) commander.takeDamage(damage, true);
+        else commander.showDodgeText();
+        for (const unit of this.fighters) if (unit.alive && isHit(unit)) this.hitUnit(unit, damage);
+      },
+    });
+  }
+
+  private updateWhirlpools(dtSec: number, commander: Commander): void {
+    for (const pool of this.whirlpools) {
+      pool.leftSec -= dtSec;
+      if (!pool.canAct()) pool.leftSec = 0;
+      const away = Math.hypot(commander.x - pool.x, commander.y - pool.y);
+      if (pool.leftSec <= 0 || !commander.alive || away > pool.reach) continue;
+      const { x, y } = pullToward(commander, pool, pool.pullPxPerSec, dtSec);
+      commander.container.setPosition(x, y);
+    }
+    this.whirlpools = this.whirlpools.filter(({ leftSec }) => leftSec > 0);
+  }
+
+  /** Where the fight is. */
+  get middle(): { x: number; y: number } {
+    return { x: this.arenaCenterX, y: this.arenaCenterY };
   }
 
   /** One strike where the Commander stands right now. */

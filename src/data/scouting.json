@@ -10,6 +10,7 @@
     "charge": ["trieu_hoi"],
     "bullet_ring": ["xa_thu"],
     "eruption": ["xa_thu"],
+    "whirlpool": ["xa_thu"],
     "row_strike": ["trieu_hoi", "do_don"],
     "summon": ["phap_su"]
   }
