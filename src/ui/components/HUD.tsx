@@ -206,7 +206,7 @@ export function HUD(): React.ReactElement {
             {isOpen('hub') && (<button
               type="button"
               id="btn-open-hub"
-              onClick={() => openHub('equipment')}
+              onClick={() => openHub(isOpen('goals') ? 'quests' : 'equipment')}
               className="flex items-center gap-1 rounded-lg border border-violet-400/60 bg-violet-500/20 px-2 py-1.5 text-[10px] font-bold text-violet-100 transition hover:bg-violet-500/30"
             >
               <span>{t('hub.open')}</span>
@@ -677,7 +677,7 @@ export function HUD(): React.ReactElement {
             {isOpen('hub') && (<button
               type="button"
               id="btn-run-hub"
-              onClick={() => openHub('equipment')}
+              onClick={() => openHub(isOpen('goals') ? 'quests' : 'equipment')}
               className="w-full rounded-xl border border-violet-400/50 bg-violet-500/15 py-2 text-sm font-bold text-violet-100 transition hover:bg-violet-500/25"
             >
               {t('hub.title')}

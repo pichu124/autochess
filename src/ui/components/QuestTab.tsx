@@ -1,6 +1,7 @@
 import React from 'react';
 import { getDailyQuests, isQuestDone } from '../../core/quests';
 import { ITEM_RARITIES, QUEST_CONFIG, t } from '../../data';
+import { TodayPanel } from './TodayPanel';
 import { AchievementList } from './AchievementList';
 import { useGameStore } from '../store/useGameStore';
 
@@ -10,6 +11,7 @@ export function QuestTab(): React.ReactElement {
 
   return (
     <div className="space-y-2 overflow-y-auto">
+      <TodayPanel />
       <h3 className="text-sm font-bold text-slate-50">{t('quest.title')}</h3>
       <p className="text-[11px] leading-relaxed text-slate-400">
         {t('quest.hint', { rarity: t(ITEM_RARITIES[QUEST_CONFIG.allDoneMinRarity].nameKey) })}

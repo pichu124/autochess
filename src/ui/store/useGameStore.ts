@@ -99,6 +99,7 @@ import {
 import { EventBus, type GameEvents } from '../../game/EventBus';
 
 export type MobileDrawerTab = 'none' | 'synergy' | 'inventory';
+export type ModeId = 'challenge' | 'hunt' | 'journey';
 export type HubTab = 'equipment' | 'talents' | 'stages' | 'quests' | 'collection';
 
 export interface ToastMessage {
@@ -201,6 +202,9 @@ interface GameStoreState {
   /** Opens every feature for a player who does not want lessons. */
   knowEverything: () => void;
   openHub: (tab: HubTab, itemId?: string) => void;
+  /** The mode to show when the list of modes opens. */
+  modeShown: ModeId | null;
+  openMode: (mode: ModeId) => void;
   closeHub: () => void;
   openVillage: () => void;
   closeVillage: () => void;
@@ -322,6 +326,7 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
   toasts: [],
   activeMobileDrawer: 'none',
   hubTab: null,
+  modeShown: null,
   selectedItemId: null,
   idlePreview: null,
   tutorialSeen: [],
@@ -371,10 +376,16 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
   openHub: (tab, itemId) =>
     set((state) => ({
       hubTab: tab,
+      modeShown: null,
       selectedItemId: itemId ?? state.selectedItemId,
       shopOpen: false,
       activeMobileDrawer: 'none',
     })),
+
+  openMode: (mode) => {
+    get().openHub('stages');
+    set({ modeShown: mode });
+  },
 
   closeHub: () => set({ hubTab: null, selectedItemId: null }),
 

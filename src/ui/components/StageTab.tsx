@@ -121,7 +121,7 @@ function ChallengeCard(): React.ReactElement {
   const unlocked = highestStageCleared >= CHALLENGE_CONFIG.unlockStage;
 
   return (
-    <div className="space-y-2 rounded-xl border border-cyan-400/50 bg-[#0f2234] p-3">
+    <div id="challenge-card" className="space-y-2 rounded-xl border border-cyan-400/50 bg-[#0f2234] p-3">
       <div className="flex items-center justify-between gap-2">
         <h3 className="text-sm font-bold text-slate-50">{t('challenge.title')}</h3>
         <span id="challenge-best" className="shrink-0 text-[10px] font-semibold text-cyan-200">
@@ -154,10 +154,14 @@ function ChallengeCard(): React.ReactElement {
 export function StageTab(): React.ReactElement {
   const invited = useGameStore((s) => s.duelOffer !== null || s.armyOffer !== null);
   const inMode = useGameStore((s) => Boolean(s.runState?.challenge || s.runState?.tower || s.runState?.match || s.runState?.hunt || s.runState?.journey));
-  const [showModes, setShowModes] = useState(inMode || invited);
+  const modeShown = useGameStore((s) => s.modeShown);
+  const [showModes, setShowModes] = useState(inMode || invited || modeShown !== null);
   useEffect(() => {
     if (invited) setShowModes(true);
   }, [invited]);
+  useEffect(() => {
+    if (modeShown) document.getElementById(`${modeShown}-card`)?.scrollIntoView();
+  }, [modeShown]);
 
   return (
     <div className="space-y-2 overflow-y-auto">
