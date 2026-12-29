@@ -1,0 +1,13 @@
+{
+  "levels": [0, 6, 16, 32, 56],
+  "love": { "pat": 1, "run": 2, "win": 1 },
+  "minHitPct": 4,
+  "size": 38,
+  "speed": 260,
+  "digRadius": 150,
+  "pets": [
+    { "id": "pet_fox", "stage": 1, "color": "#f0883a", "talent": "fetch", "values": [230, 280, 330, 390, 460], "x": 41, "y": 70 },
+    { "id": "pet_owl", "stage": 2, "color": "#7c6bd6", "talent": "scout", "values": [500, 640, 800, 1000, 1300], "x": 57, "y": 64 },
+    { "id": "pet_turtle", "stage": 3, "color": "#3c8f86", "talent": "guard", "values": [60, 70, 80, 90, 100], "x": 52, "y": 80 }
+  ]
+}

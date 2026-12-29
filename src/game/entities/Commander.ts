@@ -151,16 +151,15 @@ export class Commander {
   /** Everything lost to blows so far in this run. */
   damageTaken = 0;
 
+  /** Someone may step in front: what is left of the blow. */
+  guard: (damage: number) => number = (damage) => damage;
+
   /** Asked when health runs out: the share of health to go on with, 0 to fall. */
   onFatal: () => number = () => 0;
 
   takeDamage(rawAmount: number, isCrit = false): number {
     if (!this.alive) return 0;
-    const dealt = computeMitigatedDamage(
-      rawAmount,
-      this.stats.def,
-      this.stats.damageReductionPct,
-    );
+    const dealt = this.guard(computeMitigatedDamage(rawAmount, this.stats.def, this.stats.damageReductionPct));
     const soaked = Math.min(this.shield, dealt);
     this.shield -= soaked;
     const lost = Math.min(this.hp, dealt - soaked);

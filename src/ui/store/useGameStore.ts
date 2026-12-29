@@ -19,6 +19,7 @@ import {
   transferEquipmentOnMerge,
   unequipItem,
 } from '../../core/equipment';
+import { choosePet, patPet, petLevel, walkPet } from '../../core/pets';
 import { build, houseLevel, withVillage } from '../../core/village';
 import { huntArmies, huntFor, huntOf, recordHunt, triesLeft } from '../../core/hunt';
 import { calculateIdleRewards, claimIdleRewards } from '../../core/idle';
@@ -83,6 +84,7 @@ import {
   STORY,
   TOWER_CONFIG,
   VILLAGE_CONFIG,
+  PET_CONFIG,
   WEATHER_CONFIG,
   HUNT_CONFIG,
   HUNT_STAGE,
@@ -219,6 +221,9 @@ interface GameStoreState {
   openVillage: () => void;
   closeVillage: () => void;
   buildHouse: (houseId: string) => void;
+  /** Takes a pet along, or leaves it home again. */
+  takePet: (petId: string) => void;
+  pat: (petId: string) => void;
   selectItem: (itemId: string | null) => void;
   equipInventoryItem: (itemId: string, targetId: string) => void;
   unequipInventoryItem: (itemId: string) => void;
@@ -410,6 +415,20 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
   closeVillage: () => {
     set({ villageOpen: false });
     EventBus.emit('village:visited', { open: false });
+  },
+
+  takePet: (petId) => {
+    const { saveState, commitSave } = get();
+    commitSave(choosePet(saveState, saveState.pet.chosen === petId ? null : petId, PET_CONFIG));
+  },
+
+  pat: (petId) => {
+    const { saveState, commitSave, pushToast } = get();
+    const next = patPet(saveState, petId, getDayKey(Date.now()), PET_CONFIG);
+    if (next === saveState) return;
+    commitSave(next);
+    const level = petLevel(next.pet.love[petId]!, PET_CONFIG);
+    if (level > petLevel(saveState.pet.love[petId] ?? 0, PET_CONFIG)) pushToast(t('pet.levelUp', { name: t(`pet.${petId}.name`), level }), 'loot');
   },
 
   buildHouse: (houseId) => {
@@ -968,6 +987,16 @@ export function bindGameEvents(): () => void {
         ended.commitSave(saveState);
         useGameStore.setState({ runEnded: { ...summary, gold, hunt: { ...summary.hunt, marks, items } } });
         return;
+      }
+      if (!summary.challenge) {
+        const { saveState, commitSave, pushToast } = ended;
+        const next = walkPet(saveState, summary.victory, PET_CONFIG);
+        const { chosen, love } = next.pet;
+        if (chosen !== null) {
+          commitSave(next);
+          const level = petLevel(love[chosen]!, PET_CONFIG);
+          if (level > petLevel(saveState.pet.love[chosen] ?? 0, PET_CONFIG)) pushToast(t('pet.levelUp', { name: t(`pet.${chosen}.name`), level }), 'loot');
+        }
       }
       const army = armyFrom(ended.runState?.roster ?? []);
       if (army.length >= ARMY_CONFIG.minUnits) ended.commitSave(keepArmy(ended.saveState, encodeArmy(army, ARMY_LISTS), ARMY_CONFIG));

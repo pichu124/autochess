@@ -2,6 +2,7 @@ import achievementsJson from './achievements.json';
 import challengeJson from './challenge.json';
 import pathsJson from './paths.json';
 import tacticsJson from './tactics.json';
+import petsJson from './pets.json';
 import villageJson from './village.json';
 import huntJson from './hunt.json';
 import bestiaryJson from './bestiary.json';
@@ -70,6 +71,7 @@ import type {
   SkillsConfigFile,
   BestiaryConfig,
   TacticsConfig,
+  PetConfig,
   VillageConfig,
   AmbienceConfig,
   MutationConfig,
@@ -114,6 +116,7 @@ export const RIG_CONFIG = rigsJson as unknown as RigConfig;
 export const GEAR_CONFIG = gearJson as unknown as GearConfig;
 export const PATH_CONFIG = pathsJson as PathConfig;
 export const HUNT_CONFIG = huntJson as HuntConfig;
+export const PET_CONFIG = petsJson as PetConfig;
 export const VILLAGE_CONFIG = villageJson as VillageConfig;
 export const TACTICS_CONFIG = tacticsJson as TacticsConfig;
 export const BESTIARY_CONFIG: BestiaryConfig = bestiaryJson;

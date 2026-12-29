@@ -6,6 +6,7 @@ import {
   ITEM_TEMPLATES,
   RARITY_LIST,
   SCENERY_CONFIG,
+  PET_CONFIG,
   SUMMONS,
   UNITS,
   WORLD_EVENTS,
@@ -136,6 +137,14 @@ const unitEntries: AssetManifestEntry[] = [...UNITS, ...SUMMONS.filter(({ ghost 
   fallbackColor: unit.visual.primaryColor,
 }));
 
+const petEntries: AssetManifestEntry[] = PET_CONFIG.pets.map(({ id, color }) => ({
+  key: `ally_${id}`,
+  category: 'unit',
+  width: 44,
+  height: 44,
+  fallbackColor: color,
+}));
+
 const eventEntries: AssetManifestEntry[] = WORLD_EVENTS.map(({ id, color }) => ({
   key: `event_${id}`,
   category: 'world',
@@ -219,6 +228,7 @@ export const ASSET_MANIFEST: readonly AssetManifestEntry[] = [
   ...staticEntries,
   ...commanderEntries,
   ...unitEntries,
+  ...petEntries,
   ...enemyEntries,
   ...eventEntries,
   ...fragmentEntries,

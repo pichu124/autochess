@@ -9,6 +9,7 @@ import monsters
 import abyss
 import bastion
 import brood
+import pets
 import recruits
 import scenery
 import sea
@@ -179,6 +180,9 @@ CHARACTERS = {
     "ally_shade": {"model": legends.shade, "scale": 0.96, "order": ["tail", "armB", "body", "armF"]},
     "ally_sprout": {"model": recruits.sprout, "order": ["armB", "legB", "legF", "body", "head", "armF"]},
     "ally_frost_turret": {"model": recruits.frost_turret, "order": ["body", "head", "armF"]},
+    "ally_pet_fox": {"model": pets.fox, "scale": 0.96, "order": ["tail", "armB", "legB", "legF", "body", "head", "armF"]},
+    "ally_pet_owl": {"model": pets.owl, "scale": 0.96, "order": ["tail", "legB", "legF", "armB", "body", "head", "armF"]},
+    "ally_pet_turtle": {"model": pets.turtle, "scale": 0.92, "order": ["armB", "legB", "legF", "body", "head", "armF"]},
     "enemy_mist_slime": {"model": monsters.mist_slime, "scale": 0.82, "order": ["orb", "body", "orb.2"]},
     "enemy_forest_wolf": {
         "model": monsters.forest_wolf,

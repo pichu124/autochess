@@ -49,6 +49,8 @@ import { chooseEvolution, evolutionOf, nextToEvolve, unitEffects, unitModifiers 
 import { equipGear, reclaimLostGear, rollFragment, unequipGear } from '../../core/gear';
 import { islandAt, secretIsland } from '../../core/islands';
 import { elementMult, pctMult, rollWeather } from '../../core/weather';
+import { PetSystem } from '../systems/PetSystem';
+import { petTalent } from '../../core/pets';
 import { TideSystem } from '../systems/TideSystem';
 import { fightRoom, flatAt, isDeep, keepWithin, moveTide, shoreNear, tideAhead, tideTarget } from '../../core/tide';
 import { gustAt } from '../../core/wind';
@@ -123,6 +125,7 @@ import type {
 } from '../../core/types';
 import { arriveFollowUps, canAffordChoice, resolveEventChoice } from '../../core/worldEvents';
 import {
+  PET_CONFIG,
   CHALLENGE_CONFIG,
   COMMANDERS,
   COMMANDER_BASE_STATS,
@@ -336,6 +339,7 @@ export class ExploreCombatScene extends Phaser.Scene {
   private eventPoints: WorldEventPoint[] = [];
   private terrainPatches: readonly TerrainPatch[] = [];
   private terrain!: TerrainSystem;
+  private pet: PetSystem | null = null;
   private tide: TideSystem | null = null;
   /** 0 when the water is out, 1 when it is in. */
   private tideLevel = 0;
@@ -612,6 +616,17 @@ export class ExploreCombatScene extends Phaser.Scene {
     const clothes = dressCharacter(this, this.leader.textureKey, this.leader.cloth, outfitOf(this.saveState, this.leader.id, OUTFITS));
     this.commander = new Commander(this, this.stage.spawnPoint.x, this.stage.spawnPoint.y, this.computeCommanderStats(), clothes);
     this.commander.onFatal = () => this.usePhoenix();
+    // Where scores are compared, everyone goes alone.
+    const companion = this.challenge || this.isDuelGround ? null : petTalent(this.saveState, PET_CONFIG);
+    this.pet = companion
+      ? new PetSystem(this, companion, {
+          commander: () => this.commander,
+          drops: () => this.lootDrops,
+          chests: () => this.chests.filter(({ opened }) => !opened).map(({ def }) => def),
+          light: (x, y) => this.fog.lightArea(x, y, PET_CONFIG.digRadius * 0.6),
+        })
+      : null;
+    this.commander.guard = (damage) => this.pet?.guard(damage) ?? damage;
     if (carry) this.commander.setHpPct(carry.hpPct);
     this.syncSquadVisuals();
     if (this.stage.siege) this.prepareSiege(this.stage.siege);
@@ -1907,6 +1922,7 @@ export class ExploreCombatScene extends Phaser.Scene {
     this.extraFight = fight;
     const { id, x, y, enemies } = fight;
     this.fog.lightArea(x, y, ARENA_LIGHT_RADIUS);
+    this.pet?.fightStarted();
     this.combat.startCombat({
       commander: this.commander,
       campId: id,
@@ -2128,6 +2144,7 @@ export class ExploreCombatScene extends Phaser.Scene {
     this.updateTerrain(dtSec);
     this.updateSky(dtSec);
     this.updateTide(dtSec);
+    this.pet?.update(dtSec, this.combat.isActive);
 
     // Tick skill cooldowns & active buffs
     this.updateSkillsAndBuffs(dtSec);
@@ -2319,6 +2336,7 @@ export class ExploreCombatScene extends Phaser.Scene {
   private startCampCombat(camp: Pick<CampRuntime, 'def' | 'enemies'>, siege?: SiegeFight): void {
     this.fog.lightArea(camp.def.x, camp.def.y, ARENA_LIGHT_RADIUS);
     if (!siege) EventBus.emit('world:toast', { text: t('combat.startCamp'), tone: 'warning' });
+    this.pet?.fightStarted();
     this.combat.startCombat({
       commander: this.commander,
       campId: camp.def.id,
@@ -2456,6 +2474,7 @@ export class ExploreCombatScene extends Phaser.Scene {
       text: t('combat.startBoss', { name: zone.name }),
       tone: 'warning',
     });
+    this.pet?.fightStarted();
     this.combat.startCombat({
       commander: this.commander,
       campId: zone.id,

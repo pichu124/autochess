@@ -2030,6 +2030,7 @@ export interface SaveState {
   foes: Record<string, number>;
   /** Size of each house of the village. */
   village: Record<string, number>;
+  pet: PetState;
   hunt: HuntProgress;
   /** Scenes of the story already told. */
   storySeen: string[];
@@ -2173,6 +2174,42 @@ export interface VillageResident {
 export interface VillageConfig {
   houses: VillageHouse[];
   residents: VillageResident[];
+}
+
+/** `fetch` brings loot, `scout` points at chests, `guard` takes a blow for the Commander. */
+export type PetTalent = 'fetch' | 'scout' | 'guard';
+
+export interface PetDefinition {
+  id: string;
+  /** Moves in once this stage is cleared. */
+  stage: number;
+  color: string;
+  talent: PetTalent;
+  /** Per level: reach in pixels, or percent of the blow taken away. */
+  values: number[];
+  /** Where it plays in the village, in percent of the picture. */
+  x: number;
+  y: number;
+}
+
+export interface PetConfig {
+  /** Love needed for each level. */
+  levels: number[];
+  love: { pat: number; run: number; win: number };
+  /** Blows below this share of the Commander's health are left alone. */
+  minHitPct: number;
+  size: number;
+  speed: number;
+  /** From how near a pointed-out chest is shown through the fog. */
+  digRadius: number;
+  pets: PetDefinition[];
+}
+
+export interface PetState {
+  chosen: string | null;
+  love: Record<string, number>;
+  /** The last day a pet was patted. */
+  pattedOn: string;
 }
 
 export type HuntMove = 'sweep' | 'chase' | 'refuge';

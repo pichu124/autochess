@@ -5,6 +5,7 @@ import { VETERAN_FIGHTS } from './features';
 import { isValidCell } from './formation';
 import type {
   MatchRecord,
+  PetState,
   JourneyCarry,
   HuntProgress, JourneyProgress, ChallengeState, CollectionState, DuelRecord, GridCell, ItemInstance, Rarity, RunKind, RunRecord, SaveAdapter, SaveState, StarLevel, StorageLike } from './types';
 
@@ -57,6 +58,7 @@ export function createDefaultSaveState(nowTimestamp: number = Date.now()): SaveS
     pathPoints: {},
     foes: {},
     village: {},
+    pet: { chosen: null, love: {}, pattedOn: '' },
     hunt: sanitizeHunt(null),
     storySeen: [],
     armies: [],
@@ -315,6 +317,7 @@ export function migrateSaveState(raw: unknown, nowTimestamp: number = Date.now()
     pathPoints: sanitizeNumberMap(raw['pathPoints'], {}),
     foes: sanitizeNumberMap(raw['foes'], {}),
     village: sanitizeNumberMap(raw['village'], {}),
+    pet: sanitizePet(raw['pet']),
     hunt: sanitizeHunt(raw['hunt']),
     storySeen:
       raw['storySeen'] === undefined
@@ -323,6 +326,15 @@ export function migrateSaveState(raw: unknown, nowTimestamp: number = Date.now()
     armies: sanitizeStrings(raw['armies']),
     matches: sanitizeMatches(raw['matches']),
     journey: sanitizeJourney(raw['journey']),
+  };
+}
+
+function sanitizePet(raw: unknown): PetState {
+  const { chosen, love, pattedOn } = isRecord(raw) ? raw : {};
+  return {
+    chosen: typeof chosen === 'string' ? chosen : null,
+    love: sanitizeNumberMap(love, {}),
+    pattedOn: typeof pattedOn === 'string' ? pattedOn : '',
   };
 }
 

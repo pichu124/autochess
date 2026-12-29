@@ -1,13 +1,15 @@
 import React, { useState } from 'react';
 import { canBuild, houseLevel, residents } from '../../core/village';
 import type { VillageResident } from '../../core/types';
-import { ENEMY_MAP, VILLAGE_CONFIG, t } from '../../data';
+import { petLevel, petsHome } from '../../core/pets';
+import { getDayKey } from '../../core/quests';
+import { ENEMY_MAP, PET_CONFIG, VILLAGE_CONFIG, t } from '../../data';
 import { bakedUrl } from '../../game/art/baked';
 import { useGameStore } from '../store/useGameStore';
 import { SpriteArt } from './SpriteArt';
 
 /** What stands at one end of a path and who strolls about; also shown after some time away. */
-export function VillageView({ chosen, onHouse, talk }: { chosen?: string | null; onHouse?: (id: string) => void; talk?: boolean }): React.ReactElement {
+export function VillageView({ chosen, onHouse, onPet, talk }: { chosen?: string | null; onHouse?: (id: string) => void; onPet?: (id: string) => void; talk?: boolean }): React.ReactElement {
   const saveState = useGameStore((s) => s.saveState);
   const [said, setSaid] = useState<{ id: string; line: number } | null>(null);
   const people = residents(saveState, VILLAGE_CONFIG);
@@ -69,6 +71,23 @@ export function VillageView({ chosen, onHouse, talk }: { chosen?: string | null;
           </button>
         );
       })}
+      {petsHome(saveState, PET_CONFIG).map(({ id, x, y, color }, i) => (
+        <button
+          key={id}
+          type="button"
+          id={`btn-${id}`}
+          disabled={!onPet}
+          aria-label={t(`pet.${id}.name`)}
+          aria-pressed={chosen === id}
+          onClick={() => onPet?.(id)}
+          className="village-stroll absolute"
+          style={{ left: `${x - 7}%`, top: `${y}%`, width: '14%', animationDelay: `${-3 - i * 2.3}s`, animationDuration: `${5 + i}s`, ...depth(y) }}
+        >
+          <span className="absolute bottom-0 left-1/2 h-[14%] w-[62%] -translate-x-1/2 rounded-[50%] bg-black/30" />
+          <SpriteArt artKey={`ally_${id}`} color={color} className={`relative block aspect-square w-full ${chosen === id ? 'drop-shadow-[0_0_6px_#fde68a]' : ''}`} />
+          {saveState.pet.chosen === id && <Heart className="absolute -right-1 top-0 h-3.5 w-3.5 text-rose-400" />}
+        </button>
+      ))}
       {speaker && said && (
         <button
           key={`${said.id}${said.line}`}
@@ -86,6 +105,77 @@ export function VillageView({ chosen, onHouse, talk }: { chosen?: string | null;
   );
 }
 
+function Heart({ className }: { className: string }): React.ReactElement {
+  return (
+    <svg viewBox="0 0 16 16" className={className} fill="currentColor" stroke="#0f172a" strokeWidth="1.2" aria-hidden>
+      <path d="M8 14C3.5 10.5 1.5 8.2 1.5 5.4A3.4 3.4 0 0 1 8 4a3.4 3.4 0 0 1 6.5 1.4C14.5 8.2 12.5 10.5 8 14z" />
+    </svg>
+  );
+}
+
+/** How close a pet is, what that gives, and the two things to do with it. */
+function PetCard({ petId }: { petId: string }): React.ReactElement {
+  const { pet } = useGameStore((s) => s.saveState);
+  const takePet = useGameStore((s) => s.takePet);
+  const pat = useGameStore((s) => s.pat);
+  const [isHappy, setHappy] = useState(false);
+  const { talent, values, color } = PET_CONFIG.pets.find(({ id }) => id === petId)!;
+  const { levels, love: earns } = PET_CONFIG;
+  const love = pet.love[petId] ?? 0;
+  const level = petLevel(love, PET_CONFIG);
+  const next = levels[level];
+  const start = levels[level - 1]!;
+  const isPatted = pet.pattedOn === getDayKey(Date.now());
+  const isTaken = pet.chosen === petId;
+  const talentText = (i: number) => t(`pet.talent.${talent}`, { value: values[i]! });
+
+  return (
+    <div id="pet-card" className="space-y-2">
+      <div className="flex items-center gap-3">
+        <SpriteArt artKey={`ally_${petId}`} color={color} className={`h-14 w-14 shrink-0 ${isHappy ? 'animate-bounce' : ''}`} />
+        <div className="min-w-0 flex-1">
+          <p className="text-sm font-bold text-slate-50">{t(`pet.${petId}.name`)}</p>
+          <p className="text-[11px] text-slate-300">{t(`pet.${petId}.${isHappy ? 'pat' : 'desc'}`)}</p>
+          <div className="mt-1 flex items-center gap-1.5 text-[11px] font-semibold text-rose-200">
+            <Heart className="h-3.5 w-3.5 shrink-0 text-rose-400" />
+            <span className="shrink-0">{t('pet.level', { level, max: levels.length })}</span>
+            <span className="h-1.5 min-w-0 flex-1 overflow-hidden rounded-full bg-slate-700">
+              <span className="block h-full bg-rose-400" style={{ width: `${next === undefined ? 100 : ((love - start) / (next - start)) * 100}%` }} />
+            </span>
+            <span className="shrink-0 tabular-nums">{next === undefined ? t('pet.loveMax') : t('pet.love', { love, next })}</span>
+          </div>
+        </div>
+      </div>
+      <p className="text-xs font-semibold text-emerald-300">{talentText(level - 1)}</p>
+      {next !== undefined && <p className="text-xs text-sky-200">{t('village.next', { gain: talentText(level) })}</p>}
+      <p className="text-[11px] text-slate-400">{t('pet.how', earns)}</p>
+      <div className="flex gap-2">
+        <button
+          type="button"
+          id="btn-pet-pat"
+          disabled={isPatted}
+          onClick={() => {
+            pat(petId);
+            setHappy(true);
+          }}
+          className="flex-1 rounded-xl border border-rose-300/60 bg-rose-500/20 py-2.5 text-sm font-bold text-rose-100 disabled:border-slate-600 disabled:bg-[#1e293b] disabled:text-slate-400"
+        >
+          {t(isPatted ? 'pet.patDone' : 'pet.patDo')}
+        </button>
+        <button
+          type="button"
+          id="btn-pet-take"
+          aria-pressed={isTaken}
+          onClick={() => takePet(petId)}
+          className={`flex-1 rounded-xl py-2.5 text-sm font-extrabold ${isTaken ? 'bg-emerald-400 text-slate-950' : 'bg-amber-400 text-slate-950'}`}
+        >
+          {t(isTaken ? 'pet.taken' : 'pet.take')}
+        </button>
+      </div>
+    </div>
+  );
+}
+
 /** Where the freed bosses live. Houses cost gold and each gives a small, lasting advantage. */
 export function VillageScreen(): React.ReactElement | null {
   const open = useGameStore((s) => s.villageOpen);
@@ -93,6 +183,7 @@ export function VillageScreen(): React.ReactElement | null {
   const buildHouse = useGameStore((s) => s.buildHouse);
   const close = useGameStore((s) => s.closeVillage);
   const [houseId, setHouseId] = useState(VILLAGE_CONFIG.houses[0]!.id);
+  const [petId, setPetId] = useState<string | null>(null);
   if (!open) return null;
 
   const house = VILLAGE_CONFIG.houses.find(({ id }) => id === houseId)!;
@@ -114,9 +205,18 @@ export function VillageScreen(): React.ReactElement | null {
         </button>
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto">
-        <VillageView chosen={houseId} onHouse={setHouseId} talk />
+        <VillageView
+          chosen={petId ?? houseId}
+          onHouse={(id) => {
+            setPetId(null);
+            setHouseId(id);
+          }}
+          onPet={setPetId}
+          talk
+        />
       </div>
       <div className="space-y-2 border-t-2 border-emerald-300/50 bg-[#0f172a] p-3">
+        {petId !== null ? <PetCard key={petId} petId={petId} /> : <>
         <div>
           <p className="text-sm font-bold text-slate-50">
             {t(`village.house.${houseId}.name`)}{' '}
@@ -139,6 +239,7 @@ export function VillageScreen(): React.ReactElement | null {
               ? t('village.friends', { count: house.needs[level]! })
               : t(level === 0 ? 'village.build' : 'village.grow', { cost: house.costs[level]! })}
         </button>
+        </>}
       </div>
     </div>
   );
