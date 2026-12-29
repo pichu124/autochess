@@ -33,6 +33,8 @@ export class Enemy {
   private readonly hpFill: Phaser.GameObjects.Rectangle;
   private readonly hpBack: Phaser.GameObjects.Rectangle;
   private cursePct = 0;
+  /** Often misses while this lasts. */
+  blindSec = 0;
   get isFrozen(): boolean {
     return this.frozen && this.stunRemainingSec > 0;
   }
@@ -270,6 +272,7 @@ export class Enemy {
 
   tickStun(dtSec: number): boolean {
     this.tickCurse(dtSec);
+    this.blindSec = Math.max(0, this.blindSec - dtSec);
     if (this.stunRemainingSec <= 0) {
       this.freezeImmuneSec = Math.max(0, this.freezeImmuneSec - dtSec);
       return false;

@@ -43,10 +43,11 @@ Bật một lần: Settings > Pages > Build and deployment > Source: **GitHub Ac
 - **Cửa hàng:** khóa ô nào thì ô đó giữ nguyên khi làm mới, và chọn được vài tướng đang tìm để cửa hàng ra họ nhiều hơn.
 - **Giao tranh:** chạm vào trại để xem trước quái và mức nguy hiểm; nút x2 tăng tốc; sau mỗi trận có bảng sát thương, đỡ đòn, hồi máu của từng quân.
 - **Ra lệnh cho từng tướng:** trong trận, kéo từ một tướng tới quái để chọn mục tiêu, trận chậm lại lúc đang ngắm. Giữ tay trên tướng thì tướng lui về sau lưng Chỉ huy. Số liệu ở `src/data/orders.json`.
+- **Kết hợp nguyên tố:** hai nguyên tố chạm cùng một con quái sẽ phản ứng, ví dụ lửa với băng thành hơi nước làm quái đánh hụt. Có 6 phản ứng, tự tìm ra thì được ghi vào Sổ Tay và thưởng vàng. Số liệu ở `src/data/reactions.json`.
 - **Phản đòn:** vòng vàng quanh Chỉ huy khép lại là chiêu của trùm sắp giáng; chạm màn hình (hoặc phím cách) lúc vòng hóa trắng thì chiêu bị phá và trùm choáng. Chạm sớm thì phải chờ một nhịp. Số liệu ở `src/data/parry.json`.
 - **Cú đánh có lực:** đòn chí mạng khựng lại một nhịp, quái bị hất văng và vỡ theo chất liệu đá, băng, gỗ, slime. Số liệu ở `src/data/impact.json`; tắt Rung thì cũng tắt khựng hình.
 - **Giọng nhân vật:** 24 tướng và 14 trùm cất tiếng khi được mua, tung chiêu, gục hoặc gầm lên. Giọng do máy tổng hợp từ `src/data/voices.json`, không có tệp âm thanh nào; tắt riêng được trong Cài đặt.
-- **Hoạt ảnh dựng từ Blender:** ba tướng đầu tiên (Vệ Binh Sắt, Xạ Thủ Rừng, Tu Sĩ Hư Không) đi, đánh, tung chiêu và ngã bằng khung hình thật (`art/blender/motion.py`, `src/game/art/baked/films`).
+- **Hoạt ảnh dựng từ Blender:** ba tướng đầu tiên (Thiết Vệ, Cung Thủ Rừng, Tu Sĩ Hư Không) đi, đánh, tung chiêu và ngã bằng khung hình thật (`art/blender/motion.py`, `src/game/art/baked/films`).
 - **Thẻ thăng cấp:** ngoài thẻ cộng chỉ số còn có thẻ đổi cách đánh, ví dụ xác quái nổ dây chuyền.
 - **Trùm:** mất máu thì nổi giận, gọi quái, lao thẳng hoặc bắn đạn vòng tròn. Rồng Tinh Thể ở màn 3 đổi chiêu hai lần và phun dung nham.
 - **Đường riêng của từng Chỉ huy:** mỗi người có hai nhánh, mở dần theo cấp, đổi cách dùng chiêu và đội.

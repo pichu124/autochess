@@ -7,6 +7,7 @@ import cloudJson from './cloud.json';
 import updateJson from './update.json';
 import petsJson from './pets.json';
 import parryJson from './parry.json';
+import reactionsJson from './reactions.json';
 import ordersJson from './orders.json';
 import voicesJson from './voices.json';
 import villageJson from './village.json';
@@ -99,6 +100,7 @@ import type {
   VillageConfig,
   VoiceConfig,
   OrdersConfig,
+  ReactionConfig,
   ParryConfig,
   VoiceMood,
   AmbienceConfig,
@@ -177,6 +179,7 @@ export const RELIC_MAP: Record<string, RelicDefinition | undefined> = Object.fro
 export const SCENERY_CONFIG = { ...sceneryJson, arena: sceneryJson.tower } as unknown as Record<string, StageScenery>;
 const { sounds: recipes, ...soundMap } = soundsJson;
 export const PARRY_CONFIG: ParryConfig = parryJson;
+export const REACTION_CONFIG = reactionsJson as ReactionConfig;
 export const ORDERS_CONFIG: OrdersConfig = ordersJson;
 export const VOICE_CONFIG: VoiceConfig = voicesJson;
 const voices = Object.entries(VOICE_CONFIG.who).flatMap(([id, who]) =>

@@ -2346,6 +2346,8 @@ export interface SaveState {
   collection: CollectionState;
   /** Pairs whose shared move the player has seen. */
   duosFound: string[];
+  /** Reactions of two elements the player has seen. */
+  reactionsFound: string[];
   /** Where the player last put each kind of unit. */
   formation: Record<string, GridCell>;
   tutorialDone: boolean;
@@ -2779,4 +2781,46 @@ export interface ParryConfig {
   stunSec: number[];
   /** Players with fewer won fights are told about parrying before a boss. */
   hintBelowWins: number;
+}
+
+export type MarkElement = ElementId | 'water' | 'thorn';
+
+export interface Reaction {
+  id: string;
+  of: [MarkElement, MarkElement];
+  color: string;
+  sfx: string;
+  radius: number;
+  /** Damage as a share of the attack of whoever set it off. */
+  powerPct: number;
+  /** Foes in range often miss for this long. */
+  blindSec?: number;
+  stunSec?: number;
+  freezeSec?: number;
+  ignitePct?: number;
+  /** Every blow hurts foes in range more for a while. */
+  weakenPct?: number;
+  weakenSec?: number;
+  /** Drawn as lightning from foe to foe instead of a blast. */
+  isChain?: boolean;
+}
+
+export interface ReactionConfig {
+  markSec: number;
+  /** How long before a foe can suffer the same reaction again. */
+  againSec: number;
+  foundGold: number;
+  blindMissPct: number;
+  /** Weather that soaks everybody. */
+  wetWeather: string[];
+  /** Units whose ultimates leave thorns. */
+  thornUnits: string[];
+  elements: Record<MarkElement, string>;
+  reactions: Reaction[];
+}
+
+/** What a foe has on it: when each mark fades, and when each reaction last happened. */
+export interface ElementMarks {
+  until: Partial<Record<MarkElement, number>>;
+  last: Partial<Record<string, number>>;
 }

@@ -622,12 +622,15 @@ export class ExploreCombatScene extends Phaser.Scene {
       commanderSkills: () => this.leader.skills,
       spawnMinion: (archetypeId, x, y) => this.spawnMinion(archetypeId, x, y),
       onEnemyKilled: (enemy) => this.handleEnemyKilled(enemy),
+      strikeByCommander: (enemy, damage) => void this.strikeByCommander(enemy, damage, false),
+      commanderPower: () => this.computeCommanderStats().atk,
       onHeavyBlow: (kind) => this.hitStop.hit(kind, performance.now()),
       onCombatEnded: (campId, victory, isBoss) => this.handleCombatEnded(campId, victory, isBoss),
     });
 
     this.combat.wind = this.stage.wind;
     this.combat.weather = this.weather;
+    this.combat.isUnderSea = this.stage.tide !== undefined;
     this.weatherView = new WeatherSystem(this, this.weather);
 
     this.spells = new CommanderSpells({
@@ -3157,6 +3160,7 @@ export class ExploreCombatScene extends Phaser.Scene {
             if (Math.hypot(enemy.x - tx, enemy.y - ty) <= skill.radius) {
               const dmg = computeMitigatedDamage(power, enemy.def);
               if (!this.strikeByCommander(enemy, dmg, true)) enemy.applyStun(skill.durationSec);
+              if (enemy.alive) this.combat.touch(enemy, 'fire', null);
             }
           }
         },

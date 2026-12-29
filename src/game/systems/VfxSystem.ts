@@ -583,6 +583,16 @@ export class VfxSystem {
     this.scene.tweens.add({ targets: label, y: y - 26, alpha: 0, duration: 750, onComplete: () => label.destroy() });
   }
 
+  /** Two elements meet: both colours rush in, then the new one bursts out. */
+  reaction(x: number, y: number, radius: number, color: number, first: number, second: number): void {
+    this.ring(x, y, radius * 0.7, first, 220);
+    this.ring(x, y, radius * 0.7, second, 220, 60);
+    this.glow(x, y, radius * 1.3, color, 420);
+    this.ring(x, y, radius * 1.15, color, 460, 90);
+    this.puff(x, y, radius * 1.9, color, 620);
+    this.burst(x, y, [color, first, second], 22, { speed: 240, lifeMs: 560, scale: 1.2 });
+  }
+
   /** The Commander turns a blow back on whoever dealt it. */
   parry(from: Point, foe: Point, radius: number): void {
     const angle = Math.atan2(foe.y - from.y, foe.x - from.x);

@@ -101,6 +101,7 @@ export interface GameEvents {
   /** Puts the squad where a plan wants it. */
   'formation:arrange': { code: string };
   'duo:cast': { duoId: string };
+  'reaction:made': { id: string };
   'stage:completed': { stageId: string; tier: number; goldEarned: number; expEarned: number };
   'exploration:telemetry': {
     commanderX: number;

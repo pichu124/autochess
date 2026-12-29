@@ -36,6 +36,7 @@ import { duelRecord, recordDuel } from '../../core/duel';
 import { recordRun, runRecord } from '../../core/history';
 import { armyFrom, encodeArmy, keepArmy, recordMatch } from '../../core/army';
 import { discoverDuo } from '../../core/duos';
+import { discoverReaction } from '../../core/reactions';
 import { choosePlan, removePlan, savePlan } from '../../core/plans';
 import { applyQuickRun, quickStages } from '../../core/quickRun';
 import { journeyFor, journeyOf, recordLeg, weekKeyOf } from '../../core/journey';
@@ -86,6 +87,7 @@ import {
   ENEMY_MAP,
   BESTIARY_CONFIG,
   ORDERS_CONFIG,
+  REACTION_CONFIG,
   PARRY_CONFIG,
   PATH_CONFIG,
   STAGE_MAP,
@@ -1174,6 +1176,13 @@ export function bindGameEvents(): () => void {
       if (!next) return;
       commitSave(next);
       pushToast(t('duo.found', { name: t(`duo.${duoId}.name`), gold: DUO_CONFIG.foundGold }), 'loot');
+    }),
+    EventBus.on('reaction:made', ({ id }) => {
+      const { saveState, commitSave, pushToast } = useGameStore.getState();
+      const next = discoverReaction(saveState, id, REACTION_CONFIG);
+      if (!next) return;
+      commitSave(next);
+      pushToast(t('reaction.found', { name: t(`reaction.${id}.name`), gold: REACTION_CONFIG.foundGold }), 'loot');
     }),
     EventBus.on('combat:started', () => useGameStore.setState({ fightReport: null, fightReplay: null, replayOpen: false, reportOpen: false, castsInFight: 0 })),
     EventBus.on('perf:progress', ({ secondsLeft }) => useGameStore.setState({ perf: { secondsLeft, report: null, device: '' } })),

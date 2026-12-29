@@ -1,0 +1,23 @@
+{
+  "markSec": 4,
+  "againSec": 5,
+  "foundGold": 30,
+  "blindMissPct": 55,
+  "wetWeather": ["rain"],
+  "thornUnits": ["thorn_weaver", "thorn_panther", "forest_ranger"],
+  "elements": {
+    "fire": "#fb7a2c",
+    "ice": "#7dd3fc",
+    "lightning": "#fde047",
+    "water": "#3b82f6",
+    "thorn": "#84cc16"
+  },
+  "reactions": [
+    { "id": "steam", "of": ["fire", "ice"], "color": "#e2e8f0", "sfx": "splash", "radius": 120, "powerPct": 40, "blindSec": 3 },
+    { "id": "conduct", "of": ["lightning", "water"], "color": "#7dd3fc", "sfx": "lightning", "radius": 190, "powerPct": 70, "stunSec": 0.5, "isChain": true },
+    { "id": "wildfire", "of": ["thorn", "fire"], "color": "#ff7a1f", "sfx": "boom", "radius": 130, "powerPct": 80, "ignitePct": 80 },
+    { "id": "overload", "of": ["fire", "lightning"], "color": "#facc15", "sfx": "boom", "radius": 110, "powerPct": 100, "stunSec": 0.7 },
+    { "id": "superconduct", "of": ["ice", "lightning"], "color": "#a5b4fc", "sfx": "shatter", "radius": 110, "powerPct": 50, "weakenPct": 20, "weakenSec": 4 },
+    { "id": "deep_freeze", "of": ["ice", "water"], "color": "#38bdf8", "sfx": "freeze", "radius": 60, "powerPct": 45, "freezeSec": 1.3 }
+  ]
+}

@@ -33,6 +33,7 @@ export function createDefaultSaveState(nowTimestamp: number = Date.now()): SaveS
     duels: [],
     bonds: {},
     duosFound: [],
+    reactionsFound: [],
     outfits: {},
     losses: {},
     commander: {
@@ -289,6 +290,7 @@ export function migrateSaveState(raw: unknown, nowTimestamp: number = Date.now()
     duels: sanitizeDuels(raw['duels']),
     bonds: sanitizeNumberMap(raw['bonds'], {}),
     duosFound: sanitizeStrings(raw['duosFound']),
+    reactionsFound: sanitizeStrings(raw['reactionsFound']),
     outfits: sanitizeTextMap(raw['outfits']),
     losses: sanitizeNumberMap(raw['losses'], {}, 1),
     commander: {

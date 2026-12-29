@@ -25,6 +25,9 @@ import { mirrorMove } from '../../core/mirror';
 import { FightRecorder } from '../../core/replay';
 import { masteryOf, ultimateFor } from '../../core/mastery';
 import type {
+  ElementMarks,
+  MarkElement,
+  Reaction,
   BossAbility,
   ReplayActor,
   ReplayBlame,
@@ -41,9 +44,10 @@ import type {
 } from '../../core/types';
 import { pickRisen, risenFrom } from '../../core/risen';
 import { buildSummon, jumpTargets, landBehind, pickLeapTarget, strongestTargets, weakestTargets } from '../../core/roles';
+import { touchElement } from '../../core/reactions';
 import { ParryWatch } from '../../core/parry';
 import { standOrder } from '../../core/orders';
-import { ARMY_CONFIG, ASSASSIN_CONFIG, BURN_CONFIG, COMMANDER_BASE_STATS, CONTROL_CONFIG, DUO_CONFIG, MIRROR_CONFIG, ORDERS_CONFIG, PARRY_CONFIG, REPLAY_CONFIG, FORMATION_CONFIG, GEAR_CONFIG, RELIC_CONFIG, PROGRESSION_CONFIG, SKILL_MAP, STAR_SCALING, SOUND_MAP, SUMMON_MAP, VFX_CONFIG, t } from '../../data';
+import { ARMY_CONFIG, ASSASSIN_CONFIG, BURN_CONFIG, COMMANDER_BASE_STATS, CONTROL_CONFIG, DUO_CONFIG, MIRROR_CONFIG, ORDERS_CONFIG, PARRY_CONFIG, REACTION_CONFIG, REPLAY_CONFIG, FORMATION_CONFIG, GEAR_CONFIG, RELIC_CONFIG, PROGRESSION_CONFIG, SKILL_MAP, STAR_SCALING, SOUND_MAP, SUMMON_MAP, VFX_CONFIG, t } from '../../data';
 import { EventBus } from '../EventBus';
 import { say, sfx, ultimateSound, weaponOf } from '../sfx';
 import { AutoUnit } from '../entities/AutoUnit';
@@ -93,6 +97,8 @@ interface EnemyBullet {
 /** Commander body size used for bullets. */
 /** A single blow this big, as a share of the foe's health, is felt. */
 const MIGHTY_SHARE = 0.3;
+/** When the thorns of an ultimate have grown. */
+const THORN_SEC = 0.35;
 const BACK_REACHED_PX = 12;
 const COMMANDER_RING = 34;
 const COMMANDER_HIT_RADIUS = 15;
@@ -122,6 +128,9 @@ export interface CombatCallbacks {
   onEnemyKilled: (enemy: Enemy) => void;
   /** A blow worth feeling. */
   onHeavyBlow: (kind: 'crit' | 'mighty') => void;
+  /** A blow that counts as the Commander's, and how strong the Commander is. */
+  strikeByCommander: (enemy: Enemy, damage: number) => void;
+  commanderPower: () => number;
   onCombatEnded: (campId: string, victory: boolean, isBoss: boolean) => void;
 }
 
@@ -190,6 +199,9 @@ export class AutoChessCombatSystem {
   private burstIn = 0;
   private whirlpools: Array<Extract<BossAbility, { kind: 'whirlpool' }> & { x: number; y: number; leftSec: number; canAct: () => boolean }> = [];
   private readonly parry = new ParryWatch<{ foe: Enemy; move: { broken: boolean } }>(PARRY_CONFIG);
+  private readonly marks = new Map<Enemy, ElementMarks>();
+  /** Everybody is soaked here, whatever the weather. */
+  isUnderSea = false;
   private parryRings: Phaser.GameObjects.Graphics | null = null;
   /** Units that already used their second wind in this fight. */
   private readonly secondWindUsed = new Set<string>();
@@ -333,6 +345,7 @@ export class AutoChessCombatSystem {
     this.secondWindUsed.clear();
     this.revived.clear();
     this.fires.clear();
+    this.marks.clear();
     this.whirlpools = [];
 
     const center = clampArenaCenter(
@@ -637,7 +650,7 @@ export class AutoChessCombatSystem {
       if (isCrit) this.bounceCrit(unit, target, damage);
       if (!killed) this.ignite(target, unit, this.callbacks.getEffects().burnPct);
       if (!killed && Math.random() * 100 < this.callbacks.getEffects().freezeChancePct + gear.freezeChancePct) {
-        this.freeze(target, CONTROL_CONFIG.attackFreezeSec);
+        this.freeze(target, CONTROL_CONFIG.attackFreezeSec, unit);
       }
     };
 
@@ -678,7 +691,47 @@ export class AutoChessCombatSystem {
     return { target: spot, onHit: onMiss };
   }
 
-  freeze(enemy: Enemy, seconds: number): void {
+  /** An element lands on a foe and may react with one that is already there. `by` is null for the Commander. */
+  touch(enemy: Enemy, element: MarkElement, by: AutoUnit | null): void {
+    if (!enemy.alive || !this.activeCampId) return;
+    const { marks, reaction } = touchElement(this.marks.get(enemy), element, this.fightSec, this.isWet, REACTION_CONFIG);
+    this.marks.set(enemy, marks);
+    if (reaction) this.react(enemy, reaction, by);
+  }
+
+  private react(at: Enemy, reaction: Reaction, by: AutoUnit | null): void {
+    const { x, y } = at;
+    const color = hexColor(reaction.color);
+    const caught = this.getAliveEnemies()
+      .map((enemy) => ({ enemy, distance: Math.hypot(enemy.x - x, enemy.y - y) }))
+      .filter(({ distance }) => distance <= reaction.radius)
+      .sort((a, b) => a.distance - b.distance)
+      .map(({ enemy }) => enemy);
+    if (reaction.isChain) this.vfx.lightning([{ x, y: y - 60 }, ...caught], color);
+    else this.vfx.reaction(x, y, reaction.radius, color, hexColor(REACTION_CONFIG.elements[reaction.of[0]]), hexColor(REACTION_CONFIG.elements[reaction.of[1]]));
+    this.vfx.callout(x, y - at.archetype.radius - 30, t(`reaction.${reaction.id}.name`), reaction.color);
+    sfx(reaction.sfx, x);
+    const power = ((by ? by.effectiveStats.atk : this.callbacks.commanderPower()) * reaction.powerPct) / 100;
+    for (const enemy of caught) {
+      const damage = computeMitigatedDamage(power, enemy.def);
+      if (by) this.hurtEnemy(enemy, damage, false, by);
+      else this.callbacks.strikeByCommander(enemy, damage);
+      if (!enemy.alive) continue;
+      if (reaction.blindSec) enemy.blindSec = Math.max(enemy.blindSec, reaction.blindSec);
+      if (reaction.stunSec) enemy.applyStun(reaction.stunSec);
+      if (reaction.weakenPct) enemy.applyCurse(reaction.weakenPct, reaction.weakenSec ?? 0);
+      if (reaction.freezeSec && enemy.applyFreeze(reaction.freezeSec)) this.vfx.iceTouch(enemy.x, enemy.y, enemy.archetype.radius);
+      if (reaction.ignitePct && by) this.fires.set(enemy, catchFire(this.fires.get(enemy) ?? null, (by.effectiveStats.atk * reaction.ignitePct) / 100, by, BURN_CONFIG.sec));
+    }
+    EventBus.emit('reaction:made', { id: reaction.id });
+  }
+
+  private get isWet(): boolean {
+    return this.isUnderSea || (this.weather !== null && REACTION_CONFIG.wetWeather.includes(this.weather.id));
+  }
+
+  freeze(enemy: Enemy, seconds: number, by: AutoUnit | null = null): void {
+    this.touch(enemy, 'ice', by);
     if (!enemy.applyFreeze(seconds)) return;
     sfx('freeze', enemy.x);
     this.vfx.iceTouch(enemy.x, enemy.y, enemy.archetype.radius);
@@ -766,7 +819,10 @@ export class AutoChessCombatSystem {
     sfx('lightning', target.x);
     this.vfx.lightning([by, ...reached], 0xc084fc);
     const power = ((by.effectiveStats.atk * by.gear.chainPct) / 100) * (this.weather ? elementMult(this.weather, 'lightning') : 1);
-    for (const enemy of reached) this.hurtEnemy(enemy, computeMitigatedDamage(power, enemy.def), false, by);
+    for (const enemy of reached) {
+      this.hurtEnemy(enemy, computeMitigatedDamage(power, enemy.def), false, by);
+      this.touch(enemy, 'lightning', by);
+    }
   }
 
   /** How much the friends standing next to a unit take off a blow. */
@@ -935,6 +991,12 @@ export class AutoChessCombatSystem {
     if (mastery) this.masters.prepare(mastery, cast);
     this.landUltimate(unit, primaryTarget, commander, ult, basePower, look, mastery);
     if (mastery) this.masters.follow(mastery, cast);
+    if (REACTION_CONFIG.thornUnits.includes(unit.definition.id)) {
+      const { x, y } = primaryTarget;
+      this.later(THORN_SEC, () => {
+        for (const enemy of this.getAliveEnemies()) if (Math.hypot(enemy.x - x, enemy.y - y) <= ult.radius) this.touch(enemy, 'thorn', unit);
+      });
+    }
     if (!isEcho) this.joinIn(unit, primaryTarget, basePower);
   }
 
@@ -1026,7 +1088,7 @@ export class AutoChessCombatSystem {
             onHit: () => {
               if (!tgt.alive) return;
               const dmg = computeMitigatedDamage(basePower * 0.78, tgt.def);
-              if (!this.hurtEnemy(tgt, dmg, true, unit, unit) && ult.hitFreezeSec) this.freeze(tgt, ult.hitFreezeSec);
+              if (!this.hurtEnemy(tgt, dmg, true, unit, unit) && ult.hitFreezeSec) this.freeze(tgt, ult.hitFreezeSec, unit);
             },
           }),
         );
@@ -1060,7 +1122,7 @@ export class AutoChessCombatSystem {
       for (const enemy of this.getAliveEnemies()) {
         if (Math.hypot(enemy.x - primaryTarget.x, enemy.y - primaryTarget.y) > ult.radius) continue;
         if (!this.hurtEnemy(enemy, computeMitigatedDamage(basePower, enemy.def), true, unit)) {
-          this.freeze(enemy, ult.durationSec ?? CONTROL_CONFIG.attackFreezeSec);
+          this.freeze(enemy, ult.durationSec ?? CONTROL_CONFIG.attackFreezeSec, unit);
         }
       }
       return;
@@ -1086,6 +1148,7 @@ export class AutoChessCombatSystem {
         this.vfx.glow(enemy.x, enemy.y, 54, color, 260);
         const killed = this.hurtEnemy(enemy, computeMitigatedDamage(power, enemy.def), true, unit);
         if (!killed && durationSec > 0) enemy.applyStun(durationSec);
+        this.touch(enemy, 'lightning', unit);
       });
     });
   }
@@ -1096,6 +1159,7 @@ export class AutoChessCombatSystem {
     const total = ((by.effectiveStats.atk * pct) / 100) * (this.weather ? elementMult(this.weather, 'fire') : 1);
     if (!this.fires.has(enemy)) sfx('ignite', enemy.x);
     this.fires.set(enemy, catchFire(this.fires.get(enemy) ?? null, total, by, BURN_CONFIG.sec));
+    this.touch(enemy, 'fire', by);
   }
 
   private updateFires(dtSec: number): void {
@@ -1161,7 +1225,7 @@ export class AutoChessCombatSystem {
           const killed = this.hurtEnemy(target, computeMitigatedDamage(power, target.def), true, unit, unit);
           if (!killed) this.ignite(target, unit, ult.ignitePct);
           if (!killed && ult.bleedPct) this.bleed(target, (power * ult.bleedPct) / 100, unit);
-          if (!killed && mastery?.strikeFreezeSec) this.freeze(target, mastery.strikeFreezeSec);
+          if (!killed && mastery?.strikeFreezeSec) this.freeze(target, mastery.strikeFreezeSec, unit);
           if (killed && i + 1 >= strikes && i + 1 < hunts) {
             unit.busySec = STRIKE_GAP_SEC + 0.1;
             strike(i + 1);
@@ -1338,6 +1402,11 @@ export class AutoChessCombatSystem {
     };
 
     enemy.playAttack();
+    if (enemy.blindSec > 0 && Math.random() * 100 < REACTION_CONFIG.blindMissPct) {
+      sfx('dodge', enemy.x);
+      this.vfx.callout(enemy.x, enemy.y - enemy.archetype.radius - 18, t('reaction.miss'));
+      return;
+    }
     if (enemy.range > MELEE_RANGE) {
       if (weapon.shot) sfx(weapon.shot, enemy.x);
       const targetPos = targetUnit ?? commander;
