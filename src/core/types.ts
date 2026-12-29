@@ -1826,6 +1826,8 @@ export interface GoalsConfigFile {
 
 export interface GameSettings {
   sound: boolean;
+  /** Heroes and bosses calling out. */
+  voices: boolean;
   music: boolean;
   /** Screen shake and phone vibration. */
   shake: boolean;
@@ -1906,7 +1908,38 @@ export type SoundPart =
   | (SoundPartBase & { kind: 'noise'; filter: 'low' | 'band' | 'high'; from: number; to: number; q?: number; attack?: number; flutter?: { hz: number; depth: number } })
   | (SoundPartBase & { kind: 'body'; material: SoundMaterial; hz: number; bright?: number })
   | (SoundPartBase & { kind: 'grains'; material: SoundMaterial; count: number; span: number; hz: [number, number]; bright?: number })
-  | (SoundPartBase & { kind: 'string'; hz: number; bright?: number });
+  | (SoundPartBase & { kind: 'string'; hz: number; bright?: number })
+  | (SoundPartBase & {
+      kind: 'voice';
+      /** Letters a, e, i, o, u; more than one glides through them. */
+      vowels: string;
+      from: number;
+      to: number;
+      /** Of the throat: below 1 is a giant, above 1 a little one. */
+      size?: number;
+      /** Growl, 0 to 1. */
+      rough?: number;
+      /** Whisper, 0 to 1. */
+      breath?: number;
+    });
+
+export type VoiceMood = 'hire' | 'cast' | 'down' | 'roar';
+
+export interface VoiceDefinition {
+  hz: number;
+  size: number;
+  rough?: number;
+  breath?: number;
+  /** Syllables between spaces, each a run of vowels. */
+  say: Partial<Record<VoiceMood, string>>;
+}
+
+export interface VoiceConfig {
+  throttleMs: number;
+  /** Semitones each syllable starts and ends at next to the speaker's own pitch: first, last, and the glide inside. */
+  moods: Record<VoiceMood, { first: number; last: number; glide: number; sec: number; gapSec: number; level: number; bossLevel: number }>;
+  who: Record<string, VoiceDefinition>;
+}
 
 export interface SoundRecipe {
   /** Repeats within this time are dropped. */
@@ -1926,6 +1959,8 @@ export interface SoundRecipe {
   climb?: { steps: number[]; withinMs: number };
   /** Pushes the music down for a moment. */
   duck?: { share: number; sec: number };
+  /** Sounds of one group wait for each other: `throttleMs` counts for all of them together. */
+  group?: string;
   /** Everyday blows are left out first when a lot happens at once. */
   common?: boolean;
 }
@@ -2043,6 +2078,28 @@ export interface FightReport {
   firstFallSec?: number;
   /** Most damage first. */
   rows: FightReportRow[];
+}
+
+export type HitStopKind = 'crit' | 'kill' | 'mighty' | 'boss';
+
+export interface ImpactMaterial {
+  /** The body flies apart instead of falling over. */
+  breaks: boolean;
+  /** Empty = the colour of whoever broke. */
+  colors: string[];
+  bit: 'particle_dot' | 'fx_leaf' | 'fx_rock' | 'fx_shard';
+  count: number;
+  speed: number;
+  gravityY: number;
+  sound: string | null;
+}
+
+export interface ImpactConfig {
+  stop: { scale: number; gapMs: number; ms: Record<HitStopKind, number> };
+  push: { perShare: number; crit: number; weightRadius: number; max: number; backMs: number; fling: number };
+  materials: Record<string, ImpactMaterial>;
+  /** What each foe is made of. */
+  foes: Record<string, string>;
 }
 
 export interface FeelConfig {
@@ -2692,4 +2749,34 @@ export interface ScoutReport {
   /** How many of the player's own squad will step out of the mirrors. */
   mirror?: number;
   mutationId?: string;
+}
+
+/** What the player told one hero to do. */
+export type UnitOrder<Foe> = { kind: 'attack'; foe: Foe } | { kind: 'back'; leftSec: number };
+
+export interface OrdersConfig {
+  /** How close to a hero a finger must land, and how close to a foe it must let go. */
+  grabRadius: number;
+  aimRadius: number;
+  /** Less movement than this is a hold. */
+  dragPx: number;
+  holdSec: number;
+  slowScale: number;
+  slowMaxSec: number;
+  /** How long a hero stays back, and how far behind the Commander. */
+  backSec: number;
+  backGap: number;
+  /** Fights won at which the player is told about orders. */
+  hintAtWins: number[];
+}
+
+export interface ParryConfig {
+  /** How long before a blow lands a tap still answers it. */
+  windowSec: number;
+  /** How long taps count for nothing after one that came too early. */
+  lockSec: number;
+  /** Stun for the first, second and later parries of a fight. */
+  stunSec: number[];
+  /** Players with fewer won fights are told about parrying before a boss. */
+  hintBelowWins: number;
 }

@@ -1,0 +1,81 @@
+{
+  "throttleMs": 650,
+  "moods": {
+    "hire": {
+      "first": 0,
+      "last": 5,
+      "glide": 2,
+      "sec": 0.105,
+      "gapSec": 0.02,
+      "level": -23,
+      "bossLevel": -20
+    },
+    "cast": {
+      "first": 2,
+      "last": 7,
+      "glide": 3,
+      "sec": 0.17,
+      "gapSec": 0.015,
+      "level": -20.5,
+      "bossLevel": -18
+    },
+    "down": {
+      "first": 1,
+      "last": -2,
+      "glide": -7,
+      "sec": 0.24,
+      "gapSec": 0.02,
+      "level": -23,
+      "bossLevel": -18
+    },
+    "roar": {
+      "first": 0,
+      "last": 3,
+      "glide": -2,
+      "sec": 0.24,
+      "gapSec": 0.02,
+      "level": -20,
+      "bossLevel": -17
+    }
+  },
+  "who": {
+    "iron_vanguard": {"hz": 118, "size": 0.9, "rough": 0.25, "say": {"hire": "o a", "cast": "ua", "down": "ou"}},
+    "bark_guardian": {"hz": 92, "size": 0.82, "rough": 0.35, "say": {"hire": "u o", "cast": "uoa", "down": "uou"}},
+    "forest_ranger": {"hz": 262, "size": 1.12, "say": {"hire": "i ia", "cast": "ea", "down": "eo"}},
+    "void_acolyte": {"hz": 232, "size": 1.1, "breath": 0.35, "say": {"hire": "u i", "cast": "uia", "down": "iu"}},
+    "steel_gunner": {"hz": 138, "size": 0.95, "rough": 0.2, "say": {"hire": "e o", "cast": "ea a", "down": "eou"}},
+    "thorn_weaver": {"hz": 246, "size": 1.08, "breath": 0.2, "say": {"hire": "a ei", "cast": "iae", "down": "aeu"}},
+    "moss_colossus": {"hz": 74, "size": 0.74, "rough": 0.45, "say": {"hire": "o u", "cast": "ou o", "down": "uo"}},
+    "void_archon": {"hz": 104, "size": 0.9, "rough": 0.3, "breath": 0.4, "say": {"hire": "o i a", "cast": "uoa", "down": "aou"}},
+    "frost_fox": {"hz": 420, "size": 1.32, "say": {"hire": "i i", "cast": "iai", "down": "iu"}},
+    "mush_shaman": {"hz": 318, "size": 1.26, "say": {"hire": "u a i", "cast": "ae ua", "down": "ueo"}},
+    "shadow_stalker": {"hz": 176, "size": 1.02, "rough": 0.1, "breath": 0.6, "say": {"hire": "e i", "cast": "ia", "down": "eu"}},
+    "rune_tinker": {"hz": 296, "size": 1.2, "say": {"hire": "e i o", "cast": "ei ia", "down": "aio"}},
+    "frost_oracle": {"hz": 270, "size": 1.12, "breath": 0.3, "say": {"hire": "ae i", "cast": "oia", "down": "aiu"}},
+    "ice_bear": {"hz": 84, "size": 0.78, "rough": 0.6, "say": {"hire": "uo a", "cast": "ao", "down": "ouo"}},
+    "thorn_panther": {"hz": 190, "size": 0.98, "rough": 0.5, "say": {"hire": "ao u", "cast": "iao", "down": "aou"}},
+    "crystal_archer": {"hz": 284, "size": 1.15, "breath": 0.2, "say": {"hire": "i e a", "cast": "ei a", "down": "iao"}},
+    "steel_duelist": {"hz": 168, "size": 1, "say": {"hire": "a e", "cast": "ea", "down": "aeo"}},
+    "storm_titan": {"hz": 80, "size": 0.76, "rough": 0.5, "say": {"hire": "u a o", "cast": "oa a", "down": "aou"}},
+    "night_queen": {"hz": 220, "size": 1.06, "rough": 0.08, "breath": 0.35, "say": {"hire": "o ia", "cast": "aoi", "down": "iou"}},
+    "elder_stag": {"hz": 112, "size": 0.86, "rough": 0.15, "breath": 0.3, "say": {"hire": "eo a", "cast": "uae", "down": "eou"}},
+    "magma_turtle": {"hz": 128, "size": 0.84, "rough": 0.35, "say": {"hire": "o e", "cast": "ouo", "down": "ou"}},
+    "flame_dancer": {"hz": 304, "size": 1.18, "say": {"hire": "a ia i", "cast": "aia", "down": "aiu"}},
+    "forge_smith": {"hz": 124, "size": 0.88, "rough": 0.3, "say": {"hire": "a o", "cast": "oa e", "down": "oau"}},
+    "phoenix": {"hz": 360, "size": 1.28, "rough": 0.1, "say": {"hire": "ia i", "cast": "iaei", "down": "iea"}},
+    "boss_mist_treant": {"hz": 62, "size": 0.68, "rough": 0.5, "breath": 0.2, "say": {"roar": "uoa", "down": "ou uo"}},
+    "boss_ruin_warden": {"hz": 70, "size": 0.72, "rough": 0.6, "breath": 0.2, "say": {"roar": "o a", "down": "aou"}},
+    "boss_crystal_dragon": {"hz": 88, "size": 0.7, "rough": 0.8, "breath": 0.2, "say": {"roar": "aoa", "down": "iao"}},
+    "boss_frost_giant": {"hz": 64, "size": 0.7, "rough": 0.5, "breath": 0.2, "say": {"roar": "o u a", "down": "aou"}},
+    "boss_mushroom_king": {"hz": 150, "size": 0.9, "rough": 0.3, "breath": 0.2, "say": {"roar": "u ue o", "down": "oue"}},
+    "boss_mimic_king": {"hz": 118, "size": 0.86, "rough": 0.6, "breath": 0.2, "say": {"roar": "ae ae a", "down": "aeiou"}},
+    "boss_shade_knight": {"hz": 96, "size": 0.82, "rough": 0.3, "breath": 0.7, "say": {"roar": "ou a", "down": "ao u"}},
+    "boss_snow_owl": {"hz": 230, "size": 1.05, "rough": 0.2, "breath": 0.4, "say": {"roar": "u uu", "down": "uiu"}},
+    "boss_storm_lord": {"hz": 82, "size": 0.76, "rough": 0.5, "breath": 0.2, "say": {"roar": "a oa", "down": "aou"}},
+    "boss_sun_lion": {"hz": 92, "size": 0.74, "rough": 0.8, "breath": 0.2, "say": {"roar": "oao", "down": "aou"}},
+    "boss_kraken": {"hz": 58, "size": 0.66, "rough": 0.7, "breath": 0.4, "say": {"roar": "uou", "down": "ou u"}},
+    "boss_moon_jelly": {"hz": 260, "size": 1.1, "rough": 0, "breath": 0.5, "say": {"roar": "uiu i", "down": "iuo"}},
+    "boss_mirror_queen": {"hz": 214, "size": 1.05, "rough": 0.08, "breath": 0.35, "say": {"roar": "a iai", "down": "eiu"}},
+    "boss_clock_rabbit": {"hz": 340, "size": 1.24, "rough": 0.15, "breath": 0.2, "say": {"roar": "i a i", "down": "iaou"}}
+  }
+}

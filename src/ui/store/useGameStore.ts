@@ -85,6 +85,8 @@ import {
   RUN_CONTENT,
   ENEMY_MAP,
   BESTIARY_CONFIG,
+  ORDERS_CONFIG,
+  PARRY_CONFIG,
   PATH_CONFIG,
   STAGE_MAP,
   STORY,
@@ -1000,6 +1002,8 @@ export function bindGameEvents(): () => void {
     }),
     EventBus.on('combat:started', ({ isBoss }) => {
       teach(isBoss ? 'boss' : 'fought');
+      if (isBoss && useGameStore.getState().saveState.fightsWon < PARRY_CONFIG.hintBelowWins) useGameStore.getState().pushToast(t('parry.hint'), 'info');
+      if (ORDERS_CONFIG.hintAtWins.includes(useGameStore.getState().saveState.fightsWon)) useGameStore.getState().pushToast(t('order.hint'), 'info');
     }),
     EventBus.on('combat:ended', (outcome) => {
       const { victory, isBoss } = outcome;

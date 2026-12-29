@@ -2,12 +2,13 @@ import Phaser from 'phaser';
 import { computeManaGainOnHit } from '../../core/combat';
 import { NO_GEAR_EFFECTS } from '../../core/gear';
 import { type Facing, turnToward } from '../../core/facing';
-import type { RelicRules, GearEffects, StarLevel, UnitDefinition, UnitEffectiveStats, UnitEvolution, UnitInstance } from '../../core/types';
+import type { UnitOrder, RelicRules, GearEffects, StarLevel, UnitDefinition, UnitEffectiveStats, UnitEvolution, UnitInstance } from '../../core/types';
 import { RIG_CONFIG, VFX_CONFIG, t } from '../../data';
 import { EventBus } from '../EventBus';
 import { TEXT_RESOLUTION } from '../renderScale';
 import { look } from '../look';
 import { CharacterRig } from './CharacterRig';
+import type { Enemy } from './Enemy';
 
 const FALLEN_ALPHA = 0.5;
 const LEAP_HEIGHT = 46;
@@ -50,6 +51,7 @@ export class AutoUnit {
   busySec = 0;
   gear: GearEffects = NO_GEAR_EFFECTS;
   way: UnitEvolution | null = null;
+  order: UnitOrder<Enemy> | null = null;
   /** Basic attacks landed in this fight. */
   hits = 0;
   /** Soaks up damage before health does; only lasts for the fight. */
@@ -138,6 +140,11 @@ export class AutoUnit {
 
   get x(): number {
     return this.container.x;
+  }
+
+  /** Where this one walks beside the Commander. */
+  get followOffsetX(): number {
+    return this.offsetX;
   }
 
   get y(): number {
@@ -449,6 +456,10 @@ export class AutoUnit {
   setHasteAura(active: boolean): void {
     this.hasteRing.setVisible(active && this.alive);
     if (active) this.hasteRing.rotation = this.scene.time.now / 500;
+  }
+
+  callOut(text: string): void {
+    this.spawnFloatingText(text, '#fde68a', 12);
   }
 
   showUltimateCallout(text: string): void {

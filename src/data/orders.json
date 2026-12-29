@@ -1,0 +1,11 @@
+{
+  "grabRadius": 28,
+  "aimRadius": 52,
+  "dragPx": 16,
+  "holdSec": 0.4,
+  "slowScale": 0.25,
+  "slowMaxSec": 3,
+  "backSec": 5,
+  "backGap": 54,
+  "hintAtWins": [5, 8]
+}

@@ -56,6 +56,7 @@ import { fightRoom, flatAt, isDeep, keepWithin, moveTide, shoreNear, tideAhead, 
 import { gustAt } from '../../core/wind';
 import { SkySystem } from '../systems/SkySystem';
 import { foeDamagePct } from '../../core/bestiary';
+import { HitStop, materialOf } from '../../core/impact';
 import { rememberFallen } from '../../core/risen';
 import { NO_RELIC_RULES, applyRelicStats, collectRelicRules, damageTakenMult, rollRelicOptions } from '../../core/relics';
 import { countSpawns, fightPower, rateFight } from '../../core/scout';
@@ -140,6 +141,7 @@ import {
   ENEMY_MAP,
   SCOUTING_CONFIG,
   FEEL_CONFIG,
+  IMPACT_CONFIG,
   SCENERY_CONFIG,
   VFX_CONFIG,
   ENHANCE_CONFIG,
@@ -194,7 +196,7 @@ import {
 import { setFrameInterval } from '../framePace';
 import { giveUpEffects, look, setLook } from '../look';
 import { EventBus, type GameEvents } from '../EventBus';
-import { setListener, sfx } from '../sfx';
+import { say, setListener, sfx } from '../sfx';
 import { GAME_HEIGHT, GAME_WIDTH, TEXT_RESOLUTION, applyRenderScale, getRenderScale, giveUpSharpness } from '../renderScale';
 import { FrameGuard, frameIntervalMs } from '../../core/display';
 import { splitStep } from '../../core/pace';
@@ -216,6 +218,7 @@ import { isRareDrop } from '../systems/SoundSystem';
 import { AutoChessCombatSystem, type SiegeFight } from '../systems/AutoChessCombatSystem';
 import { SiegeDirector } from '../systems/SiegeDirector';
 import { FogOfWarSystem } from '../systems/FogOfWarSystem';
+import { OrderSystem } from '../systems/OrderSystem';
 import { VirtualJoystick } from '../systems/VirtualJoystick';
 
 /** How far up the road a wave of a siege appears, and the space between two of its enemies. */
@@ -387,6 +390,7 @@ export class ExploreCombatScene extends Phaser.Scene {
   private squad: AutoUnit[] = [];
   private fog!: FogOfWarSystem;
   private joystick!: VirtualJoystick;
+  private orders!: OrderSystem;
   private telegraphs!: AoETelegraphSystem;
   private vfx!: VfxSystem;
   private combat!: AutoChessCombatSystem;
@@ -457,6 +461,7 @@ export class ExploreCombatScene extends Phaser.Scene {
   private bossIntro: { zone: BossRuntime; elapsedSec: number; roared: boolean } | null = null;
   private bossIntroSeen = false;
   private finale: Finale | null = null;
+  private readonly hitStop = new HitStop(IMPACT_CONFIG.stop);
   private siege: SiegeDirector | null = null;
   private towerFloor: TowerFloor | null = null;
   /** Health of the hunted boss when this fight began. */
@@ -617,6 +622,7 @@ export class ExploreCombatScene extends Phaser.Scene {
       commanderSkills: () => this.leader.skills,
       spawnMinion: (archetypeId, x, y) => this.spawnMinion(archetypeId, x, y),
       onEnemyKilled: (enemy) => this.handleEnemyKilled(enemy),
+      onHeavyBlow: (kind) => this.hitStop.hit(kind, performance.now()),
       onCombatEnded: (campId, victory, isBoss) => this.handleCombatEnded(campId, victory, isBoss),
     });
 
@@ -685,7 +691,13 @@ export class ExploreCombatScene extends Phaser.Scene {
     this.placeTactics();
     this.updatePropVisibility();
 
-    this.joystick = new VirtualJoystick(this, ({ worldX, worldY }) => this.scoutAt(worldX, worldY));
+    this.joystick = new VirtualJoystick(this, ({ worldX, worldY }) => this.handleTap(worldX, worldY), (pointer) => this.orders.grab(pointer));
+    this.input.keyboard?.on('keydown-SPACE', () => this.handleTap());
+    this.orders = new OrderSystem(this, this.vfx, {
+      squad: () => (this.combat.isActive && !this.isPaused && !this.runEnded ? this.squad : []),
+      foes: () => this.combat.getAliveEnemies().filter((enemy) => !enemy.isVeiled),
+      onTap: () => this.handleTap(),
+    });
 
     // Slight upward offset so trailing squad unit stays clear of bottom HUD bar
     this.cameras.main.startFollow(this.commander.container, false, 0.12, 0.12, 0, CAMERA_OFFSET_Y);
@@ -1251,6 +1263,7 @@ export class ExploreCombatScene extends Phaser.Scene {
 
   private handleShopBuy(slotIndex: number): void {
     if (this.runEnded || this.isDraftPaused || this.openEvent) return;
+    const hired = this.runState.shop.slots.find((slot) => slot.slotIndex === slotIndex)?.unitId;
     const res = buyShopUnit({
       shop: this.runState.shop,
       slotIndex,
@@ -1275,6 +1288,7 @@ export class ExploreCombatScene extends Phaser.Scene {
     }
 
     EventBus.emit('shop:bought');
+    if (hired) say(hired, 'hire');
     const nextRoster = autoDeployUpToLimit(res.roster, this.runState.maxSquadSlots);
     this.runState = {
       ...this.runState,
@@ -1606,6 +1620,11 @@ export class ExploreCombatScene extends Phaser.Scene {
 
   private mutationOf(campId: string | undefined): MutationDefinition | undefined {
     return this.mutated && this.mutated.campId === campId ? MUTATION_MAP[this.mutated.mutationId] : undefined;
+  }
+
+  private handleTap(x?: number, y?: number): void {
+    if (this.combat.isActive && !this.isPaused && !this.runEnded) this.combat.tapParry();
+    else if (x !== undefined && y !== undefined) this.scoutAt(x, y);
   }
 
   /** Tapping a camp that can be seen shows what waits there. */
@@ -2167,11 +2186,13 @@ export class ExploreCombatScene extends Phaser.Scene {
 
     if (!this.finale) {
       const isFast = this.saveState.settings.fast && this.combat.isActive && !this.bossIntro;
-      this.setTimeScale(isFast ? FEEL_CONFIG.fightSpeed : 1);
+      const stop = this.saveState.settings.shake ? this.hitStop.scale(performance.now()) : 1;
+      this.setTimeScale((isFast ? FEEL_CONFIG.fightSpeed : 1) * stop * this.orders.scale);
     }
     const realSec = Math.min(0.05, deltaMs / 1000);
     const dtSec = realSec * this.time.timeScale;
     this.updateCinematics(realSec);
+    this.orders.update(realSec);
     this.events.emit(RIG_TICK, dtSec);
     this.scenery.update(dtSec, this.commander);
     this.weatherView?.update(dtSec, this.cameras.main, this.commander);
@@ -2525,6 +2546,7 @@ export class ExploreCombatScene extends Phaser.Scene {
         enemy.playRoar();
         this.vfx.ring(enemy.x, enemy.y, enemy.archetype.radius * 4, 0xfca5a5, 620, 260);
         sfx('enrage');
+        say(enemy.archetype.id, 'roar', enemy.x);
         EventBus.emit('fx:shake', { strength: 'heavy' });
       }
       if (this.bossIntro.elapsedSec >= cinematic.introSec) this.endBossIntro();
@@ -2669,7 +2691,13 @@ export class ExploreCombatScene extends Phaser.Scene {
     this.fallen = rememberFallen(this.fallen, enemy.archetype, FALLEN_KEPT);
     const tone = hexColor(enemy.archetype.color);
     this.vfx.defeat(enemy.x, enemy.y, enemy.archetype.radius, tone, enemy.isBoss);
+    const material = materialOf(enemy.archetype.id, enemy.isFrozen, IMPACT_CONFIG);
+    this.vfx.shatter(enemy.rig, enemy, material, tone, enemy.blowAngle, enemy.isBoss);
+    if (material.breaks) enemy.vanish();
+    if (material.sound && !enemy.isBoss) sfx(material.sound, enemy.x);
+    this.hitStop.hit(enemy.isBoss ? 'boss' : 'kill', performance.now());
     if (enemy.isBoss) {
+      say(enemy.archetype.id, 'down', enemy.x);
       EventBus.emit('fx:shake', { strength: 'heavy' });
       this.playStarBurst(enemy.x, enemy.y, 0xfbbf24, 40);
     }
@@ -2713,7 +2741,7 @@ export class ExploreCombatScene extends Phaser.Scene {
 
   private strikeByCommander(enemy: Enemy, damage: number, isCrit: boolean): boolean {
     const before = enemy.hp;
-    const killed = enemy.takeDamage(enemy.isFrozen ? damage * (1 + this.runEffects.shatterPct / 100) : damage, isCrit);
+    const killed = enemy.takeDamage(enemy.isFrozen ? damage * (1 + this.runEffects.shatterPct / 100) : damage, isCrit, this.commander);
     this.combat.creditCommander('dealt', before - enemy.hp);
     if (killed) this.handleEnemyKilled(enemy);
     return killed;
@@ -3556,6 +3584,7 @@ export class ExploreCombatScene extends Phaser.Scene {
     this.combat?.destroy();
     this.telegraphs?.destroy();
     this.joystick?.destroy();
+    this.orders?.destroy();
     this.fog?.destroy();
     this.commander?.destroy();
     for (const unit of this.squad) {

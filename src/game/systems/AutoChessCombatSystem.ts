@@ -41,9 +41,11 @@ import type {
 } from '../../core/types';
 import { pickRisen, risenFrom } from '../../core/risen';
 import { buildSummon, jumpTargets, landBehind, pickLeapTarget, strongestTargets, weakestTargets } from '../../core/roles';
-import { ARMY_CONFIG, ASSASSIN_CONFIG, BURN_CONFIG, COMMANDER_BASE_STATS, CONTROL_CONFIG, DUO_CONFIG, MIRROR_CONFIG, REPLAY_CONFIG, FORMATION_CONFIG, GEAR_CONFIG, RELIC_CONFIG, PROGRESSION_CONFIG, SKILL_MAP, STAR_SCALING, SOUND_MAP, SUMMON_MAP, VFX_CONFIG, t } from '../../data';
+import { ParryWatch } from '../../core/parry';
+import { standOrder } from '../../core/orders';
+import { ARMY_CONFIG, ASSASSIN_CONFIG, BURN_CONFIG, COMMANDER_BASE_STATS, CONTROL_CONFIG, DUO_CONFIG, MIRROR_CONFIG, ORDERS_CONFIG, PARRY_CONFIG, REPLAY_CONFIG, FORMATION_CONFIG, GEAR_CONFIG, RELIC_CONFIG, PROGRESSION_CONFIG, SKILL_MAP, STAR_SCALING, SOUND_MAP, SUMMON_MAP, VFX_CONFIG, t } from '../../data';
 import { EventBus } from '../EventBus';
-import { sfx, ultimateSound, weaponOf } from '../sfx';
+import { say, sfx, ultimateSound, weaponOf } from '../sfx';
 import { AutoUnit } from '../entities/AutoUnit';
 import type { Gate } from '../entities/Gate';
 import { MasterUltimates } from './MasterUltimates';
@@ -89,6 +91,10 @@ interface EnemyBullet {
 }
 
 /** Commander body size used for bullets. */
+/** A single blow this big, as a share of the foe's health, is felt. */
+const MIGHTY_SHARE = 0.3;
+const BACK_REACHED_PX = 12;
+const COMMANDER_RING = 34;
 const COMMANDER_HIT_RADIUS = 15;
 const CHARGE_DASH_SEC = 0.22;
 
@@ -114,6 +120,8 @@ export interface CombatCallbacks {
   commanderSkills: () => readonly string[];
   spawnMinion: (archetypeId: string, x: number, y: number) => Enemy | null;
   onEnemyKilled: (enemy: Enemy) => void;
+  /** A blow worth feeling. */
+  onHeavyBlow: (kind: 'crit' | 'mighty') => void;
   onCombatEnded: (campId: string, victory: boolean, isBoss: boolean) => void;
 }
 
@@ -181,6 +189,8 @@ export class AutoChessCombatSystem {
   private stored = 0;
   private burstIn = 0;
   private whirlpools: Array<Extract<BossAbility, { kind: 'whirlpool' }> & { x: number; y: number; leftSec: number; canAct: () => boolean }> = [];
+  private readonly parry = new ParryWatch<{ foe: Enemy; move: { broken: boolean } }>(PARRY_CONFIG);
+  private parryRings: Phaser.GameObjects.Graphics | null = null;
   /** Units that already used their second wind in this fight. */
   private readonly secondWindUsed = new Set<string>();
   /** Units whose gear already brought them back in this fight. */
@@ -204,6 +214,43 @@ export class AutoChessCombatSystem {
       later: (delaySec, fire) => this.later(delaySec, fire),
       callGiant: (caster, giant) => this.callGiant(caster, giant),
     });
+  }
+
+  /** The player tapped; answers a blow that is about to land. */
+  tapParry(): void {
+    if (!this.activeCampId || !this.commander) return;
+    const answer = this.parry.tap();
+    if (answer === null) return;
+    const { x, y } = this.commander;
+    if (answer === 'early') {
+      this.vfx.callout(x, y - 44, t('parry.early'));
+      return;
+    }
+    const { foe, move } = answer.who;
+    if (!foe.alive) return;
+    move.broken = true;
+    foe.castRemainingSec = 0;
+    foe.applyStun(answer.stunSec);
+    this.vfx.parry({ x, y }, foe, foe.archetype.radius);
+    this.vfx.callout(foe.x, foe.y - foe.archetype.radius - 26, t('parry.done'), '#fde68a');
+    sfx('parry', foe.x);
+    this.callbacks.onHeavyBlow('mighty');
+    EventBus.emit('fx:shake', { strength: 'medium' });
+  }
+
+  /** Lets the player see when each blow lands. */
+  private drawParry(): void {
+    this.parryRings ??= this.scene.add.graphics().setDepth(27);
+    this.parryRings.clear();
+    for (const { who, share, isOpen } of this.parry.coming) {
+      if (!who.foe.alive || who.foe.stunRemainingSec > 0) continue;
+      this.parryRings.lineStyle(isOpen ? 6 : 3, isOpen ? 0xffffff : 0xfbbf24, isOpen ? 1 : 0.35 + share * 0.5);
+      // Around the Commander as well, where the player looks and where no panel is in the way.
+      for (const { x, y, near } of [
+        { x: who.foe.x, y: who.foe.y, near: who.foe.archetype.radius + 8 },
+        { x: this.commander?.x ?? 0, y: this.commander?.y ?? 0, near: COMMANDER_RING },
+      ]) this.parryRings.strokeCircle(x, y, near + (1 - share) * near * 1.1);
+    }
   }
 
   get isActive(): boolean {
@@ -303,6 +350,7 @@ export class AutoChessCombatSystem {
       .forEach((unit, idx) => {
         this.snapToCell(unit);
         unit.attackTimer = 0.2 + idx * 0.08;
+        unit.order = null;
         unit.openFight(this.callbacks.getRelicRules());
       });
     this.siege = params.siege ?? null;
@@ -419,6 +467,8 @@ export class AutoChessCombatSystem {
     this.updateWhirlpools(dtSec, commander);
     this.releaseStored(dtSec, commander);
     this.updateGroups(dtSec);
+    this.parry.tick(dtSec);
+    this.drawParry();
 
     // Squad AI
     const bleed = this.callbacks.getRelicRules().bleedPctPerSec;
@@ -433,8 +483,17 @@ export class AutoChessCombatSystem {
         continue;
       }
 
-      const target = this.findNearestEnemy(unit.x, unit.y);
+      unit.order = standOrder(unit.order, dtSec);
+      const target = unit.order?.kind === 'attack' ? unit.order.foe : this.findNearestEnemy(unit.x, unit.y);
       if (!target) continue;
+
+      if (unit.order?.kind === 'back') {
+        // Behind the Commander: only shoots what comes within reach.
+        const spot = { x: commander.x + unit.followOffsetX, y: Math.min(this.mapHeight - 24, commander.y + ORDERS_CONFIG.backGap) };
+        const isThere = Math.hypot(spot.x - unit.x, spot.y - unit.y) < BACK_REACHED_PX;
+        if (!isThere) unit.moveToward(spot.x, spot.y, dtSec);
+        if (!isThere || Math.hypot(target.x - unit.x, target.y - unit.y) > unit.effectiveStats.range) continue;
+      }
 
       const dist = Math.hypot(target.x - unit.x, target.y - unit.y);
       if (dist > unit.effectiveStats.range) {
@@ -650,10 +709,11 @@ export class AutoChessCombatSystem {
     const { executePct, lifestealPct } = by.gear;
     if (lifestealPct > 0) this.credit(by, 'healed', by.drain((Math.min(dealt, enemy.hp) * lifestealPct) / 100));
     const hpBefore = enemy.hp;
-    let killed = enemy.takeDamage(dealt, isCrit);
+    let killed = enemy.takeDamage(dealt, isCrit, by);
+    if (!killed && (isCrit || hpBefore - enemy.hp >= enemy.maxHp * MIGHTY_SHARE)) this.callbacks.onHeavyBlow(hpBefore - enemy.hp >= enemy.maxHp * MIGHTY_SHARE ? 'mighty' : 'crit');
     if (!killed && !enemy.isBoss && (enemy.hp / enemy.maxHp) * 100 < executePct) {
       this.vfx.crossCut(enemy.x, enemy.y, 0xef4444);
-      killed = enemy.takeDamage(enemy.hp, true);
+      killed = enemy.takeDamage(enemy.hp, true, by);
     }
     this.credit(by, 'dealt', hpBefore - enemy.hp);
     const back = from && by.effectiveStats.range <= MELEE_RANGE ? reflected(enemy.mutation, hpBefore - enemy.hp, by.maxHp) : 0;
@@ -812,6 +872,7 @@ export class AutoChessCombatSystem {
     if (unit.alive) return;
     if (!unit.isHelper) this.recorder.fell(this.fightSec, unit.instance.instanceId, this.blame);
     sfx('unitDown', unit.x);
+    say(unit.definition.id, 'down', unit.x);
 
     const effects = this.callbacks.getEffects();
     if (effects.deathBlastPct > 0) {
@@ -868,6 +929,7 @@ export class AutoChessCombatSystem {
     if (!unit.isHelper) this.recorder.said(this.fightSec, unit.instance.instanceId, t(ult.nameKey));
     const voice = ultimateSound(unit.definition.id);
     if (voice) sfx(voice, unit.x);
+    say(unit.definition.id, 'cast', unit.x);
     const look = VFX_CONFIG.ultimates[unit.definition.id];
     const cast = { caster: unit, target: { x: primaryTarget.x, y: primaryTarget.y }, power: basePower, look };
     if (mastery) this.masters.prepare(mastery, cast);
@@ -1422,10 +1484,12 @@ export class AutoChessCombatSystem {
 
   /** Every move is announced first; stunning the boss before it lands cancels it. */
   private startBossMove(boss: Enemy, ability: Exclude<BossAbility, { kind: 'mimic' }>, commander: Commander): void {
+    const move = { broken: false };
+    this.parry.open({ foe: boss, move }, ability.telegraphSec);
     // Asked right before each blow of the move, so this is also where the blow gets its name.
     const canAct = () => {
       this.blame = { nameKey: boss.archetype.nameKey, move: ability.kind };
-      return this.activeCampId !== null && boss.alive && boss.stunRemainingSec <= 0;
+      return this.activeCampId !== null && !move.broken && boss.alive && boss.stunRemainingSec <= 0;
     };
     boss.playRoar();
     sfx('roar', boss.x);
@@ -1822,12 +1886,15 @@ export class AutoChessCombatSystem {
     const slamX = commander.x;
     const slamY = commander.y;
     const rawDamage = Math.round(enemy.atk * cfg.slamDamageMult);
+    const move = { broken: false };
+    this.parry.open({ foe: enemy, move }, cfg.slamTelegraphSec);
 
     this.telegraphs.spawnEnemyTelegraph({
       x: slamX,
       y: slamY,
       radius: cfg.slamRadius,
       durationSec: cfg.slamTelegraphSec,
+      isCancelled: () => move.broken,
       onDetonate: () => {
         if (!this.activeCampId) return;
         this.blame = { nameKey: enemy.archetype.nameKey, move: 'slam' };
@@ -1963,6 +2030,9 @@ export class AutoChessCombatSystem {
   private clearVisuals(): void {
     this.gridGraphics?.destroy();
     this.gridGraphics = null;
+    this.parry.reset();
+    this.parryRings?.destroy();
+    this.parryRings = null;
     for (const proj of this.projectiles) {
       proj.destroy();
     }

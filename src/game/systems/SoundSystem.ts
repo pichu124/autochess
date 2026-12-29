@@ -23,9 +23,11 @@ export class SoundSystem {
   private audio: AudioContext | null = null;
   private mix: { out: AudioNode; send: GainNode; room: ConvolverNode | null; roomLevel: GainNode } | null = null;
   private enabled = true;
+  private talkative = true;
   private placeId: string | null = null;
   private readonly takes = new Map<string, AudioBuffer>();
-  private readonly lastPlayed = new Map<SoundId, number>();
+  /** By sound, or by group for those that wait for each other. */
+  private readonly lastPlayed = new Map<string, number>();
   private readonly history = new Map<SoundId, number[]>();
   private readonly climbs = new Map<SoundId, { step: number; at: number }>();
   private voices: Voice[] = [];
@@ -46,6 +48,10 @@ export class SoundSystem {
 
   setEnabled(enabled: boolean): void {
     this.enabled = enabled;
+  }
+
+  setVoices(enabled: boolean): void {
+    this.talkative = enabled;
   }
 
   /** Browsers only allow audio after a touch or key press, so call this from one. */
@@ -93,12 +99,14 @@ export class SoundSystem {
     const { audio, mix } = this;
     if (!this.enabled || !audio || !mix) return;
     const def = SOUNDS[id];
+    if (def.group === 'voice' && !this.talkative) return;
     const now = this.now();
-    if (now - (this.lastPlayed.get(id) ?? -Infinity) < def.throttleMs) return;
+    const turn = def.group ?? id;
+    if (now - (this.lastPlayed.get(turn) ?? -Infinity) < def.throttleMs) return;
     this.voices = this.voices.filter(({ endsAt }) => endsAt > now);
     const { common = false, spread = 0, room = 0 } = def;
     if (this.voices.length >= SOUND_MAP.voices || (common && this.voices.filter((voice) => voice.common).length >= SOUND_MAP.commonVoices)) return;
-    this.lastPlayed.set(id, now);
+    this.lastPlayed.set(turn, now);
 
     const buffer = this.take(audio, id, this.nextTake(id));
     const semitones = this.climb(id, now) + (Math.random() * 2 - 1) * spread;
@@ -239,6 +247,7 @@ export function bindSound(settings: GameSettings): () => void {
   const music = new MusicSystem(() => sound.context);
   sound.setPlace('stage_1');
   sound.setEnabled(settings.sound);
+  sound.setVoices(settings.voices);
   music.setEnabled(settings.music);
   const ambience = new AmbienceSystem(() => sound.context);
   ambience.setEnabled(settings.sound);
@@ -261,6 +270,7 @@ export function bindSound(settings: GameSettings): () => void {
   const unsubscribers = [
     EventBus.on('save:updated', ({ saveState }) => {
       sound.setEnabled(saveState.settings.sound);
+      sound.setVoices(saveState.settings.voices);
       music.setEnabled(saveState.settings.music);
       ambience.setEnabled(saveState.settings.sound);
       sky.setEnabled(saveState.settings.sound);

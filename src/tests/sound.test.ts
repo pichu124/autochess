@@ -69,6 +69,19 @@ describe('SoundSystem', () => {
     expect(audio.started).toHaveLength(2);
   });
 
+  it('lets one voice speak at a time, and none when voices are off', () => {
+    sound.play('voice_frost_fox_cast');
+    sound.play('voice_ice_bear_down');
+    expect(audio.started).toHaveLength(1);
+    now += SOUNDS.voice_frost_fox_cast.throttleMs;
+    sound.setVoices(false);
+    sound.play('voice_ice_bear_down');
+    expect(audio.started).toHaveLength(1);
+    sound.setVoices(true);
+    sound.play('voice_ice_bear_down');
+    expect(audio.started).toHaveLength(2);
+  });
+
   it('never plays the same take of a blow twice in a row, and shifts its pitch', () => {
     for (let i = 0; i < 12; i += 1) {
       now += 5000;

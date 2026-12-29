@@ -3,9 +3,10 @@ import { getStarSpriteSize } from './AutoUnit';
 import Phaser from 'phaser';
 import { createBossPhaseState } from '../../core/bossPhase';
 import { type Facing, turnToward } from '../../core/facing';
+import { blowPush } from '../../core/impact';
 import { freezeSeconds } from '../../core/roles';
 import type { GridCell, EnemyArchetype, EnemyBossConfig, MutationDefinition } from '../../core/types';
-import { CONTROL_CONFIG, RIG_CONFIG, VFX_CONFIG, t } from '../../data';
+import { CONTROL_CONFIG, IMPACT_CONFIG, RIG_CONFIG, VFX_CONFIG, t } from '../../data';
 import { TEXT_RESOLUTION } from '../renderScale';
 import { hexColor } from '../systems/VfxSystem';
 import type { VfxSystem } from '../systems/VfxSystem';
@@ -28,7 +29,7 @@ export class Enemy {
   readonly bossConfig: EnemyBossConfig | null;
   readonly container: Phaser.GameObjects.Container;
   private readonly scene: Phaser.Scene;
-  private readonly rig: CharacterRig;
+  readonly rig: CharacterRig;
   private readonly hpFill: Phaser.GameObjects.Rectangle;
   private readonly hpBack: Phaser.GameObjects.Rectangle;
   private cursePct = 0;
@@ -89,6 +90,8 @@ export class Enemy {
   private facing: Facing = -1;
   private readonly aura: Phaser.GameObjects.Image;
   private emberTimer = 0;
+  /** Where the last blow sent it, in radians. */
+  blowAngle = -Math.PI / 2;
   private lastFlashAt = -Infinity;
 
   constructor(
@@ -446,7 +449,17 @@ export class Enemy {
     });
   }
 
-  takeDamage(amount: number, isCrit = false): boolean {
+  /** Knocked back by a blow, then springs back to where it stands. */
+  private knock(angle: number, distance: number): void {
+    if (distance <= 0) return;
+    this.scene.tweens.killTweensOf(this.rig.offset);
+    this.rig.offset.x = Math.cos(angle) * distance;
+    this.rig.offset.y = Math.sin(angle) * distance * 0.6;
+    this.scene.tweens.add({ targets: this.rig.offset, x: 0, y: 0, duration: IMPACT_CONFIG.push.backMs, ease: 'Back.easeOut' });
+  }
+
+  /** `from` is where the blow came from. */
+  takeDamage(amount: number, isCrit = false, from?: { x: number; y: number }): boolean {
     if (!this.alive) return false;
     if (this.bubblesLeft > 0) {
       this.bubblesLeft -= 1;
@@ -457,6 +470,9 @@ export class Enemy {
     const dealt = Math.max(1, Math.round(amount * (1 + (this.cursePct + this.knownPct) / 100)));
     this.hp = Math.max(0, this.hp - dealt);
     this.updateHpBar();
+    const push = blowPush({ dealt, isCrit }, { radius: this.archetype.radius, maxHp: this.maxHp, isBoss: this.isBoss }, IMPACT_CONFIG.push);
+    this.blowAngle = from ? Math.atan2(this.y - from.y, this.x - from.x) : -Math.PI / 2;
+    if (from && this.hp > 0) this.knock(this.blowAngle, push);
     this.spawnFloatingText(isCrit ? `${dealt}!` : `${dealt}`, isCrit ? '#fde047' : '#f8fafc', isCrit ? 15 : 12);
 
     // White flash on crits, never on big bosses and at most 3 times a second, so nothing strobes.
@@ -480,6 +496,7 @@ export class Enemy {
       this.aura.setVisible(false);
       this.hpBack.setVisible(false);
       this.rig.play('fall');
+      if (from) this.fling(push);
       this.scene.tweens.add({
         targets: this.container,
         alpha: 0,
@@ -491,6 +508,19 @@ export class Enemy {
     }
 
     return false;
+  }
+
+  /** Thrown off its feet by the last blow. */
+  private fling(push: number): void {
+    const distance = push * IMPACT_CONFIG.push.fling;
+    this.scene.tweens.killTweensOf(this.rig.offset);
+    this.scene.tweens.add({ targets: this.rig.offset, x: Math.cos(this.blowAngle) * distance, y: Math.sin(this.blowAngle) * distance * 0.7, duration: 360, ease: 'Cubic.easeOut' });
+  }
+
+  /** It broke to pieces, so there is no body to lie there. */
+  vanish(): void {
+    this.scene.tweens.killTweensOf(this.container);
+    this.container.setVisible(false);
   }
 
   private spawnFloatingText(text: string, color: string, sizePx: number, atFeet = false): void {

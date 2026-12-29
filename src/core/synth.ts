@@ -146,6 +146,50 @@ function addString(out: Float32Array, rate: number, part: Extract<SoundPart, { k
   }
 }
 
+/** The three strongest resonances of the mouth for each vowel, in Hz. */
+const VOWELS: Record<string, readonly [number, number, number]> = {
+  a: [800, 1250, 2600],
+  e: [500, 1900, 2600],
+  i: [300, 2300, 3000],
+  o: [470, 850, 2500],
+  u: [340, 720, 2400],
+};
+const FORMANTS = [{ gain: 1, q: 7 }, { gain: 0.7, q: 9 }, { gain: 0.3, q: 9 }] as const;
+const GROWL_HZ = 31;
+
+/** A buzzing throat behind a mouth that changes shape. */
+function addVoice(out: Float32Array, rate: number, part: Extract<SoundPart, { kind: 'voice' }>, rng: () => number): void {
+  const { vowels, from, to, sec, gain, size = 1, rough = 0, breath = 0.12 } = part;
+  const start = Math.floor((part.delay ?? 0) * rate);
+  const shapes = [...vowels].map((letter) => VOWELS[letter]!);
+  const state = FORMANTS.map(() => ({ first: 0, second: 0 }));
+  const count = sec * rate;
+  let phase = rng();
+  for (let i = 0; i < count; i += 1) {
+    const share = i / count;
+    const wobble = 1 + 0.012 * Math.sin(2 * Math.PI * 6 * (i / rate));
+    phase += (from * (to / from) ** share * wobble) / rate;
+    const growl = 1 - rough * (0.45 + 0.45 * Math.sin((2 * Math.PI * GROWL_HZ * i) / rate));
+    const input = wave('saw', phase) * growl + (rng() * 2 - 1) * (breath + rough * 0.25);
+    const along = share * (shapes.length - 1);
+    const left = Math.min(shapes.length - 1, Math.floor(along));
+    const right = Math.min(shapes.length - 1, left + 1);
+    let value = 0;
+    FORMANTS.forEach(({ gain: loud, q }, n) => {
+      const hz = Math.min(rate * 0.45, (shapes[left]![n]! + (shapes[right]![n]! - shapes[left]![n]!) * (along - left)) * size);
+      const g = Math.tan((Math.PI * hz) / rate);
+      const mouth = state[n]!;
+      const band = (mouth.first + g * (input - mouth.second)) / (1 + g * (g + 1 / q));
+      const low = mouth.second + g * band;
+      mouth.first = 2 * band - mouth.first;
+      mouth.second = 2 * low - mouth.second;
+      value += (band / q) * loud * 3;
+    });
+    // Opens quickly, holds, closes softly.
+    out[start + i]! += value * gain * Math.min(1, share / 0.08) * Math.min(1, (1 - share) / 0.35);
+  }
+}
+
 function phoneFilter(samples: Float32Array, rate: number): Float32Array {
   const keep = Math.exp((-2 * Math.PI * PHONE_CUTOFF) / rate);
   const heard = new Float32Array(samples.length);
@@ -189,6 +233,7 @@ export function renderSound({ parts, drive = 1, level }: SoundRecipe, rate: numb
     else if (part.kind === 'noise') addNoise(out, rate, part, rng);
     else if (part.kind === 'body') strike(out, rate, part.delay ?? 0, part.material, part.hz * spread(rng, 0.02), part.sec, part.gain, part.bright ?? 0.6, rng);
     else if (part.kind === 'grains') addGrains(out, rate, part, rng);
+    else if (part.kind === 'voice') addVoice(out, rate, part, rng);
     else addString(out, rate, part, rng);
   }
   let peak = 1e-9;

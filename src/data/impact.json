@@ -1,0 +1,66 @@
+{
+  "stop": {
+    "scale": 0.05,
+    "gapMs": 420,
+    "ms": {
+      "crit": 45,
+      "kill": 38,
+      "mighty": 90,
+      "boss": 240
+    }
+  },
+  "push": {
+    "perShare": 46,
+    "crit": 1.7,
+    "weightRadius": 16,
+    "max": 26,
+    "backMs": 190,
+    "fling": 3.2
+  },
+  "materials": {
+    "stone": { "breaks": true, "colors": [ "#a8998a", "#8a7a6c", "#c7b8a6" ], "bit": "fx_rock", "count": 11, "speed": 250, "gravityY": 640, "sound": "breakStone" },
+    "wood": { "breaks": true, "colors": [ "#9a5a2b", "#c58a4e", "#6d3b1a" ], "bit": "fx_shard", "count": 11, "speed": 250, "gravityY": 560, "sound": "breakWood" },
+    "metal": { "breaks": true, "colors": [ "#cbd5e1", "#94a3b8", "#fde68a" ], "bit": "fx_shard", "count": 10, "speed": 290, "gravityY": 640, "sound": "breakMetal" },
+    "ice": { "breaks": true, "colors": [ "#e0f7ff", "#93e5ff", "#5cc8f5" ], "bit": "fx_shard", "count": 14, "speed": 290, "gravityY": 520, "sound": "shatter" },
+    "glass": { "breaks": true, "colors": [ "#ffffff", "#dbeafe", "#c4b5fd" ], "bit": "fx_shard", "count": 16, "speed": 310, "gravityY": 520, "sound": "shatter" },
+    "crystal": { "breaks": true, "colors": [ "#f0abfc", "#a78bfa", "#67e8f9" ], "bit": "fx_shard", "count": 14, "speed": 290, "gravityY": 520, "sound": "shatter" },
+    "slime": { "breaks": false, "colors": [], "bit": "particle_dot", "count": 16, "speed": 230, "gravityY": 520, "sound": "breakSlime" },
+    "ember": { "breaks": false, "colors": [ "#ffd166", "#ff8c42", "#ef4444" ], "bit": "particle_dot", "count": 16, "speed": 210, "gravityY": -120, "sound": null },
+    "spirit": { "breaks": false, "colors": [ "#c4b5fd", "#e9d5ff", "#a78bfa" ], "bit": "particle_dot", "count": 14, "speed": 130, "gravityY": -160, "sound": null },
+    "fur": { "breaks": false, "colors": [ "#f1f5f9" ], "bit": "fx_leaf", "count": 7, "speed": 150, "gravityY": 160, "sound": null },
+    "cloth": { "breaks": false, "colors": [ "#e2e8f0" ], "bit": "fx_leaf", "count": 6, "speed": 150, "gravityY": 200, "sound": null }
+  },
+  "foes": {
+    "mist_slime": "slime",
+    "forest_wolf": "fur",
+    "void_wraith": "spirit",
+    "stone_golem": "stone",
+    "spore_bomb": "slime",
+    "moss_witch": "cloth",
+    "shield_guard": "metal",
+    "gold_champion": "metal",
+    "crystal_crab": "crystal",
+    "ember_imp": "ember",
+    "boss_crystal_dragon": "crystal",
+    "boss_mist_treant": "wood",
+    "siege_ram": "wood",
+    "boss_frost_giant": "ice",
+    "boss_ruin_warden": "stone",
+    "boss_mushroom_king": "slime",
+    "boss_mimic_king": "wood",
+    "boss_shade_knight": "metal",
+    "boss_snow_owl": "fur",
+    "cloud_ram": "fur",
+    "wind_hawk": "fur",
+    "boss_storm_lord": "spirit",
+    "boss_sun_lion": "fur",
+    "shell_hermit": "stone",
+    "reef_shark": "slime",
+    "boss_kraken": "slime",
+    "boss_moon_jelly": "slime",
+    "mirror_guard": "glass",
+    "glass_sprite": "glass",
+    "boss_mirror_queen": "glass",
+    "boss_clock_rabbit": "metal"
+  }
+}

@@ -27,6 +27,8 @@ export class VirtualJoystick {
   private activePointerId: number | null = null;
   private originX = 0;
   private originY = 0;
+  /** Another finger that came down while the stick is held. */
+  private second: number | null = null;
   private downAt = 0;
   private wasPushed = false;
   private thumbX = 0;
@@ -38,10 +40,11 @@ export class VirtualJoystick {
   private readonly onPointerUpBound: (pointer: Phaser.Input.Pointer) => void;
   private readonly onWindowBlurBound: () => void;
 
-  /** `onTap` hears of short touches that did not move the stick. */
+  /** `onTap` hears of short touches that did not move the stick; `isTaken` keeps a touch for something else. */
   constructor(
     scene: Phaser.Scene,
     private readonly onTap: (pointer: Phaser.Input.Pointer) => void,
+    private readonly isTaken: (pointer: Phaser.Input.Pointer) => boolean = () => false,
   ) {
     this.scene = scene;
     this.graphics = scene.add.graphics().setScrollFactor(0).setDepth(100);
@@ -81,7 +84,11 @@ export class VirtualJoystick {
   }
 
   private handlePointerDown(pointer: Phaser.Input.Pointer): void {
-    if (this.activePointerId !== null) return;
+    if (this.isTaken(pointer)) return;
+    if (this.activePointerId !== null) {
+      this.second = pointer.id;
+      return;
+    }
     const at = this.toStick(pointer);
     this.activePointerId = pointer.id;
     this.downAt = pointer.downTime;
@@ -119,6 +126,11 @@ export class VirtualJoystick {
   }
 
   private handlePointerUp(pointer: Phaser.Input.Pointer): void {
+    if (this.second === pointer.id && this.activePointerId !== pointer.id) {
+      this.second = null;
+      if (pointer.upTime - pointer.downTime < TAP_MS && pointer.getDistance() < THUMB_RADIUS) this.onTap(pointer);
+      return;
+    }
     if (this.activePointerId !== pointer.id) return;
     this.resetPointer();
     if (!this.wasPushed && pointer.upTime - this.downAt < TAP_MS) this.onTap(pointer);

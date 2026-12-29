@@ -449,6 +449,75 @@
         {"kind": "body", "material": "glass", "hz": 760, "sec": 0.3, "gain": 0.4}
       ]
     },
+    "breakStone": {
+      "throttleMs": 90,
+      "level": -22,
+      "drive": 2,
+      "takes": 3,
+      "spread": 1,
+      "room": 0.25,
+      "parts": [
+        {"kind": "noise", "filter": "low", "from": 3000, "to": 220, "sec": 0.12, "gain": 1},
+        {"kind": "grains", "material": "stone", "count": 20, "span": 0.4, "hz": [260, 1700], "sec": 0.08, "gain": 0.7},
+        {"kind": "tone", "wave": "sine", "from": 170, "to": 50, "sec": 0.16, "gain": 1, "fall": 0.5}
+      ]
+    },
+    "breakWood": {
+      "throttleMs": 90,
+      "level": -22.5,
+      "drive": 1.8,
+      "takes": 3,
+      "spread": 1.2,
+      "room": 0.2,
+      "parts": [
+        {"kind": "noise", "filter": "band", "from": 2600, "to": 700, "sec": 0.06, "gain": 1, "q": 1},
+        {"kind": "body", "material": "wood", "hz": 300, "sec": 0.25, "gain": 1},
+        {"kind": "grains", "material": "wood", "count": 14, "span": 0.32, "hz": [380, 1900], "sec": 0.05, "gain": 0.7},
+        {"kind": "tone", "wave": "sine", "from": 190, "to": 70, "sec": 0.1, "gain": 0.7, "fall": 0.5}
+      ]
+    },
+    "breakMetal": {
+      "throttleMs": 90,
+      "level": -22.5,
+      "drive": 1.8,
+      "takes": 3,
+      "spread": 1.2,
+      "room": 0.28,
+      "parts": [
+        {"kind": "noise", "filter": "high", "from": 4200, "to": 2600, "sec": 0.03, "gain": 0.8},
+        {"kind": "body", "material": "metal", "hz": 420, "sec": 0.5, "gain": 0.8, "bright": 0.7},
+        {"kind": "grains", "material": "metal", "count": 9, "span": 0.45, "hz": [600, 2600], "sec": 0.12, "gain": 0.5, "delay": 0.04},
+        {"kind": "tone", "wave": "sine", "from": 180, "to": 70, "sec": 0.1, "gain": 0.8, "fall": 0.5}
+      ]
+    },
+    "breakSlime": {
+      "throttleMs": 90,
+      "level": -24,
+      "takes": 3,
+      "spread": 2,
+      "room": 0.12,
+      "parts": [
+        {"kind": "noise", "filter": "low", "from": 1500, "to": 260, "sec": 0.2, "gain": 1, "flutter": {"hz": 30, "depth": 0.6}},
+        {"kind": "tone", "wave": "sine", "from": 150, "to": 520, "sec": 0.12, "gain": 0.8, "attack": 0.02},
+        {"kind": "tone", "wave": "sine", "from": 620, "to": 180, "sec": 0.14, "gain": 0.6, "delay": 0.07},
+        {"kind": "tone", "wave": "sine", "from": 340, "to": 760, "sec": 0.07, "gain": 0.4, "delay": 0.15}
+      ]
+    },
+    "parry": {
+      "throttleMs": 200,
+      "level": -16,
+      "drive": 1.8,
+      "room": 0.34,
+      "duck": {"share": 0.55, "sec": 0.6},
+      "parts": [
+        {"kind": "body", "material": "metal", "hz": 620, "sec": 0.9, "gain": 1.1, "bright": 0.95},
+        {"kind": "body", "material": "metal", "hz": 930, "sec": 0.7, "gain": 0.6, "bright": 0.9},
+        {"kind": "body", "material": "bell", "hz": 1318, "sec": 1.1, "gain": 0.5, "bright": 0.6, "delay": 0.03},
+        {"kind": "noise", "filter": "high", "from": 7000, "to": 2600, "sec": 0.05, "gain": 1},
+        {"kind": "tone", "wave": "sine", "from": 240, "to": 60, "sec": 0.22, "gain": 1.2, "fall": 0.5},
+        {"kind": "noise", "filter": "band", "from": 900, "to": 5200, "sec": 0.28, "gain": 0.45, "delay": 0.05, "attack": 0.1, "q": 1.4}
+      ]
+    },
     "ignite": {
       "throttleMs": 130,
       "level": -26,

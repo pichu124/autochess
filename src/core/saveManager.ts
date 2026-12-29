@@ -50,7 +50,7 @@ export function createDefaultSaveState(nowTimestamp: number = Date.now()): SaveS
     },
     inventory: [],
     totalRunsCompleted: 0,
-    settings: { sound: true, music: true, shake: true, sharp: true, fast: false, large: false, clear: false, calm: false, lefty: false, saver: false },
+    settings: { sound: true, voices: true, music: true, shake: true, sharp: true, fast: false, large: false, clear: false, calm: false, lefty: false, saver: false },
     daily: { dayKey: '', progress: {}, claimed: [] },
     collection: { units: {}, items: {} },
     formation: {},
@@ -303,6 +303,7 @@ export function migrateSaveState(raw: unknown, nowTimestamp: number = Date.now()
     totalRunsCompleted,
     settings: {
       sound: rawSettings['sound'] !== false,
+      voices: rawSettings['voices'] !== false,
       // Whoever had muted the game before there was music keeps their quiet.
       music: (rawSettings['music'] ?? rawSettings['sound']) !== false,
       shake: rawSettings['shake'] !== false,

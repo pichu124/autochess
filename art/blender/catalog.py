@@ -51,6 +51,7 @@ CHARACTERS = {
     },
     "unit_iron_vanguard": {
         "model": heroes.iron_vanguard,
+        "film": {"attack": "mace", "hands": {"B": (-0.92, -0.25, 0.82), "F": (0.8, -0.5, 1.0)}, "carry": ("F",)},
         "stars": UNIT_STARS,
         "order": ["armF.shoulder", "legB", "armB", "legF", "body", "head", "armF"],
     },
@@ -61,11 +62,13 @@ CHARACTERS = {
     },
     "unit_forest_ranger": {
         "model": heroes.forest_ranger,
+        "film": {"attack": "bow", "hands": {"F": (0.68, -0.52, 1.13)}, "nock": (0.08, -0.28, 1.13), "carry": ("F", "B")},
         "stars": UNIT_STARS,
         "order": ["cloak", "legB", "legF", "body", "head", "armF", "armB"],
     },
     "unit_void_acolyte": {
         "model": squad.void_acolyte,
+        "film": {"attack": "staff", "hands": {"F": (0.76, -0.42, 1.12), "B": (-0.72, -0.42, 1.05)}, "upright": ("F",), "carry": ("F", "B")},
         "stars": UNIT_STARS,
         "order": ["legB", "legF", "body", "head", "armF", "armB"],
     },

@@ -250,7 +250,8 @@ def forest_ranger(s, star=1):
         for z in (-1, 1):
             s.tube([base + Vector((-0.02, 0, 0.9 * z)), base + Vector((-0.1, 0.03, 1.0 * z))], [0.045, 0.02], gold, line=0.035)
             s.leaf(base + Vector((0.24, -0.12, 0.5 * z)), 0.24, 0.09, green, (0, 60 if z > 0 else 120, 0), line=0.035)
-            s.limb(base + Vector((-0.02, 0, 0.9 * z)), base + Vector((-0.36, 0.14, 0.0)), 0.012, 0.012, white, line=0.014)
+            string = s.limb(base + Vector((-0.02, 0, 0.9 * z)), base + Vector((-0.36, 0.14, 0.0)), 0.012, 0.012, white, line=0.014)
+            string["prop"] = "string"
         s.ball(hand, 0.13, skin)
     with s.part("head", (0, 0, 1.42)):
         c, r = (0, -0.02, 1.88), (0.5, 0.48, 0.47)
@@ -279,6 +280,7 @@ def forest_ranger(s, star=1):
         s.tube([(-0.38, 0, 1.22), (-0.62, -0.3, 1.12), hand + Vector((-0.1, 0, 0))], [0.13, 0.12, 0.1], tunic)
         s.ball((-0.38, 0, 1.27), (0.19, 0.2, 0.15), gold if star > 1 else deep, line=0.05)
         tip = hand + Vector((0.95, -0.22, 0.02))
-        s.limb(hand, tip, 0.028, 0.028, leather, line=0.035)
-        s.lathe([(0.11, 0), (0.005, 0.24)], glow, tip, (90, 0, 77), seg=4, line=0.045, smooth=False)
+        shaft = s.limb(hand, tip, 0.028, 0.028, leather, line=0.035)
+        point = s.lathe([(0.11, 0), (0.005, 0.24)], glow, tip, (90, 0, 77), seg=4, line=0.045, smooth=False)
+        shaft["prop"] = point["prop"] = "arrow"
         s.ball(hand, 0.125, skin)

@@ -26,7 +26,7 @@ export function createPhaserGame(parent: HTMLElement, sharp: boolean, resume: Ru
     // All sound comes from SoundSystem.
     audio: { noAudio: true },
     input: {
-      activePointers: 2,
+      activePointers: 3,
     },
     callbacks: { preBoot: (game) => game.registry.set('resume', resume) },
     scene: [BootScene, ExploreCombatScene],

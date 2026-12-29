@@ -1,6 +1,6 @@
 import { TEXT_RESOLUTION } from '../renderScale';
 import Phaser from 'phaser';
-import type { SkillLook, UltimateLook } from '../../core/types';
+import type { ImpactMaterial, SkillLook, UltimateLook } from '../../core/types';
 import { COMFORT_CONFIG, VFX_CONFIG } from '../../data';
 import { look } from '../look';
 import type { CharacterRig } from '../entities/CharacterRig';
@@ -530,6 +530,41 @@ export class VfxSystem {
     this.burst(x, y, [color, 0xc7b8a6], 16, { speed: 300, lifeMs: 900, scale: 1.3, gravityY: 420, texture: 'fx_rock' });
   }
 
+  /** Someone breaking into bits of what they are made of. `angle` is where the blow sent them. */
+  shatter(rig: CharacterRig, at: Point, material: ImpactMaterial, color: number, angle: number, isBoss: boolean): void {
+    const colors = material.colors.length > 0 ? material.colors.map(hexColor) : [color];
+    this.burst(at.x, at.y, colors, Math.round(material.count * (isBoss ? 2.2 : 1)), {
+      speed: material.speed * (isBoss ? 1.4 : 1),
+      lifeMs: isBoss ? 950 : 620,
+      scale: isBoss ? 1.5 : 1,
+      gravityY: material.gravityY,
+      texture: material.bit,
+    });
+    if (!material.breaks) return;
+    const push = { x: Math.cos(angle) * 60, y: Math.sin(angle) * 60 };
+    for (const piece of rig.pieces()) {
+      const away = { x: piece.x - at.x, y: piece.y - at.y };
+      const reach = isBoss ? 1.9 : 1.5;
+      const land = { x: piece.x + away.x * reach + push.x * Math.random(), y: at.y + rig.size * 0.38 + away.y * 0.25 + push.y * Math.random() * 0.6 };
+      const from = { x: piece.x, y: piece.y };
+      const hop = rig.size * (0.35 + Math.random() * 0.45);
+      const spin = (Math.random() - 0.5) * 5;
+      const turned = piece.rotation;
+      const clock = { p: 0 };
+      piece.setDepth(24);
+      this.scene.tweens.add({
+        targets: clock,
+        p: 1,
+        duration: isBoss ? 620 : 400,
+        onUpdate: () => {
+          const { p } = clock;
+          piece.setPosition(from.x + (land.x - from.x) * p, from.y + (land.y - from.y) * p * p - hop * 4 * p * (1 - p)).setRotation(turned + spin * p);
+        },
+      });
+      this.scene.tweens.add({ targets: piece, alpha: 0, delay: isBoss ? 1500 : 620, duration: 380, onComplete: () => piece.destroy() });
+    }
+  }
+
   /** A shield closing around one unit. */
   shieldUp(x: number, y: number, look: SkillLook): void {
     const color = hexColor(look.color);
@@ -546,6 +581,17 @@ export class VfxSystem {
       .setOrigin(0.5)
       .setDepth(AIR_DEPTH + 2);
     this.scene.tweens.add({ targets: label, y: y - 26, alpha: 0, duration: 750, onComplete: () => label.destroy() });
+  }
+
+  /** The Commander turns a blow back on whoever dealt it. */
+  parry(from: Point, foe: Point, radius: number): void {
+    const angle = Math.atan2(foe.y - from.y, foe.x - from.x);
+    this.glow(foe.x, foe.y, radius * 2.6, 0xfff7d6, 260);
+    this.slash(foe.x, foe.y, angle, 0xfff7d6, radius * 2.4);
+    this.slash(foe.x, foe.y, angle + Math.PI / 2, 0xfbbf24, radius * 2);
+    this.ring(from.x, from.y, 60, 0xfbbf24, 300);
+    this.ring(foe.x, foe.y, radius * 3, 0xffffff, 380);
+    this.burst(foe.x, foe.y, [0xffffff, 0xfde68a, 0xfbbf24], 26, { speed: 330, lifeMs: 460, scale: 1.1 });
   }
 
   /** A few wisps drifting from one to the other. */

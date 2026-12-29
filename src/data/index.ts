@@ -1,3 +1,4 @@
+import { voiceRecipe } from '../core/voices';
 import achievementsJson from './achievements.json';
 import challengeJson from './challenge.json';
 import pathsJson from './paths.json';
@@ -5,6 +6,9 @@ import tacticsJson from './tactics.json';
 import cloudJson from './cloud.json';
 import updateJson from './update.json';
 import petsJson from './pets.json';
+import parryJson from './parry.json';
+import ordersJson from './orders.json';
+import voicesJson from './voices.json';
 import villageJson from './village.json';
 import huntJson from './hunt.json';
 import bestiaryJson from './bestiary.json';
@@ -17,6 +21,7 @@ import itemsJson from './items.json';
 import stagesJson from './stages.json';
 import eventsJson from './events.json';
 import evolutionsJson from './evolutions.json';
+import impactJson from './impact.json';
 import feelJson from './feel.json';
 import gearJson from './gear.json';
 import goalsJson from './goals.json';
@@ -72,6 +77,7 @@ import type {
   EventsConfigFile,
   Evolutions,
   FeelConfig,
+  ImpactConfig,
   GearConfig,
   GearDefinition,
   CraftedGear,
@@ -91,6 +97,10 @@ import type {
   TacticsConfig,
   PetConfig,
   VillageConfig,
+  VoiceConfig,
+  OrdersConfig,
+  ParryConfig,
+  VoiceMood,
   AmbienceConfig,
   MutationConfig,
   BurnConfig,
@@ -127,7 +137,8 @@ const GOALS_CONFIG = goalsJson as unknown as GoalsConfigFile;
 export const QUEST_CONFIG = GOALS_CONFIG.quests;
 export const TUTORIAL_STEPS = GOALS_CONFIG.tutorial;
 
-export type SoundId = keyof typeof soundsJson.sounds;
+export type SoundId = keyof typeof soundsJson.sounds | `voice_${keyof typeof voicesJson.who}_${VoiceMood}`;
+export const IMPACT_CONFIG = impactJson as unknown as ImpactConfig;
 export const FEEL_CONFIG = feelJson as unknown as FeelConfig;
 export const TERRAIN_CONFIG = terrainJson as TerrainConfig;
 export const VFX_CONFIG = vfxJson as unknown as VfxConfig;
@@ -165,7 +176,13 @@ export const RELIC_MAP: Record<string, RelicDefinition | undefined> = Object.fro
 );
 export const SCENERY_CONFIG = { ...sceneryJson, arena: sceneryJson.tower } as unknown as Record<string, StageScenery>;
 const { sounds: recipes, ...soundMap } = soundsJson;
-export const SOUNDS = recipes as Record<SoundId, SoundRecipe>;
+export const PARRY_CONFIG: ParryConfig = parryJson;
+export const ORDERS_CONFIG: OrdersConfig = ordersJson;
+export const VOICE_CONFIG: VoiceConfig = voicesJson;
+const voices = Object.entries(VOICE_CONFIG.who).flatMap(([id, who]) =>
+  (Object.keys(who.say) as VoiceMood[]).map((mood) => [`voice_${id}_${mood}`, voiceRecipe(who, mood, VOICE_CONFIG, id.startsWith('boss_'))] as const),
+);
+export const SOUNDS = { ...recipes, ...Object.fromEntries(voices) } as Record<SoundId, SoundRecipe>;
 /** Which sound belongs to whom, and what each place answers. */
 export const SOUND_MAP: SoundMap = soundMap;
 
