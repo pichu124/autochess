@@ -7,6 +7,7 @@ import { TERRAIN_CONFIG, VFX_CONFIG, t } from '../../data';
 import { EventBus } from '../EventBus';
 import { TEXT_RESOLUTION } from '../renderScale';
 import type { InputVector } from '../systems/VirtualJoystick';
+import { look } from '../look';
 import { CharacterRig } from './CharacterRig';
 
 export class Commander {
@@ -44,7 +45,7 @@ export class Commander {
 
     const hpBg = scene.add.rectangle(0, -38, 46, 6, 0x0f172a, 0.9);
     hpBg.setStrokeStyle(1, 0x334155, 1);
-    this.hpFill = scene.add.rectangle(-22, -38, 44, 4, 0x22c55e, 1).setOrigin(0, 0.5);
+    this.hpFill = scene.add.rectangle(-22, -38, 44, 4, look().colors.commander, 1).setOrigin(0, 0.5);
 
     this.shieldFill = scene.add.rectangle(-22, -43, 0, 3, 0xf8fafc, 0.95).setOrigin(0, 0.5);
 
@@ -237,6 +238,11 @@ export class Commander {
       ease: 'Cubic.easeOut',
       onComplete: () => label.destroy(),
     });
+  }
+
+  /** The player chose other colours. */
+  recolor(): void {
+    this.hpFill.setFillStyle(look().colors.commander);
   }
 
   private updateHpBar(): void {

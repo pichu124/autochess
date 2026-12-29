@@ -1,5 +1,5 @@
 import React, { useEffect } from 'react';
-import { t } from '../data';
+import { COMFORT_CONFIG, t } from '../data';
 import { bindSound } from '../game/systems/SoundSystem';
 import { FightReportModal } from './components/FightReport';
 import { FormationPanel } from './components/FormationPanel';
@@ -15,6 +15,7 @@ import { PhaserGameHost } from './components/PhaserGameHost';
 import { QuickInventoryPanel } from './components/QuickInventoryPanel';
 import { StoryModal } from './components/StoryModal';
 import { ScoutModal } from './components/ScoutModal';
+import { SettingsPanel } from './components/SettingsPanel';
 import { ShopDrawer } from './components/ShopDrawer';
 import { SynergyPanel } from './components/SynergyPanel';
 import { WorldEventModal } from './components/WorldEventModal';
@@ -25,6 +26,8 @@ import { bindGameEvents, useGameStore } from './store/useGameStore';
 export function App(): React.ReactElement {
   const activeMobileDrawer = useGameStore((s) => s.activeMobileDrawer);
   const setActiveMobileDrawer = useGameStore((s) => s.setActiveMobileDrawer);
+
+  const large = useGameStore((s) => s.saveState.settings.large);
 
   useEffect(() => {
     const unbindGame = bindGameEvents();
@@ -41,7 +44,9 @@ export function App(): React.ReactElement {
   }, []);
 
   return (
-    <div className="app-shell h-screen w-full overflow-hidden bg-[#0b101d] text-slate-100 flex items-center justify-center sm:p-3 lg:gap-5 lg:px-6">
+    <div
+      style={{ '--ui-zoom': large ? COMFORT_CONFIG.largeZoom : 1 } as React.CSSProperties}
+      className="app-shell h-screen w-full overflow-hidden bg-[#0b101d] text-slate-100 flex items-center justify-center sm:p-3 lg:gap-5 lg:px-6">
       {/* Left Desktop Side Panel: Live SynergyPanel */}
       <aside className="hidden lg:flex h-[calc(100vh-24px)] max-h-[960px] w-72 flex-col rounded-2xl border border-[#24324f] bg-[#121a2d] p-4 shadow-lg">
         <SynergyPanel />
@@ -64,6 +69,7 @@ export function App(): React.ReactElement {
         <ScoutModal />
         <FightReportModal />
         <HubModal />
+        <SettingsPanel />
         <StoryModal />
         <ResumeModal />
         <IdleModal />

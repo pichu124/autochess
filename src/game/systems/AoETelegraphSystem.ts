@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import type { Lane } from '../../core/bossPhase';
 import { VFX_CONFIG } from '../../data';
 import { EventBus } from '../EventBus';
+import { look } from '../look';
 import type { VfxSystem } from './VfxSystem';
 
 const METEOR_DRIFT_X = 230;
@@ -52,12 +53,12 @@ export class AoETelegraphSystem {
 
   spawnEnemyTelegraph(params: EnemyTelegraphParams): void {
     const outerRing = this.scene.add
-      .circle(params.x, params.y, params.radius, 0xef4444, 0.08)
+      .circle(params.x, params.y, params.radius, look().colors.danger, 0.08)
       .setDepth(14);
-    outerRing.setStrokeStyle(3, 0xef4444, 0.85);
+    outerRing.setStrokeStyle(look().clear ? 5 : 3, look().colors.dangerEdge, look().clear ? 1 : 0.85);
 
     const innerFill = this.scene.add
-      .circle(params.x, params.y, params.radius, 0xdc2626, 0.32)
+      .circle(params.x, params.y, params.radius, look().colors.danger, 0.34)
       .setScale(0.05)
       .setDepth(15);
 
@@ -120,12 +121,12 @@ export class AoETelegraphSystem {
   spawnLaneTelegraph(lane: Lane, durationSec: number, onDetonate: () => void): void {
     const strip = (alpha: number, depth: number) =>
       this.scene.add
-        .rectangle(lane.x, lane.y, lane.length, lane.width, 0xef4444, alpha)
+        .rectangle(lane.x, lane.y, lane.length, lane.width, look().colors.danger, alpha)
         .setOrigin(0, 0.5)
         .setRotation(lane.angle)
         .setDepth(depth);
     const outerRing = strip(0.1, 14);
-    outerRing.setStrokeStyle(3, 0xef4444, 0.85);
+    outerRing.setStrokeStyle(look().clear ? 5 : 3, look().colors.dangerEdge, look().clear ? 1 : 0.85);
 
     this.telegraphs.push({
       kind: 'lane',

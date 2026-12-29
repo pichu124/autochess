@@ -1,20 +1,16 @@
-import React, { useEffect, useState } from 'react';
+import React from 'react';
 import { countClaimableAchievements } from '../../core/achievements';
 import { isFeatureOpen } from '../../core/features';
-import type { FeatureId, GameSettings } from '../../core/types';
+import type { FeatureId } from '../../core/types';
 import { getCommanderExpForNextLevel } from '../../core/progression';
 import { countClaimableQuests } from '../../core/quests';
 import { ACHIEVEMENTS, FEATURES, PROGRESSION_CONFIG, QUEST_CONFIG, t } from '../../data';
-import { useInstall } from '../install';
 import { type HubTab, useGameStore } from '../store/useGameStore';
-import { BackupPanel } from './BackupPanel';
 import { CollectionTab } from './CollectionTab';
 import { EquipmentTab } from './EquipmentTab';
 import { QuestTab } from './QuestTab';
 import { StageTab } from './StageTab';
 import { TalentTab } from './TalentTab';
-
-const SETTINGS: ReadonlyArray<keyof GameSettings> = ['sound', 'music', 'shake', 'sharp'];
 
 /** Tabs that open later than the camp itself. */
 const TAB_FEATURE: Partial<Record<HubTab, FeatureId>> = { stages: 'modes', quests: 'goals' };
@@ -29,15 +25,7 @@ export function HubModal(): React.ReactElement | null {
   const { commander } = saveState;
   const claimable = useGameStore((s) => countClaimableQuests(s.saveState.daily, QUEST_CONFIG));
   const goals = useGameStore((s) => countClaimableAchievements(s.saveState, ACHIEVEMENTS));
-  const settings = useGameStore((s) => s.saveState.settings);
-  const toggleSetting = useGameStore((s) => s.toggleSetting);
-
-  const canInstall = useInstall((s) => s.prompt !== null || s.manual);
-  const install = useInstall((s) => s.install);
-  const [backupOpen, setBackupOpen] = useState(false);
-  useEffect(() => {
-    if (!hubTab) setBackupOpen(false);
-  }, [hubTab]);
+  const setSettingsOpen = useGameStore((s) => s.setSettingsOpen);
 
   if (!hubTab) return null;
 
@@ -58,29 +46,18 @@ export function HubModal(): React.ReactElement | null {
       aria-labelledby="hub-title"
       className="pointer-events-auto absolute inset-0 z-[60] flex flex-col gap-3 bg-[#0b101d] p-3"
     >
-      {backupOpen && <BackupPanel onClose={() => setBackupOpen(false)} />}
       <div className="flex items-center justify-between gap-2">
         <h2 id="hub-title" className="text-base font-extrabold text-violet-200">
           {t('hub.title')}
         </h2>
         <div className="ml-auto" />
-        {canInstall && (
-          <button
-            type="button"
-            id="btn-install"
-            onClick={install}
-            className="rounded-lg border border-emerald-400/60 bg-emerald-500/15 px-3 py-1.5 text-xs font-semibold text-emerald-200 hover:bg-emerald-500/25"
-          >
-            {t('install.open')}
-          </button>
-        )}
         <button
           type="button"
-          id="btn-open-backup"
-          onClick={() => setBackupOpen(true)}
+          id="btn-hub-settings"
+          onClick={() => setSettingsOpen(true)}
           className="rounded-lg border border-[#334155] bg-[#162038] px-3 py-1.5 text-xs font-semibold text-slate-200 hover:bg-[#1e2c4d]"
         >
-          {t('backup.open')}
+          {t('settings.title')}
         </button>
         <button
           type="button"
@@ -100,25 +77,7 @@ export function HubModal(): React.ReactElement | null {
         <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-[#0f172a]">
           <div className="h-full bg-sky-400" style={{ width: `${expPct}%` }} />
         </div>
-        <div className="mt-2 flex items-center justify-between gap-2">
-          <div className="flex gap-1.5">
-            {SETTINGS.map((key) => (
-              <button
-                key={key}
-                type="button"
-                id={`btn-setting-${key}`}
-                aria-pressed={settings[key]}
-                onClick={() => toggleSetting(key)}
-                className={`rounded-lg border px-2 py-1.5 text-[11px] font-semibold transition ${
-                  settings[key]
-                    ? 'border-emerald-400/60 bg-emerald-500/15 text-emerald-200'
-                    : 'border-[#334155] bg-[#121a2d] text-slate-400 line-through'
-                }`}
-              >
-                {t(`settings.${key}`)}
-              </button>
-            ))}
-          </div>
+        <div className="mt-2 flex justify-end">
           <p className="text-[10px] text-slate-400">
             {expNeeded > 0
               ? t('commander.exp', { exp: commander.exp, next: expNeeded })

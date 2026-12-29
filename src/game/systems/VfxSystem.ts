@@ -1,7 +1,8 @@
 import { TEXT_RESOLUTION } from '../renderScale';
 import Phaser from 'phaser';
 import type { SkillLook, UltimateLook } from '../../core/types';
-import { VFX_CONFIG } from '../../data';
+import { COMFORT_CONFIG, VFX_CONFIG } from '../../data';
+import { look } from '../look';
 import type { CharacterRig } from '../entities/CharacterRig';
 
 interface Point {
@@ -201,6 +202,7 @@ export class VfxSystem {
       .setTint(color)
       .setBlendMode(Phaser.BlendModes.ADD)
       .setDepth(depth);
+    if (look().calm) glow.setAlpha(COMFORT_CONFIG.calmGlow);
     const full = (radius * 2) / glow.width;
     glow.setScale(full * 0.4);
     this.scene.tweens.add({

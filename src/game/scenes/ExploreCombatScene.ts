@@ -152,6 +152,7 @@ import {
   type SoundId,
   t,
 } from '../../data';
+import { look, setLook } from '../look';
 import { EventBus, type GameEvents } from '../EventBus';
 import { GAME_HEIGHT, GAME_WIDTH, TEXT_RESOLUTION, applyRenderScale, getRenderScale, giveUpSharpness } from '../renderScale';
 import { FrameGuard } from '../../core/display';
@@ -486,6 +487,7 @@ export class ExploreCombatScene extends Phaser.Scene {
       EventBus.on('save:updated', ({ saveState }) => {
         this.saveState = saveState;
         this.applyMetaStats();
+        if (setLook(saveState.settings)) for (const one of [this.commander, ...this.squad, ...this.camps.flatMap((camp) => camp.enemies)]) one?.recolor();
         if (saveState.settings.sharp !== this.sharp) {
           this.sharp = saveState.settings.sharp;
           applyRenderScale(this.game, this.sharp);
@@ -1401,7 +1403,7 @@ export class ExploreCombatScene extends Phaser.Scene {
     const { boss, spawnPoint } = stage;
     if (Math.hypot(this.commander.x - boss.x, this.commander.y - boss.y) > boss.aggroRadius) {
       this.commander.container.setPosition(spawnPoint.x, spawnPoint.y);
-      this.cameras.main.flash(260, 200, 225, 255);
+      if (!look().calm) this.cameras.main.flash(260, 200, 225, 255);
     }
     const index = this.runState.clearedCampIds.length;
     const def = stage.camps[index];

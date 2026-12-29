@@ -25,7 +25,7 @@ import { decodeSave } from '../../core/saveCode';
 import { recordRunResult } from '../../core/resolve';
 import { RunStorage, hasRunProgress, isSquadKnown } from '../../core/runSave';
 import { addBonds, chooseLook } from '../../core/bonds';
-import { recordDuel } from '../../core/duel';
+import { duelRecord, recordDuel } from '../../core/duel';
 import { recordRun, runRecord } from '../../core/history';
 import { armyFrom, encodeArmy, keepArmy, recordMatch } from '../../core/army';
 import { journeyFor, journeyOf, recordLeg, weekKeyOf } from '../../core/journey';
@@ -155,6 +155,10 @@ interface GameStoreState {
   formationOpen: boolean;
   draftOptions: DraftOption[] | null;
   relicOptions: string[] | null;
+  settingsOpen: boolean;
+  setSettingsOpen: (open: boolean) => void;
+  /** Plays the same thing again from the start. */
+  restartRun: () => void;
   /** The scene being told, and which of its panels. */
   story: { sceneId: string; panel: number } | null;
   tellStory: (sceneId: string) => void;
@@ -289,6 +293,7 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
   relicOptions: null,
   evolving: null,
   story: null,
+  settingsOpen: false,
   activeEventId: null,
   scout: null,
   bossIntro: null,
@@ -492,6 +497,18 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
 
   closeResumeOffer: () => set({ resumeOffer: null }),
 
+  setSettingsOpen: (open) => set({ settingsOpen: open }),
+
+  restartRun: () => {
+    const { runState, saveState, startDuel, startChallenge, startJourney, startStage } = get();
+    set({ settingsOpen: false });
+    const duel = runState?.challenge?.duel;
+    if (duel) startDuel({ ...duel, target: Math.max(duel.target ?? 0, duelRecord(saveState, duel)?.target ?? 0) });
+    else if (runState?.challenge) startChallenge();
+    else if (runState?.journey) startJourney();
+    else startStage(runState?.stageId ?? 'stage_1');
+  },
+
   tellStory: (sceneId) => set({ story: { sceneId, panel: 0 } }),
 
   nextPanel: () => {
@@ -668,6 +685,10 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
       state.closeResumeOffer();
       return true;
     }
+    if (state.settingsOpen) {
+      set({ settingsOpen: false });
+      return true;
+    }
     if (state.draftOptions || state.relicOptions || state.evolving) return true;
     if (state.activeEventId) {
       const wayOut = WORLD_EVENT_MAP[state.activeEventId]?.choices.find((choice) => choice.leaves);
@@ -725,7 +746,7 @@ export function bindGameEvents(): () => void {
   const teach = (signal: TutorialSignal) => useGameStore.getState().signalTutorial(signal);
 
   const isPaused = (state: GameStoreState) =>
-    state.hubTab !== null || state.idlePreview !== null || state.resumeOffer !== null || state.formationOpen || state.reportOpen || state.scout !== null || state.story !== null;
+    state.hubTab !== null || state.idlePreview !== null || state.resumeOffer !== null || state.formationOpen || state.reportOpen || state.scout !== null || state.story !== null || state.settingsOpen;
   /** Whatever has not been told yet. */
   const tell = (stageId: string, when: 'start' | 'end') => {
     const { saveState, tellStory } = useGameStore.getState();

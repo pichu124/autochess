@@ -1469,6 +1469,30 @@ export interface GameSettings {
   sharp: boolean;
   /** Fights run at double speed. */
   fast: boolean;
+  /** Bigger letters and buttons. */
+  large: boolean;
+  /** Friend, foe and danger in colours that nearly everyone can tell apart. */
+  clear: boolean;
+  /** Fewer and softer flashes. */
+  calm: boolean;
+  /** Buttons mirrored for the left thumb. */
+  lefty: boolean;
+}
+
+export interface ComfortColors {
+  unit: string;
+  commander: string;
+  enemy: string;
+  boss: string;
+  danger: string;
+  dangerEdge: string;
+}
+
+export interface ComfortConfig {
+  largeZoom: number;
+  /** Strength of flashes of light for those who want fewer. */
+  calmGlow: number;
+  colors: Record<'normal' | 'clear', ComfortColors>;
 }
 
 export interface SoundLayer {

@@ -53,7 +53,7 @@ describe('pure combat math & 3x4 grid positioning', () => {
     const meteor = SKILL_MAP['meteor_strike']!;
     expect(computeCommanderSkillValue(meteor, 1)).toBe(meteor.powerValue);
     expect(computeCommanderSkillValue(meteor, 2)).toBe(Math.round(meteor.powerValue * (1 + meteor.levelScalingPct / 100)));
-    expect(computeCommanderSkillValue(meteor, 3)).toBe(Math.round(260 * 1.6));
+    expect(computeCommanderSkillValue(meteor, 3)).toBe(Math.round(meteor.powerValue * 1.6));
   });
 
   it('clamps combat arena center inside map bounds and orders 3x4 grid positions properly', () => {

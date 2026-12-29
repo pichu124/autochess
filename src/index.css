@@ -28,6 +28,12 @@ body,
   box-sizing: border-box;
 }
 
+/* Everything over the picture of the game grows with the player's wish for bigger letters. */
+.app-shell > aside,
+.app-shell > main > :not(.game-picture) {
+  zoom: var(--ui-zoom, 1);
+}
+
 /*
  * Keeps the game clear of the status bar, camera cutout and gesture bar.
  * Capacitor sets the --safe-area-inset-* variables on Android; browsers use env().

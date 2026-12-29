@@ -40,7 +40,7 @@ export function PhaserGameHost(): React.ReactElement {
       <div
         ref={containerRef}
         id="phaser-game-container"
-        className="h-full w-full select-none touch-none overflow-hidden"
+        className="game-picture h-full w-full select-none touch-none overflow-hidden"
       />
       {loadState !== 'ready' && (
         <div

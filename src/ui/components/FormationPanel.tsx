@@ -250,7 +250,7 @@ export function FormationPanel(): React.ReactElement | null {
       {ghost && drag && (
         <div
           className="pointer-events-none fixed z-50 -translate-x-1/2 -translate-y-1/2"
-          style={{ left: drag.x, top: drag.y }}
+          style={{ left: `calc(${drag.x}px / var(--ui-zoom, 1))`, top: `calc(${drag.y}px / var(--ui-zoom, 1))` }}
         >
           {face(ghost, 'h-20 w-20')}
         </div>

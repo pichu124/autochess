@@ -1429,6 +1429,23 @@ export const vi = {
   'story.end': 'Kết màn',
   'story.locked': 'Chơi tiếp để biết chuyện gì xảy ra',
   'story.hint': 'Chạm một đoạn để xem lại. Lời thoại đổi theo Chỉ huy đang dùng.',
+  'settings.title': 'Cài đặt',
+  'settings.close': 'Tiếp tục chơi',
+  'settings.group.sound': 'Âm thanh và rung',
+  'settings.group.comfort': 'Dễ nhìn, dễ chơi',
+  'settings.group.device': 'Hình ảnh',
+  'settings.sound.desc': 'Tiếng đánh, tiếng chiêu và nút bấm.',
+  'settings.music.desc': 'Nhạc nền của từng màn.',
+  'settings.shake.desc': 'Rung màn hình và rung máy khi có đòn mạnh.',
+  'settings.sharp.desc': 'Tắt đi nếu máy nóng hoặc chơi bị giật.',
+  'settings.large': 'Chữ to',
+  'settings.large.desc': 'Phóng to chữ và nút bấm.',
+  'settings.clear': 'Màu dễ phân biệt',
+  'settings.clear.desc': 'Quân mình xanh dương, quái vàng, vùng nguy hiểm viền sáng. Hợp với người mù màu.',
+  'settings.calm': 'Giảm chớp sáng',
+  'settings.calm.desc': 'Bớt ánh chớp khi đánh và khi ra chiêu.',
+  'settings.lefty': 'Chơi bằng tay trái',
+  'settings.lefty.desc': 'Đảo các nút sang phía ngón cái trái.',
 } as const;
 
 export type I18nKey = keyof typeof vi;

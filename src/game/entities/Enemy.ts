@@ -1,3 +1,4 @@
+import { look } from '../look';
 import { getStarSpriteSize } from './AutoUnit';
 import Phaser from 'phaser';
 import { createBossPhaseState } from '../../core/bossPhase';
@@ -118,7 +119,7 @@ export class Enemy {
     const barY = -size * 0.55 - 8;
     this.hpBack = scene.add.rectangle(0, barY, this.barWidth + 2, isBoss ? 8 : 5, 0x0f172a, 0.92);
     this.hpFill = scene.add
-      .rectangle(-this.barWidth / 2, barY, this.barWidth, isBoss ? 6 : 3, isBoss ? 0xdc2626 : 0xf87171, 1)
+      .rectangle(-this.barWidth / 2, barY, this.barWidth, isBoss ? 6 : 3, isBoss ? look().colors.boss : look().colors.enemy, 1)
       .setOrigin(0, 0.5);
 
     this.stunBadge = scene.add
@@ -390,7 +391,7 @@ export class Enemy {
 
     // White flash on crits, never on big bosses and at most 3 times a second, so nothing strobes.
     const now = this.scene.time.now;
-    if (isCrit && !this.isBoss && now - this.lastFlashAt >= MIN_FLASH_GAP_MS) {
+    if (isCrit && !this.isBoss && !look().calm && now - this.lastFlashAt >= MIN_FLASH_GAP_MS) {
       this.lastFlashAt = now;
       this.rig.setTintFill(0xffffff);
     } else this.rig.setTint(0xffb4a8);
@@ -443,6 +444,11 @@ export class Enemy {
       ease: 'Cubic.easeOut',
       onComplete: () => label.destroy(),
     });
+  }
+
+  /** The player chose other colours. */
+  recolor(): void {
+    this.hpFill.setFillStyle(this.isBoss ? look().colors.boss : look().colors.enemy);
   }
 
   private updateHpBar(): void {

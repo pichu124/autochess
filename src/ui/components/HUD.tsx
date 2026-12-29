@@ -57,9 +57,10 @@ export function HUD(): React.ReactElement {
   const setActiveMobileDrawer = useGameStore((s) => s.setActiveMobileDrawer);
   const startStage = useGameStore((s) => s.startStage);
   const startJourney = useGameStore((s) => s.startJourney);
-  const startChallenge = useGameStore((s) => s.startChallenge);
-  const startDuel = useGameStore((s) => s.startDuel);
   const toggleSetting = useGameStore((s) => s.toggleSetting);
+  const restartRun = useGameStore((s) => s.restartRun);
+  const lefty = useGameStore((s) => s.saveState.settings.lefty);
+  const setSettingsOpen = useGameStore((s) => s.setSettingsOpen);
   const setReportOpen = useGameStore((s) => s.setReportOpen);
   const hasReport = useGameStore((s) => s.fightReport !== null);
   const openHub = useGameStore((s) => s.openHub);
@@ -144,13 +145,6 @@ export function HUD(): React.ReactElement {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [draftOptions, relicOptions, evolving, activeEventId, runEnded, skills]);
 
-  const handleReset = () => {
-    if (runState?.challenge?.duel) startDuel({ ...runState.challenge.duel, target: duelTarget });
-    else if (runState?.challenge) startChallenge();
-    else if (runState?.journey) startJourney();
-    else startStage(stageId);
-  };
-
   const handleCastSkill = (skillId: string) => {
     EventBus.emit('skill:castRequested', { skillId });
   };
@@ -222,11 +216,16 @@ export function HUD(): React.ReactElement {
             </button>)}
             <button
               type="button"
-              id="btn-reset-stage"
-              onClick={handleReset}
-              className="shrink-0 rounded-lg border border-[#334155] bg-[#162038] px-2 py-1.5 text-[10px] font-semibold text-slate-200 transition hover:bg-[#1e2c4d]"
+              id="btn-open-settings"
+              aria-label={t('settings.title')}
+              onClick={() => setSettingsOpen(true)}
+              className="flex h-8 w-9 shrink-0 items-center justify-center rounded-lg border border-[#334155] bg-[#162038] text-slate-200 transition hover:bg-[#1e2c4d]"
             >
-              {t('hud.resetStage')}
+              <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" aria-hidden>
+                <path d="M4 7h9M19 7h1M4 17h1M11 17h9" />
+                <circle cx="16" cy="7" r="2.6" />
+                <circle cx="8" cy="17" r="2.6" />
+              </svg>
             </button>
           </div>
         </div>
@@ -350,7 +349,7 @@ export function HUD(): React.ReactElement {
           </button>
         )}
 
-        <div className="flex items-end justify-between">
+        <div className={`flex items-end justify-between ${lefty ? 'flex-row-reverse' : ''}`}>
           {combatStatus.active ? <span /> : <ReportChip />}
           {combatStatus.active && (
             <button
@@ -371,7 +370,7 @@ export function HUD(): React.ReactElement {
         </div>
 
         {/* Action Row: Mobile Drawers (< lg) + Shop Button (always visible) */}
-        <div className="pointer-events-auto flex items-center justify-between gap-2">
+        <div className={`pointer-events-auto flex items-center justify-between gap-2 ${lefty ? 'flex-row-reverse' : ''}`}>
           <div className="flex gap-1.5 lg:hidden">
             {isOpen('synergy') && (<button
               type="button"
@@ -411,7 +410,7 @@ export function HUD(): React.ReactElement {
             disabled={combatStatus.active}
             title={combatStatus.active ? t('formation.inFight') : undefined}
             onClick={() => setFormationOpen(true)}
-            className="relative ml-auto rounded-lg border border-emerald-400/60 bg-emerald-500/20 px-2.5 py-1.5 text-[11px] font-bold text-emerald-100 shadow backdrop-blur-sm transition hover:bg-emerald-500/30 disabled:opacity-40"
+            className={`relative rounded-lg border border-emerald-400/60 bg-emerald-500/20 px-2.5 py-1.5 text-[11px] font-bold text-emerald-100 shadow backdrop-blur-sm transition hover:bg-emerald-500/30 disabled:opacity-40 ${lefty ? 'mr-auto' : 'ml-auto'}`}
           >
             {t('formation.open')}
             {(runState?.gearBag.length ?? 0) > 0 && (
@@ -452,7 +451,7 @@ export function HUD(): React.ReactElement {
             />
           </div>
 
-          <div className="grid grid-cols-4 gap-1.5">
+          <div className="grid grid-cols-4 gap-1.5" style={{ direction: lefty ? 'rtl' : 'ltr' }}>
             {skills.map((skill, idx) => {
               const cd = skillCooldowns[skill.id];
               const remaining = cd?.remainingSec ?? 0;
@@ -631,7 +630,7 @@ export function HUD(): React.ReactElement {
             {!(journey && runEnded.victory) && <button
               type="button"
               id="btn-run-retry"
-              onClick={handleReset}
+              onClick={restartRun}
               className={`w-full rounded-xl py-2 text-sm font-bold transition ${
                 runEnded.victory && (nextStage || nextTier !== null)
                   ? 'border border-[#334155] bg-[#162038] text-slate-100 hover:bg-[#1e2c4d]'

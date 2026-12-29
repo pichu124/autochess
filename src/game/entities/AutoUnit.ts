@@ -6,6 +6,7 @@ import type { RelicRules, GearEffects, StarLevel, UnitDefinition, UnitEffectiveS
 import { RIG_CONFIG, VFX_CONFIG, t } from '../../data';
 import { EventBus } from '../EventBus';
 import { TEXT_RESOLUTION } from '../renderScale';
+import { look } from '../look';
 import { CharacterRig } from './CharacterRig';
 
 const FALLEN_ALPHA = 0.5;
@@ -110,7 +111,7 @@ export class AutoUnit {
       .setOrigin(0.5);
 
     const hpBg = scene.add.rectangle(0, -34, 34, 5, 0x0f172a, 0.9);
-    this.hpFill = scene.add.rectangle(-16, -34, 32, 3, 0x38bdf8, 1).setOrigin(0, 0.5);
+    this.hpFill = scene.add.rectangle(-16, -34, 32, 3, look().colors.unit, 1).setOrigin(0, 0.5);
     this.shieldFill = scene.add.rectangle(-16, -34, 0, 3, 0xf8fafc, 0.95).setOrigin(0, 0.5);
     const manaBg = scene.add.rectangle(0, -29, 34, 3, 0x0f172a, 0.85);
     this.manaFill = scene.add.rectangle(-16, -29, 32, 2, 0xc084fc, 1).setOrigin(0, 0.5);
@@ -230,7 +231,7 @@ export class AutoUnit {
         onComplete: () => ray.destroy(),
       });
     }
-    if (newStar === 3) this.scene.cameras.main.flash(260, 244, 114, 182);
+    if (newStar === 3 && !look().calm) this.scene.cameras.main.flash(260, 244, 114, 182);
     EventBus.emit('fx:shake', { strength: newStar === 3 ? 'heavy' : 'light' });
 
     this.spawnFloatingText(t('shop.mergeCallout', { star: newStar }), getStarColor(newStar), 14);
@@ -510,6 +511,11 @@ export class AutoUnit {
       ease: 'Cubic.easeOut',
       onComplete: () => label.destroy(),
     });
+  }
+
+  /** The player chose other colours. */
+  recolor(): void {
+    this.hpFill.setFillStyle(look().colors.unit);
   }
 
   private updateHpBar(): void {
