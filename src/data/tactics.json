@@ -1,0 +1,17 @@
+{
+  "gap": 62,
+  "margin": 50,
+  "tries": 24,
+  "tipReach": 170,
+  "perCamp": { "kegs": [1, 2], "towerChance": 0.45, "thicketChance": 0.6 },
+  "atBoss": { "kegs": 2, "tower": 1 },
+  "inSiege": { "kegs": 2, "tower": 1 },
+  "places": {
+    "keg": { "from": 118, "to": 142, "angles": [[-55, 5], [175, 235]] },
+    "tower": { "from": 150, "to": 176, "angles": [[-35, 25], [155, 215]] },
+    "thicket": { "angles": [[20, 160]] }
+  },
+  "keg": { "reach": 40, "fuseSec": 1, "chainFuseSec": 0.25, "radius": 135, "damagePct": 24, "bossDamagePct": 5, "commanderPct": 14 },
+  "thicket": { "radius": 52, "waitSec": 0.7, "stunSec": 1.8, "manaPct": 25 },
+  "tower": { "reach": 62, "captureSec": 1.6, "range": 330, "everySec": 1.2, "damagePct": 5, "bossDamagePct": 0.8 }
+}

@@ -41,6 +41,13 @@ describe('pictures rendered in Blender', () => {
     }
   });
 
+  it('are loaded for every thing the game puts in the world by name', () => {
+    const files = import.meta.glob('../game/**/*.ts', { query: '?raw', import: 'default', eager: true }) as Record<string, string>;
+    const named = Object.values(files).flatMap((code) => [...code.matchAll(/'((?:prop|tactic|world)_[a-z_]+)'/g)].map((match) => match[1]!));
+    expect(named).toContain('prop_sky_islet');
+    for (const key of named) expect(ASSET_MANIFEST_MAP[key], key).toBeDefined();
+  });
+
   it('say so when there is no picture', () => {
     expect(bakedSheetUrl('unit_nobody', 1)).toBeNull();
     expect(bakedPortraitUrl('nobody', 1)).toBeNull();

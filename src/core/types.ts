@@ -1128,6 +1128,8 @@ export interface RunState {
   journey?: JourneyPlace;
   /** Only in a stage with a gate to hold. */
   siege?: SiegeProgress;
+  /** Kegs that went off and towers that were taken. */
+  usedTactics?: string[];
   /** Islands that fell when the player chose another way. */
   closedIslands?: string[];
 }
@@ -1981,6 +1983,34 @@ export interface MatchRecord {
   code: string;
   wins: number;
   tries: number;
+}
+
+export type TacticKind = 'keg' | 'thicket' | 'tower';
+
+/** Something on the field that helps whoever uses it. */
+export interface TacticSpot {
+  id: string;
+  kind: TacticKind;
+  /** The fight it belongs to. */
+  campId: string;
+  x: number;
+  y: number;
+}
+
+export interface TacticsConfig {
+  gap: number;
+  margin: number;
+  tries: number;
+  /** The player is told what a thing does from this far away. */
+  tipReach: number;
+  perCamp: { kegs: [number, number]; towerChance: number; thicketChance: number };
+  atBoss: { kegs: number; tower: number };
+  inSiege: { kegs: number; tower: number };
+  /** Distance from the middle of the fight (its edge when left out) and angles in degrees, 90 being below. */
+  places: Record<TacticKind, { from?: number; to?: number; angles: Array<[number, number]> }>;
+  keg: { reach: number; fuseSec: number; chainFuseSec: number; radius: number; damagePct: number; bossDamagePct: number; commanderPct: number };
+  thicket: { radius: number; waitSec: number; stunSec: number; manaPct: number };
+  tower: { reach: number; captureSec: number; range: number; everySec: number; damagePct: number; bossDamagePct: number };
 }
 
 export interface FoeRank {

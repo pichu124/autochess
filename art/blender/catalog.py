@@ -12,6 +12,7 @@ import recruits
 import scenery
 import sky
 import story
+import tactics
 import secrets_of_stages as hidden
 import squad
 import tales
@@ -226,6 +227,7 @@ PICTURES = {
     **sky.GROUND,
     **sky.ITEMS,
     **story.PICTURES,
+    **tactics.PICTURES,
     "prop_forest_tree": scenery.pine,
     "prop_forest_oak": scenery.oak,
     "prop_forest_bush": scenery.bush,

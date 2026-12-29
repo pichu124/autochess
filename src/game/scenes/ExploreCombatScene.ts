@@ -40,6 +40,7 @@ import { outfitOf } from '../../core/outfits';
 import { commanderOf } from '../../core/commanders';
 import { openSteps } from '../../core/paths';
 import { twistSkill, twistsFor } from '../../core/skillTwists';
+import { placeTactics } from '../../core/tactics';
 import { NO_RUN_EFFECTS, collectRunEffects } from '../../core/runEffects';
 import { chooseEvolution, evolutionOf, nextToEvolve, unitEffects, unitModifiers } from '../../core/evolution';
 import { equipGear, reclaimLostGear, rollFragment, unequipGear } from '../../core/gear';
@@ -148,6 +149,7 @@ import {
   ARMY_CONFIG,
   BESTIARY_CONFIG,
   PATH_CONFIG,
+  TACTICS_CONFIG,
   ARMY_LISTS,
   SYNERGIES,
   TIER_CONFIG,
@@ -166,6 +168,7 @@ import { splitStep } from '../../core/pace';
 import { frameFight } from '../../core/fightView';
 import { RIG_TICK } from '../entities/CharacterRig';
 import { TerrainSystem } from '../systems/TerrainSystem';
+import { TacticSystem } from '../systems/TacticSystem';
 import { WorldScenery } from '../systems/WorldScenery';
 import { AutoUnit } from '../entities/AutoUnit';
 import { dressCharacter } from '../textures/artTextures';
@@ -297,6 +300,9 @@ interface Finale {
 
 /** How many of the last fallen the shadow Commander can call back. */
 const FALLEN_KEPT = 6;
+/** Keeps the dice for kegs and towers apart from those for the map, so old seeds give the same map. */
+const TACTICS_SALT = 0x7ac71c5;
+
 /** Echoes of a skill look for another enemy this far away. */
 const ECHO_REACH = 520;
 
@@ -367,6 +373,7 @@ export class ExploreCombatScene extends Phaser.Scene {
   /** What the Commander learned on their path; set when a run starts. */
   private pathSteps: PathStep[] = [];
   private trampleIn = 0;
+  private tactics: TacticSystem | null = null;
   private relicRules: RelicRules = NO_RELIC_RULES;
   /** Relic choices still owed to the player. */
   private pendingRelics = 0;
@@ -582,6 +589,7 @@ export class ExploreCombatScene extends Phaser.Scene {
     else this.fog.update(this.commander.x, this.commander.y);
     if (this.siege) this.fog.lightArea(this.stage.boss.x, this.stage.boss.y, SIEGE_LIGHT_RADIUS);
     if (this.resume) this.restoreRun(this.resume);
+    this.placeTactics();
     this.updatePropVisibility();
 
     this.joystick = new VirtualJoystick(this, ({ worldX, worldY }) => this.scoutAt(worldX, worldY));
@@ -2087,7 +2095,7 @@ export class ExploreCombatScene extends Phaser.Scene {
       }
 
       const dist = Math.hypot(this.commander.x - camp.def.x, this.commander.y - camp.def.y);
-      const inside = dist <= camp.def.aggroRadius;
+      const inside = dist <= camp.def.aggroRadius && !this.tactics?.hides(camp.def.id);
       if (inside) {
         nearbyCampId = camp.def.id;
         if (!this.combat.isActive) {
@@ -2119,6 +2127,7 @@ export class ExploreCombatScene extends Phaser.Scene {
     this.noteSecret('stillSec', Math.floor(this.stillSec));
     this.noteSecret('goldHeld', Math.max(this.runState.secret?.count ?? 0, this.runState.gold));
 
+    this.tactics?.update(dtSec);
     this.updateChests(dtSec);
     this.updateShrines(dtSec);
     this.updateLootDrops(dtSec);
@@ -2446,11 +2455,45 @@ export class ExploreCombatScene extends Phaser.Scene {
   }
 
   private blast(x: number, y: number, radius: number, rawDamage: number, color: number): void {
+    this.tactics?.blast(x, y, radius);
     this.vfx.glow(x, y, radius * 1.2, color, 320);
     this.vfx.ring(x, y, radius, color, 320);
     this.vfx.puff(x, y, radius * 1.8, color, 400);
     this.vfx.burst(x, y, [color, 0xffffff], 10, { speed: 200, lifeMs: 380 });
     this.damageEnemiesAround(x, y, radius, rawDamage);
+  }
+
+  /** Kegs, thickets and towers, from the second run on: the first one is for learning to walk. */
+  private placeTactics(): void {
+    this.tactics = null;
+    if (this.runState.tower || this.match || this.saveState.totalRunsCompleted === 0) return;
+    const taken = [...this.stage.chests, ...this.stage.shrines, ...this.eventPoints];
+    const spots = placeTactics(this.stage, taken, this.terrainPatches, TACTICS_CONFIG, createSeededRng(this.layoutSeed ^ TACTICS_SALT));
+    const host = {
+      scene: this,
+      vfx: this.vfx,
+      telegraphs: this.telegraphs,
+      commander: () => this.commander,
+      foes: () => (this.combat.isActive ? this.combat.getAliveEnemies() : []),
+      isFighting: () => this.combat.isActive,
+      isExplored: (x: number, y: number) => this.fog.isExplored(x, y),
+      strike: (enemy: Enemy, damage: number) => void this.strikeByCommander(enemy, damage, true),
+      ambush: (campId: string) => this.ambush(campId),
+      store: (usedTactics: string[]) => {
+        this.runState = { ...this.runState, usedTactics };
+      },
+    };
+    this.tactics = new TacticSystem(host, spots, this.runState.usedTactics ?? []);
+  }
+
+  private ambush(campId: string): void {
+    const camp = this.camps.find(({ def, cleared }) => def.id === campId && !cleared);
+    if (!camp || this.combat.isActive) return;
+    this.startCampCombat(camp);
+    EventBus.emit('world:toast', { text: t('tactic.thicket.sprung'), tone: 'loot' });
+    this.vfx.runeCircle(this.commander.x, this.commander.y, 70, 0x4ade80, 700);
+    for (const enemy of camp.enemies) enemy.applyStun(TACTICS_CONFIG.thicket.stunSec);
+    for (const unit of this.squad) unit.gainMana((unit.maxMana * TACTICS_CONFIG.thicket.manaPct) / 100);
   }
 
   /** Some Commanders fight by running through the enemy. */
@@ -2660,6 +2703,7 @@ export class ExploreCombatScene extends Phaser.Scene {
       if (def.risky) this.noteSecret('riskyCamps', (this.runState.secret?.count ?? 0) + 1);
       this.bringFollowUps();
       this.siege?.waveWon();
+      if (this.siege) this.tactics?.restock();
       this.cheer();
       if (!this.siege) EventBus.emit('world:toast', { text: t('combat.victoryCamp'), tone: 'heal' });
       this.emitRunState();
@@ -2780,6 +2824,7 @@ export class ExploreCombatScene extends Phaser.Scene {
         radius: skill.radius,
         durationSec: 0.45,
         onDetonate: () => {
+          this.tactics?.blast(tx, ty, skill.radius);
           if (this.runEffects.meteorBurnPct > 0) {
             this.spawnBurnZone(tx, ty, skill.radius, (power * this.runEffects.meteorBurnPct) / 100);
           }
@@ -3118,6 +3163,7 @@ export class ExploreCombatScene extends Phaser.Scene {
   }
 
   private updatePropVisibility(): void {
+    this.tactics?.showExplored();
     for (const camp of this.camps) {
       if (camp.cleared) continue;
       const explored = this.fog.isExplored(camp.def.x, camp.def.y);

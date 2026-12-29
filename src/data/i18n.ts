@@ -1556,6 +1556,11 @@ export const vi = {
   'path.blood.1': 'Chiêu gây sát thương mạnh thêm tới 90% khi mất máu.',
   'path.blood.2': 'Khế Ước Máu tốn nhiều máu hơn nhưng mạnh hơn 40% và phủ giáp cả đội.',
   'path.blood.3': 'Hút Hồn thêm một con khác.',
+  'tactic.keg.tip': 'Thùng nổ: lúc đánh, chạm để châm ngòi rồi lùi ra.',
+  'tactic.thicket.tip': 'Bụi rậm: nấp trong đó một chút để phục kích.',
+  'tactic.tower.tip': 'Tháp cổ: đứng cạnh một lát để chiếm, tháp sẽ bắn giúp.',
+  'tactic.tower.taken': 'Đã chiếm tháp cổ! Tháp sẽ bắn quái giúp bạn.',
+  'tactic.thicket.sprung': 'Phục kích! Quái choáng váng, cả đội thêm năng lượng.',
 } as const;
 
 export type I18nKey = keyof typeof vi;

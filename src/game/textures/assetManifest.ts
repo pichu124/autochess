@@ -68,6 +68,13 @@ const staticEntries: AssetManifestEntry[] = [
     height: 44,
     fallbackColor: '#10b981',
   },
+  ...(['tactic_keg', 'tactic_thicket', 'tactic_tower', 'tactic_tower_lit'] as const).map((key) => ({
+    key,
+    category: 'world' as const,
+    width: 96,
+    height: 96,
+    fallbackColor: { tactic_keg: '#c0392b', tactic_thicket: '#2f9150', tactic_tower: '#75809a', tactic_tower_lit: '#4fe3ff' }[key],
+  })),
   {
     key: 'world_gate',
     category: 'world',
@@ -204,7 +211,8 @@ const effectEntries: AssetManifestEntry[] = (
 ).map(([key, width, height]) => ({ key, category: 'effect', width, height, fallbackColor: '#ffffff' }));
 
 const propEntries: AssetManifestEntry[] = [
-  ...new Set(Object.values(SCENERY_CONFIG).flatMap((scenery) => scenery.props.map((kind) => kind.key))),
+  // The small islands that drift by under the city in the sky are not scattered like the rest.
+  ...new Set([...Object.values(SCENERY_CONFIG).flatMap((scenery) => scenery.props.map((kind) => kind.key)), 'prop_sky_islet']),
 ].map((key) => ({ key, category: 'prop', width: 128, height: 128, fallbackColor: '#334155' }));
 
 export const ASSET_MANIFEST: readonly AssetManifestEntry[] = [

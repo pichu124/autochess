@@ -1,6 +1,7 @@
 import achievementsJson from './achievements.json';
 import challengeJson from './challenge.json';
 import pathsJson from './paths.json';
+import tacticsJson from './tactics.json';
 import bestiaryJson from './bestiary.json';
 import comfortJson from './comfort.json';
 import commandersJson from './commanders.json';
@@ -63,6 +64,7 @@ import type {
   RigConfig,
   SkillsConfigFile,
   BestiaryConfig,
+  TacticsConfig,
   PathConfig,
   ComfortConfig,
   StoryScene,
@@ -100,6 +102,7 @@ export const VFX_CONFIG = vfxJson as unknown as VfxConfig;
 export const RIG_CONFIG = rigsJson as unknown as RigConfig;
 export const GEAR_CONFIG = gearJson as unknown as GearConfig;
 export const PATH_CONFIG = pathsJson as PathConfig;
+export const TACTICS_CONFIG = tacticsJson as TacticsConfig;
 export const BESTIARY_CONFIG: BestiaryConfig = bestiaryJson;
 export const COMFORT_CONFIG: ComfortConfig = comfortJson;
 export const STORY = storyJson.scenes as StoryScene[];
