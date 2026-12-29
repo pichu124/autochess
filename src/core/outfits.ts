@@ -11,12 +11,16 @@ const HUE_FADE = 14;
 
 const ramp = (value: number, [from, to]: readonly [number, number]) => Math.max(0, Math.min(1, (value - from) / (to - from)));
 
+/** Outfits of a season are kept in a list of their own. */
+export const isSeasonOutfit = (outfitId: string): boolean => outfitId.startsWith('season_');
+
 /** An outfit belongs to the achievement that gives it; the ones nobody gives are free. */
 export function isOutfitUnlocked(
   outfitId: string,
-  { achievements: claimed }: SaveState,
+  { achievements: claimed, seasonOutfits }: SaveState,
   achievements: readonly AchievementDefinition[],
 ): boolean {
+  if (isSeasonOutfit(outfitId)) return seasonOutfits.includes(outfitId);
   const source = achievements.find((entry) => entry.outfitId === outfitId);
   return !source || claimed.includes(source.id);
 }

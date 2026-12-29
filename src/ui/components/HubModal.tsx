@@ -3,8 +3,9 @@ import { countClaimableAchievements } from '../../core/achievements';
 import { isFeatureOpen } from '../../core/features';
 import type { FeatureId } from '../../core/types';
 import { getCommanderExpForNextLevel } from '../../core/progression';
-import { countClaimableQuests } from '../../core/quests';
-import { ACHIEVEMENTS, FEATURES, PROGRESSION_CONFIG, QUEST_CONFIG, t } from '../../data';
+import { countClaimableQuests, getDayKey } from '../../core/quests';
+import { countSeasonRewards } from '../../core/seasons';
+import { ACHIEVEMENTS, FEATURES, PROGRESSION_CONFIG, SEASON_CONFIG, QUEST_CONFIG, t } from '../../data';
 import { type HubTab, useGameStore } from '../store/useGameStore';
 import { CollectionTab } from './CollectionTab';
 import { EquipmentTab } from './EquipmentTab';
@@ -23,7 +24,7 @@ export function HubModal(): React.ReactElement | null {
   const closeHub = useGameStore((s) => s.closeHub);
   const saveState = useGameStore((s) => s.saveState);
   const { commander } = saveState;
-  const claimable = useGameStore((s) => countClaimableQuests(s.saveState.daily, QUEST_CONFIG));
+  const claimable = useGameStore((s) => countClaimableQuests(s.saveState.daily, QUEST_CONFIG) + countSeasonRewards(s.saveState, getDayKey(Date.now()), SEASON_CONFIG));
   const goals = useGameStore((s) => countClaimableAchievements(s.saveState, ACHIEVEMENTS));
   const setSettingsOpen = useGameStore((s) => s.setSettingsOpen);
 

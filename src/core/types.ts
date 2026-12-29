@@ -2108,6 +2108,32 @@ export interface StageScenery {
   props: SceneryKind[];
 }
 
+/** Something put up for a holiday in the picture of the village; numbers are percents of it. */
+export interface SeasonOrnament {
+  key: string;
+  x: number;
+  y: number;
+  size: number;
+}
+
+export interface SeasonDefinition {
+  id: string;
+  color: string;
+  feast: { month: number; day: number; lunar?: boolean };
+  daysBefore: number;
+  daysAfter: number;
+  /** Given once all tasks are claimed. */
+  outfitId: string;
+  quests: Array<Pick<QuestDefinition, 'id' | 'metric' | 'target' | 'rewardGold'>>;
+  motes: StageScenery['motes'];
+  props: SceneryKind[];
+  village: SeasonOrnament[];
+}
+
+export interface SeasonConfig {
+  seasons: SeasonDefinition[];
+}
+
 /** Camera work around a boss. */
 export interface CinematicConfig {
   introSec: number;
@@ -2162,6 +2188,10 @@ export interface SaveState {
   challenge: ChallengeState;
   /** Stages whose hidden boss was beaten. */
   secretsBeaten: string[];
+  /** Tasks of the holiday `key` names, e.g. `noel-2026`. */
+  season: { key: string; progress: Record<string, number>; claimed: string[] };
+  /** Outfits earned in seasons; they stay. */
+  seasonOutfits: string[];
   /** The last runs, newest first. */
   history: RunRecord[];
   /** Counts over all runs; `runs` and `wins` are per Commander. */

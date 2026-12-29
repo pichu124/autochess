@@ -25,6 +25,9 @@
     { "id": "jade", "color": "#14b8a6", "dye": { "hue": 174, "saturation": 0.95, "lightness": 1.0 } },
     { "id": "rose", "color": "#f472b6", "dye": { "hue": 330, "saturation": 0.95, "lightness": 1.4 } },
     { "id": "aurora", "color": "#22d3ee", "dye": { "hue": 190, "saturation": 1.0, "lightness": 1.3 } },
-    { "id": "ember", "color": "#f97316", "dye": { "hue": 20, "saturation": 1.1, "lightness": 1.1 } }
+    { "id": "ember", "color": "#f97316", "dye": { "hue": 20, "saturation": 1.1, "lightness": 1.1 } },
+    { "id": "season_tet", "color": "#dc2626", "dye": { "hue": 2, "saturation": 1.25, "lightness": 1.0 } },
+    { "id": "season_moon", "color": "#1e3a8a", "dye": { "hue": 234, "saturation": 1.0, "lightness": 0.78 } },
+    { "id": "season_noel", "color": "#15803d", "dye": { "hue": 146, "saturation": 0.95, "lightness": 0.82 } }
   ]
 }

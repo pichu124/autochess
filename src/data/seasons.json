@@ -1,0 +1,82 @@
+{
+  "seasons": [
+    {
+      "id": "tet",
+      "color": "#ff6b6b",
+      "feast": { "month": 1, "day": 1, "lunar": true },
+      "daysBefore": 10,
+      "daysAfter": 9,
+      "outfitId": "season_tet",
+      "quests": [
+        { "id": "camps", "metric": "campsCleared", "target": 25, "rewardGold": 120 },
+        { "id": "events", "metric": "eventsResolved", "target": 6, "rewardGold": 120 },
+        { "id": "merges", "metric": "unitsMerged", "target": 10, "rewardGold": 150 }
+      ],
+      "motes": { "count": 34, "color": "#ffb3cf", "size": [5, 10], "speed": 14, "rise": -16 },
+      "props": [
+        { "key": "prop_tet_peach", "count": 14, "size": [96, 124], "solid": true, "tall": true, "pathGap": 70, "gap": 90 },
+        { "key": "prop_tet_kumquat", "count": 12, "size": [66, 84], "solid": true, "pathGap": 58, "gap": 80 },
+        { "key": "prop_tet_lantern", "count": 16, "size": [76, 92], "solid": true, "pathGap": 58, "gap": 80, "glow": "#ff8a5c" },
+        { "key": "prop_tet_cake", "count": 10, "size": [36, 46], "solid": true, "pathGap": 46, "gap": 60 }
+      ],
+      "village": [
+        { "key": "prop_tet_peach", "x": 6, "y": 38, "size": 19 },
+        { "key": "prop_tet_kumquat", "x": 80, "y": 40, "size": 15 },
+        { "key": "prop_tet_lantern", "x": 41, "y": 82, "size": 14 },
+        { "key": "prop_tet_cake", "x": 4, "y": 84, "size": 9 }
+      ]
+    },
+    {
+      "id": "moon",
+      "color": "#ffc247",
+      "feast": { "month": 8, "day": 15, "lunar": true },
+      "daysBefore": 10,
+      "daysAfter": 4,
+      "outfitId": "season_moon",
+      "quests": [
+        { "id": "camps", "metric": "campsCleared", "target": 20, "rewardGold": 120 },
+        { "id": "chests", "metric": "chestsOpened", "target": 12, "rewardGold": 120 },
+        { "id": "skills", "metric": "skillsCast", "target": 60, "rewardGold": 150 }
+      ],
+      "motes": { "count": 30, "color": "#ffd76a", "size": [5, 11], "speed": 6, "rise": 12 },
+      "props": [
+        { "key": "prop_moon_garland", "count": 12, "size": [92, 112], "solid": true, "pathGap": 70, "gap": 95, "glow": "#ffb52e" },
+        { "key": "prop_moon_star", "count": 16, "size": [72, 88], "solid": true, "pathGap": 58, "gap": 80, "glow": "#ff7a5c" },
+        { "key": "prop_moon_carp", "count": 14, "size": [68, 84], "solid": true, "pathGap": 58, "gap": 80, "glow": "#ff9a4a" },
+        { "key": "prop_moon_cake", "count": 10, "size": [36, 46], "solid": true, "pathGap": 46, "gap": 60 }
+      ],
+      "village": [
+        { "key": "prop_moon_garland", "x": 41, "y": 82, "size": 18 },
+        { "key": "prop_moon_star", "x": 7, "y": 40, "size": 14 },
+        { "key": "prop_moon_carp", "x": 80, "y": 41, "size": 14 },
+        { "key": "prop_moon_cake", "x": 4, "y": 84, "size": 9 }
+      ]
+    },
+    {
+      "id": "noel",
+      "color": "#7dd3fc",
+      "feast": { "month": 12, "day": 25 },
+      "daysBefore": 13,
+      "daysAfter": 9,
+      "outfitId": "season_noel",
+      "quests": [
+        { "id": "chests", "metric": "chestsOpened", "target": 12, "rewardGold": 120 },
+        { "id": "boss", "metric": "bossesBeaten", "target": 3, "rewardGold": 150 },
+        { "id": "drafts", "metric": "draftsPicked", "target": 20, "rewardGold": 120 }
+      ],
+      "motes": { "count": 44, "color": "#ffffff", "size": [4, 9], "speed": 9, "rise": -20 },
+      "props": [
+        { "key": "prop_noel_tree", "count": 14, "size": [104, 132], "solid": true, "tall": true, "pathGap": 74, "gap": 95, "glow": "#ffe08a" },
+        { "key": "prop_noel_snowman", "count": 12, "size": [66, 82], "solid": true, "pathGap": 56, "gap": 80 },
+        { "key": "prop_noel_gift", "count": 14, "size": [56, 72], "solid": true, "pathGap": 52, "gap": 70 },
+        { "key": "prop_noel_cane", "count": 14, "size": [42, 52], "solid": true, "pathGap": 48, "gap": 60 }
+      ],
+      "village": [
+        { "key": "prop_noel_tree", "x": 41, "y": 82, "size": 19 },
+        { "key": "prop_noel_snowman", "x": 80, "y": 41, "size": 14 },
+        { "key": "prop_noel_gift", "x": 4, "y": 84, "size": 11 },
+        { "key": "prop_noel_cane", "x": 7, "y": 40, "size": 10 }
+      ]
+    }
+  ]
+}

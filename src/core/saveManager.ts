@@ -26,6 +26,8 @@ export function createDefaultSaveState(nowTimestamp: number = Date.now()): SaveS
     stats: {},
     achievements: [],
     secretsBeaten: [],
+    season: { key: '', progress: {}, claimed: [] },
+    seasonOutfits: [],
     history: [],
     tally: { runs: {}, wins: {}, units: {} },
     duels: [],
@@ -253,6 +255,7 @@ export function migrateSaveState(raw: unknown, nowTimestamp: number = Date.now()
   if (!isRecord(raw)) return defaults;
 
   const rawSettings = isRecord(raw['settings']) ? raw['settings'] : {};
+  const rawSeason = isRecord(raw['season']) ? raw['season'] : {};
   const rawDaily = isRecord(raw['daily']) ? raw['daily'] : {};
   const inventory = sanitizeInventory(raw['inventory']);
   const totalRunsCompleted = Math.floor(toFiniteNonNegative(raw['totalRunsCompleted'], 0));
@@ -275,6 +278,12 @@ export function migrateSaveState(raw: unknown, nowTimestamp: number = Date.now()
     stats: sanitizeNumberMap(raw['stats'], {}),
     achievements: sanitizeStrings(raw['achievements']),
     secretsBeaten: sanitizeStrings(raw['secretsBeaten']),
+    season: {
+      key: typeof rawSeason['key'] === 'string' ? rawSeason['key'] : '',
+      progress: sanitizeNumberMap(rawSeason['progress'], {}),
+      claimed: sanitizeStrings(rawSeason['claimed']),
+    },
+    seasonOutfits: sanitizeStrings(raw['seasonOutfits']),
     history: sanitizeHistory(raw['history']),
     tally: sanitizeTally(raw['tally']),
     duels: sanitizeDuels(raw['duels']),

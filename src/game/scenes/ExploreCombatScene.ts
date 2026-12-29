@@ -62,6 +62,8 @@ import { countSpawns, fightPower, rateFight } from '../../core/scout';
 import { advanceSecret, secretSpot } from '../../core/secrets';
 import { bondModifiers, lookOf } from '../../core/bonds';
 import { advanceSong, songBonus, startSong, tickSong } from '../../core/rhythm';
+import { getDayKey } from '../../core/quests';
+import { activeSeason, dressScenery } from '../../core/seasons';
 import { beatClock } from '../beat';
 import { freeCells, pickReflected } from '../../core/mirror';
 import { decodeArmy, foeArchetype, rosterOf } from '../../core/army';
@@ -173,6 +175,7 @@ import {
   TACTICS_CONFIG,
   MIRROR_CONFIG,
   RHYTHM_CONFIG,
+  SEASON_CONFIG,
   MUTATION_CONFIG,
   WEATHER_CONFIG,
   MUTATION_MAP,
@@ -572,7 +575,7 @@ export class ExploreCombatScene extends Phaser.Scene {
     this.scenery = new WorldScenery(
       this,
       this.stage,
-      look ?? SCENERY_CONFIG['stage_1']!,
+      dressScenery(look ?? SCENERY_CONFIG['stage_1']!, activeSeason(getDayKey(Date.now()), SEASON_CONFIG)?.def ?? null),
       this.layoutSeed,
       this.eventPoints,
       this.terrainPatches,

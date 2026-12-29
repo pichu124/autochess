@@ -15,6 +15,7 @@ import scenery
 import bard
 import mirror
 import sea
+import season
 import sky
 import story
 import tactics
@@ -273,6 +274,7 @@ PICTURES = {
     **sea.GROUND,
     **sea.ITEMS,
     **mirror.PROPS,
+    **season.PROPS,
     **mirror.GROUND,
     **mirror.ITEMS,
     **story.PICTURES,

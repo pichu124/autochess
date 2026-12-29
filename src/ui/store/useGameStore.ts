@@ -26,6 +26,7 @@ import { calculateIdleRewards, claimIdleRewards } from '../../core/idle';
 import { applyStageCompletion, isStageUnlocked, upgradePassiveTalent } from '../../core/progression';
 import type { PerfReport } from '../../core/perf';
 import { LocalStorageSaveAdapter } from '../../core/saveManager';
+import { activeSeason, claimSeasonQuest, recordSeason } from '../../core/seasons';
 import { claimQuest, getDailyQuests, getDayKey, isQuestDone, recordQuestProgress, refreshDaily } from '../../core/quests';
 import { decodeSave } from '../../core/saveCode';
 import { recordRunResult } from '../../core/resolve';
@@ -80,6 +81,7 @@ import {
   PASSIVE_TALENTS,
   PROGRESSION_CONFIG,
   QUEST_CONFIG,
+  SEASON_CONFIG,
   RUN_CONTENT,
   ENEMY_MAP,
   BESTIARY_CONFIG,
@@ -249,7 +251,9 @@ interface GameStoreState {
   /** Switches to today's quests if the day changed. */
   refreshQuests: () => void;
   trackQuest: (metric: QuestMetric, amount?: number) => void;
+  trackSeason: (metric: QuestMetric, amount: number) => void;
   claimQuestReward: (questId: string) => void;
+  claimSeasonReward: (questId: string) => void;
   signalTutorial: (signal: TutorialSignal) => void;
   skipTutorial: () => void;
   /** The unfinished run to start with, if any; also opens the question about it. */
@@ -529,6 +533,7 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
 
   trackQuest: (metric, amount = 1) => {
     get().addStat(metric);
+    get().trackSeason(metric, amount);
     get().refreshQuests();
     const { saveState, commitSave, pushToast } = get();
     const daily = recordQuestProgress(saveState.daily, metric, amount, QUEST_CONFIG);
@@ -538,6 +543,28 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
     if (quest && isQuestDone(daily, quest)) {
       pushToast(t('quest.doneToast', { name: t(quest.nameKey, { target: quest.target }) }), 'loot');
     }
+  },
+
+  trackSeason: (metric, amount) => {
+    const { saveState, commitSave, pushToast } = get();
+    const today = getDayKey(Date.now());
+    const next = recordSeason(saveState, metric, amount, today, SEASON_CONFIG);
+    if (next === saveState) return;
+    commitSave(next);
+    const { def } = activeSeason(today, SEASON_CONFIG)!;
+    const quest = def.quests.find((entry) => entry.metric === metric)!;
+    if (next.season.progress[quest.id] === quest.target) {
+      pushToast(t('quest.doneToast', { name: t(`season.${def.id}.${quest.id}`, { target: quest.target }) }), 'loot');
+    }
+  },
+
+  claimSeasonReward: (questId) => {
+    const { saveState, commitSave, pushToast } = get();
+    const claimed = claimSeasonQuest(saveState, questId, getDayKey(Date.now()), SEASON_CONFIG);
+    if (!claimed) return;
+    commitSave(claimed.saveState);
+    EventBus.emit('sfx:play', { id: claimed.outfitId ? 'rareDrop' : 'coin' });
+    if (claimed.outfitId) pushToast(t('season.outfitWon', { name: t(`outfit.${claimed.outfitId}`) }), 'loot');
   },
 
   claimQuestReward: (questId) => {

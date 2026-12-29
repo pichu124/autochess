@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { commanderOf, isCommanderUnlocked } from '../../core/commanders';
 import { isOutfitUnlocked, outfitOf } from '../../core/outfits';
-import { ACHIEVEMENTS, COMMANDERS, OUTFITS, SKILL_MAP, t } from '../../data';
+import { ACHIEVEMENTS, COMMANDERS, OUTFITS, SEASON_CONFIG, SKILL_MAP, t } from '../../data';
 import { useGameStore } from '../store/useGameStore';
 import { CommanderPortrait } from './CommanderPortrait';
 import { PathPicker } from './PathPicker';
@@ -14,6 +14,7 @@ function OutfitRow({ commanderId }: { commanderId: string }): React.ReactElement
   const [lockedId, setLockedId] = useState<string | null>(null);
   const worn = outfitOf(saveState, commanderId, OUTFITS);
   const source = ACHIEVEMENTS.find((entry) => entry.outfitId !== undefined && entry.outfitId === lockedId);
+  const season = SEASON_CONFIG.seasons.find(({ outfitId }) => outfitId === lockedId);
 
   return (
     <div className="space-y-1">
@@ -43,7 +44,7 @@ function OutfitRow({ commanderId }: { commanderId: string }): React.ReactElement
         })}
       </div>
       <p className="text-[11px] text-slate-400">
-        {source ? t('outfit.locked', { name: t(source.nameKey) }) : t(worn.nameKey)}
+        {source ? t('outfit.locked', { name: t(source.nameKey) }) : season ? t('outfit.lockedSeason', { name: t(`season.${season.id}.name`) }) : t(worn.nameKey)}
       </p>
     </div>
   );

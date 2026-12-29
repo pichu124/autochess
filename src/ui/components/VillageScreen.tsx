@@ -3,7 +3,8 @@ import { canBuild, houseLevel, residents } from '../../core/village';
 import type { VillageResident } from '../../core/types';
 import { petLevel, petsHome } from '../../core/pets';
 import { getDayKey } from '../../core/quests';
-import { ENEMY_MAP, PET_CONFIG, VILLAGE_CONFIG, t } from '../../data';
+import { activeSeason } from '../../core/seasons';
+import { ENEMY_MAP, PET_CONFIG, SEASON_CONFIG, VILLAGE_CONFIG, t } from '../../data';
 import { bakedUrl } from '../../game/art/baked';
 import { useGameStore } from '../store/useGameStore';
 import { SpriteArt } from './SpriteArt';
@@ -20,10 +21,14 @@ export function VillageView({ chosen, onHouse, onPet, talk }: { chosen?: string 
   const speak = ({ id }: VillageResident) => setSaid({ id, line: said?.id === id && said.line === 1 ? 2 : 1 });
   // Whoever stands lower in the picture is nearer.
   const depth = (y: number) => ({ zIndex: Math.round(y) });
+  const season = activeSeason(getDayKey(Date.now()), SEASON_CONFIG);
 
   return (
     <div className="relative w-full select-none" style={{ aspectRatio: '720 / 880', backgroundColor: '#4b9150' }}>
       <img src={bakedUrl('village_land') ?? ''} alt="" draggable={false} className="absolute inset-0 h-full w-full" />
+      {season?.def.village.map(({ key, x, y, size }) => (
+        <img key={key} data-ornament src={bakedUrl(key) ?? ''} alt="" draggable={false} className="pointer-events-none absolute" style={{ left: `${x}%`, top: `${y}%`, width: `${size}%`, ...depth(y + size * 0.8) }} />
+      ))}
       {VILLAGE_CONFIG.houses.map(({ id, x, y }) => {
         const level = houseLevel(saveState, id);
         const picture = <img src={bakedUrl(level === 0 ? 'village_plot' : `village_${id}_${level}`) ?? ''} alt="" draggable={false} className="w-full" />;

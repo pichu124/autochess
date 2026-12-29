@@ -19,6 +19,8 @@ export * from './quickRun';
 export * from './duos';
 export * from './mirror';
 export * from './rhythm';
+export * from './lunar';
+export * from './seasons';
 export * from './plans';
 export * from './replay';
 export * from './army';

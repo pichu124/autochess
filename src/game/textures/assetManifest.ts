@@ -5,7 +5,7 @@ import {
   GEAR_CONFIG,
   ITEM_TEMPLATES,
   RARITY_LIST,
-  SCENERY_CONFIG,
+  SCENERY_CONFIG, SEASON_CONFIG,
   PET_CONFIG,
   SUMMONS,
   UNITS,
@@ -221,7 +221,7 @@ const effectEntries: AssetManifestEntry[] = (
 
 const propEntries: AssetManifestEntry[] = [
   // The small islands that drift by under the city in the sky are not scattered like the rest.
-  ...new Set([...Object.values(SCENERY_CONFIG).flatMap((scenery) => scenery.props.map((kind) => kind.key)), 'prop_sky_islet']),
+  ...new Set([...SEASON_CONFIG.seasons.flatMap(({ props }) => props.map(({ key }) => key)), ...Object.values(SCENERY_CONFIG).flatMap((scenery) => scenery.props.map((kind) => kind.key)), 'prop_sky_islet']),
 ].map((key) => ({ key, category: 'prop', width: 128, height: 128, fallbackColor: '#334155' }));
 
 export const ASSET_MANIFEST: readonly AssetManifestEntry[] = [

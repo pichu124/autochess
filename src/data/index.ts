@@ -25,6 +25,7 @@ import armyJson from './army.json';
 import adviceJson from './advice.json';
 import replayJson from './replay.json';
 import plansJson from './plans.json';
+import seasonsJson from './seasons.json';
 import rhythmJson from './rhythm.json';
 import mirrorJson from './mirror.json';
 import duosJson from './duos.json';
@@ -53,6 +54,7 @@ import type {
   PlanConfig,
   MirrorConfig,
   RhythmConfig,
+  SeasonConfig,
   ReplayConfig,
   ArmyLists,
   AdviceId,
@@ -272,6 +274,7 @@ export { vi, t } from './i18n';
 export type { I18nKey } from './i18n';
 
 export const REPLAY_CONFIG = replayJson as ReplayConfig;
+export const SEASON_CONFIG = seasonsJson as SeasonConfig;
 export const RHYTHM_CONFIG: RhythmConfig = rhythmJson;
 export const MIRROR_CONFIG = mirrorJson as unknown as MirrorConfig;
 export const DUO_CONFIG = duosJson as DuoConfig;

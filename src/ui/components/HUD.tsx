@@ -12,7 +12,8 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { commanderOf } from '../../core/commanders';
 import { getRunExpForNextLevel } from '../../core/progression';
 import { countClaimableAchievements } from '../../core/achievements';
-import { countClaimableQuests } from '../../core/quests';
+import { countClaimableQuests, getDayKey } from '../../core/quests';
+import { countSeasonRewards } from '../../core/seasons';
 import { getHighestSelectableTier } from '../../core/tiers';
 import {
   ACHIEVEMENTS,
@@ -24,7 +25,7 @@ import {
   JOURNEY_CONFIG,
   FEEL_CONFIG,
   PROGRESSION_CONFIG,
-  QUEST_CONFIG,
+  SEASON_CONFIG, QUEST_CONFIG,
   STAGE_MAP,
   STAGES,
   TIER_CONFIG,
@@ -77,6 +78,7 @@ export function HUD(): React.ReactElement {
   const hubBadge =
     saveState.commander.talentPoints +
     countClaimableQuests(saveState.daily, QUEST_CONFIG) +
+    countSeasonRewards(saveState, getDayKey(Date.now()), SEASON_CONFIG) +
     countClaimableAchievements(saveState, ACHIEVEMENTS);
 
   const stageId = runState?.stageId ?? 'stage_1';
