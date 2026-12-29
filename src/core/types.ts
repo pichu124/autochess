@@ -1254,6 +1254,8 @@ export interface RunState {
   match?: SquadMatch;
   hunt?: HuntRun;
   journey?: JourneyPlace;
+  /** A short run on a small map. */
+  quick?: boolean;
   /** Only in a stage with a gate to hold. */
   siege?: SiegeProgress;
   /** Kegs that went off and towers that were taken. */
@@ -1343,7 +1345,7 @@ export interface DailyChallenge {
   ruleId: string;
 }
 
-export type RunKind = 'stage' | 'tower' | 'challenge' | 'duel';
+export type RunKind = 'stage' | 'tower' | 'challenge' | 'duel' | 'quick';
 
 /** A finished run as the history shows it. */
 export interface RunRecord {
@@ -1441,6 +1443,24 @@ export interface TowerPrize {
 export interface TowerDoor {
   riskId: string;
   prizeId: TowerPrize['id'];
+}
+
+/** A run of a few minutes. */
+export interface QuickConfig {
+  mapWidth: number;
+  mapHeight: number;
+  camps: number;
+  chests: number;
+  shrines: number;
+  startingGold: number;
+  /** More experience and gold in the run, to make up for the missing camps. */
+  runExpPct: number;
+  goldPct: number;
+  /** Later stages leave less time to grow strong, so their foes are weaker. */
+  foePctPerStage: number;
+  /** Of what a whole stage would pay. */
+  rewardPct: number;
+  variation: Partial<RunVariationConfig>;
 }
 
 export interface TowerConfig {
@@ -1682,7 +1702,12 @@ export interface GameSettings {
   calm: boolean;
   /** Buttons mirrored for the left thumb. */
   lefty: boolean;
+  /** Fewer pictures a second and fewer sparks, for the battery. */
+  saver: boolean;
 }
+
+/** What the game is doing, which decides how often it must be drawn. */
+export type PaceState = 'walk' | 'fight' | 'wait';
 
 export interface ComfortColors {
   unit: string;
@@ -1697,6 +1722,10 @@ export interface ComfortConfig {
   largeZoom: number;
   /** Strength of flashes of light for those who want fewer. */
   calmGlow: number;
+  /** Share of the sparks that is left when saving power. */
+  lightBits: number;
+  /** Pictures a second when saving power; 0 is as many as the screen shows. */
+  pace: Record<PaceState, number>;
   colors: Record<'normal' | 'clear', ComfortColors>;
 }
 
@@ -2353,7 +2382,7 @@ export interface ArmyConfig {
   volleyTargets: number;
 }
 
-export type FeatureId = 'synergy' | 'gear' | 'relics' | 'hub' | 'goals' | 'modes' | 'village';
+export type FeatureId = 'synergy' | 'gear' | 'relics' | 'hub' | 'goals' | 'village' | 'quick' | 'challenge' | 'tower' | 'friends' | 'hunt' | 'journey';
 
 /** A part of the game new players meet a little later. */
 export interface FeatureDefinition {

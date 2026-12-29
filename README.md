@@ -53,6 +53,9 @@ Bật một lần: Settings > Pages > Build and deployment > Source: **GitHub Ac
 - **Âm nhạc:** mỗi vùng đất có nhạc đi đường và nhạc trận, mỗi trùm có nhạc riêng, thêm tiếng gió, chim, than nổ và băng nứt.
 - **Dễ nhìn, dễ chơi:** trong phần Cài đặt có chữ to, màu dễ phân biệt, giảm chớp sáng và chế độ chơi bằng tay trái.
 - **Cho người khác chơi từ đầu:** nút trong Cài đặt bắt đầu game mới tinh, cất tiến trình của bạn trên máy và cho lấy lại sau.
+- **Ván nhanh:** bản đồ nhỏ, ba trại rồi gặp trùm, 3 đến 5 phút.
+- **Chế độ mở dần:** qua màn 1 rồi các chế độ mới lần lượt hiện ra; ai chơi từ trước giữ nguyên mọi thứ.
+- **Tiết kiệm pin:** trong Cài đặt; hình 30 khung một giây lúc đi đường, bớt hiệu ứng.
 - **Bảng Hôm nay:** gom mọi việc nên làm trong ngày vào một chỗ.
 - **Đo độ mượt:** trong Cài đặt có nút đo tốc độ khung hình ngay trên máy của bạn.
 - **Doanh trại (nút Chỉ Huy):** trang bị, thiên phú, chọn màn và bậc, 3 nhiệm vụ mỗi ngày, sổ tay tướng và trang bị. Trong Cài đặt có nút tắt âm thanh, nhạc và rung, và nút Sao lưu tạo mã để mang tiến trình sang máy khác.

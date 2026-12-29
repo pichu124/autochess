@@ -34,6 +34,7 @@ import { addBonds, chooseLook } from '../../core/bonds';
 import { duelRecord, recordDuel } from '../../core/duel';
 import { recordRun, runRecord } from '../../core/history';
 import { armyFrom, encodeArmy, keepArmy, recordMatch } from '../../core/army';
+import { applyQuickRun, quickStages } from '../../core/quickRun';
 import { journeyFor, journeyOf, recordLeg, weekKeyOf } from '../../core/journey';
 import { VETERAN_FIGHTS, seeFeature } from '../../core/features';
 import { recordSecret } from '../../core/secrets';
@@ -247,6 +248,8 @@ interface GameStoreState {
   /** Starts the challenge of a day, today unless told otherwise. */
   startChallenge: (dayKey?: string) => void;
   startDuel: (duel: Duel) => void;
+  /** A run of a few minutes on a cleared stage. */
+  startQuick: () => void;
   /** Goes on with the journey of this week, or begins it. */
   startJourney: () => void;
   startMatch: (match: SquadMatch) => void;
@@ -597,6 +600,7 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
     if (duel) startDuel({ ...duel, target: Math.max(duel.target ?? 0, duelRecord(saveState, duel)?.target ?? 0) });
     else if (runState?.challenge) startChallenge();
     else if (runState?.journey) startJourney();
+    else if (runState?.quick) get().startQuick();
     else if (runState?.hunt) get().startHunt(runState.hunt.army);
     else startStage(runState?.stageId ?? 'stage_1');
   },
@@ -656,6 +660,15 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
     if (get().saveState.highestStageCleared < CHALLENGE_CONFIG.unlockStage) return;
     set({ hubTab: null, selectedItemId: null, runEnded: null, resumeOffer: null, duelOffer: null });
     EventBus.emit('game:resetStage', { stageId: duel.stageId, tier: 0, challenge: { dayKey: '', ...duel } });
+  },
+
+  startQuick: () => {
+    const { saveState } = get();
+    const places = quickStages(STAGES, saveState.highestStageCleared);
+    const stage = places[Math.floor(Math.random() * places.length)];
+    if (!stage) return;
+    set({ hubTab: null, selectedItemId: null, runEnded: null, resumeOffer: null });
+    EventBus.emit('game:resetStage', { stageId: stage.id, tier: saveState.highestTierCleared, quick: true });
   },
 
   startJourney: () => {
@@ -1026,6 +1039,14 @@ export function bindGameEvents(): () => void {
         const result = carry && recordLeg(state.saveState, place, carry, JOURNEY_CONFIG);
         if (result) state.commitSave(result.saveState);
         useGameStore.setState({ runEnded: { ...summary, gold: result?.gold ?? 0, commanderExp: 0 } });
+        return;
+      }
+      if (summary.quick) {
+        const { saveState, commitSave, pushToast } = useGameStore.getState();
+        if (!summary.victory) return;
+        const next = applyQuickRun(saveState, summary.gold, summary.commanderExp, PROGRESSION_CONFIG);
+        commitSave(next);
+        if (next.commander.level > saveState.commander.level) pushToast(t('commander.levelUpToast', { level: next.commander.level }), 'loot');
         return;
       }
       if (summary.stageId === TOWER_STAGE.id) return;

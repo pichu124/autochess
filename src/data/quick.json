@@ -1,0 +1,13 @@
+{
+  "mapWidth": 1240,
+  "mapHeight": 1560,
+  "camps": 3,
+  "chests": 2,
+  "shrines": 1,
+  "startingGold": 20,
+  "runExpPct": 70,
+  "goldPct": 40,
+  "foePctPerStage": -14,
+  "rewardPct": 55,
+  "variation": { "eventsPerRun": 1, "campMargin": 180 }
+}

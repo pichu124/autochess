@@ -1,7 +1,7 @@
 import { knownScenes } from './story';
 import { RARITY_ORDER } from './equipment';
 import { recordItems } from './collection';
-import { VETERAN_FIGHTS } from './features';
+import { VETERAN_FIGHTS, splitFeatures } from './features';
 import { isValidCell } from './formation';
 import type {
   MatchRecord,
@@ -47,7 +47,7 @@ export function createDefaultSaveState(nowTimestamp: number = Date.now()): SaveS
     },
     inventory: [],
     totalRunsCompleted: 0,
-    settings: { sound: true, music: true, shake: true, sharp: true, fast: false, large: false, clear: false, calm: false, lefty: false },
+    settings: { sound: true, music: true, shake: true, sharp: true, fast: false, large: false, clear: false, calm: false, lefty: false, saver: false },
     daily: { dayKey: '', progress: {}, claimed: [] },
     collection: { units: {}, items: {} },
     formation: {},
@@ -196,7 +196,7 @@ function sanitizeDuels(raw: unknown): DuelRecord[] {
   return duels;
 }
 
-const RUN_KINDS: ReadonlySet<unknown> = new Set<RunKind>(['stage', 'tower', 'challenge', 'duel']);
+const RUN_KINDS: ReadonlySet<unknown> = new Set<RunKind>(['stage', 'tower', 'challenge', 'duel', 'quick']);
 
 function sanitizeHistory(raw: unknown): RunRecord[] {
   const history: RunRecord[] = [];
@@ -299,6 +299,7 @@ export function migrateSaveState(raw: unknown, nowTimestamp: number = Date.now()
       clear: rawSettings['clear'] === true,
       calm: rawSettings['calm'] === true,
       lefty: rawSettings['lefty'] === true,
+      saver: rawSettings['saver'] === true,
     },
     daily: {
       dayKey: typeof rawDaily['dayKey'] === 'string' ? rawDaily['dayKey'] : '',
@@ -312,7 +313,7 @@ export function migrateSaveState(raw: unknown, nowTimestamp: number = Date.now()
       raw['fightsWon'] === undefined && (tutorialDone || toFiniteNonNegative(raw['highestStageCleared'], 0) > 0)
         ? VETERAN_FIGHTS
         : Math.floor(toFiniteNonNegative(raw['fightsWon'], 0)),
-    featuresSeen: sanitizeStrings(raw['featuresSeen']),
+    featuresSeen: splitFeatures(sanitizeStrings(raw['featuresSeen'])),
     paths: sanitizeTextMap(raw['paths']),
     pathPoints: sanitizeNumberMap(raw['pathPoints'], {}),
     foes: sanitizeNumberMap(raw['foes'], {}),

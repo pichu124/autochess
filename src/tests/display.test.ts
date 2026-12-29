@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { FrameGuard, pickRenderScale } from '../core/display';
+import { COMFORT_CONFIG } from '../data';
+import { migrateSaveState } from '../core/saveManager';
+import { FrameGuard, frameIntervalMs, pickRenderScale } from '../core/display';
 
 describe('pickRenderScale', () => {
   it('draws at double size on a sharp phone screen', () => {
@@ -39,5 +41,37 @@ describe('FrameGuard', () => {
     const guard = new FrameGuard(40, 3000);
     run(guard, 33, 200);
     expect(run(guard, 33, 400)).toBe(false);
+  });
+});
+
+describe('saving the battery', () => {
+  const { pace } = COMFORT_CONFIG;
+  /** Pictures drawn in a second on a 60 Hz screen, with frames that never come exactly on time. */
+  const drawn = (intervalMs: number) => {
+    let waited = 0;
+    let count = 0;
+    for (let i = 0; i < 60; i += 1) {
+      waited += 16.67 + (i % 2 ? 0.4 : -0.4);
+      if (waited >= intervalMs) {
+        count += 1;
+        waited = 0;
+      }
+    }
+    return count;
+  };
+
+  it('draws every frame unless the player asked for less', () => {
+    for (const state of ['walk', 'fight', 'wait'] as const) expect(drawn(frameIntervalMs(state, false, pace))).toBe(60);
+  });
+
+  it('draws half as much on the way, little behind a menu, and everything in a fight', () => {
+    expect(drawn(frameIntervalMs('walk', true, pace))).toBe(30);
+    expect(drawn(frameIntervalMs('fight', true, pace))).toBe(60);
+    expect(drawn(frameIntervalMs('wait', true, pace))).toBeLessThanOrEqual(12);
+  });
+
+  it('is off until chosen', () => {
+    expect(migrateSaveState({}).settings.saver).toBe(false);
+    expect(migrateSaveState({ settings: { saver: true } }).settings.saver).toBe(true);
   });
 });

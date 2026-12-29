@@ -1,5 +1,6 @@
 import { duelRecord } from '../../core/duel';
 import { inviteToDuel, inviteToMatch } from '../duelInvite';
+import { quickStage } from '../../core/quickRun';
 import { isFeatureOpen, nextNewFeature } from '../../core/features';
 import type { FeatureId } from '../../core/types';
 import { FeatureCard } from './FeatureCard';
@@ -17,6 +18,7 @@ import {
   SKILL_MAP,
   ENEMY_MAP,
   FEATURES,
+  QUICK_CONFIG,
   JOURNEY_CONFIG,
   FEEL_CONFIG,
   PROGRESSION_CONFIG,
@@ -76,12 +78,14 @@ export function HUD(): React.ReactElement {
     countClaimableAchievements(saveState, ACHIEVEMENTS);
 
   const stageId = runState?.stageId ?? 'stage_1';
-  const stage = STAGE_MAP[stageId] ?? STAGE_MAP['stage_1']!;
+  const known = STAGE_MAP[stageId] ?? STAGE_MAP['stage_1']!;
+  const quick = runState?.quick === true;
+  const stage = quick ? quickStage(known, QUICK_CONFIG) : known;
   const challenge = runState?.challenge ?? null;
   const duelBest = challenge?.duel ? duelRecord(saveState, challenge.duel) : null;
   const duelTarget = Math.max(challenge?.duel?.target ?? 0, duelBest?.target ?? 0);
   const journey = runState?.journey;
-  const nextStage = challenge || runState?.match || runState?.hunt || journey ? undefined : STAGES.find((entry) => entry.index === stage.index + 1);
+  const nextStage = challenge || runState?.match || runState?.hunt || journey || quick ? undefined : STAGES.find((entry) => entry.index === stage.index + 1);
   const latestArmy = saveState.armies[0];
   const tower = runState?.tower;
   const match = runState?.match;
@@ -93,7 +97,7 @@ export function HUD(): React.ReactElement {
   const towerCleared = (tower?.floor ?? 1) - 1;
   const tier = runState?.tier ?? 0;
   const nextTier =
-    !challenge && !runState?.match && !runState?.hunt && !journey && !nextStage && tier < getHighestSelectableTier(saveState, STAGES.length, TIER_CONFIG)
+    !challenge && !runState?.match && !runState?.hunt && !journey && !quick && !nextStage && tier < getHighestSelectableTier(saveState, STAGES.length, TIER_CONFIG)
       ? tier + 1
       : null;
   const runLevel = runState?.runLevel ?? 1;
@@ -649,7 +653,7 @@ export function HUD(): React.ReactElement {
                   : 'bg-amber-400 text-slate-950 hover:bg-amber-300'
               }`}
             >
-              {t(match ? 'army.again' : 'run.retry')}
+              {t(match ? 'army.again' : quick ? 'quick.again' : 'run.retry')}
             </button>}
             {latestArmy && !match && (
               <button

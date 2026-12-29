@@ -1,7 +1,8 @@
 import React from 'react';
+import { isFeatureOpen } from '../../core/features';
 import { getDayKey } from '../../core/quests';
 import { type TodayId, type TodayRow, todayList } from '../../core/today';
-import { CHALLENGE_CONFIG, HUNT_CONFIG, JOURNEY_CONFIG, VILLAGE_CONFIG, t } from '../../data';
+import { CHALLENGE_CONFIG, FEATURES, HUNT_CONFIG, JOURNEY_CONFIG, VILLAGE_CONFIG, t } from '../../data';
 import { useGameStore } from '../store/useGameStore';
 
 const CONFIG = { challenge: CHALLENGE_CONFIG, hunt: HUNT_CONFIG, journey: JOURNEY_CONFIG, village: VILLAGE_CONFIG };
@@ -23,7 +24,7 @@ export function TodayPanel(): React.ReactElement | null {
   const saveState = useGameStore((s) => s.saveState);
   const openMode = useGameStore((s) => s.openMode);
   const openVillage = useGameStore((s) => s.openVillage);
-  const rows = todayList(saveState, getDayKey(Date.now()), CONFIG);
+  const rows = todayList(saveState, getDayKey(Date.now()), CONFIG).filter(({ id }) => isFeatureOpen(id, saveState, FEATURES));
   if (rows.length === 0) return null;
 
   return (

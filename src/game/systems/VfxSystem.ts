@@ -47,6 +47,9 @@ const DUST = 0xb8a690;
 const GROUND_DEPTH = 12;
 const AIR_DEPTH = 50;
 
+/** How many of the sparks this device and player want. */
+const bits = (count: number): number => (look().light ? Math.ceil(count * COMFORT_CONFIG.lightBits) : count);
+
 export function hexColor(hex: string): number {
   return Phaser.Display.Color.HexStringToColor(hex).color;
 }
@@ -299,7 +302,7 @@ export class VfxSystem {
         emitting: false,
       })
       .setDepth(opts.depth ?? AIR_DEPTH + 2);
-    emitter.explode(count);
+    emitter.explode(bits(count));
     this.scene.time.delayedCall(lifeMs + 60, () => emitter.destroy());
   }
 
@@ -321,7 +324,7 @@ export class VfxSystem {
         scale: { start: (key === 'particle_dot' ? 0.9 : 0.6) * unit, end: 0 },
         tint: colors,
         frequency: spreadMs / 4,
-        quantity: Math.max(1, Math.ceil(count / 4)),
+        quantity: Math.ceil(bits(count) / 4),
         duration: spreadMs,
       })
       .setDepth(AIR_DEPTH + 1);
@@ -335,7 +338,7 @@ export class VfxSystem {
         emitZone: {
           type: 'edge',
           source: new Phaser.Geom.Circle(0, 0, radius),
-          quantity: Math.max(1, count),
+          quantity: Math.max(1, bits(count)),
         },
         moveToX: 0,
         moveToY: 0,
@@ -345,7 +348,7 @@ export class VfxSystem {
         emitting: false,
       })
       .setDepth(AIR_DEPTH);
-    emitter.explode(count);
+    emitter.explode(bits(count));
     this.scene.time.delayedCall(ms + 60, () => emitter.destroy());
   }
 
@@ -863,7 +866,7 @@ export class VfxSystem {
         scale: { start: 0.9 * unit, end: 0.6 * unit },
         tint: [color, glow, 0xffffff],
         frequency: 40,
-        quantity: Math.max(1, Math.ceil(count / 10)),
+        quantity: Math.ceil(bits(count) / 10),
         duration: 420,
       })
       .setDepth(AIR_DEPTH + 2);

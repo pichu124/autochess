@@ -15,6 +15,7 @@ export * from './secrets';
 export * from './history';
 export * from './duel';
 export * from './features';
+export * from './quickRun';
 export * from './army';
 export * from './journey';
 export * from './advice';

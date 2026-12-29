@@ -1,4 +1,6 @@
 import React, { useEffect, useState } from 'react';
+import { isFeatureOpen, nextToOpen } from '../../core/features';
+import type { FeatureId } from '../../core/types';
 import { challengeFor } from '../../core/challenge';
 import { isCloudReady } from '../cloud/cloudStore';
 import { BoardModal } from './BoardModal';
@@ -6,7 +8,7 @@ import { getDayKey } from '../../core/quests';
 import { isStageUnlocked } from '../../core/progression';
 import { getHighestSelectableTier, getTierModifiers } from '../../core/tiers';
 import { resolveModifiers, resolveStacks } from '../../core/resolve';
-import { CHALLENGE_CONFIG, ENEMY_MAP, PROGRESSION_CONFIG, STAGE_MAP, STAGES, TIER_CONFIG, TOWER_CONFIG, TOWER_STAGE, t } from '../../data';
+import { CHALLENGE_CONFIG, FEATURES, ENEMY_MAP, PROGRESSION_CONFIG, STAGE_MAP, STAGES, TIER_CONFIG, TOWER_CONFIG, TOWER_STAGE, t } from '../../data';
 import { ArmyCard } from './ArmyCard';
 import { HuntCard } from './HuntCard';
 import { JourneyCard } from './JourneyCard';
@@ -29,7 +31,6 @@ function TierPicker({ tier, maxTier, onChange }: TierPickerProps): React.ReactEl
     <section className="space-y-2 rounded-xl border border-rose-400/40 bg-[#121a2d] p-3">
       <div className="flex items-center justify-between gap-2">
         <h3 className="text-sm font-bold text-slate-50">{t('tier.title')}</h3>
-        {maxTier > 0 && (
           <div className="flex items-center gap-2">
             <button
               type="button"
@@ -55,7 +56,6 @@ function TierPicker({ tier, maxTier, onChange }: TierPickerProps): React.ReactEl
               +
             </button>
           </div>
-        )}
       </div>
 
       {tier > 0 && (
@@ -71,13 +71,7 @@ function TierPicker({ tier, maxTier, onChange }: TierPickerProps): React.ReactEl
           </li>
         </ul>
       )}
-      {maxTier === 0 ? (
-        <p className="text-[11px] text-slate-400">{t('tier.locked')}</p>
-      ) : (
-        maxTier < TIER_CONFIG.maxTier && (
-          <p className="text-[11px] text-slate-400">{t('tier.nextHint', { tier: maxTier })}</p>
-        )
-      )}
+      {maxTier < TIER_CONFIG.maxTier && <p className="text-[11px] text-slate-400">{t('tier.nextHint', { tier: maxTier })}</p>}
     </section>
   );
 }
@@ -159,12 +153,38 @@ function ChallengeCard(): React.ReactElement {
   );
 }
 
+const MODES: readonly FeatureId[] = ['quick', 'challenge', 'tower', 'friends', 'hunt', 'journey'];
+
+/** For when there are only a few minutes. */
+function QuickCard(): React.ReactElement {
+  const startQuick = useGameStore((s) => s.startQuick);
+  const unlocked = useGameStore((s) => s.saveState.highestStageCleared > 0);
+  return (
+    <div id="quick-card" className="space-y-2 rounded-xl border border-amber-300/60 bg-[#2a200c] p-3">
+      <h3 className="text-sm font-bold text-slate-50">{t('quick.title')}</h3>
+      <p className="text-[11px] leading-relaxed text-slate-200">{t('quick.hint')}</p>
+      <button
+        type="button"
+        id="btn-start-quick"
+        disabled={!unlocked}
+        onClick={startQuick}
+        className="w-full rounded-lg bg-amber-400 py-2 text-xs font-bold text-slate-950 transition enabled:hover:bg-amber-300 disabled:cursor-not-allowed disabled:bg-[#1e293b] disabled:text-slate-400"
+      >
+        {t(unlocked ? 'quick.start' : 'challenge.locked', { index: 1 })}
+      </button>
+    </div>
+  );
+}
+
 /** The campaign on one side, every other way to play on the other. */
 export function StageTab(): React.ReactElement {
   const invited = useGameStore((s) => s.duelOffer !== null || s.armyOffer !== null);
-  const inMode = useGameStore((s) => Boolean(s.runState?.challenge || s.runState?.tower || s.runState?.match || s.runState?.hunt || s.runState?.journey));
+  const inMode = useGameStore((s) => Boolean(s.runState?.challenge || s.runState?.tower || s.runState?.match || s.runState?.hunt || s.runState?.journey || s.runState?.quick));
   const modeShown = useGameStore((s) => s.modeShown);
   const [showModes, setShowModes] = useState(inMode || invited || modeShown !== null);
+  const saveState = useGameStore((s) => s.saveState);
+  const isOpen = (id: FeatureId) => isFeatureOpen(id, saveState, FEATURES);
+  const next = nextToOpen(MODES, saveState, FEATURES);
   useEffect(() => {
     if (invited) setShowModes(true);
   }, [invited]);
@@ -192,12 +212,22 @@ export function StageTab(): React.ReactElement {
       </div>
       {showModes ? (
         <>
-          <HuntCard />
-          <JourneyCard />
-          <ChallengeCard />
-          <TowerCard />
-          <DuelCard />
-          <ArmyCard />
+          <QuickCard />
+          {isOpen('hunt') && <HuntCard />}
+          {isOpen('journey') && <JourneyCard />}
+          {isOpen('challenge') && <ChallengeCard />}
+          {isOpen('tower') && <TowerCard />}
+          {(invited || isOpen('friends')) && (
+            <>
+              <DuelCard />
+              <ArmyCard />
+            </>
+          )}
+          {next && (
+            <p id="mode-next" className="rounded-xl border border-dashed border-[#334155] p-3 text-center text-xs text-slate-300">
+              {t(next.stage ? 'mode.nextStage' : 'mode.nextFights', { name: t(`feature.${next.id}.name`), index: next.stage ?? 0, fights: next.fightsLeft })}
+            </p>
+          )}
         </>
       ) : (
         <Campaign />
@@ -214,7 +244,7 @@ function Campaign(): React.ReactElement {
   // Opens on the hardest tier already beaten, which is the one most players come back to.
   const [tier, setTier] = useState(() => Math.max(currentTier, saveState.highestTierCleared));
   const currentStageId = useGameStore((s) => s.runState?.stageId);
-  const inChallenge = useGameStore((s) => Boolean(s.runState?.challenge || s.runState?.journey));
+  const inChallenge = useGameStore((s) => Boolean(s.runState?.challenge || s.runState?.journey || s.runState?.quick));
   const startStage = useGameStore((s) => s.startStage);
 
   return (
@@ -222,7 +252,7 @@ function Campaign(): React.ReactElement {
       <p className="text-[11px] text-slate-400">{t('stage.restartHint')}</p>
 
       <CommanderPicker />
-      <TierPicker tier={tier} maxTier={maxTier} onChange={setTier} />
+      {maxTier > 0 && <TierPicker tier={tier} maxTier={maxTier} onChange={setTier} />}
 
       {STAGES.map((stage) => {
         const unlocked = isStageUnlocked(stage.index, highestStageCleared);

@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import type { RunSnapshot } from '../core/types';
 import { GAME_HEIGHT, GAME_WIDTH, chooseRenderScale } from './renderScale';
+import { LIMITABLE } from './framePace';
 import { BootScene } from './scenes/BootScene';
 import { ExploreCombatScene } from './scenes/ExploreCombatScene';
 import { PerfMeter } from './systems/PerfMeter';
@@ -21,6 +22,7 @@ export function createPhaserGame(parent: HTMLElement, sharp: boolean, resume: Ru
     },
     // The drawings are larger than they appear; mipmaps keep them smooth.
     render: { mipmapFilter: 'LINEAR_MIPMAP_LINEAR' },
+    fps: LIMITABLE,
     // All sound comes from SoundSystem.
     audio: { noAudio: true },
     input: {

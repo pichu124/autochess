@@ -23,6 +23,7 @@ import goalsJson from './goals.json';
 import journeyJson from './journey.json';
 import armyJson from './army.json';
 import adviceJson from './advice.json';
+import quickJson from './quick.json';
 import featuresJson from './features.json';
 import bondsJson from './bonds.json';
 import relicsJson from './relics.json';
@@ -41,6 +42,7 @@ import type {
   AdviceConfig,
   ArmyConfig,
   JourneyConfig,
+  QuickConfig,
   ArmyLists,
   AdviceId,
   FeatureDefinition,
@@ -258,6 +260,7 @@ export const RARITY_LIST: Rarity[] = ['common', 'uncommon', 'rare', 'epic', 'leg
 export { vi, t } from './i18n';
 export type { I18nKey } from './i18n';
 
+export const QUICK_CONFIG: QuickConfig = quickJson;
 export const JOURNEY_CONFIG = journeyJson as JourneyConfig;
 export const ARMY_CONFIG: ArmyConfig = armyJson;
 /** The order is part of the codes. */

@@ -13,7 +13,7 @@ import { StageTab } from './StageTab';
 import { TalentTab } from './TalentTab';
 
 /** Tabs that open later than the camp itself. */
-const TAB_FEATURE: Partial<Record<HubTab, FeatureId>> = { stages: 'modes', quests: 'goals' };
+const TAB_FEATURE: Partial<Record<HubTab, FeatureId>> = { stages: 'quick', quests: 'goals' };
 
 const TABS: readonly HubTab[] = ['quests', 'stages', 'equipment', 'talents', 'collection'];
 

@@ -51,8 +51,8 @@ export class WeatherSystem {
         .setBlendMode(Phaser.BlendModes.ADD)
         .setDepth(LANTERN_DEPTH);
     }
-    // Moving streaks over the whole screen are the first thing to go in calm mode.
-    if (!drops || look().calm) return;
+    // Moving streaks over the whole screen are the first thing to go.
+    if (!drops || look().calm || look().light) return;
     const isMist = drops.speedY === 0;
     if (isMist) {
       paintTile(scene, MIST_KEY, (ctx, x, y, i) => {
@@ -85,7 +85,8 @@ export class WeatherSystem {
 
   update(dtSec: number, camera: Phaser.Cameras.Scene2D.Camera, holder: { x: number; y: number }): void {
     this.lantern?.setPosition(holder.x, holder.y);
-    if (!this.drops || !this.weather.drops) return;
+    this.drops?.setVisible(!look().light);
+    if (!this.drops?.visible || !this.weather.drops) return;
     const { speedX, speedY } = this.weather.drops;
     const { drops } = this;
     // Falls through the world, so walking does not drag it along.

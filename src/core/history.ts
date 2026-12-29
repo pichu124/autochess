@@ -10,7 +10,7 @@ interface RunSummary {
 }
 
 export function runRecord(
-  { commanderId, roster, tower }: Pick<RunState, 'commanderId' | 'roster'> & { tower?: { floor: number } },
+  { commanderId, roster, tower, quick }: Pick<RunState, 'commanderId' | 'roster' | 'quick'> & { tower?: { floor: number } },
   { victory, stageId, tier, campsCleared, totalCamps, challenge }: RunSummary,
   at: number,
 ): RunRecord {
@@ -21,7 +21,7 @@ export function runRecord(
   const base = { at, stageId, tier, victory, commanderId, units };
   if (tower) return { ...base, kind: 'tower', result: tower.floor - 1, total: 0 };
   if (challenge) return { ...base, kind: challenge.dayKey ? 'challenge' : 'duel', result: challenge.score, total: 0 };
-  return { ...base, kind: 'stage', result: campsCleared, total: totalCamps };
+  return { ...base, kind: quick ? 'quick' : 'stage', result: campsCleared, total: totalCamps };
 }
 
 const countUp = (counts: Record<string, number>, ids: Iterable<string>): Record<string, number> => {

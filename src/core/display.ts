@@ -1,3 +1,5 @@
+import type { PaceState } from './types';
+
 const BASE_WIDTH = 540;
 const SCALES = [1, 1.5, 2] as const;
 
@@ -14,6 +16,15 @@ export function pickRenderScale({ cssWidth, pixelRatio, sharp }: DisplayInfo): n
   const needed = (cssWidth * pixelRatio) / BASE_WIDTH;
   if (!sharp || !Number.isFinite(needed)) return 1;
   return SCALES.find((scale) => scale >= needed - 0.05) ?? 2;
+}
+
+/** Frames never come exactly on time; without some slack every third one would be waited for. */
+const SLACK_MS = 4;
+
+/** The shortest time between two pictures; 0 draws whenever the screen is ready. */
+export function frameIntervalMs(state: PaceState, saver: boolean, pace: Readonly<Record<PaceState, number>>): number {
+  const fps = saver ? pace[state] : 0;
+  return fps > 0 ? 1000 / fps - SLACK_MS : 0;
 }
 
 /** Longer gaps are a tab in the background or a loading pause, not a slow device. */

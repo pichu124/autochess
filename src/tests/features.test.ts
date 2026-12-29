@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { VETERAN_FIGHTS, isFeatureOpen, nextNewFeature, openFeatures, seeFeature } from '../core/features';
+import { VETERAN_FIGHTS, isFeatureOpen, nextNewFeature, nextToOpen, openFeatures, seeFeature } from '../core/features';
 import { createDefaultSaveState, migrateSaveState } from '../core/saveManager';
 import { FEATURES, t } from '../data';
 
@@ -42,6 +42,29 @@ describe('features open little by little', () => {
     const state = { ...save(3), tutorialDone: true, featuresSeen: ['gear'] };
     expect(migrateSaveState(JSON.parse(JSON.stringify(state)))).toMatchObject({ fightsWon: 3, featuresSeen: ['gear'] });
     expect(migrateSaveState({}).fightsWon).toBe(0);
+  });
+
+  it('opens the ways to play one after another, not all at once', () => {
+    const after = (fights: number, stage: number) => openFeatures(save(fights, stage), FEATURES);
+    const steps = [5, 7, 9, 12, 15].map((fights) => after(fights, 1).length);
+    for (let i = 1; i < steps.length; i += 1) expect(steps[i]! - steps[i - 1]!).toBeLessThanOrEqual(1);
+    expect(after(5, 1)).toContain('quick');
+    expect(after(5, 1)).not.toContain('tower');
+    expect(after(99, 1)).not.toContain('hunt');
+  });
+
+  it('keeps open what an earlier version had opened together', () => {
+    const old = migrateSaveState({ ...save(6, 1), featuresSeen: ['synergy', 'modes', 'village'] });
+    for (const id of ['quick', 'challenge', 'tower', 'friends', 'village'] as const) expect(isFeatureOpen(id, old, FEATURES), id).toBe(true);
+    expect(isFeatureOpen('hunt', old, FEATURES)).toBe(false);
+    expect(isFeatureOpen('hunt', { ...old, highestStageCleared: 2 }, FEATURES)).toBe(true);
+    expect(isFeatureOpen('journey', { ...old, highestStageCleared: 2 }, FEATURES)).toBe(true);
+  });
+
+  it('tells what comes next', () => {
+    expect(nextToOpen(['tower', 'friends'], save(10, 1), FEATURES)).toMatchObject({ id: 'tower', fightsLeft: 2, stage: null });
+    expect(nextToOpen(['hunt'], save(10, 1), FEATURES)).toMatchObject({ id: 'hunt', stage: 2 });
+    expect(nextToOpen(['tower'], save(12, 1), FEATURES)).toBeNull();
   });
 
   it('has a name and an explanation for each', () => {

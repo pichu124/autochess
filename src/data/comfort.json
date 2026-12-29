@@ -1,6 +1,8 @@
 {
   "largeZoom": 1.16,
   "calmGlow": 0.35,
+  "lightBits": 0.45,
+  "pace": { "walk": 30, "fight": 0, "wait": 12 },
   "colors": {
     "normal": { "unit": "#38bdf8", "commander": "#22c55e", "enemy": "#f87171", "boss": "#dc2626", "danger": "#ef4444", "dangerEdge": "#ef4444" },
     "clear": { "unit": "#2b8cff", "commander": "#8fd0ff", "enemy": "#ffc400", "boss": "#ff9d00", "danger": "#ff8a00", "dangerEdge": "#fff3c4" }

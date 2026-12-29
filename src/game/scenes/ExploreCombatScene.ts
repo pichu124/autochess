@@ -72,6 +72,7 @@ import {
   mergeStatModifiers,
 } from '../../core/synergy';
 import { getTierModifiers } from '../../core/tiers';
+import { quickStage } from '../../core/quickRun';
 import { buildTowerFloor, prizeGold, rollDoor, slotsAfterFloor, towerFloorReward } from '../../core/tower';
 import type {
   MutationDefinition,
@@ -143,6 +144,8 @@ import {
   RELIC_CONFIG,
   BOND_CONFIG,
   FEATURES,
+  QUICK_CONFIG,
+  COMFORT_CONFIG,
   RELIC_MAP,
   ITEM_TEMPLATE_MAP,
   ITEM_TEMPLATES,
@@ -179,10 +182,11 @@ import {
   type SoundId,
   t,
 } from '../../data';
-import { look, setLook } from '../look';
+import { setFrameInterval } from '../framePace';
+import { giveUpEffects, look, setLook } from '../look';
 import { EventBus, type GameEvents } from '../EventBus';
 import { GAME_HEIGHT, GAME_WIDTH, TEXT_RESOLUTION, applyRenderScale, getRenderScale, giveUpSharpness } from '../renderScale';
-import { FrameGuard } from '../../core/display';
+import { FrameGuard, frameIntervalMs } from '../../core/display';
 import { splitStep } from '../../core/pace';
 import { frameFight } from '../../core/fightView';
 import { RIG_TICK } from '../entities/CharacterRig';
@@ -286,6 +290,7 @@ interface SceneInitData {
   match?: SquadMatch;
   journey?: JourneyPlace;
   hunt?: HuntRun;
+  quick?: boolean;
   resume?: RunSnapshot | null;
 }
 
@@ -293,6 +298,8 @@ type Tail<T extends unknown[]> = T extends [unknown, unknown, unknown, unknown, 
 
 /** Below this the sharp picture is dropped, once per visit. */
 const MIN_SHARP_FPS = 38;
+/** Below this, without the sharp picture, part of the effects goes too. */
+const MIN_EFFECTS_FPS = 34;
 /** Keeps the Commander clear of the buttons at the bottom. */
 const CAMERA_OFFSET_Y = -35;
 /** Lets the camera go past the map, so the HUD does not hide what stands at its edges. */
@@ -353,6 +360,8 @@ export class ExploreCombatScene extends Phaser.Scene {
   private weather: WeatherDefinition = WEATHER_CONFIG.kinds[0]!;
   private weatherView: WeatherSystem | null = null;
   private challenge: (DailyChallenge & Partial<Duel>) | null = null;
+  /** Set in a run on a small map. */
+  private quick = false;
   /** Set while on the journey of the week. */
   private journey: JourneyPlace | null = null;
   /** Set while two squads fight each other. */
@@ -428,6 +437,7 @@ export class ExploreCombatScene extends Phaser.Scene {
   private worldTime = 0;
   private scenery!: WorldScenery;
   private frameGuard = new FrameGuard(MIN_SHARP_FPS, 4000);
+  private effectsGuard = new FrameGuard(MIN_EFFECTS_FPS, 4000);
   private sharp = true;
   private zoom = 1;
   private zoomTarget = 1;
@@ -460,9 +470,14 @@ export class ExploreCombatScene extends Phaser.Scene {
         : challengeFor(played.dayKey, CHALLENGE_CONFIG)
       : (data.challenge ?? null);
     this.journey = (this.resume ? this.resume.runState.journey : data.journey) ?? null;
+    this.quick = (this.resume ? this.resume.runState.quick : data.quick) === true;
     const way = this.journey && journeyFor(this.journey.weekKey, JOURNEY_CONFIG, CHALLENGE_CONFIG);
-    this.rule = way ? journeyRule(way.ruleId, JOURNEY_CONFIG) : challengeRule(this.challenge?.ruleId, CHALLENGE_CONFIG);
-    const leveled = this.challenge || way ? challengeStage(saved, CHALLENGE_CONFIG) : saved;
+    this.rule = way
+      ? journeyRule(way.ruleId, JOURNEY_CONFIG)
+      : this.quick
+        ? { id: 'quick', startingGold: QUICK_CONFIG.startingGold, goldPct: QUICK_CONFIG.goldPct }
+        : challengeRule(this.challenge?.ruleId, CHALLENGE_CONFIG);
+    const leveled = this.challenge || way ? challengeStage(saved, CHALLENGE_CONFIG) : this.quick ? quickStage(saved, QUICK_CONFIG) : saved;
     const base = this.journey
       ? { ...leveled, enemyStatScale: leveled.enemyStatScale * JOURNEY_CONFIG.legs[this.journey.leg]!.strength }
       : leveled;
@@ -471,7 +486,7 @@ export class ExploreCombatScene extends Phaser.Scene {
     const { stage, eventPoints, eliteCampId, terrain } =
       base === TOWER_STAGE || base === ARENA_STAGE || base === HUNT_STAGE
         ? { stage: base, eventPoints: [], eliteCampId: null, terrain: [] }
-        : generateRunStage(base, WORLD_EVENTS, RUN_VARIATION_CONFIG, createSeededRng(this.layoutSeed));
+        : generateRunStage(base, WORLD_EVENTS, this.quick ? { ...RUN_VARIATION_CONFIG, ...QUICK_CONFIG.variation } : RUN_VARIATION_CONFIG, createSeededRng(this.layoutSeed));
     this.stage = stage;
     this.eventPoints = eventPoints;
     this.terrainPatches = terrain;
@@ -661,8 +676,8 @@ export class ExploreCombatScene extends Phaser.Scene {
 
     // EventBus bindings
     this.unsubscribers.push(
-      EventBus.on('game:resetStage', ({ stageId, tier, challenge, match, journey, hunt }) => {
-        this.scene.restart({ stageId, tier, challenge, match, journey, hunt });
+      EventBus.on('game:resetStage', ({ stageId, tier, challenge, match, journey, hunt, quick }) => {
+        this.scene.restart({ stageId, tier, challenge, match, journey, hunt, quick });
       }),
       EventBus.on('siege:callWave', () => {
         if (this.isPaused || this.runEnded || this.bossIntro || !this.siege || this.combat.isActive) return;
@@ -742,13 +757,13 @@ export class ExploreCombatScene extends Phaser.Scene {
       stageId: this.stage.id,
       tier: this.tier,
       seed: this.layoutSeed,
-      isCampaign: !this.challenge && !this.journey && !this.isDuelGround && !this.towerFloor,
+      isCampaign: !this.challenge && !this.journey && !this.quick && !this.isDuelGround && !this.towerFloor,
     });
     if (this.resume) {
       this.resume = null;
       this.openNextDraft();
     } else if (this.rule) {
-      EventBus.emit('world:toast', { text: t(`${this.journey ? 'journey' : 'challenge'}.rule.${this.rule.id}.desc`), tone: 'warning' });
+      EventBus.emit('world:toast', { text: t(this.quick ? 'quick.toast' : `${this.journey ? 'journey' : 'challenge'}.rule.${this.rule.id}.desc`), tone: this.quick ? 'loot' : 'warning' });
     } else if (this.resolve > 0) {
       EventBus.emit('world:toast', { text: t('resolve.toast', resolveModifiers(this.resolve, PROGRESSION_CONFIG.resolve) as Record<string, number>), tone: 'heal' });
     }
@@ -788,6 +803,7 @@ export class ExploreCombatScene extends Phaser.Scene {
           ...(!this.challenge.dayKey && { duel: this.duelOf(this.challenge) }),
         },
       }),
+      ...(this.quick && { quick: true }),
       ...this.matchState(),
       ...(isTower && {
         tower: { floor: 1, bossId: null, fighting: false, bestBefore: this.saveState.towerBest, gold: 0, exp: 0 },
@@ -961,7 +977,7 @@ export class ExploreCombatScene extends Phaser.Scene {
   }
 
   private get resolve(): number {
-    if (this.challenge || this.isDuelGround || this.journey) return 0;
+    if (this.challenge || this.isDuelGround || this.journey || this.quick) return 0;
     return resolveStacks(this.saveState.losses, this.stage.id, this.tier);
   }
 
@@ -2110,9 +2126,12 @@ export class ExploreCombatScene extends Phaser.Scene {
   }
 
   update(_time: number, deltaMs: number): void {
+    const pace = this.isPaused ? 'wait' : this.combat.isActive || this.bossIntro || this.finale ? 'fight' : 'walk';
+    const interval = frameIntervalMs(pace, this.saveState.settings.saver, COMFORT_CONFIG.pace);
+    setFrameInterval(this.game, interval);
     if (this.isPaused) return;
     // Phaser smooths deltaMs, which hides a slow device; rawDelta is the real frame time.
-    if (getRenderScale() > 1 && this.frameGuard.push(this.game.loop.rawDelta)) giveUpSharpness(this.game);
+    if (interval === 0) this.easeSlowDevice(this.game.loop.rawDelta);
 
     if (!this.finale) {
       const isFast = this.saveState.settings.fast && this.combat.isActive && !this.bossIntro;
@@ -2130,6 +2149,13 @@ export class ExploreCombatScene extends Phaser.Scene {
       if (this.runEnded || this.bossIntro || this.isPaused) return;
       this.simulate(stepSec);
     }
+  }
+
+  /** The sharp picture goes first, then part of the effects. */
+  private easeSlowDevice(frameMs: number): void {
+    if (getRenderScale() > 1) {
+      if (this.frameGuard.push(frameMs)) giveUpSharpness(this.game);
+    } else if (!look().light && this.effectsGuard.push(frameMs)) giveUpEffects();
   }
 
   private simulate(dtSec: number): void {
@@ -2756,6 +2782,7 @@ export class ExploreCombatScene extends Phaser.Scene {
         tier: this.tier,
         ...this.challengeResult(false),
         ...this.journeyResult(false),
+        ...(this.quick && { quick: true }),
         ...(this.match && { match: this.match }),
         gold: this.runState.gold,
         commanderExp: 0,
@@ -2809,12 +2836,11 @@ export class ExploreCombatScene extends Phaser.Scene {
       this.dropItem(guaranteedItem, this.bossZone.x, this.bossZone.y);
       EventBus.emit('loot:pickedUp', { gold: 0, exp: 0, item: guaranteedItem });
 
-      const goldEarned = Math.round(
-        (this.runState.gold + bossDef.goldReward) * this.tierMods.rewardMult,
-      );
-      const expEarned = Math.round(bossDef.expReward * this.tierMods.rewardMult);
+      const paid = this.tierMods.rewardMult * (this.quick ? QUICK_CONFIG.rewardPct / 100 : 1);
+      const goldEarned = Math.round((this.runState.gold + bossDef.goldReward) * paid);
+      const expEarned = Math.round(bossDef.expReward * paid);
       // A challenge has its own reward and does not open stages.
-      if (!this.challenge && !this.journey) {
+      if (!this.challenge && !this.journey && !this.quick) {
         EventBus.emit('stage:completed', { stageId: this.stage.id, tier: this.tier, goldEarned, expEarned });
       }
       this.startFinale({
@@ -2823,6 +2849,7 @@ export class ExploreCombatScene extends Phaser.Scene {
         tier: this.tier,
         ...this.challengeResult(true),
         ...this.journeyResult(true),
+        ...(this.quick && { quick: true }),
         gold: goldEarned,
         commanderExp: expEarned,
         campsCleared: this.runState.clearedCampIds.length,
@@ -3328,7 +3355,7 @@ export class ExploreCombatScene extends Phaser.Scene {
     const result = addRunExp(
       this.runState.runLevel,
       this.runState.runExp,
-      amount,
+      Math.round(amount * (1 + (this.quick ? QUICK_CONFIG.runExpPct : 0) / 100)),
       PROGRESSION_CONFIG,
     );
     this.runState = { ...this.runState, runLevel: result.level, runExp: result.exp };
