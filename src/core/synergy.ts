@@ -59,7 +59,7 @@ export function calculateSynergies(
   deployedUnits: readonly UnitInstance[],
   unitDefs: Readonly<Record<string, UnitDefinition>>,
   synergyDefs: readonly SynergyDefinition[],
-  /** Added to every trait that at least one unit has. */
+  /** Added to every origin that at least one unit has. */
   extraCount = 0,
 ): SynergyStatus[] {
   const uniqueDefIds = new Set<string>();
@@ -83,7 +83,7 @@ export function calculateSynergies(
 
   return synergyDefs.map((syn) => {
     const present = traitCounts.get(syn.id) ?? 0;
-    const count = present > 0 ? present + extraCount : 0;
+    const count = present > 0 && syn.kind === 'origin' ? present + extraCount : present;
     const sortedThresholds = [...syn.thresholds].sort((a, b) => a.count - b.count);
     let activeThreshold = 0;
     let activeModifiers: StatModifier | null = null;

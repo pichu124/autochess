@@ -10,6 +10,7 @@ interface Coming<Who> {
 export class ParryWatch<Who> {
   private blows: Coming<Who>[] = [];
   private lockSec = 0;
+  private restSec = 0;
   private parried = 0;
 
   constructor(private readonly config: ParryConfig) {}
@@ -21,6 +22,7 @@ export class ParryWatch<Who> {
 
   tick(dtSec: number): void {
     this.lockSec = Math.max(0, this.lockSec - dtSec);
+    this.restSec = Math.max(0, this.restSec - dtSec);
     for (const blow of this.blows) blow.leftSec -= dtSec;
     this.blows = this.blows.filter(({ leftSec }) => leftSec > 0);
   }
@@ -28,7 +30,7 @@ export class ParryWatch<Who> {
   /** `early` costs a moment in which no tap counts, so that tapping wildly does not pay; null means nothing happened. */
   tap(): { who: Who; stunSec: number } | 'early' | null {
     const next = [...this.blows].sort((a, b) => a.leftSec - b.leftSec)[0];
-    if (!next || this.lockSec > 0) return null;
+    if (!next || this.lockSec > 0 || this.restSec > 0) return null;
     if (next.leftSec > this.config.windowSec) {
       this.lockSec = this.config.lockSec;
       return 'early';
@@ -37,11 +39,13 @@ export class ParryWatch<Who> {
     const { stunSec } = this.config;
     const stun = stunSec[Math.min(this.parried, stunSec.length - 1)]!;
     this.parried += 1;
+    this.restSec = this.config.restSec;
     return { who: next.who, stunSec: stun };
   }
 
+  /** The blows that can still be answered. */
   get coming(): Array<{ who: Who; leftSec: number; share: number; isOpen: boolean }> {
-    return this.blows.map(({ who, fullSec, leftSec }) => ({
+    return this.blows.filter(({ leftSec }) => leftSec > this.restSec).map(({ who, fullSec, leftSec }) => ({
       who,
       leftSec,
       share: 1 - leftSec / fullSec,
@@ -52,6 +56,7 @@ export class ParryWatch<Who> {
   reset(): void {
     this.blows = [];
     this.lockSec = 0;
+    this.restSec = 0;
     this.parried = 0;
   }
 }

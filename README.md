@@ -45,7 +45,7 @@ Bật một lần: Settings > Pages > Build and deployment > Source: **GitHub Ac
 - **Ra lệnh cho từng tướng:** trong trận, kéo từ một tướng tới quái để chọn mục tiêu, trận chậm lại lúc đang ngắm. Giữ tay trên tướng thì tướng lui về sau lưng Chỉ huy. Số liệu ở `src/data/orders.json`.
 - **Kết hợp nguyên tố:** hai nguyên tố chạm cùng một con quái sẽ phản ứng, ví dụ lửa với băng thành hơi nước làm quái đánh hụt. Có 6 phản ứng, tự tìm ra thì được ghi vào Sổ Tay và thưởng vàng. Số liệu ở `src/data/reactions.json`.
 - **Xưởng tạo màn:** tự xếp trại quái, rương, đền và trùm trên lưới 6×8, chơi thử, thắng một lần thì gửi được mã cho bạn bè. Mọi người chơi với sức mạnh như nhau; màn tự tạo không cho vàng hay trang bị mang về. Các món ghép ở `src/data/workshop.json` (chỉ thêm vào cuối danh sách, vì mã màn đếm theo thứ tự).
-- **Phản đòn:** vòng vàng quanh Chỉ huy khép lại là chiêu của trùm sắp giáng; chạm màn hình (hoặc phím cách) lúc vòng hóa trắng thì chiêu bị phá và trùm choáng. Chạm sớm thì phải chờ một nhịp. Số liệu ở `src/data/parry.json`.
+- **Phản đòn:** vòng vàng quanh Chỉ huy khép lại là chiêu của trùm sắp giáng; chạm màn hình (hoặc phím cách) lúc vòng hóa trắng thì chiêu bị phá và trùm choáng. Chạm sớm thì phải chờ một nhịp; phản đòn trúng thì nghỉ 9 giây mới đỡ được chiêu tiếp theo. Số liệu ở `src/data/parry.json`.
 - **Cú đánh có lực:** đòn chí mạng khựng lại một nhịp, quái bị hất văng và vỡ theo chất liệu đá, băng, gỗ, slime. Số liệu ở `src/data/impact.json`; tắt Rung thì cũng tắt khựng hình.
 - **Giọng nhân vật:** 24 tướng và 14 trùm cất tiếng khi được mua, tung chiêu, gục hoặc gầm lên. Giọng do máy tổng hợp từ `src/data/voices.json`, không có tệp âm thanh nào; tắt riêng được trong Cài đặt.
 - **Hoạt ảnh dựng từ Blender:** ba tướng đầu tiên (Thiết Vệ, Cung Thủ Rừng, Tu Sĩ Hư Không) đi, đánh, tung chiêu và ngã bằng khung hình thật (`art/blender/motion.py`, `src/game/art/baked/films`).
@@ -90,6 +90,20 @@ Lệnh thứ hai không kèm tên thì dựng lại tất cả. Thêm `--preview
 Mỗi nhân vật gồm nhiều bộ phận: `<g data-bone="armF" data-pivot="x,y">`, với `data-pivot` là khớp xoay. Phần chỉ hiện từ 2★ hoặc 3★ nằm trong `<g data-star="2">` hoặc `<g data-star="3">`. Tên bộ phận dùng được: `cloak`, `tail`, `wingB`, `wingF`, `legB`, `legF`, `body`, `head`, `jaw`, `armB`, `armF`, `orb`.
 
 Game tự chọn độ nét theo màn hình và tự hạ xuống nếu máy yếu. Người chơi tắt được bằng "Nét cao" trong Doanh Trại.
+
+## Cân bằng tự động
+
+Máy tự chơi hàng nghìn trận với đội 5 tướng và 3 di vật ngẫu nhiên, rồi tính xem từng tướng, di vật và cặp đôi góp thêm bao nhiêu vào kết quả:
+
+```bash
+npm i --no-save playwright
+```
+
+```bash
+node tools/balance/lab.mjs --sec 300 --foes 26
+```
+
+Chỉ số là điểm trên thang 100 (100 là thắng không mất máu). So các tướng cùng giá với nhau, và chỉ chỉnh khi chênh lệch lớn hơn hẳn sai số ghi bên cạnh. Di vật cho vàng, thêm ô ra trận hoặc tác động lên Chỉ huy không đo được bằng cách này.
 
 ## Build APK Android
 

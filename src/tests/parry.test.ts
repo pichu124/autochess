@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { ParryWatch } from '../core/parry';
 import { PARRY_CONFIG } from '../data';
 
-const config = { windowSec: 0.3, lockSec: 1, stunSec: [2, 1.5, 1], hintBelowWins: 9 };
+const config = { windowSec: 0.3, lockSec: 1, stunSec: [2, 1.5, 1], restSec: 0, hintBelowWins: 9 };
 const watch = () => new ParryWatch<string>(config);
 
 describe('ParryWatch', () => {
@@ -57,6 +57,19 @@ describe('ParryWatch', () => {
     parry.reset();
     parry.open('boss', 0.1);
     expect(parry.tap()).toMatchObject({ stunSec: 2 });
+  });
+
+  it('rests after a parry: what lands meanwhile cannot be answered, and shows no ring', () => {
+    const parry = new ParryWatch<string>({ ...config, restSec: 5 });
+    parry.open('boss', 0.1);
+    parry.tap();
+    parry.open('during', 4.9);
+    parry.open('after', 6);
+    expect(parry.coming.map(({ who }) => who)).toEqual(['after']);
+    parry.tick(4.8);
+    expect(parry.tap()).toBeNull();
+    parry.tick(1);
+    expect(parry.tap()).toMatchObject({ who: 'after' });
   });
 
   it('tells how far along each coming blow is', () => {

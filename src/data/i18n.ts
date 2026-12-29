@@ -590,7 +590,7 @@ export const vi = {
   'relic.winter_crown.name': 'Vương Miện Mùa Đông',
   'relic.winter_crown.desc': 'Quái đang bị choáng hoặc đóng băng nhận thêm 60% sát thương.',
   'relic.twin_banner.name': 'Cờ Song Sinh',
-  'relic.twin_banner.desc': 'Mỗi hệ tộc và nghề đang có quân được tính thêm 1 quân.',
+  'relic.twin_banner.desc': 'Mỗi hệ tộc đang có quân được tính thêm 1 quân.',
   'relic.mana_flask.name': 'Bình Mana Tràn',
   'relic.mana_flask.desc': 'Cả đội vào trận có sẵn 60% mana.',
   'relic.phoenix_feather.name': 'Lông Phượng Hoàng',

@@ -70,7 +70,7 @@
         "nameKey": "unit.bark_guardian.ult.name",
         "descriptionKey": "unit.bark_guardian.ult.desc",
         "effect": "aoe_heal",
-        "powerMultiplier": 1.6,
+        "powerMultiplier": 1.2,
         "radius": 130,
         "durationSec": 2.0,
         "mastery": {
@@ -144,7 +144,7 @@
         "phap_su"
       ],
       "baseStats": {
-        "hp": 390,
+        "hp": 460,
         "atk": 56,
         "def": 12,
         "attackSpeed": 0.8,
@@ -160,7 +160,7 @@
         "nameKey": "unit.void_acolyte.ult.name",
         "descriptionKey": "unit.void_acolyte.ult.desc",
         "effect": "void_burst",
-        "powerMultiplier": 2.5,
+        "powerMultiplier": 3.1,
         "radius": 100,
         "mastery": {
           "nameKey": "unit.void_acolyte.mastery.name",
@@ -296,9 +296,9 @@
         "phap_su"
       ],
       "baseStats": {
-        "hp": 960,
-        "atk": 64,
-        "def": 42,
+        "hp": 900,
+        "atk": 56,
+        "def": 37,
         "attackSpeed": 0.65,
         "range": 72,
         "moveSpeed": 110,
@@ -312,7 +312,7 @@
         "nameKey": "unit.moss_colossus.ult.name",
         "descriptionKey": "unit.moss_colossus.ult.desc",
         "effect": "aoe_heal",
-        "powerMultiplier": 2.2,
+        "powerMultiplier": 1.65,
         "radius": 150,
         "durationSec": 2.5,
         "mastery": {
@@ -395,9 +395,9 @@
         "sat_thu"
       ],
       "baseStats": {
-        "hp": 430,
+        "hp": 560,
         "atk": 60,
-        "def": 14,
+        "def": 20,
         "attackSpeed": 0.98,
         "range": 62,
         "moveSpeed": 185,
@@ -412,7 +412,7 @@
         "nameKey": "unit.frost_fox.ult.name",
         "descriptionKey": "unit.frost_fox.ult.desc",
         "effect": "assassinate",
-        "powerMultiplier": 2.6,
+        "powerMultiplier": 3.0,
         "radius": 70,
         "count": 1,
         "mastery": {
@@ -487,9 +487,9 @@
         "sat_thu"
       ],
       "baseStats": {
-        "hp": 500,
+        "hp": 640,
         "atk": 74,
-        "def": 18,
+        "def": 24,
         "attackSpeed": 1.05,
         "range": 62,
         "moveSpeed": 190,
@@ -503,7 +503,7 @@
         "nameKey": "unit.shadow_stalker.ult.name",
         "descriptionKey": "unit.shadow_stalker.ult.desc",
         "effect": "assassinate",
-        "powerMultiplier": 1.9,
+        "powerMultiplier": 2.1,
         "radius": 70,
         "count": 3,
         "mastery": {
@@ -534,7 +534,7 @@
         "trieu_hoi"
       ],
       "baseStats": {
-        "hp": 620,
+        "hp": 560,
         "atk": 56,
         "def": 28,
         "attackSpeed": 0.7,
@@ -582,7 +582,7 @@
         "trieu_hoi"
       ],
       "baseStats": {
-        "hp": 560,
+        "hp": 630,
         "atk": 80,
         "def": 18,
         "attackSpeed": 0.78,
@@ -599,7 +599,7 @@
         "descriptionKey": "unit.frost_oracle.ult.desc",
         "effect": "freeze_nova",
         "element": "ice",
-        "powerMultiplier": 2.3,
+        "powerMultiplier": 2.6,
         "radius": 125,
         "durationSec": 1.8,
         "mastery": {
@@ -646,7 +646,7 @@
         "descriptionKey": "unit.ice_bear.ult.desc",
         "effect": "freeze_nova",
         "element": "ice",
-        "powerMultiplier": 2.0,
+        "powerMultiplier": 2.4,
         "radius": 105,
         "durationSec": 1.4,
         "mastery": {
@@ -681,9 +681,9 @@
         "sat_thu"
       ],
       "baseStats": {
-        "hp": 510,
+        "hp": 610,
         "atk": 70,
-        "def": 18,
+        "def": 22,
         "attackSpeed": 1.02,
         "range": 62,
         "moveSpeed": 188,
@@ -777,9 +777,9 @@
         "sat_thu"
       ],
       "baseStats": {
-        "hp": 700,
+        "hp": 900,
         "atk": 94,
-        "def": 26,
+        "def": 33,
         "attackSpeed": 1.0,
         "range": 64,
         "moveSpeed": 180,
@@ -793,7 +793,7 @@
         "nameKey": "unit.steel_duelist.ult.name",
         "descriptionKey": "unit.steel_duelist.ult.desc",
         "effect": "assassinate",
-        "powerMultiplier": 3.6,
+        "powerMultiplier": 4.6,
         "radius": 70,
         "count": 1,
         "prey": "strongest",
@@ -1031,9 +1031,9 @@
         "sat_thu"
       ],
       "baseStats": {
-        "hp": 490,
+        "hp": 630,
         "atk": 72,
-        "def": 17,
+        "def": 23,
         "attackSpeed": 1.08,
         "range": 62,
         "moveSpeed": 186,
@@ -1048,7 +1048,7 @@
         "descriptionKey": "unit.flame_dancer.ult.desc",
         "element": "fire",
         "effect": "assassinate",
-        "powerMultiplier": 1.6,
+        "powerMultiplier": 1.8,
         "radius": 70,
         "count": 2,
         "ignitePct": 160,
@@ -1081,8 +1081,8 @@
         "trieu_hoi"
       ],
       "baseStats": {
-        "hp": 840,
-        "atk": 70,
+        "hp": 780,
+        "atk": 65,
         "def": 36,
         "attackSpeed": 0.7,
         "range": 66,
@@ -1135,7 +1135,7 @@
         "phap_su"
       ],
       "baseStats": {
-        "hp": 780,
+        "hp": 870,
         "atk": 96,
         "def": 26,
         "attackSpeed": 0.82,
@@ -1152,7 +1152,7 @@
         "descriptionKey": "unit.phoenix.ult.desc",
         "element": "fire",
         "effect": "void_burst",
-        "powerMultiplier": 2.7,
+        "powerMultiplier": 3.0,
         "radius": 140,
         "ignitePct": 260,
         "mastery": {
@@ -1221,7 +1221,7 @@
       "id": "frost_turret",
       "nameKey": "summon.frost_turret.name",
       "hpPct": 60,
-      "atkPct": 95,
+      "atkPct": 80,
       "def": 20,
       "attackSpeed": 0.85,
       "range": 240,
@@ -1276,7 +1276,7 @@
       "id": "fire_sprite",
       "nameKey": "summon.fire_sprite.name",
       "hpPct": 40,
-      "atkPct": 85,
+      "atkPct": 75,
       "def": 10,
       "attackSpeed": 1.0,
       "range": 60,

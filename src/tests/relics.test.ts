@@ -117,11 +117,11 @@ describe('relic rules', () => {
     expect(damageTakenMult(rules({ takenPct: 25 }), 0, RELIC_CONFIG)).toBeCloseTo(1.25);
   });
 
-  it('count one more unit for clans that are already present', () => {
+  it('count one more unit for origins that are already present, and leave the classes alone', () => {
     const roster: UnitInstance[] = [{ instanceId: 'a', definitionId: 'iron_vanguard', star: 1, deployed: true }];
     const plain = calculateSynergies(roster, UNIT_MAP, SYNERGIES);
     const boosted = calculateSynergies(roster, UNIT_MAP, SYNERGIES, 1);
-    for (const [i, status] of plain.entries()) expect(boosted[i]!.count).toBe(status.count > 0 ? status.count + 1 : 0);
+    for (const [i, status] of plain.entries()) expect(boosted[i]!.count).toBe(status.count > 0 && SYNERGIES[i]!.kind === 'origin' ? status.count + 1 : status.count);
     expect(boosted.some((status) => status.activeThreshold > 0)).toBe(true);
   });
 });

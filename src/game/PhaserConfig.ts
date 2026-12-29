@@ -33,6 +33,8 @@ export function createPhaserGame(parent: HTMLElement, sharp: boolean, resume: Ru
   };
 
   const game = new Phaser.Game(config);
+  // The balance lab (tools/balance) steps the game by hand.
+  if (import.meta.env.DEV) Object.assign(window, { __g: game });
   const meter = new PerfMeter(game);
   game.events.once(Phaser.Core.Events.DESTROY, () => meter.destroy());
   return game;

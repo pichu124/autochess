@@ -1726,7 +1726,7 @@
       "boss": {"id": "s8_boss", "archetypeId": "boss_ancient_dragon", "x": 816, "y": 330, "aggroRadius": 240, "goldReward": 480, "expReward": 720, "guaranteedRarityMin": "epic"},
       "themeColor": "#a8412c",
       "fogColor": "#1c0b10",
-      "enemyStatScale": 1.55,
+      "enemyStatScale": 1.85,
       "campRamp": [0.72, 1.28],
       "bossStatMult": 0.72,
       "elite": {"archetypeId": "gold_champion", "chancePct": 40}

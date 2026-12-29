@@ -2869,6 +2869,8 @@ export interface ParryConfig {
   windowSec: number;
   /** How long taps count for nothing after one that came too early. */
   lockSec: number;
+  /** How long after a parry the next one can be. */
+  restSec: number;
   /** Stun for the first, second and later parries of a fight. */
   stunSec: number[];
   /** Players with fewer won fights are told about parrying before a boss. */
