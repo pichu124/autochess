@@ -522,6 +522,8 @@ export interface EnhanceConfig {
   baseGoldCost: number;
   costPerLevel: number;
   statBonusPerLevelPct: number;
+  /** Off the price, thanks to the forge of the village. */
+  discountPct?: number;
 }
 
 export interface FusionConfig {
@@ -1882,6 +1884,8 @@ export interface SaveState {
   pathPoints: Record<string, number>;
   /** How often each kind of foe was beaten. */
   foes: Record<string, number>;
+  /** Size of each house of the village. */
+  village: Record<string, number>;
   /** Scenes of the story already told. */
   storySeen: string[];
   /** Codes of the squads of past runs, the newest first. */
@@ -1997,6 +2001,35 @@ export interface TacticSpot {
   y: number;
 }
 
+export type VillageEffect = 'enhanceDiscountPct' | 'commanderHpPct' | 'expPct' | 'idleHours';
+
+export interface VillageHouse {
+  id: string;
+  /** Where its foot stands, in percent of the picture. */
+  x: number;
+  y: number;
+  /** Price, freed bosses needed and value of the effect, for each size. */
+  costs: number[];
+  needs: number[];
+  effect: VillageEffect;
+  values: number[];
+}
+
+/** A freed boss: the one of a stage, or the hidden one of a stage. */
+export interface VillageResident {
+  id: string;
+  stage?: number;
+  secret?: number;
+  x: number;
+  y: number;
+  size: number;
+}
+
+export interface VillageConfig {
+  houses: VillageHouse[];
+  residents: VillageResident[];
+}
+
 export interface TacticsConfig {
   gap: number;
   margin: number;
@@ -2059,7 +2092,7 @@ export interface ArmyConfig {
   volleyTargets: number;
 }
 
-export type FeatureId = 'synergy' | 'gear' | 'relics' | 'hub' | 'goals' | 'modes';
+export type FeatureId = 'synergy' | 'gear' | 'relics' | 'hub' | 'goals' | 'modes' | 'village';
 
 /** A part of the game new players meet a little later. */
 export interface FeatureDefinition {

@@ -55,7 +55,8 @@ export function computeItemStats(
 }
 
 export function getEnhanceCost(item: ItemInstance, enhanceConfig: EnhanceConfig): number {
-  return enhanceConfig.baseGoldCost + item.enhanceLevel * enhanceConfig.costPerLevel;
+  const { baseGoldCost, costPerLevel, discountPct = 0 } = enhanceConfig;
+  return Math.round((baseGoldCost + item.enhanceLevel * costPerLevel) * (1 - discountPct / 100));
 }
 
 export interface EnhanceItemResult {

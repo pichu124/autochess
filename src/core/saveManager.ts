@@ -56,6 +56,7 @@ export function createDefaultSaveState(nowTimestamp: number = Date.now()): SaveS
     paths: {},
     pathPoints: {},
     foes: {},
+    village: {},
     storySeen: [],
     armies: [],
     matches: [],
@@ -305,6 +306,7 @@ export function migrateSaveState(raw: unknown, nowTimestamp: number = Date.now()
     paths: sanitizeTextMap(raw['paths']),
     pathPoints: sanitizeNumberMap(raw['pathPoints'], {}),
     foes: sanitizeNumberMap(raw['foes'], {}),
+    village: sanitizeNumberMap(raw['village'], {}),
     storySeen:
       raw['storySeen'] === undefined
         ? knownScenes(Math.floor(toFiniteNonNegative(raw['highestStageCleared'], 0)))

@@ -1,0 +1,20 @@
+{
+  "houses": [
+    { "id": "forge", "x": 20, "y": 55, "costs": [250, 900, 2400], "needs": [1, 2, 4], "effect": "enhanceDiscountPct", "values": [10, 20, 30] },
+    { "id": "garden", "x": 80, "y": 55, "costs": [250, 900, 2400], "needs": [1, 2, 4], "effect": "commanderHpPct", "values": [5, 10, 15] },
+    { "id": "yard", "x": 20, "y": 82, "costs": [300, 1000, 2600], "needs": [1, 3, 5], "effect": "expPct", "values": [8, 16, 24] },
+    { "id": "store", "x": 80, "y": 82, "costs": [300, 1000, 2600], "needs": [1, 3, 5], "effect": "idleHours", "values": [2, 4, 6] }
+  ],
+  "residents": [
+    { "id": "boss_mist_treant", "stage": 1, "x": 33, "y": 41, "size": 21 },
+    { "id": "boss_ruin_warden", "stage": 2, "x": 66, "y": 34, "size": 21 },
+    { "id": "boss_crystal_dragon", "stage": 3, "x": 50, "y": 62, "size": 22 },
+    { "id": "boss_frost_giant", "stage": 4, "x": 80, "y": 26, "size": 22 },
+    { "id": "boss_storm_lord", "stage": 5, "x": 50, "y": 45, "size": 21 },
+    { "id": "boss_mushroom_king", "secret": 1, "x": 17, "y": 30, "size": 18 },
+    { "id": "boss_mimic_king", "secret": 2, "x": 64, "y": 72, "size": 17 },
+    { "id": "boss_shade_knight", "secret": 3, "x": 36, "y": 74, "size": 18 },
+    { "id": "boss_snow_owl", "secret": 4, "x": 27, "y": 17, "size": 17 },
+    { "id": "boss_sun_lion", "secret": 5, "x": 50, "y": 95, "size": 19 }
+  ]
+}

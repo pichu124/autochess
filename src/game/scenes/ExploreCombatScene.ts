@@ -40,6 +40,7 @@ import { outfitOf } from '../../core/outfits';
 import { commanderOf } from '../../core/commanders';
 import { openSteps } from '../../core/paths';
 import { twistSkill, twistsFor } from '../../core/skillTwists';
+import { villageEffects } from '../../core/village';
 import { placeTactics } from '../../core/tactics';
 import { NO_RUN_EFFECTS, collectRunEffects } from '../../core/runEffects';
 import { chooseEvolution, evolutionOf, nextToEvolve, unitEffects, unitModifiers } from '../../core/evolution';
@@ -150,6 +151,7 @@ import {
   BESTIARY_CONFIG,
   PATH_CONFIG,
   TACTICS_CONFIG,
+  VILLAGE_CONFIG,
   ARMY_LISTS,
   SYNERGIES,
   TIER_CONFIG,
@@ -901,7 +903,7 @@ export class ExploreCombatScene extends Phaser.Scene {
   private computeCommanderStats(): CommanderEffectiveStats {
     return computeCommanderEffectiveStats(
       COMMANDER_BASE_STATS,
-      [...this.getMetaModifiers(COMMANDER_TARGET_ID), ...this.pathSteps.flatMap(({ commander }) => commander ?? [])],
+      [...this.getMetaModifiers(COMMANDER_TARGET_ID), ...(this.isFair ? [] : [{ hpPct: villageEffects(this.saveState, VILLAGE_CONFIG).commanderHpPct }]), ...this.pathSteps.flatMap(({ commander }) => commander ?? [])],
     );
   }
 

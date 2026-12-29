@@ -17,6 +17,7 @@ import secrets_of_stages as hidden
 import squad
 import tales
 import trinkets
+import village
 import warden
 
 UNIT_STARS = (1, 2, 3)
@@ -228,6 +229,7 @@ PICTURES = {
     **sky.ITEMS,
     **story.PICTURES,
     **tactics.PICTURES,
+    **village.PICTURES,
     "prop_forest_tree": scenery.pine,
     "prop_forest_oak": scenery.oak,
     "prop_forest_bush": scenery.bush,

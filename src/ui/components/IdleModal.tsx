@@ -1,6 +1,9 @@
 import React from 'react';
-import { IDLE_CONFIG, ITEM_RARITIES, ITEM_TEMPLATE_MAP, t } from '../../data';
+import { residents, withVillage } from '../../core/village';
+import { ENEMY_MAP, ENHANCE_CONFIG, IDLE_CONFIG, VILLAGE_CONFIG, ITEM_RARITIES, ITEM_TEMPLATE_MAP, t } from '../../data';
 import { useGameStore } from '../store/useGameStore';
+import { SpriteArt } from './SpriteArt';
+import { VillageView } from './VillageScreen';
 
 function formatDuration(totalMinutes: number): string {
   const hours = Math.floor(totalMinutes / 60);
@@ -13,8 +16,14 @@ function formatDuration(totalMinutes: number): string {
 export function IdleModal(): React.ReactElement | null {
   const preview = useGameStore((s) => s.idlePreview);
   const claimIdle = useGameStore((s) => s.claimIdle);
+  const saveState = useGameStore((s) => s.saveState);
 
   if (!preview) return null;
+
+  const people = residents(saveState, VILLAGE_CONFIG);
+  // A different friend tells about it each time.
+  const host = people[preview.gold % Math.max(1, people.length)];
+  const { maxHours } = withVillage(saveState, VILLAGE_CONFIG, ENHANCE_CONFIG, IDLE_CONFIG).idle;
 
   const rewards = [
     { label: t('idle.gold'), value: preview.gold, color: 'text-amber-300' },
@@ -32,19 +41,31 @@ export function IdleModal(): React.ReactElement | null {
       >
         <div className="text-center">
           <h2 id="idle-title" className="text-lg font-extrabold text-amber-300">
-            {t('idle.title')}
+            {t(host ? 'idle.village' : 'idle.title')}
           </h2>
           <p className="mt-1 text-xs text-slate-300">
             {t('idle.away', { time: formatDuration(preview.clampedMinutes) })}
           </p>
           {preview.elapsedMinutes > preview.clampedMinutes && (
             <p className="mt-0.5 text-[11px] text-slate-400">
-              {t('idle.capped', { hours: IDLE_CONFIG.maxHours })}
+              {t('idle.capped', { hours: maxHours })}
             </p>
           )}
         </div>
 
-        <div className="grid grid-cols-3 gap-2 rounded-xl border border-[#24324f] bg-[#162038] p-3 text-center">
+        {host && (
+          <div id="idle-village" className="relative h-[170px] shrink-0 overflow-hidden rounded-xl border-2 border-[#24324f]">
+            <div className="absolute inset-x-0 top-[-105px]">
+              <VillageView />
+            </div>
+            <div className="absolute inset-x-0 bottom-0 z-[210] flex items-end gap-1 bg-gradient-to-t from-[#0b101d] via-[#0b101d]/85 to-transparent px-2 pb-2 pt-8">
+              <SpriteArt artKey={`enemy_${host.id}`} color={ENEMY_MAP[host.id]!.color} className="h-14 w-14 shrink-0" />
+              <p className="text-xs font-semibold leading-snug text-amber-50">{t(`village.${host.id}.away`)}</p>
+            </div>
+          </div>
+        )}
+
+        <div className="grid shrink-0 grid-cols-3 gap-2 rounded-xl border border-[#24324f] bg-[#162038] p-3 text-center">
           {rewards.map((reward) => (
             <div key={reward.label}>
               <div className="text-[10px] text-slate-400">{reward.label}</div>

@@ -4,5 +4,6 @@
   { "id": "relics", "fights": 3, "stage": 0 },
   { "id": "hub", "fights": 4, "stage": 0 },
   { "id": "goals", "fights": 0, "stage": 1 },
-  { "id": "modes", "fights": 0, "stage": 1 }
+  { "id": "modes", "fights": 0, "stage": 1 },
+  { "id": "village", "fights": 0, "stage": 1 }
 ]

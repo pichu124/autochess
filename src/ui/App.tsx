@@ -15,6 +15,7 @@ import { PhaserGameHost } from './components/PhaserGameHost';
 import { QuickInventoryPanel } from './components/QuickInventoryPanel';
 import { StoryModal } from './components/StoryModal';
 import { ScoutModal } from './components/ScoutModal';
+import { VillageScreen } from './components/VillageScreen';
 import { SettingsPanel } from './components/SettingsPanel';
 import { ShopDrawer } from './components/ShopDrawer';
 import { SynergyPanel } from './components/SynergyPanel';
@@ -69,6 +70,7 @@ export function App(): React.ReactElement {
         <ScoutModal />
         <FightReportModal />
         <HubModal />
+        <VillageScreen />
         <SettingsPanel />
         <StoryModal />
         <ResumeModal />

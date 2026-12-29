@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { withVillage } from '../../core/village';
 import {
   COMMANDER_TARGET_ID,
   computeItemStats,
@@ -8,7 +9,7 @@ import {
   RARITY_ORDER,
 } from '../../core/equipment';
 import type { EquipmentSlot, ItemInstance } from '../../core/types';
-import { ENHANCE_CONFIG, ITEM_RARITIES, ITEM_TEMPLATE_MAP, UNIT_MAP, t } from '../../data';
+import { ENHANCE_CONFIG, IDLE_CONFIG, VILLAGE_CONFIG, ITEM_RARITIES, ITEM_TEMPLATE_MAP, UNIT_MAP, t } from '../../data';
 import { formatStatBadges } from '../formatStats';
 import { useGameStore } from '../store/useGameStore';
 
@@ -188,11 +189,13 @@ interface SelectedItemActionsProps {
 
 function SelectedItemActions(props: SelectedItemActionsProps): React.ReactElement {
   const { item, inventory, gold, targetId, targetName } = props;
+  const village = useGameStore((s) => s.saveState.village);
+  const prices = withVillage({ village }, VILLAGE_CONFIG, ENHANCE_CONFIG, IDLE_CONFIG).enhance;
   const template = ITEM_TEMPLATE_MAP[item.templateId];
   const badges = template
     ? formatStatBadges(computeItemStats(item, template, ITEM_RARITIES, ENHANCE_CONFIG))
     : [];
-  const cost = getEnhanceCost(item, ENHANCE_CONFIG);
+  const cost = getEnhanceCost(item, prices);
   const enhanceMaxed = item.enhanceLevel >= ENHANCE_CONFIG.maxLevel;
   const freeCopies = inventory.filter(
     (entry) =>

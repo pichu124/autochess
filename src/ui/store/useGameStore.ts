@@ -19,6 +19,7 @@ import {
   transferEquipmentOnMerge,
   unequipItem,
 } from '../../core/equipment';
+import { build, houseLevel, withVillage } from '../../core/village';
 import { calculateIdleRewards, claimIdleRewards } from '../../core/idle';
 import { applyStageCompletion, isStageUnlocked, upgradePassiveTalent } from '../../core/progression';
 import { LocalStorageSaveAdapter } from '../../core/saveManager';
@@ -78,6 +79,7 @@ import {
   STAGE_MAP,
   STORY,
   TOWER_CONFIG,
+  VILLAGE_CONFIG,
   TOWER_STAGE,
   ARENA_STAGE,
   JOURNEY_CONFIG,
@@ -161,6 +163,7 @@ interface GameStoreState {
   draftOptions: DraftOption[] | null;
   relicOptions: string[] | null;
   settingsOpen: boolean;
+  villageOpen: boolean;
   setSettingsOpen: (open: boolean) => void;
   /** Plays the same thing again from the start. */
   restartRun: () => void;
@@ -194,6 +197,9 @@ interface GameStoreState {
   knowEverything: () => void;
   openHub: (tab: HubTab, itemId?: string) => void;
   closeHub: () => void;
+  openVillage: () => void;
+  closeVillage: () => void;
+  buildHouse: (houseId: string) => void;
   selectItem: (itemId: string | null) => void;
   equipInventoryItem: (itemId: string, targetId: string) => void;
   unequipInventoryItem: (itemId: string) => void;
@@ -300,6 +306,7 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
   evolving: null,
   story: null,
   settingsOpen: false,
+  villageOpen: false,
   activeEventId: null,
   scout: null,
   bossIntro: null,
@@ -364,6 +371,17 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
 
   closeHub: () => set({ hubTab: null, selectedItemId: null }),
 
+  openVillage: () => set({ villageOpen: true }),
+  closeVillage: () => set({ villageOpen: false }),
+
+  buildHouse: (houseId) => {
+    const { saveState, commitSave, pushToast } = get();
+    const next = build(saveState, houseId, VILLAGE_CONFIG);
+    if (next === saveState) return;
+    commitSave(next);
+    pushToast(t('village.built', { name: t(`village.house.${houseId}.name`), level: houseLevel(next, houseId) }), 'loot');
+  },
+
   selectItem: (itemId) => set({ selectedItemId: itemId }),
 
   equipInventoryItem: (itemId, targetId) => {
@@ -381,7 +399,7 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
     const { saveState, commitSave } = get();
     const target = saveState.inventory.find((entry) => entry.instanceId === itemId);
     if (!target) return;
-    const result = enhanceItem(target, saveState.commander.gold, ENHANCE_CONFIG);
+    const result = enhanceItem(target, saveState.commander.gold, withVillage(saveState, VILLAGE_CONFIG, ENHANCE_CONFIG, IDLE_CONFIG).enhance);
     if (!result.ok) return;
     commitSave({
       ...saveState,
@@ -606,7 +624,7 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
       saveState.lastActiveTimestamp,
       Date.now(),
       getIdleStageIndex(saveState, IDLE_CONFIG),
-      IDLE_CONFIG,
+      withVillage(saveState, VILLAGE_CONFIG, ENHANCE_CONFIG, IDLE_CONFIG).idle,
       ITEM_TEMPLATES,
       ITEM_RARITIES,
       nextIdleItemId,
@@ -699,6 +717,10 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
       set({ settingsOpen: false });
       return true;
     }
+    if (state.villageOpen) {
+      state.closeVillage();
+      return true;
+    }
     if (state.draftOptions || state.relicOptions || state.evolving) return true;
     if (state.activeEventId) {
       const wayOut = WORLD_EVENT_MAP[state.activeEventId]?.choices.find((choice) => choice.leaves);
@@ -756,7 +778,7 @@ export function bindGameEvents(): () => void {
   const teach = (signal: TutorialSignal) => useGameStore.getState().signalTutorial(signal);
 
   const isPaused = (state: GameStoreState) =>
-    state.hubTab !== null || state.idlePreview !== null || state.resumeOffer !== null || state.formationOpen || state.reportOpen || state.scout !== null || state.story !== null || state.settingsOpen;
+    state.hubTab !== null || state.idlePreview !== null || state.resumeOffer !== null || state.formationOpen || state.reportOpen || state.scout !== null || state.story !== null || state.settingsOpen || state.villageOpen;
   /** Whatever has not been told yet. */
   const tell = (stageId: string, when: 'start' | 'end') => {
     const { saveState, tellStory } = useGameStore.getState();

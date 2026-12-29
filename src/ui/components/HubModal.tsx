@@ -1,10 +1,12 @@
 import React from 'react';
 import { countClaimableAchievements } from '../../core/achievements';
 import { isFeatureOpen } from '../../core/features';
+import { canBuild, residents } from '../../core/village';
 import type { FeatureId } from '../../core/types';
 import { getCommanderExpForNextLevel } from '../../core/progression';
 import { countClaimableQuests } from '../../core/quests';
-import { ACHIEVEMENTS, FEATURES, PROGRESSION_CONFIG, QUEST_CONFIG, t } from '../../data';
+import { ACHIEVEMENTS, FEATURES, PROGRESSION_CONFIG, QUEST_CONFIG, VILLAGE_CONFIG, t } from '../../data';
+import { bakedUrl } from '../../game/art/baked';
 import { type HubTab, useGameStore } from '../store/useGameStore';
 import { CollectionTab } from './CollectionTab';
 import { EquipmentTab } from './EquipmentTab';
@@ -25,6 +27,7 @@ export function HubModal(): React.ReactElement | null {
   const { commander } = saveState;
   const claimable = useGameStore((s) => countClaimableQuests(s.saveState.daily, QUEST_CONFIG));
   const goals = useGameStore((s) => countClaimableAchievements(s.saveState, ACHIEVEMENTS));
+  const openVillage = useGameStore((s) => s.openVillage);
   const setSettingsOpen = useGameStore((s) => s.setSettingsOpen);
 
   if (!hubTab) return null;
@@ -85,6 +88,26 @@ export function HubModal(): React.ReactElement | null {
           </p>
         </div>
       </div>
+
+      {isFeatureOpen('village', saveState, FEATURES) && (
+        <button
+          type="button"
+          id="btn-open-village"
+          onClick={openVillage}
+          className="relative flex h-14 shrink-0 items-center gap-2 overflow-hidden rounded-xl border-2 border-emerald-400/60 text-left"
+        >
+          <img src={bakedUrl('village_land') ?? ''} alt="" className="absolute inset-0 h-full w-full object-cover object-[50%_36%]" />
+          <span className="absolute inset-0 bg-gradient-to-r from-[#06281a]/95 via-[#06281a]/75 to-transparent" />
+          <span className="relative px-3">
+            <span className="block text-sm font-extrabold text-emerald-100">{t('village.open')}</span>
+            <span className="block text-[11px] text-slate-200">
+              {VILLAGE_CONFIG.houses.some(({ id }) => canBuild(saveState, id, VILLAGE_CONFIG) === 'ready')
+                ? t('village.canBuild')
+                : t('village.openHint', { count: residents(saveState, VILLAGE_CONFIG).length })}
+            </span>
+          </span>
+        </button>
+      )}
 
       <div className="grid gap-1" style={{ gridTemplateColumns: `repeat(${tabs.length}, minmax(0, 1fr))` }}>
         {tabs.map((tab) => (
