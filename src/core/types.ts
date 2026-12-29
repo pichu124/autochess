@@ -1880,10 +1880,83 @@ export interface SoundLayer {
   attackSec?: number;
 }
 
-export interface SoundDefinition {
+export type SoundMaterial = 'metal' | 'blade' | 'wood' | 'glass' | 'bell' | 'stone' | 'drum';
+
+interface SoundPartBase {
+  sec: number;
+  gain: number;
+  delay?: number;
+}
+
+/** What a sound is made of; `bright` is how strong each overtone is next to the one below it. */
+export type SoundPart =
+  | (SoundPartBase & {
+      kind: 'tone';
+      wave: 'sine' | 'square' | 'saw' | 'triangle';
+      from: number;
+      to: number;
+      /** Share of `sec` in which the pitch gets there. */
+      fall?: number;
+      attack?: number;
+      fm?: { ratio: number; depth: number };
+      vibrato?: { hz: number; cents: number };
+      /** Cents between two voices. */
+      detune?: number;
+    })
+  | (SoundPartBase & { kind: 'noise'; filter: 'low' | 'band' | 'high'; from: number; to: number; q?: number; attack?: number; flutter?: { hz: number; depth: number } })
+  | (SoundPartBase & { kind: 'body'; material: SoundMaterial; hz: number; bright?: number })
+  | (SoundPartBase & { kind: 'grains'; material: SoundMaterial; count: number; span: number; hz: [number, number]; bright?: number })
+  | (SoundPartBase & { kind: 'string'; hz: number; bright?: number });
+
+export interface SoundRecipe {
   /** Repeats within this time are dropped. */
   throttleMs: number;
-  layers: SoundLayer[];
+  /** Loudness in dB as a phone plays it. */
+  level: number;
+  parts: SoundPart[];
+  /** Saturation; 1 is none to speak of. */
+  drive?: number;
+  /** Versions made of it, so the same blow never sounds the same twice in a row. */
+  takes?: number;
+  /** Random change of pitch, in semitones up or down. */
+  spread?: number;
+  /** Share sent into the room of the place. */
+  room?: number;
+  /** Soon after each other, it climbs these semitones. */
+  climb?: { steps: number[]; withinMs: number };
+  /** Pushes the music down for a moment. */
+  duck?: { share: number; sec: number };
+  /** Everyday blows are left out first when a lot happens at once. */
+  common?: boolean;
+}
+
+export interface RoomDefinition {
+  sec: number;
+  /** Low-pass of the echo, in Hz. */
+  tone: number;
+  mix: number;
+}
+
+export interface WeaponSounds {
+  /** Only for those who fight from afar. */
+  shot?: string;
+  hit: string;
+}
+
+export interface SoundMap {
+  /** Loudness of everything here together, next to the music. */
+  gain: number;
+  /** At most this many sounds together; common ones already stop at `commonVoices`. */
+  voices: number;
+  commonVoices: number;
+  /** Farthest to one side a sound goes, 0 to 1. */
+  width: number;
+  rooms: Record<string, RoomDefinition>;
+  units: Record<string, WeaponSounds>;
+  ultimates: Record<string, string>;
+  foes: Record<string, WeaponSounds>;
+  /** For the skills of another squad, by effect. */
+  foeSkills: Record<string, string>;
 }
 
 export type MusicMood = 'explore' | 'fight' | 'boss' | 'village';

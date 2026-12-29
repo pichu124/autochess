@@ -5,6 +5,7 @@ import { type Facing, turnToward } from '../../core/facing';
 import { glide } from '../../core/terrain';
 import { TERRAIN_CONFIG, VFX_CONFIG, t } from '../../data';
 import { EventBus } from '../EventBus';
+import { sfx } from '../sfx';
 import { TEXT_RESOLUTION } from '../renderScale';
 import type { InputVector } from '../systems/VirtualJoystick';
 import { look } from '../look';
@@ -168,7 +169,7 @@ export class Commander {
     this.updateHpBar();
     this.spawnFloatingText(isCrit ? `-${dealt}!` : `-${dealt}`, '#f87171', isCrit ? 16 : 13);
 
-    EventBus.emit('sfx:play', { id: 'hurt' });
+    sfx('hurt', this.x);
     EventBus.emit('fx:shake', { strength: 'medium' });
     this.rig.flinch();
     this.rig.setTint(0xf87171);

@@ -1,22 +1,42 @@
 import { RARITY_ORDER } from '../../core/equipment';
-import { FEEL_CONFIG, MUSIC_CONFIG, SOUNDS, type SoundId, WEATHER_CONFIG } from '../../data';
+import { makeRoom, renderSound } from '../../core/synth';
+import { createSeededRng } from '../../core/rng';
+import { FEEL_CONFIG, MUSIC_CONFIG, SOUND_MAP, SOUNDS, type SoundId, WEATHER_CONFIG } from '../../data';
 import { trackFor } from '../../core/music';
 import type { GameSettings, MusicMood, Rarity } from '../../core/types';
 import { EventBus } from '../EventBus';
 import { AmbienceSystem } from './AmbienceSystem';
 import { MusicSystem } from './MusicSystem';
-import { makeNoise, playLayer } from './soundLayers';
+import SynthWorker from './synth.worker?worker&inline';
 
-/** Synthesises every sound from `feel.json`, so the game ships without audio files. */
+/** Samples a second; blows have little to say above half of this. */
+const RATE = 32_000;
+const WARM_UP_MS = 60;
+
+interface Voice {
+  common: boolean;
+  endsAt: number;
+}
+
+/** Makes every sound from `sounds.json`, so the game ships without audio files, and mixes them. */
 export class SoundSystem {
   private audio: AudioContext | null = null;
-  private noise: AudioBuffer | null = null;
+  private mix: { out: AudioNode; send: GainNode; room: ConvolverNode | null; roomLevel: GainNode } | null = null;
   private enabled = true;
+  private placeId: string | null = null;
+  private readonly takes = new Map<string, AudioBuffer>();
   private readonly lastPlayed = new Map<SoundId, number>();
+  private readonly history = new Map<SoundId, number[]>();
+  private readonly climbs = new Map<SoundId, { step: number; at: number }>();
+  private voices: Voice[] = [];
+  private worker: Worker | null = null;
+  private warmUp: ReturnType<typeof setTimeout> | undefined;
 
   constructor(
-    private readonly createAudio: () => AudioContext = () => new AudioContext(),
+    private readonly createAudio: () => AudioContext = () => new AudioContext({ latencyHint: 'interactive' }),
     private readonly now: () => number = () => performance.now(),
+    /** Asks the music to step back. */
+    private readonly duck: (share: number, sec: number) => void = () => undefined,
   ) {}
 
   /** Null until the first touch. */
@@ -31,7 +51,12 @@ export class SoundSystem {
   /** Browsers only allow audio after a touch or key press, so call this from one. */
   unlock(): void {
     try {
-      this.audio ??= this.createAudio();
+      if (!this.audio) {
+        this.audio = this.createAudio();
+        this.mix = this.buildMix(this.audio);
+        this.furnish();
+        this.prepare();
+      }
       if (this.audio.state === 'suspended') void this.audio.resume();
     } catch {
       this.audio = null;
@@ -43,23 +68,162 @@ export class SoundSystem {
   }
 
   destroy(): void {
+    clearTimeout(this.warmUp);
+    this.worker?.terminate();
     void this.audio?.close();
     this.audio = null;
-    this.noise = null;
+    this.mix = null;
+    this.takes.clear();
   }
 
-  play(id: SoundId): void {
-    if (!this.enabled || !this.audio) return;
+  /** A cave answers differently from a snowfield. */
+  setPlace(placeId: string): void {
+    if (placeId === this.placeId) return;
+    this.placeId = placeId;
+    this.furnish();
+  }
+
+  /** Which takes of a sound were heard, oldest first. */
+  takesPlayed(id: SoundId): readonly number[] {
+    return this.history.get(id) ?? [];
+  }
+
+  /** `side` runs from -1 (left) to 1 (right). */
+  play(id: SoundId, side = 0): void {
+    const { audio, mix } = this;
+    if (!this.enabled || !audio || !mix) return;
     const def = SOUNDS[id];
     const now = this.now();
     if (now - (this.lastPlayed.get(id) ?? -Infinity) < def.throttleMs) return;
+    this.voices = this.voices.filter(({ endsAt }) => endsAt > now);
+    const { common = false, spread = 0, room = 0 } = def;
+    if (this.voices.length >= SOUND_MAP.voices || (common && this.voices.filter((voice) => voice.common).length >= SOUND_MAP.commonVoices)) return;
     this.lastPlayed.set(id, now);
-    for (const layer of def.layers) playLayer(this.audio, layer, () => this.getNoise(this.audio!));
+
+    const buffer = this.take(audio, id, this.nextTake(id));
+    const semitones = this.climb(id, now) + (Math.random() * 2 - 1) * spread;
+    const source = audio.createBufferSource();
+    source.buffer = buffer;
+    source.playbackRate.setValueAtTime(2 ** (semitones / 12), audio.currentTime);
+    const volume = audio.createGain();
+    volume.gain.setValueAtTime(1, audio.currentTime);
+    source.connect(volume);
+    // Old phones cannot place a sound; they hear it in the middle.
+    const panner = audio.createStereoPanner?.();
+    panner?.pan.setValueAtTime(side, audio.currentTime);
+    const placed = panner ? volume.connect(panner) : volume;
+    placed.connect(mix.out);
+    if (room > 0) {
+      const echo = audio.createGain();
+      echo.gain.setValueAtTime(room, audio.currentTime);
+      placed.connect(echo);
+      echo.connect(mix.send);
+      source.onended = () => echo.disconnect();
+    }
+    source.start();
+    this.voices.push({ common, endsAt: now + buffer.duration * 1000 });
+    if (def.duck) this.duck(def.duck.share, def.duck.sec);
   }
 
-  private getNoise(audio: AudioContext): AudioBuffer {
-    this.noise ??= makeNoise(audio);
-    return this.noise;
+  private nextTake(id: SoundId): number {
+    const played = this.history.get(id) ?? [];
+    const last = played[played.length - 1];
+    const others = Array.from({ length: SOUNDS[id].takes ?? 1 }, (_, i) => i).filter((i) => i !== last);
+    const next = others[Math.floor(Math.random() * others.length)] ?? 0;
+    this.history.set(id, [...played.slice(-20), next]);
+    return next;
+  }
+
+  private climb(id: SoundId, now: number): number {
+    const { climb } = SOUNDS[id];
+    if (!climb) return 0;
+    const before = this.climbs.get(id);
+    const step = before && now - before.at <= climb.withinMs ? Math.min(before.step + 1, climb.steps.length - 1) : 0;
+    this.climbs.set(id, { step, at: now });
+    return climb.steps[step]!;
+  }
+
+  private take(audio: AudioContext, id: SoundId, take: number): AudioBuffer {
+    const key = `${id}.${take}`;
+    let buffer = this.takes.get(key);
+    if (!buffer) {
+      buffer = this.toBuffer(audio, renderSound(SOUNDS[id], RATE, createSeededRng(take + 1)));
+      this.takes.set(key, buffer);
+    }
+    return buffer;
+  }
+
+  /** Makes every take beside the game; without a worker, one by one in between. */
+  private prepare(): void {
+    const jobs = (Object.keys(SOUNDS) as SoundId[])
+      .flatMap((id) => Array.from({ length: SOUNDS[id].takes ?? 1 }, (_, take) => ({ key: `${id}.${take}`, id, take, recipe: SOUNDS[id] })))
+      .sort((a, b) => a.take - b.take);
+    const oneByOne = () => {
+      const job = jobs.shift();
+      if (!job || !this.audio) return;
+      this.take(this.audio, job.id, job.take);
+      this.warmUp = setTimeout(oneByOne, WARM_UP_MS);
+    };
+    try {
+      const worker = new SynthWorker();
+      this.worker = worker;
+      let left = jobs.length;
+      worker.onmessage = ({ data }: MessageEvent<{ key: string; samples: Float32Array<ArrayBuffer> }>) => {
+        if (this.audio && !this.takes.has(data.key)) this.takes.set(data.key, this.toBuffer(this.audio, data.samples));
+        left -= 1;
+        if (left === 0) worker.terminate();
+      };
+      worker.onerror = () => {
+        worker.terminate();
+        oneByOne();
+      };
+      worker.postMessage({ jobs: jobs.map(({ key, take, recipe }) => ({ key, take, recipe })), rate: RATE });
+    } catch {
+      oneByOne();
+    }
+  }
+
+  private toBuffer(audio: AudioContext, samples: Float32Array<ArrayBuffer>): AudioBuffer {
+    const buffer = audio.createBuffer(1, samples.length, RATE);
+    buffer.copyToChannel(samples, 0);
+    return buffer;
+  }
+
+  /** Everything runs through one limiter, so ten blows at once are dense rather than distorted. */
+  private buildMix(audio: AudioContext) {
+    const limiter = audio.createDynamicsCompressor();
+    limiter.threshold.setValueAtTime(-12, 0);
+    limiter.knee.setValueAtTime(8, 0);
+    limiter.ratio.setValueAtTime(8, 0);
+    limiter.attack.setValueAtTime(0.002, 0);
+    limiter.release.setValueAtTime(0.16, 0);
+    const master = audio.createGain();
+    master.gain.setValueAtTime(SOUND_MAP.gain, 0);
+    limiter.connect(master);
+    master.connect(audio.destination);
+    const send = audio.createGain();
+    const roomLevel = audio.createGain();
+    roomLevel.connect(limiter);
+    return { out: limiter, send, room: null, roomLevel };
+  }
+
+  private furnish(): void {
+    const { audio, mix } = this;
+    const def = SOUND_MAP.rooms[this.placeId ?? ''] ?? SOUND_MAP.rooms['tower'];
+    if (!audio || !mix || !def || !this.placeId) return;
+    const [left, right] = makeRoom(def, audio.sampleRate, createSeededRng(7));
+    const buffer = audio.createBuffer(2, left.length, audio.sampleRate);
+    buffer.copyToChannel(left, 0);
+    buffer.copyToChannel(right, 1);
+    const room = audio.createConvolver();
+    room.normalize = false;
+    room.buffer = buffer;
+    mix.send.disconnect();
+    mix.room?.disconnect();
+    mix.send.connect(room);
+    room.connect(mix.roomLevel);
+    mix.roomLevel.gain.setValueAtTime(def.mix, audio.currentTime);
+    mix.room = room;
   }
 }
 
@@ -71,8 +235,9 @@ const WEATHER_SOUNDS = Object.fromEntries(WEATHER_CONFIG.kinds.flatMap(({ id, so
 
 /** Connects game events to sounds. Returns a cleanup callback. */
 export function bindSound(settings: GameSettings): () => void {
-  const sound = new SoundSystem();
+  const sound: SoundSystem = new SoundSystem(undefined, undefined, (share, sec) => music.duck(share, sec));
   const music = new MusicSystem(() => sound.context);
+  sound.setPlace('stage_1');
   sound.setEnabled(settings.sound);
   music.setEnabled(settings.music);
   const ambience = new AmbienceSystem(() => sound.context);
@@ -103,6 +268,7 @@ export function bindSound(settings: GameSettings): () => void {
     EventBus.on('run:stateChanged', ({ runState }) => {
       place = runState.stageId;
       ambience.setPlace(place);
+      sound.setPlace(place);
       tune();
     }),
     EventBus.on('village:visited', ({ open }) => {
@@ -120,10 +286,10 @@ export function bindSound(settings: GameSettings): () => void {
       if (victory && !isBoss) setMood('explore');
       else setMood(null);
     }),
-    EventBus.on('sfx:play', ({ id }) => sound.play(id)),
+    EventBus.on('sfx:play', ({ id, side }) => sound.play(id, side)),
     EventBus.on('combat:started', ({ isBoss, bossId: next }) => {
       bossId = next ?? bossId;
-      sound.play(isBoss ? 'enrage' : 'battle');
+      sound.play(isBoss ? 'roar' : 'battle');
       setMood(isBoss ? 'boss' : 'fight');
     }),
     EventBus.on('tower:floorCleared', () => setMood('explore')),

@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import type { Lane } from '../../core/bossPhase';
 import { VFX_CONFIG } from '../../data';
 import { EventBus } from '../EventBus';
+import { sfx } from '../sfx';
 import { look } from '../look';
 import type { VfxSystem } from './VfxSystem';
 
@@ -96,6 +97,7 @@ export class AoETelegraphSystem {
       .setDepth(15);
 
     // The rock sits in the drawing's lower-left, where the origin goes.
+    sfx('meteor', params.x);
     const meteorSprite = this.scene.add
       .image(params.x + METEOR_DRIFT_X, params.y - METEOR_HEIGHT, 'fx_meteor')
       .setOrigin(44 / 128, 84 / 128)
@@ -171,7 +173,7 @@ export class AoETelegraphSystem {
           this.vfx.slamImpact(entry.x, entry.y, entry.radius);
           EventBus.emit('fx:shake', { strength: 'light' });
         }
-        EventBus.emit('sfx:play', { id: 'boom' });
+        sfx('boom', entry.x);
         entry.outerRing.destroy();
         entry.innerFill.destroy();
         entry.meteorSprite?.destroy();

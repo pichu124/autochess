@@ -25,6 +25,7 @@ import armyJson from './army.json';
 import adviceJson from './advice.json';
 import replayJson from './replay.json';
 import plansJson from './plans.json';
+import soundsJson from './sounds.json';
 import seasonsJson from './seasons.json';
 import rhythmJson from './rhythm.json';
 import mirrorJson from './mirror.json';
@@ -98,7 +99,8 @@ import type {
   PathConfig,
   ComfortConfig,
   StoryScene,
-  SoundDefinition,
+  SoundMap,
+  SoundRecipe,
   StageDefinition,
   StageScenery,
   StagesConfigFile,
@@ -125,7 +127,7 @@ const GOALS_CONFIG = goalsJson as unknown as GoalsConfigFile;
 export const QUEST_CONFIG = GOALS_CONFIG.quests;
 export const TUTORIAL_STEPS = GOALS_CONFIG.tutorial;
 
-export type SoundId = keyof typeof feelJson.sounds;
+export type SoundId = keyof typeof soundsJson.sounds;
 export const FEEL_CONFIG = feelJson as unknown as FeelConfig;
 export const TERRAIN_CONFIG = terrainJson as TerrainConfig;
 export const VFX_CONFIG = vfxJson as unknown as VfxConfig;
@@ -162,7 +164,10 @@ export const RELIC_MAP: Record<string, RelicDefinition | undefined> = Object.fro
   RELICS.map((relic) => [relic.id, relic]),
 );
 export const SCENERY_CONFIG = { ...sceneryJson, arena: sceneryJson.tower } as unknown as Record<string, StageScenery>;
-export const SOUNDS = feelJson.sounds as Record<SoundId, SoundDefinition>;
+const { sounds: recipes, ...soundMap } = soundsJson;
+export const SOUNDS = recipes as Record<SoundId, SoundRecipe>;
+/** Which sound belongs to whom, and what each place answers. */
+export const SOUND_MAP: SoundMap = soundMap;
 
 export const UNITS: UnitDefinition[] = UNITS_CONFIG.units;
 export const STAR_SCALING = UNITS_CONFIG.starScaling;

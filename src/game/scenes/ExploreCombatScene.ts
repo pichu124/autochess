@@ -189,12 +189,12 @@ import {
   UNITS,
   WORLD_EVENT_MAP,
   WORLD_EVENTS,
-  type SoundId,
   t,
 } from '../../data';
 import { setFrameInterval } from '../framePace';
 import { giveUpEffects, look, setLook } from '../look';
 import { EventBus, type GameEvents } from '../EventBus';
+import { setListener, sfx } from '../sfx';
 import { GAME_HEIGHT, GAME_WIDTH, TEXT_RESOLUTION, applyRenderScale, getRenderScale, giveUpSharpness } from '../renderScale';
 import { FrameGuard, frameIntervalMs } from '../../core/display';
 import { splitStep } from '../../core/pace';
@@ -1092,7 +1092,7 @@ export class ExploreCombatScene extends Phaser.Scene {
     if (res.crafted) {
       EventBus.emit('world:toast', { text: t('gear.crafted', { name: t(`gear.${res.crafted}.name`) }), tone: 'loot' });
     }
-    EventBus.emit('sfx:play', { id: res.crafted ? 'merge' : 'coin' });
+    sfx(res.crafted ? 'merge' : 'coin');
     this.syncSquadVisuals();
     this.emitRunState();
   }
@@ -1433,7 +1433,7 @@ export class ExploreCombatScene extends Phaser.Scene {
       maxSquadSlots: maxSquadSlots + extraSlots,
     };
     EventBus.emit('world:toast', { text: t('relic.pickedToast', { name: t(relic.nameKey) }), tone: 'loot' });
-    EventBus.emit('sfx:play', { id: 'rareDrop' });
+    sfx('rareDrop');
     this.syncSquadVisuals();
     this.emitRunState();
     this.openNextDraft();
@@ -1457,7 +1457,7 @@ export class ExploreCombatScene extends Phaser.Scene {
     const { nameKey } = UNIT_MAP[unit.definitionId]!;
     const name = t(`evolution.${unit.definitionId}.${wayId}.name`);
     EventBus.emit('world:toast', { text: t('evolution.done', { unit: t(nameKey), name }), tone: 'loot' });
-    EventBus.emit('sfx:play', { id: 'rareDrop' });
+    sfx('rareDrop');
     this.syncSquadVisuals(new Map([[unitId, 3]]));
     this.emitRunState();
     this.openNextDraft();
@@ -2120,7 +2120,7 @@ export class ExploreCombatScene extends Phaser.Scene {
       this.vfx.helperArrive(at.x, at.y, SECRET_COLOR);
       enemy.playRoar();
       EventBus.emit('world:toast', { text: t('secret.wakes', { name }), tone: 'warning' });
-      EventBus.emit('sfx:play', { id: 'enrage' });
+      sfx('enrage');
       EventBus.emit('fx:shake', { strength: 'heavy' });
       this.emitRunState();
     }
@@ -2160,6 +2160,8 @@ export class ExploreCombatScene extends Phaser.Scene {
     const interval = frameIntervalMs(pace, this.saveState.settings.saver, COMFORT_CONFIG.pace);
     setFrameInterval(this.game, interval);
     if (this.isPaused) return;
+    const { centerX, width } = this.cameras.main.worldView;
+    setListener(centerX, width / 2);
     // Phaser smooths deltaMs, which hides a slow device; rawDelta is the real frame time.
     if (interval === 0) this.easeSlowDevice(this.game.loop.rawDelta);
 
@@ -2327,7 +2329,7 @@ export class ExploreCombatScene extends Phaser.Scene {
     if ((target === 1) !== this.tideRising) {
       this.tideRising = target === 1;
       EventBus.emit('world:toast', { text: t(isHeld ? 'tide.held' : target === 1 ? 'tide.rises' : 'tide.falls'), tone: target === 1 ? 'warning' : 'info' });
-      EventBus.emit('sfx:play', { id: 'splash' });
+      sfx('splash');
     }
     const sec = isHeld ? 0 : Math.ceil(tideAhead(tide, this.worldTime));
     if (sec !== this.tideSec) {
@@ -2342,7 +2344,7 @@ export class ExploreCombatScene extends Phaser.Scene {
       if (!wasIn && commander.alive) {
         commander.payHp(tide.washPct);
         this.vfx.rise(commander.x, commander.y, 30, [0x7fd9e0, 0xffffff], 14);
-        EventBus.emit('sfx:play', { id: 'splash' });
+        sfx('splash');
         EventBus.emit('world:toast', { text: t('tide.washed'), tone: 'warning' });
       }
       commander.container.copyPosition(shoreNear(tide.flats, commander));
@@ -2364,7 +2366,7 @@ export class ExploreCombatScene extends Phaser.Scene {
     this.clearFallenIslands();
     EventBus.emit('world:toast', { text: t('sky.fell'), tone: 'warning' });
     EventBus.emit('fx:shake', { strength: 'light' });
-    EventBus.emit('sfx:play', { id: 'boom' });
+    sfx('boom');
     this.emitRunState();
   }
 
@@ -2424,7 +2426,7 @@ export class ExploreCombatScene extends Phaser.Scene {
       return copy;
     });
     camp.enemies.push(...copies);
-    EventBus.emit('sfx:play', { id: 'mystery' });
+    sfx('mystery');
     EventBus.emit('world:toast', { text: t('mirror.steps'), tone: 'warning' });
   }
 
@@ -2522,7 +2524,7 @@ export class ExploreCombatScene extends Phaser.Scene {
         const { enemy } = this.bossIntro.zone;
         enemy.playRoar();
         this.vfx.ring(enemy.x, enemy.y, enemy.archetype.radius * 4, 0xfca5a5, 620, 260);
-        EventBus.emit('sfx:play', { id: 'enrage' });
+        sfx('enrage');
         EventBus.emit('fx:shake', { strength: 'heavy' });
       }
       if (this.bossIntro.elapsedSec >= cinematic.introSec) this.endBossIntro();
@@ -2605,7 +2607,7 @@ export class ExploreCombatScene extends Phaser.Scene {
       onComplete: () => beam.destroy(),
     });
     this.playStarBurst(x, y, color, 22);
-    EventBus.emit('sfx:play', { id: 'rareDrop' });
+    sfx('rareDrop');
     EventBus.emit('fx:shake', { strength: 'light' });
   }
 
@@ -2663,7 +2665,7 @@ export class ExploreCombatScene extends Phaser.Scene {
   }
 
   private handleEnemyKilled(enemy: Enemy): void {
-    EventBus.emit('sfx:play', { id: 'kill' });
+    sfx(enemy.isBoss ? 'bossDown' : 'kill', enemy.x);
     this.fallen = rememberFallen(this.fallen, enemy.archetype, FALLEN_KEPT);
     const tone = hexColor(enemy.archetype.color);
     this.vfx.defeat(enemy.x, enemy.y, enemy.archetype.radius, tone, enemy.isBoss);
@@ -2790,7 +2792,7 @@ export class ExploreCombatScene extends Phaser.Scene {
       this.vfx.rise(this.commander.x, this.commander.y + 14, 16, [0xff6a1f, 0xffc14d], 5);
       if (this.worldTime - this.lavaWarnedAt > warnEverySec) {
         this.lavaWarnedAt = this.worldTime;
-        EventBus.emit('sfx:play', { id: 'hurt' });
+        sfx('hurt');
         EventBus.emit('world:toast', { text: t('world.lava'), tone: 'warning' });
       }
     }
@@ -3051,7 +3053,7 @@ export class ExploreCombatScene extends Phaser.Scene {
     this.song = advanceSong(this.song, verdict, RHYTHM_CONFIG);
     EventBus.emit('song:changed', { combo: this.song.combo, verdict });
     if (verdict !== 'off') {
-      EventBus.emit('sfx:play', { id: 'onBeat' });
+      sfx('onBeat');
       const color = hexColor(this.leader.color);
       for (const { x, y } of [this.commander, ...this.squad.filter((unit) => unit.alive)]) this.vfx.ring(x, y, verdict === 'perfect' ? 46 : 32, color, 360);
     }
@@ -3063,7 +3065,7 @@ export class ExploreCombatScene extends Phaser.Scene {
   }
 
   private castEffect(skill: ActiveSkillDefinition, power: number): void {
-    if (skill.sfx) EventBus.emit('sfx:play', { id: skill.sfx as SoundId });
+    if (skill.sfx) sfx(skill.sfx);
     if (this.spells.cast(skill, power)) return;
     const look = VFX_CONFIG.skills[skill.id];
     if (skill.effect === 'aoe_heal') {
@@ -3418,7 +3420,7 @@ export class ExploreCombatScene extends Phaser.Scene {
         stateDirty = true;
       } else if (drop.kind === 'gear' && drop.gearId) {
         this.runState = { ...this.runState, gearBag: [...this.runState.gearBag, drop.gearId] };
-        EventBus.emit('sfx:play', { id: 'exp' });
+        sfx('exp');
         EventBus.emit('world:toast', { text: t('gear.found', { name: t(`gear.${drop.gearId}.name`) }), tone: 'loot' });
         stateDirty = true;
       } else if (drop.kind === 'item' && drop.item) {

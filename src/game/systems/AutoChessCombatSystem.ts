@@ -41,8 +41,9 @@ import type {
 } from '../../core/types';
 import { pickRisen, risenFrom } from '../../core/risen';
 import { buildSummon, jumpTargets, landBehind, pickLeapTarget, strongestTargets, weakestTargets } from '../../core/roles';
-import { ARMY_CONFIG, ASSASSIN_CONFIG, BURN_CONFIG, COMMANDER_BASE_STATS, CONTROL_CONFIG, DUO_CONFIG, MIRROR_CONFIG, REPLAY_CONFIG, FORMATION_CONFIG, GEAR_CONFIG, RELIC_CONFIG, PROGRESSION_CONFIG, SKILL_MAP, STAR_SCALING, SUMMON_MAP, VFX_CONFIG, t } from '../../data';
+import { ARMY_CONFIG, ASSASSIN_CONFIG, BURN_CONFIG, COMMANDER_BASE_STATS, CONTROL_CONFIG, DUO_CONFIG, MIRROR_CONFIG, REPLAY_CONFIG, FORMATION_CONFIG, GEAR_CONFIG, RELIC_CONFIG, PROGRESSION_CONFIG, SKILL_MAP, STAR_SCALING, SOUND_MAP, SUMMON_MAP, VFX_CONFIG, t } from '../../data';
 import { EventBus } from '../EventBus';
+import { sfx, ultimateSound, weaponOf } from '../sfx';
 import { AutoUnit } from '../entities/AutoUnit';
 import type { Gate } from '../entities/Gate';
 import { MasterUltimates } from './MasterUltimates';
@@ -556,6 +557,7 @@ export class AutoChessCombatSystem {
   }
 
   private performUnitBasicAttack(unit: AutoUnit, target: Enemy): void {
+    const weapon = weaponOf(unit.definition.id);
     const dealHit = () => {
       if (!target.alive) return;
       const surePct = this.callbacks.getRelicRules().openingCrit > 0 && this.fightSec < RELIC_CONFIG.openingCritSec ? 100 : 0;
@@ -572,7 +574,7 @@ export class AutoChessCombatSystem {
       if (gear.splashPct > 0) this.splash(unit, target, (damage * gear.splashPct) / 100);
       unit.hits += 1;
       if (gear.chainPct > 0 && unit.hits % GEAR_CONFIG.chainEvery === 0) this.strikeLightning(unit, target);
-      EventBus.emit('sfx:play', { id: isCrit ? 'crit' : 'hit' });
+      sfx(isCrit ? 'crit' : weapon.hit, target.x);
       if (isCrit) this.bounceCrit(unit, target, damage);
       if (!killed) this.ignite(target, unit, this.callbacks.getEffects().burnPct);
       if (!killed && Math.random() * 100 < this.callbacks.getEffects().freezeChancePct + gear.freezeChancePct) {
@@ -585,6 +587,7 @@ export class AutoChessCombatSystem {
 
     const color = hexColor(unit.definition.visual.accentColor);
     if (unit.effectiveStats.range > MELEE_RANGE) {
+      if (weapon.shot) sfx(weapon.shot, unit.x);
       this.projectiles.push(
         new Projectile(this.scene, this.vfx, {
           startX: unit.x,
@@ -609,11 +612,17 @@ export class AutoChessCombatSystem {
     const distance = Math.hypot(target.x - from.x, target.y - from.y);
     if (!wind || !missesInWind(wind, gust, distance, Math.random)) return { target, onHit };
     const spot = { x: target.x + gust * wind.driftPx, y: target.y - 10, alive: true };
-    return { target: spot, onHit: () => this.vfx.callout(spot.x, spot.y - 16, t('sky.miss')) };
+    const onMiss = () => {
+      sfx('dodge', spot.x);
+      this.vfx.callout(spot.x, spot.y - 16, t('sky.miss'));
+    };
+    return { target: spot, onHit: onMiss };
   }
 
   freeze(enemy: Enemy, seconds: number): void {
-    if (enemy.applyFreeze(seconds)) this.vfx.iceTouch(enemy.x, enemy.y, enemy.archetype.radius);
+    if (!enemy.applyFreeze(seconds)) return;
+    sfx('freeze', enemy.x);
+    this.vfx.iceTouch(enemy.x, enemy.y, enemy.archetype.radius);
   }
 
   /**
@@ -633,8 +642,10 @@ export class AutoChessCombatSystem {
     if (behavior?.kind === 'shield' && from && enemy.stunRemainingSec <= 0 && blocksFromFront(enemy, enemy.watching, from)) {
       dealt *= 1 - behavior.blockPct / 100;
       enemy.showBlock();
+      sfx('block', enemy.x);
       this.vfx.shieldSpark(enemy.x, enemy.y, Math.atan2(from.y - enemy.y, from.x - enemy.x), enemy.archetype.radius);
     }
+    if (enemy.isFrozen && dealt >= enemy.hp) sfx('shatter', enemy.x);
     if (enemy.isFrozen) dealt *= 1 + this.callbacks.getEffects().shatterPct / 100;
     const { executePct, lifestealPct } = by.gear;
     if (lifestealPct > 0) this.credit(by, 'healed', by.drain((Math.min(dealt, enemy.hp) * lifestealPct) / 100));
@@ -692,6 +703,7 @@ export class AutoChessCombatSystem {
     const reached = this.getAliveEnemies()
       .sort((a, b) => Math.hypot(a.x - target.x, a.y - target.y) - Math.hypot(b.x - target.x, b.y - target.y))
       .slice(0, GEAR_CONFIG.chainTargets + (this.weather?.extraJumps ?? 0));
+    sfx('lightning', target.x);
     this.vfx.lightning([by, ...reached], 0xc084fc);
     const power = ((by.effectiveStats.atk * by.gear.chainPct) / 100) * (this.weather ? elementMult(this.weather, 'lightning') : 1);
     for (const enemy of reached) this.hurtEnemy(enemy, computeMitigatedDamage(power, enemy.def), false, by);
@@ -709,6 +721,7 @@ export class AutoChessCombatSystem {
     if (!unit.alive) return;
     const untouchable = unit.busySec > 0 && masteryOf(unit.definition, unit.instance.star, unit.way)?.untouchable;
     if (untouchable || Math.random() * 100 < unit.gear.dodgePct) {
+      sfx('dodge', unit.x);
       unit.showDodge();
       return;
     }
@@ -798,7 +811,7 @@ export class AutoChessCombatSystem {
     this.credit(unit, 'taken', before - unit.hp - unit.shield);
     if (unit.alive) return;
     if (!unit.isHelper) this.recorder.fell(this.fightSec, unit.instance.instanceId, this.blame);
-    EventBus.emit('sfx:play', { id: 'unitDown' });
+    sfx('unitDown', unit.x);
 
     const effects = this.callbacks.getEffects();
     if (effects.deathBlastPct > 0) {
@@ -853,6 +866,8 @@ export class AutoChessCombatSystem {
 
     unit.showUltimateCallout(t(ult.nameKey));
     if (!unit.isHelper) this.recorder.said(this.fightSec, unit.instance.instanceId, t(ult.nameKey));
+    const voice = ultimateSound(unit.definition.id);
+    if (voice) sfx(voice, unit.x);
     const look = VFX_CONFIG.ultimates[unit.definition.id];
     const cast = { caster: unit, target: { x: primaryTarget.x, y: primaryTarget.y }, power: basePower, look };
     if (mastery) this.masters.prepare(mastery, cast);
@@ -876,6 +891,7 @@ export class AutoChessCombatSystem {
       partner.showUltimateCallout(t(`duo.${duo.id}.name`));
       this.recorder.said(this.fightSec, partner.instance.instanceId, t(`duo.${duo.id}.name`));
       const cast = { caster: unit, target: { x: struck.x, y: struck.y }, power, look: duo };
+      sfx('duo', struck.x);
       this.vfx.duoFlash(unit, partner, cast.target, duo);
       this.masters.prepare(duo.strike, cast);
       this.masters.follow(duo.strike, cast);
@@ -1003,6 +1019,7 @@ export class AutoChessCombatSystem {
     path.forEach((enemy, i) => {
       this.later(i * STORM_JUMP_SEC, () => {
         if (!enemy.alive) return;
+        sfx('lightning', enemy.x);
         this.vfx.lightning([path[i - 1] ?? unit, enemy], color);
         this.vfx.glow(enemy.x, enemy.y, 54, color, 260);
         const killed = this.hurtEnemy(enemy, computeMitigatedDamage(power, enemy.def), true, unit);
@@ -1015,6 +1032,7 @@ export class AutoChessCombatSystem {
   private ignite(enemy: Enemy, by: AutoUnit, pct = 0): void {
     if (pct <= 0 || !enemy.alive) return;
     const total = ((by.effectiveStats.atk * pct) / 100) * (this.weather ? elementMult(this.weather, 'fire') : 1);
+    if (!this.fires.has(enemy)) sfx('ignite', enemy.x);
     this.fires.set(enemy, catchFire(this.fires.get(enemy) ?? null, total, by, BURN_CONFIG.sec));
   }
 
@@ -1077,7 +1095,7 @@ export class AutoChessCombatSystem {
           unit.aimAt(target.x);
           unit.playAttack();
           this.vfx.crossCut(target.x, target.y, color);
-          EventBus.emit('sfx:play', { id: 'crit' });
+          sfx('ultSlash', target.x);
           const killed = this.hurtEnemy(target, computeMitigatedDamage(power, target.def), true, unit, unit);
           if (!killed) this.ignite(target, unit, ult.ignitePct);
           if (!killed && ult.bleedPct) this.bleed(target, (power * ult.bleedPct) / 100, unit);
@@ -1219,6 +1237,7 @@ export class AutoChessCombatSystem {
     const { behavior } = enemy.archetype;
     const damage = enemy.atk * (behavior?.kind === 'breaker' ? behavior.gateMult : 1);
     const land = () => {
+      sfx('hitBlunt', spot.x);
       this.vfx.burst(spot.x, spot.y - 14, [0xc7a06a, 0x94a3b8], 9, { speed: 170, lifeMs: 420 });
       gate.takeDamage(damage);
       if (behavior?.kind === 'breaker') EventBus.emit('fx:shake', { strength: 'light' });
@@ -1235,9 +1254,11 @@ export class AutoChessCombatSystem {
   }
 
   private performEnemyAttack(enemy: Enemy, targetUnit: AutoUnit | null, commander: Commander): void {
+    const weapon = weaponOf(enemy.archetype.id);
     const dealHit = () => {
       this.blame = { nameKey: enemy.archetype.nameKey, move: 'hit' };
       if (targetUnit && targetUnit.alive) {
+        sfx(weapon.hit, targetUnit.x);
         const covered = enemy.range > MELEE_RANGE && isCovered(targetUnit, this.fighters.filter((u) => u.alive));
         const dmg = computeMitigatedDamage(
           covered ? enemy.atk * (1 - FORMATION_CONFIG.coverReductionPct / 100) : enemy.atk,
@@ -1256,6 +1277,7 @@ export class AutoChessCombatSystem {
 
     enemy.playAttack();
     if (enemy.range > MELEE_RANGE) {
+      if (weapon.shot) sfx(weapon.shot, enemy.x);
       const targetPos = targetUnit ?? commander;
       this.projectiles.push(
         new Projectile(this.scene, this.vfx, {
@@ -1289,6 +1311,7 @@ export class AutoChessCombatSystem {
     healer.behaviorTimer = 0;
     healer.playAttack();
     friend.mend((friend.maxHp * behavior.healPct) / 100);
+    sfx('heal', healer.x);
     this.vfx.mendBeam(healer, friend, hexColor(healer.archetype.color));
   }
 
@@ -1300,6 +1323,7 @@ export class AutoChessCombatSystem {
     foe.playAttack();
     const color = hexColor(foe.archetype.color);
     const { effect, power, radius, holdSec, targets } = skill;
+    sfx(SOUND_MAP.foeSkills[effect]!, foe.x);
     this.vfx.ring(foe.x, foe.y, foe.archetype.radius * 2, color, 320);
     foe.showCallout(t(skill.nameKey));
     this.recorder.said(this.fightSec, this.actorId(foe), t(skill.nameKey));
@@ -1343,7 +1367,7 @@ export class AutoChessCombatSystem {
   private lightFuse(bomb: Enemy, behavior: Extract<EnemyBehavior, { kind: 'exploder' }>, commander: Commander): void {
     bomb.castRemainingSec = behavior.fuseSec + 0.1;
     bomb.lightFuse(behavior.fuseSec);
-    EventBus.emit('sfx:play', { id: 'warn' });
+    sfx('warn');
     const { x, y } = bomb;
     this.telegraphs.spawnEnemyTelegraph({
       x,
@@ -1379,7 +1403,7 @@ export class AutoChessCombatSystem {
     this.vfx.ring(boss.x, boss.y, size * 2.8, 0xfbbf24, 520, 140);
     this.vfx.burst(boss.x, boss.y, [0xef4444, 0xf97316, 0xfbbf24], 30, { speed: 300, lifeMs: 700, scale: 1.4 });
     EventBus.emit('fx:shake', { strength: 'heavy' });
-    EventBus.emit('sfx:play', { id: 'enrage' });
+    sfx('enrage', boss.x);
     EventBus.emit('world:toast', {
       text: t(isLast ? 'combat.bossLastPhase' : 'combat.bossEnraged', { name: t(boss.archetype.nameKey) }),
       tone: 'warning',
@@ -1404,12 +1428,14 @@ export class AutoChessCombatSystem {
       return this.activeCampId !== null && boss.alive && boss.stunRemainingSec <= 0;
     };
     boss.playRoar();
+    sfx('roar', boss.x);
 
     if (ability.kind === 'charge') {
       const lane = this.buildChargeLane(boss, commander, ability.length, ability.width);
       this.warn(t('combat.bossCharge'));
       this.telegraphs.spawnLaneTelegraph(lane, ability.telegraphSec, () => {
         if (!canAct()) return;
+        sfx('rush', boss.x);
         boss.dashTo(
           lane.x + Math.cos(lane.angle) * lane.length,
           lane.y + Math.sin(lane.angle) * lane.length,
@@ -1527,13 +1553,13 @@ export class AutoChessCombatSystem {
   /** Opens beside the Commander, who has to walk against the pull until it bursts. */
   private whirl(boss: Enemy, ability: Extract<BossAbility, { kind: 'whirlpool' }>, commander: Commander, canAct: () => boolean): void {
     this.warn(t('combat.bossWhirlpool'));
-    EventBus.emit('sfx:play', { id: 'splash' });
     const { radius, telegraphSec } = ability;
     const away = Math.random() * Math.PI * 2;
     const x = Phaser.Math.Clamp(commander.x + Math.cos(away) * radius * 0.5, radius, this.mapWidth - radius);
     const y = Phaser.Math.Clamp(commander.y + Math.sin(away) * radius * 0.5, radius, this.mapHeight - radius);
     const pool = { ...ability, x, y, leftSec: telegraphSec, canAct };
     this.whirlpools.push(pool);
+    sfx('splash', x);
     this.vfx.whirlpool(x, y, radius, telegraphSec);
     this.telegraphs.spawnEnemyTelegraph({
       x,
@@ -1545,7 +1571,7 @@ export class AutoChessCombatSystem {
         const damage = Math.round(boss.atk * ability.damageMult);
         const isHit = (who: { x: number; y: number }) => Math.hypot(who.x - x, who.y - y) <= radius;
         this.vfx.sporeBlast(x, y, radius, 0x4db9c9);
-        EventBus.emit('sfx:play', { id: 'splash' });
+        sfx('splash', x);
         if (isHit(commander)) this.hitCommander(damage, true);
         else commander.showDodgeText();
         for (const unit of this.fighters) if (unit.alive && isHit(unit)) this.hitUnit(unit, damage);
@@ -1605,6 +1631,7 @@ export class AutoChessCombatSystem {
         const lane: Lane = { x, y, angle, length: ability.length, width: ability.width };
         this.telegraphs.spawnLaneTelegraph(lane, ability.telegraphSec, () => {
           if (!canAct()) return;
+          sfx('beam', x);
           this.vfx.beam({ x, y }, { x: x + Math.cos(angle) * lane.length, y: y + Math.sin(angle) * lane.length }, ability.width * 0.7, color);
           if (!hit.has(commander) && isInsideLane(commander, lane)) {
             hit.add(commander);
@@ -1636,6 +1663,7 @@ export class AutoChessCombatSystem {
     this.later(telegraphSec, () => {
       if (!canAct()) return;
       EventBus.emit('fx:shake', { strength: 'heavy' });
+      sfx('ultStorm', boss.x);
       this.vfx.ring(boss.x, boss.y, 460, hexColor(boss.archetype.color), 520);
       this.vfx.ring(boss.x, boss.y, 320, 0xffffff, 420, 80);
       if (Math.hypot(commander.x - x, commander.y - y) <= radius) commander.showDodgeText();
@@ -1678,7 +1706,7 @@ export class AutoChessCombatSystem {
   }
 
   private warn(text: string): void {
-    EventBus.emit('sfx:play', { id: 'warn' });
+    sfx('warn');
     EventBus.emit('world:toast', { text, tone: 'warning' });
   }
 
@@ -1831,7 +1859,7 @@ export class AutoChessCombatSystem {
     const { commander } = this;
     if (!mutation?.burst || !commander || !this.activeCampId) return;
     const { radius, fuseSec, damageMult } = mutation.burst;
-    EventBus.emit('sfx:play', { id: 'warn' });
+    sfx('warn');
     this.telegraphs.spawnEnemyTelegraph({
       x,
       y,

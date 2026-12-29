@@ -3,6 +3,7 @@ import { hiddenIn, tacticDamage } from '../../core/tactics';
 import type { TacticKind, TacticSpot } from '../../core/types';
 import { TACTICS_CONFIG, t } from '../../data';
 import { EventBus } from '../EventBus';
+import { sfx } from '../sfx';
 import type { Commander } from '../entities/Commander';
 import type { Enemy } from '../entities/Enemy';
 import { Projectile } from '../entities/Projectile';
@@ -137,7 +138,7 @@ export class TacticSystem {
         vfx.slamImpact(x, y, KEG.radius);
         vfx.puff(x, y, KEG.radius * 2.1, 0xff7a45, 460);
         vfx.burst(x, y, [0xffe08a, 0xff7a45, 0xef4444], 16, { speed: 260, lifeMs: 460 });
-        EventBus.emit('sfx:play', { id: 'boom' });
+        sfx('boom');
         EventBus.emit('fx:shake', { strength: 'medium' });
         for (const enemy of this.host.foes()) {
           if (Math.hypot(enemy.x - x, enemy.y - y) <= KEG.radius + enemy.archetype.radius * 0.5) this.host.strike(enemy, tacticDamage(enemy, KEG));
@@ -199,7 +200,7 @@ export class TacticSystem {
       this.use(thing);
       this.host.vfx.ring(spot.x, spot.y, 90, LOOKS.tower.color, 520);
       this.host.vfx.rise(spot.x, spot.y - 20, 34, [0x67e8f9, 0xffffff], 14);
-      EventBus.emit('sfx:play', { id: 'order' });
+      sfx('order');
       EventBus.emit('world:toast', { text: t('tactic.tower.taken'), tone: 'heal' });
       return;
     }

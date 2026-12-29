@@ -70,7 +70,7 @@ export interface GameEvents {
   'save:updated': { saveState: SaveState };
   /** Asks the store to re-emit the current save, e.g. when a scene starts. */
   'meta:syncRequested': undefined;
-  'sfx:play': { id: SoundId };
+  'sfx:play': { id: SoundId; side?: number };
   'fx:shake': { strength: ShakeStrength };
   'game:pauseChanged': { paused: boolean };
   'event:opened': { eventId: string };

@@ -26,6 +26,7 @@ export class MusicSystem {
   private wanted: string | null = null;
   private playing: PlayingTrack | null = null;
   private master: AudioNode | null = null;
+  private stepBack: GainNode | null = null;
   private masterOf: AudioContext | null = null;
   private noise: AudioBuffer | null = null;
   private readonly timer: ReturnType<typeof setInterval>;
@@ -44,6 +45,17 @@ export class MusicSystem {
     if (trackId === this.wanted) return;
     this.wanted = trackId;
     this.fadeOut();
+  }
+
+  /** Steps back by `share` for a big moment and swells again after `sec`. */
+  duck(share: number, sec: number): void {
+    const audio = this.getAudio();
+    if (!audio || !this.stepBack || this.masterOf !== audio) return;
+    const { gain } = this.stepBack;
+    const now = audio.currentTime;
+    gain.cancelScheduledValues(now);
+    gain.setTargetAtTime(1 - share, now, 0.02);
+    gain.setTargetAtTime(1, now + sec, 0.25);
   }
 
   destroy(): void {
@@ -166,7 +178,9 @@ export class MusicSystem {
       const limiter = audio.createDynamicsCompressor();
       limiter.threshold.setValueAtTime(-14, 0);
       limiter.ratio.setValueAtTime(6, 0);
-      limiter.connect(audio.destination);
+      this.stepBack = audio.createGain();
+      limiter.connect(this.stepBack);
+      this.stepBack.connect(audio.destination);
       this.master = limiter;
       this.masterOf = audio;
       this.noise = null;

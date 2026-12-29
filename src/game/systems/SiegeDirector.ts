@@ -3,6 +3,7 @@ import { earlyGold, repairGate, waveWon } from '../../core/siege';
 import type { SiegeConfig, SiegeProgress, StageDefinition } from '../../core/types';
 import { t } from '../../data';
 import { EventBus } from '../EventBus';
+import { sfx } from '../sfx';
 import { Gate } from '../entities/Gate';
 
 const STATUS_SEC = 0.25;
@@ -73,7 +74,7 @@ export class SiegeDirector {
     if (!repaired) return;
     this.host.store(repaired.siege, repaired.gold);
     this.gate.setPct(repaired.siege.gatePct);
-    EventBus.emit('sfx:play', { id: 'coin' });
+    sfx('coin');
     this.emitStatus();
   }
 
