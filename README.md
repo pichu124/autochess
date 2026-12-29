@@ -18,7 +18,7 @@ Bật một lần: Settings > Pages > Build and deployment > Source: **GitHub Ac
 ## Trong game có gì
 
 - **Mỗi lượt một khác:** vị trí trại, rương và sự kiện đổi theo từng lượt. Thắng màn cuối sẽ mở bậc khó 1 đến 10, quái mạnh hơn và thưởng nhiều hơn.
-- **Năm màn chơi:** Rừng Sương Mù, Di Tích Cổ, Vực Tinh Thể, Ải Tuyết, Thành Phố Trên Mây. Màn 3 có mặt băng trơn trượt và vũng dung nham đốt bất cứ ai đứng trong. Màn 4 là thủ thành: quái kéo tới từng đợt, cổng vỡ là thua, giữa hai đợt có thời gian nhặt rương và sửa cổng. Màn 5 là các hòn đảo nối bằng cầu: mỗi ngã rẽ chỉ được chọn một bên, đường hiểm thưởng nhiều hơn, và gió lớn thổi lệch đạn bắn xa.
+- **Sáu màn chơi:** Rừng Sương Mù, Di Tích Cổ, Vực Tinh Thể, Ải Tuyết, Thành Phố Trên Mây, Biển Chìm. Màn 3 có mặt băng trơn trượt và vũng dung nham đốt bất cứ ai đứng trong. Màn 4 là thủ thành: quái kéo tới từng đợt, cổng vỡ là thua, giữa hai đợt có thời gian nhặt rương và sửa cổng. Màn 5 là các hòn đảo nối bằng cầu: mỗi ngã rẽ chỉ được chọn một bên, đường hiểm thưởng nhiều hơn, và gió lớn thổi lệch đạn bắn xa. Màn 6 có thủy triều: nước cạn thì mở đường tắt và rương dưới đáy biển, nước dâng thì cuốn vào bờ và thu hẹp vòng đánh.
 - **Cốt truyện:** mỗi màn có vài khung tranh mở đầu và kết thúc, lời thoại đổi theo Chỉ huy. Bỏ qua được, và xem lại được trong Sổ Tay.
 - **Bốn Chỉ huy:** mỗi người có bộ chiêu và lợi thế riêng, chọn ở Doanh Trại. Thuật Sĩ Bóng Tối gọi quái vừa hạ dậy đánh cho mình, đổi bằng máu bản thân.
 - **Thử thách hằng ngày:** mỗi ngày một bản đồ và một luật lạ, ai chơi cũng gặp y như nhau, tính điểm để tự phá kỷ lục.
@@ -33,7 +33,9 @@ Bật một lần: Settings > Pages > Build and deployment > Source: **GitHub Ac
 - **Chơi tiếp:** tắt game giữa chừng, mở lại vẫn chơi tiếp được. Thua nhiều lần liền ở một màn thì được tiếp sức.
 - **Khoe kết quả:** cuối lượt có nút tạo ảnh đội hình để gửi bạn bè.
 - **Cài như ứng dụng:** trang web cài được lên màn hình chính và chơi được khi mất mạng.
-- **20 tướng từ 1 đến 4 vàng, 23 loại quái và trùm.** Tướng 3★ có tuyệt chiêu riêng và được chọn một trong hai hướng tiến hóa. Trong bảng Đội Hình có nút tự xếp.
+- **24 tướng từ 1 đến 4 vàng, 27 loại quái và trùm.** Hệ Lửa đốt cháy kẻ địch và lan lửa sang con đứng cạnh. Tướng 3★ có tuyệt chiêu riêng và được chọn một trong hai hướng tiến hóa. Trong bảng Đội Hình có nút tự xếp.
+- **Quái biến dị:** vài trại có quái mang một đặc điểm lạ, khó hơn nhưng thưởng nhiều hơn.
+- **Thời tiết và ngày đêm:** mỗi lượt một kiểu trời, đổi sức mạnh của từng loại chiêu. Chạm biểu tượng ở đầu màn hình để xem.
 - **Trang bị ghép trong lượt:** hạ trại nhặt mảnh, ghép hai mảnh thành trang bị rồi đeo cho từng quân ở bảng Đội Hình.
 - **Di vật:** hạ xong mỗi trại được chọn 1 trong 3 di vật đổi luật chơi tới hết lượt. Đôi khi có di vật nguyền rủa: lợi rất lớn nhưng phải trả giá.
 - **Tháp vô tận:** mở sau khi qua màn 1. Leo từng tầng, cứ 5 tầng gặp trùm, các tầng khác được chọn cửa thường hoặc cửa khó có thưởng thêm, thưởng của tầng đã dọn được giữ ngay cả khi thua, lưu kỷ lục.
@@ -45,10 +47,13 @@ Bật một lần: Settings > Pages > Build and deployment > Source: **GitHub Ac
 - **Biến đổi chiêu trong lượt:** thẻ thăng cấp có loại làm chiêu của Chỉ huy đổi hẳn cách hoạt động tới hết lượt.
 - **Địa hình chiến thuật:** thùng nổ, bụi rậm để phục kích và tháp cổ bắn giúp phe chiếm được nó.
 - **Làng:** trùm ẩn được giải thoát dọn về làng. Dùng vàng xây bốn căn nhà, mỗi nhà cho một lợi ích lâu dài.
+- **Thú đồng hành:** ba con thú dọn về làng, mỗi lượt dẫn theo một con: Cáo tha đồ rơi, Cú chỉ hướng rương, Rùa đỡ một đòn mỗi trận. Vuốt ve hằng ngày và đi cùng nhau để chúng giỏi hơn.
 - **Săn trùm tuần:** mỗi tuần một trùm quay lại với chiêu mới và máu rất lớn. Mỗi ngày đánh ba lượt, sát thương cộng dồn cả tuần, nhận quà theo năm mốc.
 - **Sổ tay quái và trùm:** gặp con nào thì mở trang con đó, có cách đánh từng chiêu của trùm.
 - **Âm nhạc:** mỗi vùng đất có nhạc đi đường và nhạc trận, mỗi trùm có nhạc riêng, thêm tiếng gió, chim, than nổ và băng nứt.
 - **Dễ nhìn, dễ chơi:** trong phần Cài đặt có chữ to, màu dễ phân biệt, giảm chớp sáng và chế độ chơi bằng tay trái.
+- **Bảng Hôm nay:** gom mọi việc nên làm trong ngày vào một chỗ.
+- **Đo độ mượt:** trong Cài đặt có nút đo tốc độ khung hình ngay trên máy của bạn.
 - **Doanh trại (nút Chỉ Huy):** trang bị, thiên phú, chọn màn và bậc, 3 nhiệm vụ mỗi ngày, sổ tay tướng và trang bị, nút tắt âm thanh, nhạc và rung. Nút Sao lưu tạo mã để mang tiến trình sang máy khác.
 
 Muốn chỉnh cân bằng, sửa các file trong `src/data/`: `stages.json` (màn, trùm, bậc khó, thẻ), `events.json` (sự kiện), `goals.json` (nhiệm vụ, hướng dẫn), `units.json` (tướng, phần `mastery` là chiêu 3★), `evolutions.json` (hai hướng tiến hóa), `story.json` (cốt truyện, lời thoại nằm trong `i18n.ts`), `commanders.json`, `challenge.json`, `achievements.json`, `feel.json` (âm thanh, rung), `vfx.json` (cỡ hình, màu và kiểu hiệu ứng kỹ năng, cảnh trùm ra mắt), `rigs.json` (tư thế và nhịp cử động của nhân vật), `gear.json` (trang bị ghép trong lượt), `relics.json` (di vật), `bonds.json` (thân thiết, màu áo của tướng), `terrain.json` (băng, dung nham), `tower.json` (tháp vô tận), `music.json` (nhạc nền viết bằng nốt), `ambience.json` (tiếng gió, chim, băng nứt), `village.json` (làng), `hunt.json` (săn trùm tuần), `paths.json` (đường của Chỉ huy), `tactics.json` (địa hình chiến thuật), `scenery.json` (nền đất, cây cối, sương và đom đóm của từng màn).
@@ -90,6 +95,15 @@ Sau mỗi lần sửa mã web mà build bằng Android Studio, chạy `npm run a
 Yêu cầu máy: Android 7.0 trở lên, Android System WebView 111 trở lên (cập nhật qua Google Play).
 
 APK debug chỉ để chơi thử. Để đưa lên Google Play cần tạo khóa ký riêng và build bản release bằng Android Studio (Build > Generate Signed App Bundle). Không commit khóa ký vào repo.
+
+## Lưu trên mạng và bảng xếp hạng
+
+Hai phần này đang ẩn vì chưa có máy chủ. Để bật:
+
+1. Chạy `server/autochess.sql` trên một dự án Supabase (chạy lại nhiều lần cũng được).
+2. Điền địa chỉ dự án và khóa công khai (publishable key) vào `src/data/cloud.json`, rồi build lại.
+
+Người chơi không cần tài khoản: mỗi bản lưu gắn với một mã 16 ký tự do máy tạo ra, máy chủ chỉ giữ dấu vân tay của mã. Điểm do máy người chơi gửi lên, máy chủ chỉ kiểm tra ngày và khoảng điểm hợp lệ, nên không chống được người cố tình gian lận.
 
 ## Cấu trúc
 
