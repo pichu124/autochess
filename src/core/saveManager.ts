@@ -30,6 +30,7 @@ export function createDefaultSaveState(nowTimestamp: number = Date.now()): SaveS
     tally: { runs: {}, wins: {}, units: {} },
     duels: [],
     bonds: {},
+    duosFound: [],
     outfits: {},
     losses: {},
     commander: {
@@ -62,6 +63,8 @@ export function createDefaultSaveState(nowTimestamp: number = Date.now()): SaveS
     hunt: sanitizeHunt(null),
     storySeen: [],
     armies: [],
+    plans: [],
+    planCode: null,
     matches: [],
     journey: { weekKey: '', leg: 0, paid: 0, won: 0, carry: null },
   };
@@ -276,6 +279,7 @@ export function migrateSaveState(raw: unknown, nowTimestamp: number = Date.now()
     tally: sanitizeTally(raw['tally']),
     duels: sanitizeDuels(raw['duels']),
     bonds: sanitizeNumberMap(raw['bonds'], {}),
+    duosFound: sanitizeStrings(raw['duosFound']),
     outfits: sanitizeTextMap(raw['outfits']),
     losses: sanitizeNumberMap(raw['losses'], {}, 1),
     commander: {
@@ -325,6 +329,8 @@ export function migrateSaveState(raw: unknown, nowTimestamp: number = Date.now()
         ? knownScenes(Math.floor(toFiniteNonNegative(raw['highestStageCleared'], 0)))
         : sanitizeStrings(raw['storySeen']),
     armies: sanitizeStrings(raw['armies']),
+    plans: sanitizeStrings(raw['plans']),
+    planCode: typeof raw['planCode'] === 'string' ? raw['planCode'] : null,
     matches: sanitizeMatches(raw['matches']),
     journey: sanitizeJourney(raw['journey']),
   };

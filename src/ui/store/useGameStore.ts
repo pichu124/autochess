@@ -34,6 +34,8 @@ import { addBonds, chooseLook } from '../../core/bonds';
 import { duelRecord, recordDuel } from '../../core/duel';
 import { recordRun, runRecord } from '../../core/history';
 import { armyFrom, encodeArmy, keepArmy, recordMatch } from '../../core/army';
+import { discoverDuo } from '../../core/duos';
+import { choosePlan, removePlan, savePlan } from '../../core/plans';
 import { applyQuickRun, quickStages } from '../../core/quickRun';
 import { journeyFor, journeyOf, recordLeg, weekKeyOf } from '../../core/journey';
 import { VETERAN_FIGHTS, seeFeature } from '../../core/features';
@@ -92,6 +94,8 @@ import {
   TOWER_STAGE,
   ARENA_STAGE,
   JOURNEY_CONFIG,
+  DUO_CONFIG,
+  PLAN_CONFIG,
   ARMY_CONFIG,
   ARMY_LISTS,
   STAGES,
@@ -182,6 +186,10 @@ interface GameStoreState {
   /** The player has to choose between two saves. */
   choosingSave: boolean;
   setSettingsOpen: (open: boolean) => void;
+  /** Keeps the squad on the board as one to build again. */
+  savePlan: () => void;
+  removePlan: (code: string) => void;
+  choosePlan: (code: string | null) => void;
   /** Plays the same thing again from the start. */
   restartRun: () => void;
   /** The scene being told, and which of its panels. */
@@ -733,6 +741,18 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
 
   setShopOpen: (open) => set({ shopOpen: open }),
 
+  savePlan: () => {
+    const { runState, saveState, commitSave, pushToast } = get();
+    const army = armyFrom(runState?.roster ?? []);
+    if (army.length === 0) return;
+    commitSave(savePlan(saveState, encodeArmy(army.map((unit) => ({ ...unit, gear: [] })), ARMY_LISTS), PLAN_CONFIG));
+    pushToast(t('plan.saved'), 'loot');
+  },
+
+  removePlan: (code) => get().commitSave(removePlan(get().saveState, code)),
+
+  choosePlan: (code) => get().commitSave(choosePlan(get().saveState, code)),
+
   setFormationOpen: (open) =>
     set(
       open && !get().combatStatus.active
@@ -1105,6 +1125,13 @@ export function bindGameEvents(): () => void {
       const { recordStageCompletion, runState } = useGameStore.getState();
       recordStageCompletion(stageId, tier, goldEarned, expEarned);
       if (runState) useGameStore.getState().addStat(winKey(runState.commanderId));
+    }),
+    EventBus.on('duo:cast', ({ duoId }) => {
+      const { saveState, commitSave, pushToast } = useGameStore.getState();
+      const next = discoverDuo(saveState, duoId, DUO_CONFIG);
+      if (!next) return;
+      commitSave(next);
+      pushToast(t('duo.found', { name: t(`duo.${duoId}.name`), gold: DUO_CONFIG.foundGold }), 'loot');
     }),
     EventBus.on('combat:started', () => useGameStore.setState({ fightReport: null, reportOpen: false, castsInFight: 0 })),
     EventBus.on('perf:progress', ({ secondsLeft }) => useGameStore.setState({ perf: { secondsLeft, report: null, device: '' } })),

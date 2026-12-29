@@ -72,6 +72,7 @@ import {
   mergeStatModifiers,
 } from '../../core/synergy';
 import { getTierModifiers } from '../../core/tiers';
+import { arrangeByPlan } from '../../core/plans';
 import { quickStage } from '../../core/quickRun';
 import { buildTowerFloor, prizeGold, rollDoor, slotsAfterFloor, towerFloorReward } from '../../core/tower';
 import type {
@@ -703,6 +704,7 @@ export class ExploreCombatScene extends Phaser.Scene {
       EventBus.on('formation:moveRequested', ({ unitId, cell }) => {
         this.handleFormationMove(unitId, cell);
       }),
+      EventBus.on('formation:arrange', ({ code }) => this.handleArrange(code)),
       EventBus.on('gear:equipRequested', ({ unitId, gearId }) => {
         this.handleGearEquip(unitId, gearId);
       }),
@@ -1035,10 +1037,21 @@ export class ExploreCombatScene extends Phaser.Scene {
       if (res.reason === 'squad_full') EventBus.emit('world:toast', { text: t('shop.err.squadFull'), tone: 'warning' });
       return;
     }
+    this.takeFormation(res.roster);
+  }
+
+  private handleArrange(code: string): void {
+    if (this.runEnded || this.combat.isActive || this.isDuelGround) return;
+    const plan = decodeArmy(code, ARMY_LISTS);
+    if (plan) this.takeFormation(arrangeByPlan(this.runState.roster, plan, this.runState.maxSquadSlots));
+  }
+
+  /** The board as the player wants it, remembered for the next run. */
+  private takeFormation(roster: UnitInstance[]): void {
     const before = new Map(this.runState.roster.map((unit) => [unit.instanceId, unit]));
-    this.runState = { ...this.runState, roster: res.roster };
+    this.runState = { ...this.runState, roster };
     const formation = { ...this.saveState.formation };
-    for (const unit of res.roster) {
+    for (const unit of roster) {
       if (unit.deployed && unit !== before.get(unit.instanceId)) {
         formation[unit.definitionId] = { col: unit.gridCol!, row: unit.gridRow! };
       }

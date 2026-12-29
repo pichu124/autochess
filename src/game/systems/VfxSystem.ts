@@ -549,7 +549,17 @@ export class VfxSystem {
   }
 
   /** A few wisps drifting from one to the other. */
-  soulStream(from: Point, to: Point, look: SkillLook): void {
+  /** Two friends send their power at one spot together. */
+  duoFlash(a: Point, b: Point, target: Point, look: Pick<SkillLook, 'color' | 'glow'>): void {
+    const [color, glow] = [hexColor(look.color), hexColor(look.glow)];
+    for (const { x, y } of [a, b]) this.runeCircle(x, y + 12, 46, color, 700);
+    this.soulStream(a, target, look);
+    this.soulStream(b, target, { ...look, color: look.glow, glow: look.color });
+    this.glow(target.x, target.y, 90, glow, 520);
+    this.burst(target.x, target.y, [color, glow, 0xffffff], 18, { speed: 240, lifeMs: 540 });
+  }
+
+  soulStream(from: Point, to: Point, look: Pick<SkillLook, 'color' | 'glow'>): void {
     const [color, glow] = [hexColor(look.color), hexColor(look.glow)];
     this.glow(from.x, from.y, 36, color, 300);
     const wisps = 4;

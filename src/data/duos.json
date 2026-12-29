@@ -1,0 +1,19 @@
+{
+  "foundGold": 25,
+  "cooldownSec": 7,
+  "delaySec": 0.45,
+  "duos": [
+    { "id": "steam", "units": ["frost_fox", "flame_dancer"], "color": "#dbeafe", "glow": "#fb923c", "strike": { "aftershock": { "delaySec": 0, "powerPct": 40, "radius": 120, "stunSec": 0.6 }, "field": { "sec": 3, "tickSec": 0.5, "powerPct": 9, "radius": 120 } } },
+    { "id": "crack", "units": ["magma_turtle", "ice_bear"], "color": "#fb923c", "glow": "#7dd3fc", "strike": { "aftershock": { "delaySec": 0, "powerPct": 85, "radius": 130, "stunSec": 0.8 } } },
+    { "id": "life_circle", "units": ["phoenix", "elder_stag"], "color": "#fde047", "glow": "#86efac", "squadHealPct": 12, "strike": { "field": { "sec": 4, "tickSec": 0.5, "powerPct": 8, "radius": 140 } } },
+    { "id": "gun_wall", "units": ["iron_vanguard", "steel_gunner"], "color": "#93c5fd", "glow": "#e2e8f0", "strike": { "squadShieldPct": 10, "beam": { "width": 40, "powerPct": 60 } } },
+    { "id": "grove", "units": ["bark_guardian", "forest_ranger"], "color": "#4ade80", "glow": "#fef08a", "squadHealPct": 7, "strike": { "aftershock": { "delaySec": 0.1, "powerPct": 40, "radius": 95 } } },
+    { "id": "shadow_pit", "units": ["void_acolyte", "shadow_stalker"], "color": "#a855f7", "glow": "#e9d5ff", "strike": { "pull": { "share": 0.7, "radius": 170, "holdSec": 0.5 }, "aftershock": { "delaySec": 0.35, "powerPct": 60, "radius": 110 } } },
+    { "id": "briar", "units": ["thorn_weaver", "thorn_panther"], "color": "#65a30d", "glow": "#d946ef", "strike": { "field": { "sec": 5, "tickSec": 0.5, "powerPct": 11, "radius": 130, "pull": 0.12 } } },
+    { "id": "mushroom_garden", "units": ["moss_colossus", "mush_shaman"], "color": "#a3e635", "glow": "#fda4af", "squadHealPct": 9, "strike": { "squadShieldPct": 7 } },
+    { "id": "total_eclipse", "units": ["void_archon", "night_queen"], "color": "#7c3aed", "glow": "#fef3c7", "strike": { "pull": { "share": 0.6, "radius": 220, "holdSec": 0.7 }, "aftershock": { "delaySec": 0.5, "powerPct": 95, "radius": 150 } } },
+    { "id": "crystal_net", "units": ["rune_tinker", "crystal_archer"], "color": "#67e8f9", "glow": "#ffffff", "strike": { "aftershock": { "delaySec": 0, "powerPct": 45, "radius": 150, "stunSec": 1.2 } } },
+    { "id": "thunder_snow", "units": ["frost_oracle", "storm_titan"], "color": "#bae6fd", "glow": "#fde047", "strike": { "aftershock": { "delaySec": 0.1, "powerPct": 80, "radius": 170, "stunSec": 1 } } },
+    { "id": "hot_blade", "units": ["steel_duelist", "forge_smith"], "color": "#f97316", "glow": "#fef9c3", "strike": { "beam": { "width": 56, "powerPct": 90 } } }
+  ]
+}

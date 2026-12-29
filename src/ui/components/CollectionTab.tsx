@@ -5,6 +5,7 @@ import { useGameStore } from '../store/useGameStore';
 import type { StarLevel } from '../../core/types';
 import { BestiaryPanel } from './BestiaryPanel';
 import { BondPanel, UnitPortrait } from './BondPanel';
+import { DuoList } from './DuoList';
 import { EvolutionWays } from './EvolutionModal';
 import { StatsPanel } from './StatsPanel';
 import { StoryList } from './StoryModal';
@@ -122,6 +123,8 @@ function Collection(): React.ReactElement {
       ) : (
         <p className="text-[11px] text-slate-400">{t('collection.unitHint')}</p>
       )}
+
+      <DuoList />
 
       <h3 className="pt-1 text-sm font-bold text-slate-50">
         {t('collection.items', { seen: seenItems, total: ITEM_TEMPLATES.length })}

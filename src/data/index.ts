@@ -23,6 +23,8 @@ import goalsJson from './goals.json';
 import journeyJson from './journey.json';
 import armyJson from './army.json';
 import adviceJson from './advice.json';
+import plansJson from './plans.json';
+import duosJson from './duos.json';
 import quickJson from './quick.json';
 import featuresJson from './features.json';
 import bondsJson from './bonds.json';
@@ -38,11 +40,14 @@ import terrainJson from './terrain.json';
 import storyJson from './story.json';
 import towerJson from './tower.json';
 import vfxJson from './vfx.json';
+import { encodeArmy } from '../core/army';
 import type {
   AdviceConfig,
   ArmyConfig,
   JourneyConfig,
   QuickConfig,
+  DuoConfig,
+  PlanConfig,
   ArmyLists,
   AdviceId,
   FeatureDefinition,
@@ -260,11 +265,19 @@ export const RARITY_LIST: Rarity[] = ['common', 'uncommon', 'rare', 'epic', 'leg
 export { vi, t } from './i18n';
 export type { I18nKey } from './i18n';
 
+export const DUO_CONFIG = duosJson as DuoConfig;
 export const QUICK_CONFIG: QuickConfig = quickJson;
 export const JOURNEY_CONFIG = journeyJson as JourneyConfig;
 export const ARMY_CONFIG: ArmyConfig = armyJson;
 /** The order is part of the codes. */
 export const ARMY_LISTS: ArmyLists = { units: Object.keys(UNIT_MAP), gear: Object.keys(GEAR_MAP), evolutions: EVOLUTIONS };
+
+export const PLAN_CONFIG: PlanConfig = { kept: plansJson.kept };
+/** Examples for those who have no squad of their own yet. */
+export const PRESET_PLANS = plansJson.presets.map(({ id, units }) => ({
+  id,
+  code: encodeArmy(units.map(([unitId, col, row]) => ({ id: unitId as string, star: 2 as const, col: col as number, row: row as number, gear: [] })), ARMY_LISTS),
+}));
 
 /** What a saved run may refer to. */
 export const RUN_CONTENT: RunContent = {

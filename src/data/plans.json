@@ -1,0 +1,10 @@
+{
+  "kept": 6,
+  "presets": [
+    { "id": "forest", "units": [["bark_guardian", 1, 0], ["moss_colossus", 2, 0], ["thorn_panther", 0, 1], ["mush_shaman", 1, 2], ["forest_ranger", 2, 2], ["thorn_weaver", 0, 2]] },
+    { "id": "steel", "units": [["iron_vanguard", 1, 0], ["storm_titan", 2, 0], ["steel_duelist", 3, 0], ["forge_smith", 3, 1], ["steel_gunner", 1, 1], ["rune_tinker", 2, 2]] },
+    { "id": "frost", "units": [["ice_bear", 1, 0], ["storm_titan", 2, 0], ["frost_fox", 0, 1], ["frost_oracle", 1, 1], ["crystal_archer", 2, 2], ["rune_tinker", 3, 2]] },
+    { "id": "shadow", "units": [["iron_vanguard", 1, 0], ["steel_gunner", 2, 1], ["shadow_stalker", 0, 1], ["void_acolyte", 1, 2], ["void_archon", 2, 2], ["night_queen", 3, 2]] },
+    { "id": "flame", "units": [["magma_turtle", 1, 0], ["ice_bear", 2, 0], ["flame_dancer", 0, 1], ["frost_fox", 1, 1], ["forge_smith", 2, 1], ["phoenix", 2, 2]] }
+  ]
+}

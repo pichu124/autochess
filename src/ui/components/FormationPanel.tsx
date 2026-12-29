@@ -1,14 +1,17 @@
+import { decodeArmy } from '../../core/army';
+import { activeDuos } from '../../core/duos';
 import { isFeatureOpen } from '../../core/features';
 import React, { useEffect, useState } from 'react';
 import { COMBAT_GRID_COLS, COMBAT_GRID_ROWS } from '../../core/combat';
 import type { UnitInstance } from '../../core/types';
 import { evolutionOf } from '../../core/evolution';
 import { previewEquip } from '../../core/gear';
-import { EVOLUTIONS, FORMATION_CONFIG, GEAR_CONFIG, SHOP_CONFIG, UNIT_MAP, t, FEATURES } from '../../data';
+import { ARMY_LISTS, DUO_CONFIG, EVOLUTIONS, FORMATION_CONFIG, GEAR_CONFIG, SHOP_CONFIG, UNIT_MAP, t, FEATURES } from '../../data';
 import { EventBus } from '../../game/EventBus';
 import { useGameStore } from '../store/useGameStore';
 import { describeWay, gearName, wayName } from '../gearText';
 import { GearIcon, GearTray } from './GearTray';
+import { PlanPicker } from './PlanPicker';
 import { SpriteArt } from './SpriteArt';
 
 /** Finger travel that turns a tap into a drag, in pixels. */
@@ -31,6 +34,8 @@ const CELLS = Array.from({ length: COMBAT_GRID_ROWS * COMBAT_GRID_COLS }, (_, i)
 /** Board where the player chooses the cell of each unit, by dragging or by two taps. */
 export function FormationPanel(): React.ReactElement | null {
   const hasGear = useGameStore((s) => isFeatureOpen('gear', s.saveState, FEATURES));
+  const planCode = useGameStore((s) => s.saveState.planCode);
+  const duosFound = useGameStore((s) => s.saveState.duosFound);
   const open = useGameStore((s) => s.formationOpen);
   const setOpen = useGameStore((s) => s.setFormationOpen);
   const runState = useGameStore((s) => s.runState);
@@ -78,6 +83,9 @@ export function FormationPanel(): React.ReactElement | null {
   if (!open || !runState) return null;
 
   const deployed = runState.roster.filter((unit) => unit.deployed);
+  const plan = planCode ? decodeArmy(planCode, ARMY_LISTS) : null;
+  const isArena = Boolean(runState.match || runState.hunt);
+  const readyDuos = activeDuos(deployed, DUO_CONFIG.duos).filter(({ id }) => duosFound.includes(id));
   const bench = runState.roster.filter((unit) => !unit.deployed);
   const covered = (unit: UnitInstance) =>
     deployed.some((ally) => ally.gridCol === unit.gridCol && (ally.gridRow ?? 0) < (unit.gridRow ?? 0));
@@ -153,6 +161,7 @@ export function FormationPanel(): React.ReactElement | null {
           <div className="grid grid-cols-4 gap-1.5 border-t-2 border-rose-400/40 pt-2">
             {CELLS.map((cell) => {
               const unit = deployed.find((entry) => entry.gridCol === cell.col && entry.gridRow === cell.row);
+              const wished = unit ? undefined : plan?.find((entry) => entry.col === cell.col && entry.row === cell.row);
               const active = unit !== undefined && unit.instanceId === picked;
               return (
                 <button
@@ -180,6 +189,9 @@ export function FormationPanel(): React.ReactElement | null {
                           : 'border-dashed border-[#334155] bg-[#0f172a]/70'
                   }`}
                 >
+                  {wished && (
+                    <SpriteArt artKey={UNIT_MAP[wished.id]!.visual.textureKey} color={UNIT_MAP[wished.id]!.visual.primaryColor} className="pointer-events-none h-12 w-12 opacity-30 grayscale" />
+                  )}
                   {unit && (
                     <>
                       <span className={ghost === unit ? 'opacity-30' : ''}>{face(unit, 'h-14 w-14')}</span>
@@ -198,6 +210,14 @@ export function FormationPanel(): React.ReactElement | null {
             })}
           </div>
         </div>
+
+        {!isArena && <PlanPicker plan={plan} />}
+
+        {readyDuos.length > 0 && (
+          <p id="ready-duos" className="rounded-lg bg-violet-500/15 px-2.5 py-1.5 text-[11px] font-semibold text-violet-100">
+            {t('duo.beside', { names: readyDuos.map(({ id }) => t(`duo.${id}.name`)).join(', ') })}
+          </p>
+        )}
 
         {pickedWay && (
           <div id="picked-way" className="rounded-xl border border-amber-300/50 bg-[#1a2238] p-2.5 text-[11px] text-slate-200">

@@ -20,6 +20,7 @@ import { elementMult } from '../../core/weather';
 import { blocksFromFront, pickHealTarget } from '../../core/enemyBehavior';
 import { damageDealtMult } from '../../core/relics';
 import { goesForGate } from '../../core/siege';
+import { findDuo } from '../../core/duos';
 import { masteryOf, ultimateFor } from '../../core/mastery';
 import type {
   BossAbility,
@@ -36,7 +37,7 @@ import type {
 } from '../../core/types';
 import { pickRisen, risenFrom } from '../../core/risen';
 import { buildSummon, jumpTargets, landBehind, pickLeapTarget, strongestTargets, weakestTargets } from '../../core/roles';
-import { ARMY_CONFIG, ASSASSIN_CONFIG, BURN_CONFIG, COMMANDER_BASE_STATS, CONTROL_CONFIG, FORMATION_CONFIG, GEAR_CONFIG, RELIC_CONFIG, PROGRESSION_CONFIG, STAR_SCALING, SUMMON_MAP, VFX_CONFIG, t } from '../../data';
+import { ARMY_CONFIG, ASSASSIN_CONFIG, BURN_CONFIG, COMMANDER_BASE_STATS, CONTROL_CONFIG, DUO_CONFIG, FORMATION_CONFIG, GEAR_CONFIG, RELIC_CONFIG, PROGRESSION_CONFIG, STAR_SCALING, SUMMON_MAP, VFX_CONFIG, t } from '../../data';
 import { EventBus } from '../EventBus';
 import { AutoUnit } from '../entities/AutoUnit';
 import type { Gate } from '../entities/Gate';
@@ -137,6 +138,8 @@ export class AutoChessCombatSystem {
   private readonly fires = new Map<Enemy, Burn<AutoUnit>>();
   /** Things that happen a little later in the same fight. */
   private readonly masters: MasterUltimates;
+  /** When each pair may join forces again, in seconds of the fight. */
+  private duoReadyAt: Record<string, number> = {};
   private scheduled: Array<{ delaySec: number; fire: () => void }> = [];
   private mapWidth = 0;
   private mapHeight = 0;
@@ -258,6 +261,7 @@ export class AutoChessCombatSystem {
     this.fightSec = 0;
     this.tally = new FightTally();
     this.firstFallSec = undefined;
+    this.duoReadyAt = {};
     this.commander = params.commander;
     this.commanderHurtBefore = params.commander.damageTaken;
     for (const unit of params.squad) this.enlist(unit);
@@ -775,6 +779,29 @@ export class AutoChessCombatSystem {
     if (mastery) this.masters.prepare(mastery, cast);
     this.landUltimate(unit, primaryTarget, commander, ult, basePower, look, mastery);
     if (mastery) this.masters.follow(mastery, cast);
+    if (!isEcho) this.joinIn(unit, primaryTarget, basePower);
+  }
+
+  /** The unit beside may answer an ultimate with their shared move. */
+  private joinIn(unit: AutoUnit, target: Enemy, power: number): void {
+    if (unit.isHelper) return;
+    const standing = this.squad.filter((other) => other !== unit && other.alive);
+    const match = findDuo(unit.instance, standing.map(({ instance }) => instance), DUO_CONFIG.duos);
+    if (!match || this.fightSec < (this.duoReadyAt[match.duo.id] ?? 0)) return;
+    const { duo } = match;
+    const partner = standing.find(({ instance }) => instance === match.partner)!;
+    this.duoReadyAt[duo.id] = this.fightSec + DUO_CONFIG.cooldownSec;
+    this.later(DUO_CONFIG.delaySec, () => {
+      const struck = target.alive ? target : this.findNearestEnemy(unit.x, unit.y);
+      if (!struck || !unit.alive || !partner.alive) return;
+      partner.showUltimateCallout(t(`duo.${duo.id}.name`));
+      const cast = { caster: unit, target: { x: struck.x, y: struck.y }, power, look: duo };
+      this.vfx.duoFlash(unit, partner, cast.target, duo);
+      this.masters.prepare(duo.strike, cast);
+      this.masters.follow(duo.strike, cast);
+      if (duo.squadHealPct) for (const ally of this.fighters) if (ally.alive) this.credit(unit, 'healed', ally.heal((ally.maxHp * duo.squadHealPct) / 100));
+      EventBus.emit('duo:cast', { duoId: duo.id });
+    });
   }
 
   private landUltimate(

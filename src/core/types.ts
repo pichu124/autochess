@@ -142,6 +142,31 @@ export interface UltimateMastery {
   giantHelper?: { powerPct: number; sizePct: number };
 }
 
+/** What two units do together when they stand side by side. */
+export interface DuoMove {
+  id: string;
+  units: [string, string];
+  color: string;
+  glow: string;
+  /** Health given back to everyone, as a share of their own. */
+  squadHealPct?: number;
+  strike: Pick<UltimateMastery, 'squadShieldPct' | 'pull' | 'aftershock' | 'field' | 'beam'>;
+}
+
+export interface PlanConfig {
+  kept: number;
+}
+
+export interface DuoConfig {
+  /** Paid once for finding a pair. */
+  foundGold: number;
+  /** A pair rests this long between two moves. */
+  cooldownSec: number;
+  /** After the ultimate that sets it off. */
+  delaySec: number;
+  duos: DuoMove[];
+}
+
 /** A helper that a Summoner calls into the fight. */
 export interface SummonDefinition {
   id: string;
@@ -2045,6 +2070,8 @@ export interface SaveState {
   settings: GameSettings;
   daily: DailyState;
   collection: CollectionState;
+  /** Pairs whose shared move the player has seen. */
+  duosFound: string[];
   /** Where the player last put each kind of unit. */
   formation: Record<string, GridCell>;
   tutorialDone: boolean;
@@ -2065,6 +2092,10 @@ export interface SaveState {
   storySeen: string[];
   /** Codes of the squads of past runs, the newest first. */
   armies: string[];
+  /** Codes of squads to build again. */
+  plans: string[];
+  /** The one being built now, which may also be an example of the game. */
+  planCode: string | null;
   matches: MatchRecord[];
   journey: JourneyProgress;
 }

@@ -30,8 +30,10 @@ export interface MasterCast {
   target: Point;
   /** Damage of the ultimate before armour. */
   power: number;
-  look: UltimateLook | undefined;
+  look: Pick<UltimateLook, 'color' | 'glow'> | undefined;
 }
+
+type Strike = Omit<UltimateMastery, 'nameKey' | 'descriptionKey'>;
 
 const near = (points: Enemy[], center: Point, radius: number) =>
   points.filter((point) => Math.hypot(point.x - center.x, point.y - center.y) <= radius);
@@ -41,7 +43,7 @@ export class MasterUltimates {
   constructor(private readonly host: MasterHost) {}
 
   /** Before the ultimate lands. */
-  prepare(mastery: UltimateMastery, { caster, target }: MasterCast): void {
+  prepare(mastery: Strike, { caster, target }: MasterCast): void {
     const { vfx } = this.host;
     vfx.runeCircle(caster.x, caster.y + 12, 52, GOLD, 900);
     vfx.rise(caster.x, caster.y, 34, [GOLD, 0xffffff], 14);
@@ -49,7 +51,7 @@ export class MasterUltimates {
   }
 
   /** Once the ultimate has landed. */
-  follow(mastery: UltimateMastery, cast: MasterCast): void {
+  follow(mastery: Strike, cast: MasterCast): void {
     const { caster } = cast;
     if (mastery.squadShieldPct) this.shieldSquad(caster, mastery.squadShieldPct);
     if (mastery.reviveAllyPct) this.reviveAlly(mastery.reviveAllyPct);

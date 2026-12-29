@@ -1,6 +1,8 @@
 import React, { useState } from 'react';
+import { decodeArmy } from '../../core/army';
+import { neededUnits } from '../../core/plans';
 import { allowedUnits } from '../../core/challenge';
-import { CHALLENGE_CONFIG, SHOP_CONFIG, SYNERGY_MAP, UNITS, UNIT_MAP, t } from '../../data';
+import { ARMY_LISTS, CHALLENGE_CONFIG, SHOP_CONFIG, SYNERGY_MAP, UNITS, UNIT_MAP, t } from '../../data';
 import { EventBus } from '../../game/EventBus';
 import { useGameStore } from '../store/useGameStore';
 import { SpriteArt } from './SpriteArt';
@@ -72,12 +74,15 @@ export function ShopDrawer(): React.ReactElement | null {
   const shopOpen = useGameStore((s) => s.shopOpen);
   const setShopOpen = useGameStore((s) => s.setShopOpen);
   const runState = useGameStore((s) => s.runState);
+  const planCode = useGameStore((s) => s.saveState.planCode);
 
   if (!shopOpen || !runState) return null;
 
   const { gold, shop, roster, maxSquadSlots } = runState;
   const deployed = roster.filter((u) => u.deployed);
   const bench = roster.filter((u) => !u.deployed);
+  const plan = planCode ? decodeArmy(planCode, ARMY_LISTS) : null;
+  const planned = plan ? neededUnits(plan, roster) : [];
   const canReroll = gold >= shop.rerollCost;
   const pinned = shop.pinned ?? [];
   const rule = CHALLENGE_CONFIG.rules.find(({ id }) => id === runState.challenge?.ruleId) ?? null;
@@ -152,6 +157,7 @@ export function ShopDrawer(): React.ReactElement | null {
             const mergeReady = !slot.sold && ownedOneStar >= 2;
             const benchFullNonMerge = bench.length >= SHOP_CONFIG.benchCapacity && !mergeReady;
             const isWanted = !slot.sold && slot.unitId !== null && pinned.includes(slot.unitId);
+            const isPlanned = !slot.sold && slot.unitId !== null && planned.includes(slot.unitId);
             const canBuy = !slot.sold && !!def && gold >= slot.cost && !benchFullNonMerge;
 
             return (
@@ -168,6 +174,8 @@ export function ShopDrawer(): React.ReactElement | null {
                       ? 'border-amber-400 bg-amber-500/15 hover:bg-amber-500/25'
                       : isWanted
                         ? `border-pink-400 bg-pink-500/15 ${canBuy ? 'hover:bg-pink-500/25' : 'opacity-75'}`
+                      : isPlanned
+                        ? `border-violet-400 bg-violet-500/15 ${canBuy ? 'hover:bg-violet-500/25' : 'opacity-75'}`
                       : canBuy
                         ? 'border-[#24324f] bg-[#162038] hover:border-sky-400/50 hover:bg-[#1c2947]'
                         : 'border-[#24324f] bg-[#162038]/70 opacity-65 cursor-not-allowed'
@@ -186,6 +194,9 @@ export function ShopDrawer(): React.ReactElement | null {
                       </span>
                       {isWanted && (
                         <span className="shrink-0 rounded bg-pink-400 px-1.5 py-0.5 text-[9px] font-extrabold text-slate-950">{t('shop.pinned')}</span>
+                      )}
+                      {isPlanned && !isWanted && (
+                        <span className="shrink-0 rounded bg-violet-400 px-1.5 py-0.5 text-[9px] font-extrabold text-slate-950">{t('plan.badge')}</span>
                       )}
                       {!slot.sold && ownedOneStar > 0 && (
                         <span
