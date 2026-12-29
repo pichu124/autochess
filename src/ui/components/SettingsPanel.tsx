@@ -18,6 +18,7 @@ export function SettingsPanel(): React.ReactElement | null {
   const setOpen = useGameStore((s) => s.setSettingsOpen);
   const settings = useGameStore((s) => s.saveState.settings);
   const toggleSetting = useGameStore((s) => s.toggleSetting);
+  const startPerf = useGameStore((s) => s.startPerf);
   const restartRun = useGameStore((s) => s.restartRun);
   const canInstall = useInstall((s) => s.prompt !== null || s.manual);
   const install = useInstall((s) => s.install);
@@ -65,6 +66,10 @@ export function SettingsPanel(): React.ReactElement | null {
             ))}
           </section>
         ))}
+          <button type="button" id="btn-perf-start" onClick={startPerf} className="w-full rounded-lg bg-[#0f172a] px-3 py-2 text-left hover:bg-[#1e2c4d]">
+            <span className="block text-sm font-semibold text-slate-100">{t('perf.start')}</span>
+            <span className="block text-[11px] leading-snug text-slate-400">{t('perf.startHint')}</span>
+          </button>
         </div>
         <div className="grid grid-cols-2 gap-2">
           <button type="button" id="btn-reset-stage" onClick={restartRun} className={plain}>

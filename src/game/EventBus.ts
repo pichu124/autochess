@@ -20,9 +20,14 @@ import type {
   ShakeStrength,
   SynergyStatus,
 } from '../core/types';
+import type { PerfReport } from '../core/perf';
 import type { SoundId } from '../data';
 
 export interface GameEvents {
+  /** Asks for half a minute of measuring, which ends in `perf:done`. */
+  'perf:start': undefined;
+  'perf:progress': { secondsLeft: number };
+  'perf:done': { report: PerfReport; device: string };
   /** `seed` rebuilds the same map layout, which helps when chasing a bug report. */
   'game:ready': { stageId: string; tier: number; seed: number; isCampaign: boolean };
   'run:stateChanged': { runState: RunState; synergies: SynergyStatus[] };

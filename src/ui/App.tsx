@@ -11,6 +11,7 @@ import { ResumeModal } from './components/ResumeModal';
 import { EvolutionModal } from './components/EvolutionModal';
 import { RelicModal } from './components/RelicModal';
 import { LevelUpModal } from './components/LevelUpModal';
+import { PerfPanel } from './components/PerfPanel';
 import { PhaserGameHost } from './components/PhaserGameHost';
 import { QuickInventoryPanel } from './components/QuickInventoryPanel';
 import { StoryModal } from './components/StoryModal';
@@ -72,6 +73,7 @@ export function App(): React.ReactElement {
         <HubModal />
         <VillageScreen />
         <SettingsPanel />
+        <PerfPanel />
         <StoryModal />
         <ResumeModal />
         <IdleModal />

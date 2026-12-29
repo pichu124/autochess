@@ -23,6 +23,7 @@ import { build, houseLevel, withVillage } from '../../core/village';
 import { huntArmies, huntFor, huntOf, recordHunt, triesLeft } from '../../core/hunt';
 import { calculateIdleRewards, claimIdleRewards } from '../../core/idle';
 import { applyStageCompletion, isStageUnlocked, upgradePassiveTalent } from '../../core/progression';
+import type { PerfReport } from '../../core/perf';
 import { LocalStorageSaveAdapter } from '../../core/saveManager';
 import { claimQuest, getDailyQuests, getDayKey, isQuestDone, recordQuestProgress, refreshDaily } from '../../core/quests';
 import { decodeSave } from '../../core/saveCode';
@@ -169,6 +170,10 @@ interface GameStoreState {
   draftOptions: DraftOption[] | null;
   relicOptions: string[] | null;
   settingsOpen: boolean;
+  /** Set while the game is measured, and until the outcome is put away. */
+  perf: { secondsLeft: number; report: PerfReport | null; device: string } | null;
+  startPerf: () => void;
+  closePerf: () => void;
   villageOpen: boolean;
   setSettingsOpen: (open: boolean) => void;
   /** Plays the same thing again from the start. */
@@ -317,6 +322,7 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
   evolving: null,
   story: null,
   settingsOpen: false,
+  perf: null,
   villageOpen: false,
   activeEventId: null,
   scout: null,
@@ -546,6 +552,13 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
   closeResumeOffer: () => set({ resumeOffer: null }),
 
   setSettingsOpen: (open) => set({ settingsOpen: open }),
+
+  startPerf: () => {
+    set({ settingsOpen: false, hubTab: null });
+    EventBus.emit('perf:start');
+  },
+
+  closePerf: () => set({ perf: null }),
 
   restartRun: () => {
     const { runState, saveState, startDuel, startChallenge, startJourney, startStage } = get();
@@ -812,7 +825,7 @@ export function bindGameEvents(): () => void {
   const teach = (signal: TutorialSignal) => useGameStore.getState().signalTutorial(signal);
 
   const isPaused = (state: GameStoreState) =>
-    state.hubTab !== null || state.idlePreview !== null || state.resumeOffer !== null || state.formationOpen || state.reportOpen || state.scout !== null || state.story !== null || state.settingsOpen || state.villageOpen;
+    state.hubTab !== null || state.idlePreview !== null || state.resumeOffer !== null || state.formationOpen || state.reportOpen || state.scout !== null || state.story !== null || state.settingsOpen || state.villageOpen || Boolean(state.perf?.report);
   /** Whatever has not been told yet. */
   const tell = (stageId: string, when: 'start' | 'end') => {
     const { saveState, tellStory } = useGameStore.getState();
@@ -1027,6 +1040,8 @@ export function bindGameEvents(): () => void {
       if (runState) useGameStore.getState().addStat(winKey(runState.commanderId));
     }),
     EventBus.on('combat:started', () => useGameStore.setState({ fightReport: null, reportOpen: false, castsInFight: 0 })),
+    EventBus.on('perf:progress', ({ secondsLeft }) => useGameStore.setState({ perf: { secondsLeft, report: null, device: '' } })),
+    EventBus.on('perf:done', ({ report, device }) => useGameStore.setState({ perf: { secondsLeft: 0, report, device } })),
     EventBus.on('combat:report', ({ report }) => useGameStore.setState({ fightReport: report })),
     EventBus.on('tower:floorCleared', ({ floor }) => {
       const { saveState, commitSave, pushToast } = useGameStore.getState();

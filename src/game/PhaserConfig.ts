@@ -3,6 +3,7 @@ import type { RunSnapshot } from '../core/types';
 import { GAME_HEIGHT, GAME_WIDTH, chooseRenderScale } from './renderScale';
 import { BootScene } from './scenes/BootScene';
 import { ExploreCombatScene } from './scenes/ExploreCombatScene';
+import { PerfMeter } from './systems/PerfMeter';
 
 export function createPhaserGame(parent: HTMLElement, sharp: boolean, resume: RunSnapshot | null = null): Phaser.Game {
   const scale = chooseRenderScale(parent, sharp);
@@ -29,5 +30,8 @@ export function createPhaserGame(parent: HTMLElement, sharp: boolean, resume: Ru
     scene: [BootScene, ExploreCombatScene],
   };
 
-  return new Phaser.Game(config);
+  const game = new Phaser.Game(config);
+  const meter = new PerfMeter(game);
+  game.events.once(Phaser.Core.Events.DESTROY, () => meter.destroy());
+  return game;
 }
