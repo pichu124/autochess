@@ -24,6 +24,7 @@ import { SynergyPanel } from './components/SynergyPanel';
 import { WorldEventModal } from './components/WorldEventModal';
 import { openDuelLink } from './duelInvite';
 import { bindNativeApp } from './nativeApp';
+import { bindUpdate } from './update';
 import { bindCloud } from './cloud/cloudStore';
 import { bindGameEvents, useGameStore } from './store/useGameStore';
 
@@ -36,6 +37,7 @@ export function App(): React.ReactElement {
   useEffect(() => {
     const unbindGame = bindGameEvents();
     const unbindCloud = bindCloud();
+    const unbindUpdate = bindUpdate();
     openDuelLink();
     window.addEventListener('hashchange', openDuelLink);
     const unbindNative = bindNativeApp();
@@ -44,6 +46,7 @@ export function App(): React.ReactElement {
       window.removeEventListener('hashchange', openDuelLink);
       unbindSound();
       unbindNative();
+      unbindUpdate();
       unbindCloud();
       unbindGame();
     };

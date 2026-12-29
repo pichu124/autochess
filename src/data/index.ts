@@ -3,6 +3,7 @@ import challengeJson from './challenge.json';
 import pathsJson from './paths.json';
 import tacticsJson from './tactics.json';
 import cloudJson from './cloud.json';
+import updateJson from './update.json';
 import petsJson from './pets.json';
 import villageJson from './village.json';
 import huntJson from './hunt.json';
@@ -119,6 +120,8 @@ export const PATH_CONFIG = pathsJson as PathConfig;
 export const HUNT_CONFIG = huntJson as HuntConfig;
 /** Address and public key of the server; empty while there is none. */
 export const CLOUD_CONFIG: { url: string; key: string } = cloudJson;
+/** Where the Android app looks for new builds, and the oldest app build this code can run in. */
+export const UPDATE_CONFIG: { url: string; needs: number } = updateJson;
 export const PET_CONFIG = petsJson as PetConfig;
 export const VILLAGE_CONFIG = villageJson as VillageConfig;
 export const TACTICS_CONFIG = tacticsJson as TacticsConfig;

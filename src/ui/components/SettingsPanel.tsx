@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import type { GameSettings } from '../../core/types';
 import { t } from '../../data';
 import { useInstall } from '../install';
+import { useUpdate } from '../update';
 import { useGameStore } from '../store/useGameStore';
 import { BackupPanel } from './BackupPanel';
 
@@ -22,6 +23,8 @@ export function SettingsPanel(): React.ReactElement | null {
   const restartRun = useGameStore((s) => s.restartRun);
   const canInstall = useInstall((s) => s.prompt !== null || s.manual);
   const install = useInstall((s) => s.install);
+  const updateStatus = useUpdate((s) => s.status);
+  const openUpdate = useUpdate((s) => s.openNow);
   const [backupOpen, setBackupOpen] = useState(false);
   useEffect(() => {
     if (!isOpen) setBackupOpen(false);
@@ -70,6 +73,9 @@ export function SettingsPanel(): React.ReactElement | null {
             <span className="block text-sm font-semibold text-slate-100">{t('perf.start')}</span>
             <span className="block text-[11px] leading-snug text-slate-400">{t('perf.startHint')}</span>
           </button>
+          <p id="build-date" className="text-center text-[11px] text-slate-500">
+            {t('update.build', { date: new Date(__BUILD__ * 1000).toLocaleString('vi-VN', { dateStyle: 'short', timeStyle: 'short' }) })}
+          </p>
         </div>
         <div className="grid grid-cols-2 gap-2">
           <button type="button" id="btn-reset-stage" onClick={restartRun} className={plain}>
@@ -79,6 +85,12 @@ export function SettingsPanel(): React.ReactElement | null {
             {t('backup.open')}
           </button>
         </div>
+        {updateStatus === 'app' && <p className="text-center text-xs text-amber-200">{t('update.app')}</p>}
+        {updateStatus === 'ready' && (
+          <button type="button" id="btn-update" onClick={openUpdate} className="w-full rounded-lg bg-emerald-500 py-2.5 text-sm font-bold text-slate-950 hover:bg-emerald-400">
+            {t('update.open')}
+          </button>
+        )}
         {canInstall && (
           <button type="button" id="btn-install" onClick={install} className={plain}>
             {t('install.open')}

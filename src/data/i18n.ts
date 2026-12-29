@@ -659,6 +659,10 @@ export const vi = {
   'resume.continue': 'Chơi tiếp',
   'resume.restart': 'Bỏ lượt này, chơi lại từ đầu',
   // Installing the web version
+  'update.ready': 'Đã tải bản mới. Lần mở sau sẽ dùng, hoặc vào Cài đặt để dùng ngay',
+  'update.open': 'Dùng bản mới ngay',
+  'update.app': 'Bản mới cần file cài đặt (APK) mới. Tiến trình vẫn giữ nguyên khi cài đè',
+  'update.build': 'Bản ngày {date}',
   'install.open': 'Cài game',
   'install.apple': 'Bấm nút Chia sẻ của trình duyệt, rồi chọn "Thêm vào MH chính"',
   // Commanders

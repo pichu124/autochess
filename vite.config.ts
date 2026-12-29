@@ -1,8 +1,11 @@
+import { execSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { readFileSync, readdirSync } from 'node:fs';
+import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { defineConfig, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
+import { needs } from './src/data/update.json';
 
 const PWA_DIR = new URL('./src/pwa/', import.meta.url);
 
@@ -30,9 +33,36 @@ function installable(): Plugin {
   };
 }
 
+/** The time of the commit, so the site and an app built from the same code carry the same number. */
+const build = Number(execSync('git log -1 --format=%ct', { encoding: 'utf8' }));
+
+/** Lists every file with its hash. The Android app reads this to fetch just what changed. */
+function updatable(): Plugin {
+  let outDir = 'dist';
+  return {
+    name: 'updatable',
+    apply: 'build',
+    configResolved(config) {
+      outDir = config.build.outDir;
+    },
+    closeBundle() {
+      const files = readdirSync(outDir, { recursive: true, withFileTypes: true })
+        .filter((entry) => entry.isFile() && entry.name !== 'update.json')
+        .map((entry) => join(entry.parentPath, entry.name))
+        .sort()
+        .map((path) => ({
+          name: path.slice(outDir.length + 1).replaceAll('\\', '/'),
+          hash: createHash('sha256').update(readFileSync(path)).digest('hex'),
+        }));
+      writeFileSync(join(outDir, 'update.json'), JSON.stringify({ build, needs, files }));
+    },
+  };
+}
+
 export default defineConfig({
+  define: { __BUILD__: build },
   base: './',
-  plugins: [react(), tailwindcss(), installable()],
+  plugins: [react(), tailwindcss(), installable(), updatable()],
   server: {
     port: 5173,
     host: true,

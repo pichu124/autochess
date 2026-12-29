@@ -92,6 +92,14 @@ adb install -r android/app/build/outputs/apk/debug/app-debug.apk
 
 Sau mỗi lần sửa mã web mà build bằng Android Studio, chạy `npm run android:sync` trước.
 
+### App tự cập nhật
+
+App Android tự lấy phần game mới từ trang web, không cần cài lại APK. Mỗi lần build, `dist/update.json` ghi số bản (giờ của commit) và mã kiểm của từng tệp. App đọc tệp này khi mở, chỉ tải tệp đã đổi, rồi dùng bản mới ở lần mở sau (hoặc bấm "Dùng bản mới ngay" trong Cài đặt). Bản mới không khởi động được thì app tự quay về bản cũ và bỏ qua bản đó.
+
+- Đưa mã vào `main` là đủ để mọi app đã cài nhận bản mới.
+- Vẫn cần APK mới khi đổi phần gốc Android: thêm plugin Capacitor, đổi quyền, biểu tượng hay tên. Khi web cần phần gốc mới, đặt `needs` trong `src/data/update.json` bằng số bản của APK đó; app cũ hơn sẽ báo cần cài APK.
+- APK mới phải ký cùng khóa với bản đã cài thì mới cài đè được.
+
 Yêu cầu máy: Android 7.0 trở lên, Android System WebView 111 trở lên (cập nhật qua Google Play).
 
 APK debug chỉ để chơi thử. Để đưa lên Google Play cần tạo khóa ký riêng và build bản release bằng Android Studio (Build > Generate Signed App Bundle). Không commit khóa ký vào repo.

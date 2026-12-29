@@ -1,5 +1,9 @@
 apply plugin: 'com.android.application'
 
+// The number of the web build inside, so a newer app always replaces what an older one downloaded.
+def updateList = file('src/main/assets/public/update.json')
+def buildNumber = updateList.exists() ? new groovy.json.JsonSlurper().parse(updateList).build as int : 1
+
 android {
     namespace = "com.autochess.explorer"
     compileSdk = rootProject.ext.compileSdkVersion
@@ -7,8 +11,8 @@ android {
         applicationId "com.autochess.explorer"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 1
-        versionName "1.0"
+        versionCode buildNumber
+        versionName "1.0.${buildNumber}"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
