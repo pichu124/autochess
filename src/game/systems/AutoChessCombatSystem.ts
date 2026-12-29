@@ -13,7 +13,7 @@ import {
   gridColumnFor,
 } from '../../core/combat';
 import { MELEE_RANGE, isCovered, pickCrowdedRow } from '../../core/formation';
-import { type Lane, isInsideLane, ringAngles, tickBossPhase } from '../../core/bossPhase';
+import { type Lane, isInsideLane, ringAngles, sweepAngles, tickBossPhase } from '../../core/bossPhase';
 import { blocksFromFront, pickHealTarget } from '../../core/enemyBehavior';
 import { damageDealtMult } from '../../core/relics';
 import { goesForGate } from '../../core/siege';
@@ -55,6 +55,8 @@ export interface StartCombatParams {
   squad: AutoUnit[];
   enemies: Enemy[];
   siege?: SiegeFight;
+  /** The fight is over after this time, whoever stands. */
+  limitSec?: number;
 }
 
 /** A fight in front of a gate, where more enemies arrive while it lasts. */
@@ -144,6 +146,7 @@ export class AutoChessCombatSystem {
   private arenaCenterY = 0;
   private statusTimer = 0;
   private fightSec = 0;
+  private limitSec?: number;
   private tally = new FightTally();
   private firstFallSec: number | undefined;
   private commander: Commander | null = null;
@@ -271,6 +274,7 @@ export class AutoChessCombatSystem {
         unit.openFight(this.callbacks.getRelicRules());
       });
     this.siege = params.siege ?? null;
+    this.limitSec = params.limitSec;
     this.nextGroupIn = this.siege?.groupGapSec ?? 0;
     // The waves of a siege walk in from afar instead.
     if (!this.siege || params.isBoss) this.snapEnemiesToGrid(center.x, center.y);
@@ -488,7 +492,7 @@ export class AutoChessCombatSystem {
     }
 
     // Victory / Defeat checks
-    if (!commander.alive) {
+    if (!commander.alive || this.fightSec >= (this.limitSec ?? Infinity)) {
       const campId = this.activeCampId;
       const isBoss = this.activeIsBoss;
       this.finishCombat(campId, false, isBoss);
@@ -1255,6 +1259,26 @@ export class AutoChessCombatSystem {
       return;
     }
 
+    if (ability.kind === 'sweep') {
+      this.sweep(boss, ability, commander, canAct);
+      return;
+    }
+
+    if (ability.kind === 'chase') {
+      this.warn(t('combat.bossChase'));
+      for (let step = 0; step < ability.count; step += 1) {
+        this.later(step * ability.gapSec, () => {
+          if (canAct()) this.strikeSpot(boss, commander, ability, canAct);
+        });
+      }
+      return;
+    }
+
+    if (ability.kind === 'refuge') {
+      this.offerRefuge(boss, ability, commander, canAct);
+      return;
+    }
+
     if (ability.kind === 'bullet_ring') this.warn(t('combat.bossRing'));
     this.telegraphs.spawnEnemyTelegraph({
       x: boss.x,
@@ -1306,6 +1330,79 @@ export class AutoChessCombatSystem {
         },
       });
     }
+  }
+
+  /** One strike where the Commander stands right now. */
+  private strikeSpot(boss: Enemy, commander: Commander, { radius, telegraphSec, damageMult }: { radius: number; telegraphSec: number; damageMult: number }, canAct: () => boolean): void {
+    const { x, y } = commander;
+    this.telegraphs.spawnEnemyTelegraph({
+      x,
+      y,
+      radius,
+      durationSec: telegraphSec,
+      onDetonate: () => {
+        if (!canAct()) return;
+        const damage = Math.round(boss.atk * damageMult);
+        const isHit = (who: { x: number; y: number }) => Math.hypot(who.x - x, who.y - y) <= radius;
+        this.vfx.sporeBlast(x, y, radius, hexColor(boss.archetype.color));
+        if (isHit(commander)) commander.takeDamage(damage, true);
+        else if (Math.hypot(commander.x - x, commander.y - y) <= radius + 55) commander.showDodgeText();
+        for (const unit of this.fighters) if (unit.alive && isHit(unit)) this.hitUnit(unit, damage);
+      },
+    });
+  }
+
+  private sweep(boss: Enemy, ability: Extract<BossAbility, { kind: 'sweep' }>, commander: Commander, canAct: () => boolean): void {
+    this.warn(t('combat.bossSweep'));
+    const { x, y } = boss;
+    const angles = sweepAngles(Math.atan2(commander.y - y, commander.x - x), ability.arcDeg, ability.beams);
+    if (Math.random() < 0.5) angles.reverse();
+    const damage = Math.round(boss.atk * ability.damageMult);
+    const color = hexColor(boss.archetype.color);
+    // Each fighter is hit by the beam once.
+    const hit = new Set<unknown>();
+    angles.forEach((angle, i) =>
+      this.later(i * ability.stepSec, () => {
+        if (!canAct()) return;
+        const lane: Lane = { x, y, angle, length: ability.length, width: ability.width };
+        this.telegraphs.spawnLaneTelegraph(lane, ability.telegraphSec, () => {
+          if (!canAct()) return;
+          this.vfx.beam({ x, y }, { x: x + Math.cos(angle) * lane.length, y: y + Math.sin(angle) * lane.length }, ability.width * 0.7, color);
+          if (!hit.has(commander) && isInsideLane(commander, lane)) {
+            hit.add(commander);
+            commander.takeDamage(damage, true);
+          }
+          for (const unit of this.fighters) {
+            if (!unit.alive || hit.has(unit) || !isInsideLane(unit, lane)) continue;
+            hit.add(unit);
+            this.hitUnit(unit, damage);
+          }
+        });
+      }),
+    );
+  }
+
+  /** The Commander has to reach the light before the storm breaks. */
+  private offerRefuge(boss: Enemy, ability: Extract<BossAbility, { kind: 'refuge' }>, commander: Commander, canAct: () => boolean): void {
+    this.warn(t('combat.bossRefuge'));
+    const { radius, distance, telegraphSec } = ability;
+    const inside = (value: number, size: number) => Phaser.Math.Clamp(value, radius + 20, size - radius - 20);
+    const spots = ringAngles(8, 0).map((angle) => ({
+      x: inside(commander.x + Math.cos(angle) * distance, this.mapWidth),
+      y: inside(commander.y + Math.sin(angle) * distance, this.mapHeight),
+    }));
+    // Not under the boss, and far enough to be worth the walk.
+    const fair = spots.filter((spot) => Math.hypot(spot.x - boss.x, spot.y - boss.y) > boss.archetype.radius + radius && Math.hypot(spot.x - commander.x, spot.y - commander.y) > distance * 0.6);
+    const { x, y } = Phaser.Utils.Array.GetRandom(fair.length > 0 ? fair : spots);
+    this.vfx.refuge(x, y, radius, telegraphSec);
+    this.later(telegraphSec, () => {
+      if (!canAct()) return;
+      EventBus.emit('fx:shake', { strength: 'heavy' });
+      this.vfx.ring(boss.x, boss.y, 460, hexColor(boss.archetype.color), 520);
+      this.vfx.ring(boss.x, boss.y, 320, 0xffffff, 420, 80);
+      if (Math.hypot(commander.x - x, commander.y - y) <= radius) commander.showDodgeText();
+      else commander.takeDamage(Math.round(boss.atk * ability.damageMult), true);
+    });
   }
 
   private startRowStrike(
@@ -1556,6 +1653,7 @@ export class AutoChessCombatSystem {
       enemiesTotal: this.enemies.length + coming,
       bossHp: boss ? boss.hp : undefined,
       bossMaxHp: boss ? boss.maxHp : undefined,
+      secondsLeft: this.limitSec === undefined ? undefined : Math.max(0, Math.ceil(this.limitSec - this.fightSec)),
     });
   }
 

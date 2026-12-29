@@ -7,6 +7,12 @@ export function residents({ highestStageCleared, secretsBeaten }: Freed, config:
   return config.residents.filter(({ stage, secret }) => (secret === undefined ? highestStageCleared >= stage! : secretsBeaten.includes(`stage_${secret}`)));
 }
 
+/** The stage a boss was freed in. */
+export function homeOf(bossId: string, { residents: all }: VillageConfig): string {
+  const { stage, secret } = all.find(({ id }) => id === bossId) ?? {};
+  return `stage_${stage ?? secret ?? 1}`;
+}
+
 export function houseLevel({ village }: Pick<SaveState, 'village'>, houseId: string): number {
   return village[houseId] ?? 0;
 }

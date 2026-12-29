@@ -6,7 +6,7 @@ import { isValidCell } from './formation';
 import type {
   MatchRecord,
   JourneyCarry,
-  JourneyProgress, ChallengeState, CollectionState, DuelRecord, GridCell, ItemInstance, Rarity, RunKind, RunRecord, SaveAdapter, SaveState, StarLevel, StorageLike } from './types';
+  HuntProgress, JourneyProgress, ChallengeState, CollectionState, DuelRecord, GridCell, ItemInstance, Rarity, RunKind, RunRecord, SaveAdapter, SaveState, StarLevel, StorageLike } from './types';
 
 export const SAVE_SCHEMA_VERSION = 2;
 export const DEFAULT_SAVE_STORAGE_KEY = 'autochess_explorer_save_v1';
@@ -57,6 +57,7 @@ export function createDefaultSaveState(nowTimestamp: number = Date.now()): SaveS
     pathPoints: {},
     foes: {},
     village: {},
+    hunt: sanitizeHunt(null),
     storySeen: [],
     armies: [],
     matches: [],
@@ -85,6 +86,13 @@ function sanitizeJourney(raw: unknown): JourneyProgress {
     won: count('won'),
     carry: isWhole ? (carry as unknown as JourneyCarry) : null,
   };
+}
+
+function sanitizeHunt(raw: unknown): HuntProgress {
+  const from = isRecord(raw) ? raw : {};
+  const count = (key: string) => Math.floor(toFiniteNonNegative(from[key]));
+  const text = (key: string) => (typeof from[key] === 'string' ? from[key] : '');
+  return { weekKey: text('weekKey'), dayKey: text('dayKey'), maxHp: count('maxHp'), dealt: count('dealt'), best: count('best'), paid: count('paid'), tries: count('tries') };
 }
 
 function sanitizeMatches(raw: unknown): MatchRecord[] {
@@ -307,6 +315,7 @@ export function migrateSaveState(raw: unknown, nowTimestamp: number = Date.now()
     pathPoints: sanitizeNumberMap(raw['pathPoints'], {}),
     foes: sanitizeNumberMap(raw['foes'], {}),
     village: sanitizeNumberMap(raw['village'], {}),
+    hunt: sanitizeHunt(raw['hunt']),
     storySeen:
       raw['storySeen'] === undefined
         ? knownScenes(Math.floor(toFiniteNonNegative(raw['highestStageCleared'], 0)))

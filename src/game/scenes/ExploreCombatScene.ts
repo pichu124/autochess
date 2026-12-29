@@ -40,7 +40,8 @@ import { outfitOf } from '../../core/outfits';
 import { commanderOf } from '../../core/commanders';
 import { openSteps } from '../../core/paths';
 import { twistSkill, twistsFor } from '../../core/skillTwists';
-import { villageEffects } from '../../core/village';
+import { huntArchetype, huntFor, huntOf } from '../../core/hunt';
+import { homeOf, villageEffects } from '../../core/village';
 import { placeTactics } from '../../core/tactics';
 import { NO_RUN_EFFECTS, collectRunEffects } from '../../core/runEffects';
 import { chooseEvolution, evolutionOf, nextToEvolve, unitEffects, unitModifiers } from '../../core/evolution';
@@ -69,6 +70,7 @@ import { buildTowerFloor, prizeGold, rollDoor, slotsAfterFloor, towerFloorReward
 import type {
   Duel,
   SquadMatch,
+  HuntRun,
   JourneyCarry,
   JourneyPlace,
   ActiveSkillDefinition,
@@ -151,6 +153,8 @@ import {
   BESTIARY_CONFIG,
   PATH_CONFIG,
   TACTICS_CONFIG,
+  HUNT_CONFIG,
+  HUNT_STAGE,
   VILLAGE_CONFIG,
   ARMY_LISTS,
   SYNERGIES,
@@ -267,6 +271,7 @@ interface SceneInitData {
   challenge?: DailyChallenge & Partial<Duel>;
   match?: SquadMatch;
   journey?: JourneyPlace;
+  hunt?: HuntRun;
   resume?: RunSnapshot | null;
 }
 
@@ -323,6 +328,7 @@ export class ExploreCombatScene extends Phaser.Scene {
   private journey: JourneyPlace | null = null;
   /** Set while two squads fight each other. */
   private match: SquadMatch | null = null;
+  private hunt: HuntRun | null = null;
   private rule: ChallengeRule | null = null;
   private layoutSeed = 0;
   private tier = 0;
@@ -401,6 +407,8 @@ export class ExploreCombatScene extends Phaser.Scene {
   private finale: Finale | null = null;
   private siege: SiegeDirector | null = null;
   private towerFloor: TowerFloor | null = null;
+  /** Health of the hunted boss when this fight began. */
+  private huntedHp = 0;
   private resume: RunSnapshot | null = null;
   private checkpointIn = 0;
 
@@ -415,6 +423,7 @@ export class ExploreCombatScene extends Phaser.Scene {
     this.tierMods = getTierModifiers(this.tier, TIER_CONFIG);
     this.resume = data.resume ?? null;
     this.match = data.match ?? null;
+    this.hunt = data.hunt ?? null;
     const played = this.resume?.runState.challenge;
     this.challenge = played
       ? played.duel
@@ -431,7 +440,7 @@ export class ExploreCombatScene extends Phaser.Scene {
     this.layoutSeed = this.resume?.seed ?? this.challenge?.seed ?? way?.legs[this.journey!.leg]!.seed ?? Math.floor(Math.random() * 0xffffffff);
     // The tower is one fixed arena, with nothing to rearrange.
     const { stage, eventPoints, eliteCampId, terrain } =
-      base === TOWER_STAGE || base === ARENA_STAGE
+      base === TOWER_STAGE || base === ARENA_STAGE || base === HUNT_STAGE
         ? { stage: base, eventPoints: [], eliteCampId: null, terrain: [] }
         : generateRunStage(base, WORLD_EVENTS, RUN_VARIATION_CONFIG, createSeededRng(this.layoutSeed));
     this.stage = stage;
@@ -494,7 +503,7 @@ export class ExploreCombatScene extends Phaser.Scene {
 
     this.applyZoom();
     this.scale.on(Phaser.Scale.Events.RESIZE, this.applyZoom, this);
-    const look = SCENERY_CONFIG[this.stage.id];
+    const look = SCENERY_CONFIG[this.hunt ? homeOf(this.hunt.bossId, VILLAGE_CONFIG) : this.stage.id];
     this.sky = this.stage.islands && look?.sky ? new SkySystem(this, this.stage, look.sky, this.resume?.runState.closedIslands ?? []) : null;
     this.gust = 0;
     this.scenery = new WorldScenery(
@@ -577,6 +586,7 @@ export class ExploreCombatScene extends Phaser.Scene {
     this.spawnShrines();
     this.spawnWorldEvents();
     if (this.match) this.spawnFoes(this.match);
+    else if (this.hunt) this.spawnHunted(this.hunt);
     else if (!this.runState.tower && !this.siege) this.spawnBossZone(this.stage.boss.archetypeId);
 
     // Fog of War & Input systems
@@ -587,7 +597,7 @@ export class ExploreCombatScene extends Phaser.Scene {
       this.stage.tileSize,
       4.8,
     );
-    if (this.runState.tower || this.match) this.fog.lightArea(this.stage.boss.x, this.stage.boss.y, this.stage.mapHeight);
+    if (this.runState.tower || this.isDuelGround) this.fog.lightArea(this.stage.boss.x, this.stage.boss.y, this.stage.mapHeight);
     else this.fog.update(this.commander.x, this.commander.y);
     if (this.siege) this.fog.lightArea(this.stage.boss.x, this.stage.boss.y, SIEGE_LIGHT_RADIUS);
     if (this.resume) this.restoreRun(this.resume);
@@ -602,8 +612,8 @@ export class ExploreCombatScene extends Phaser.Scene {
 
     // EventBus bindings
     this.unsubscribers.push(
-      EventBus.on('game:resetStage', ({ stageId, tier, challenge, match, journey }) => {
-        this.scene.restart({ stageId, tier, challenge, match, journey });
+      EventBus.on('game:resetStage', ({ stageId, tier, challenge, match, journey, hunt }) => {
+        this.scene.restart({ stageId, tier, challenge, match, journey, hunt });
       }),
       EventBus.on('siege:callWave', () => {
         if (this.isPaused || this.runEnded || this.bossIntro || !this.siege || this.combat.isActive) return;
@@ -681,7 +691,7 @@ export class ExploreCombatScene extends Phaser.Scene {
       stageId: this.stage.id,
       tier: this.tier,
       seed: this.layoutSeed,
-      isCampaign: !this.challenge && !this.journey && !this.match && !this.towerFloor,
+      isCampaign: !this.challenge && !this.journey && !this.isDuelGround && !this.towerFloor,
     });
     if (this.resume) {
       this.resume = null;
@@ -754,9 +764,27 @@ export class ExploreCombatScene extends Phaser.Scene {
 
   /** A match is fought with a finished squad and nothing to buy. */
   private matchState(): Partial<RunState> {
-    if (!this.match) return {};
-    const roster = rosterOf(decodeArmy(this.match.mine, ARMY_LISTS) ?? [], 'mine');
-    return { match: this.match, roster, maxSquadSlots: roster.length, gold: 0 };
+    const army = this.match ? decodeArmy(this.match.mine, ARMY_LISTS) : this.hunt?.army;
+    if (!army) return {};
+    const roster = rosterOf(army, 'mine');
+    return { ...(this.match && { match: this.match }), ...(this.hunt && { hunt: this.hunt }), roster, maxSquadSlots: roster.length, gold: 0 };
+  }
+
+  /** One fight with a finished squad: no shop, no way to explore, nothing to go back to. */
+  private get isDuelGround(): boolean {
+    return this.match !== null || this.hunt !== null;
+  }
+
+  /** The boss of the week, with the wounds of the fights before. */
+  private spawnHunted({ bossId, weekKey }: HuntRun): void {
+    const { maxHp, dealt } = huntOf(this.saveState, weekKey, HUNT_CONFIG);
+    const boss = huntFor(weekKey, HUNT_CONFIG);
+    const { highestStageCleared, highestTierCleared } = this.saveState;
+    const archetype = huntArchetype(ENEMY_MAP[bossId]!, boss, highestStageCleared, highestTierCleared, HUNT_CONFIG, maxHp);
+    const { id, x, y, aggroRadius } = this.stage.boss;
+    this.bossZone = this.createBossZone(id, archetype, { x, y, aggroRadius }, 0xa855f7);
+    this.bossZone.enemy.hp = Math.max(1, maxHp - dealt);
+    this.huntedHp = this.bossZone.enemy.hp;
   }
 
   private spawnFoes({ foe }: SquadMatch): void {
@@ -882,7 +910,7 @@ export class ExploreCombatScene extends Phaser.Scene {
   }
 
   private get resolve(): number {
-    if (this.challenge || this.match || this.journey) return 0;
+    if (this.challenge || this.isDuelGround || this.journey) return 0;
     return resolveStacks(this.saveState.losses, this.stage.id, this.tier);
   }
 
@@ -1317,7 +1345,7 @@ export class ExploreCombatScene extends Phaser.Scene {
 
   /** A unit that has just reached 3 stars chooses its way before anything else happens. */
   private openEvolution(): boolean {
-    const unit = this.match || this.runEnded ? null : nextToEvolve(this.runState.roster, EVOLUTIONS);
+    const unit = this.isDuelGround || this.runEnded ? null : nextToEvolve(this.runState.roster, EVOLUTIONS);
     if (!unit) return false;
     this.isDraftPaused = true;
     this.syncTweenPause();
@@ -1480,7 +1508,7 @@ export class ExploreCombatScene extends Phaser.Scene {
 
   /** Tapping a camp that can be seen shows what waits there. */
   private scoutAt(x: number, y: number): void {
-    if (this.runEnded || this.bossIntro || this.isPaused || this.combat.isActive || this.siege || this.towerFloor || this.match) return;
+    if (this.runEnded || this.bossIntro || this.isPaused || this.combat.isActive || this.siege || this.towerFloor || this.isDuelGround) return;
     const isTapped = (at: { x: number; y: number; aggroRadius: number }) => Math.hypot(at.x - x, at.y - y) <= at.aggroRadius && this.fog.isExplored(at.x, at.y);
     const camp = this.camps.find(({ cleared, def }) => !cleared && isTapped(def));
     if (camp) this.openScout(camp.name, [camp.enemies]);
@@ -1944,12 +1972,11 @@ export class ExploreCombatScene extends Phaser.Scene {
 
   private spawnBossZone(archetypeId: string): void {
     const { id, x, y, aggroRadius } = this.stage.boss;
-    this.bossZone = this.createBossZone(id, archetypeId, { x, y, aggroRadius }, 0xef4444);
+    this.bossZone = this.createBossZone(id, ENEMY_MAP[archetypeId]!, { x, y, aggroRadius }, 0xef4444);
   }
 
-  private createBossZone(id: string, archetypeId: string, at: { x: number; y: number; aggroRadius: number }, color: number): BossRuntime {
+  private createBossZone(id: string, arch: EnemyArchetype, at: { x: number; y: number; aggroRadius: number }, color: number): BossRuntime {
     const { x, y, aggroRadius } = at;
-    const arch = ENEMY_MAP[archetypeId]!;
     const dangerRing = this.add.circle(x, y, aggroRadius, color, 0.09).setDepth(8);
     dangerRing.setStrokeStyle(3, color, 0.6);
     const enemy = this.meet(arch, x, y, this.enemyScaling(this.stage.bossStatMult), 0, true);
@@ -1989,7 +2016,7 @@ export class ExploreCombatScene extends Phaser.Scene {
   private wakeSecret(at: { x: number; y: number }): void {
     if (!this.stage.secret) return;
     const { bossId, aggroRadius } = this.stage.secret;
-    this.secretZone = this.createBossZone(`${this.stage.id}_secret`, bossId, { ...at, aggroRadius }, SECRET_COLOR);
+    this.secretZone = this.createBossZone(`${this.stage.id}_secret`, ENEMY_MAP[bossId]!, { ...at, aggroRadius }, SECRET_COLOR);
     this.fog.lightArea(at.x, at.y, ARENA_LIGHT_RADIUS);
   }
 
@@ -2057,7 +2084,7 @@ export class ExploreCombatScene extends Phaser.Scene {
     this.spells.update(dtSec);
     this.updateBurnZones(dtSec);
 
-    if (!this.combat.isActive && !this.match && nextToEvolve(this.runState.roster, EVOLUTIONS)) this.openNextDraft();
+    if (!this.combat.isActive && !this.isDuelGround && nextToEvolve(this.runState.roster, EVOLUTIONS)) this.openNextDraft();
     if (this.combat.isActive) {
       this.combat.update(dtSec, this.commander, this.hasteRemainingSec > 0 ? this.hastePct : 0);
     } else {
@@ -2078,7 +2105,7 @@ export class ExploreCombatScene extends Phaser.Scene {
     if (this.runEnded) return;
 
     // Fog of War reveal
-    if (!this.runState.tower && !this.match) {
+    if (!this.runState.tower && !this.isDuelGround) {
       const prevPct = this.fog.getExploredPercent();
       if (this.fog.update(this.commander.x, this.commander.y) !== prevPct) this.updatePropVisibility();
     }
@@ -2136,7 +2163,7 @@ export class ExploreCombatScene extends Phaser.Scene {
     this.updateWorldEvents();
 
     this.checkpointIn -= dtSec;
-    if (this.checkpointIn <= 0 && !this.match && !this.combat.isActive && !this.runState.tower?.fighting) this.checkpoint();
+    if (this.checkpointIn <= 0 && !this.isDuelGround && !this.combat.isActive && !this.runState.tower?.fighting) this.checkpoint();
 
     this.telemetryTimer += dtSec;
     if (this.telemetryTimer >= 0.12) {
@@ -2339,6 +2366,7 @@ export class ExploreCombatScene extends Phaser.Scene {
       mapHeight: this.stage.mapHeight,
       squad: this.squad,
       enemies: [zone.enemy],
+      ...(this.hunt && { limitSec: HUNT_CONFIG.fightSec }),
       ...(this.siege && zone === this.bossZone && { siege: { gate: this.siege.gate, groupGapSec: 0, groups: [] } }),
     });
   }
@@ -2468,7 +2496,7 @@ export class ExploreCombatScene extends Phaser.Scene {
   /** Kegs, thickets and towers, from the second run on: the first one is for learning to walk. */
   private placeTactics(): void {
     this.tactics = null;
-    if (this.runState.tower || this.match || this.saveState.totalRunsCompleted === 0) return;
+    if (this.runState.tower || this.isDuelGround || this.saveState.totalRunsCompleted === 0) return;
     const taken = [...this.stage.chests, ...this.stage.shrines, ...this.eventPoints];
     const spots = placeTactics(this.stage, taken, this.terrainPatches, TACTICS_CONFIG, createSeededRng(this.layoutSeed ^ TACTICS_SALT));
     const host = {
@@ -2577,6 +2605,13 @@ export class ExploreCombatScene extends Phaser.Scene {
 
   private handleCombatEnded(campId: string, victory: boolean, isBoss: boolean): void {
     this.terrain.clearPools();
+    if (this.hunt) {
+      const { weekKey, dayKey } = this.hunt;
+      const damage = this.huntedHp - (victory ? 0 : this.bossZone!.enemy.hp);
+      if (this.commander.alive) this.cheer();
+      this.startFinale({ victory, stageId: this.stage.id, tier: 0, hunt: { weekKey, dayKey, damage }, gold: 0, commanderExp: 0, campsCleared: 0, totalCamps: 0 });
+      return;
+    }
     if (!victory) {
       this.startFinale({
         victory: false,

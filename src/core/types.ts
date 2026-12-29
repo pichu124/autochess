@@ -554,6 +554,12 @@ export type BossAbility =
     }
   /** Lava bursts out under the Commander and the squad, and stays for a while. */
   | { kind: 'eruption'; telegraphSec: number; count: number; radius: number; damageMult: number; poolSec: number }
+  /** A beam that turns past the Commander, one strip after the other. */
+  | { kind: 'sweep'; telegraphSec: number; beams: number; stepSec: number; arcDeg: number; width: number; length: number; damageMult: number }
+  /** Strikes that follow the Commander step by step. */
+  | { kind: 'chase'; telegraphSec: number; count: number; gapSec: number; radius: number; damageMult: number }
+  /** Only one circle is safe for the Commander. */
+  | { kind: 'refuge'; telegraphSec: number; radius: number; distance: number; damageMult: number }
   /** Hits the whole grid row that holds the most units. */
   | { kind: 'row_strike'; telegraphSec: number; damageMult: number };
 
@@ -1127,6 +1133,7 @@ export interface RunState {
   challenge?: ChallengeProgress;
   /** Two squads against each other, as codes. */
   match?: SquadMatch;
+  hunt?: HuntRun;
   journey?: JourneyPlace;
   /** Only in a stage with a gate to hold. */
   siege?: SiegeProgress;
@@ -1886,6 +1893,7 @@ export interface SaveState {
   foes: Record<string, number>;
   /** Size of each house of the village. */
   village: Record<string, number>;
+  hunt: HuntProgress;
   /** Scenes of the story already told. */
   storySeen: string[];
   /** Codes of the squads of past runs, the newest first. */
@@ -2028,6 +2036,55 @@ export interface VillageResident {
 export interface VillageConfig {
   houses: VillageHouse[];
   residents: VillageResident[];
+}
+
+export type HuntMove = 'sweep' | 'chase' | 'refuge';
+
+export interface HuntBoss {
+  id: string;
+  moves: HuntMove[];
+}
+
+export interface HuntPlace {
+  weekKey: string;
+  /** The day the fight counts for. */
+  dayKey: string;
+}
+
+export interface HuntProgress extends HuntPlace {
+  maxHp: number;
+  dealt: number;
+  /** The most damage in one fight. */
+  best: number;
+  /** Marks already paid. */
+  paid: number;
+  /** Fights on that day. */
+  tries: number;
+}
+
+export interface HuntConfig {
+  unlockStage: number;
+  triesPerDay: number;
+  fightSec: number;
+  baseHp: number;
+  hpPctPerStage: number;
+  hpPctPerTier: number;
+  baseAtk: number;
+  atkPctPerStage: number;
+  atkPctPerTier: number;
+  def: number;
+  opening: { firstDelaySec: number; intervalSec: number };
+  marks: Array<{ pct: number; gold: number; minRarity?: Rarity }>;
+  /** Lent to a player who has no squad of their own yet. */
+  beginners: ArmyUnit[];
+  moves: Record<HuntMove, BossAbility>;
+  bosses: HuntBoss[];
+}
+
+/** A fight against the boss of the week with a finished squad. */
+export interface HuntRun extends HuntPlace {
+  bossId: string;
+  army: ArmyUnit[];
 }
 
 export interface TacticsConfig {

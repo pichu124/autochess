@@ -3,6 +3,7 @@ import challengeJson from './challenge.json';
 import pathsJson from './paths.json';
 import tacticsJson from './tactics.json';
 import villageJson from './village.json';
+import huntJson from './hunt.json';
 import bestiaryJson from './bestiary.json';
 import comfortJson from './comfort.json';
 import commandersJson from './commanders.json';
@@ -67,6 +68,7 @@ import type {
   BestiaryConfig,
   TacticsConfig,
   VillageConfig,
+  HuntConfig,
   PathConfig,
   ComfortConfig,
   StoryScene,
@@ -104,6 +106,7 @@ export const VFX_CONFIG = vfxJson as unknown as VfxConfig;
 export const RIG_CONFIG = rigsJson as unknown as RigConfig;
 export const GEAR_CONFIG = gearJson as unknown as GearConfig;
 export const PATH_CONFIG = pathsJson as PathConfig;
+export const HUNT_CONFIG = huntJson as HuntConfig;
 export const VILLAGE_CONFIG = villageJson as VillageConfig;
 export const TACTICS_CONFIG = tacticsJson as TacticsConfig;
 export const BESTIARY_CONFIG: BestiaryConfig = bestiaryJson;
@@ -217,8 +220,11 @@ export const TOWER_STAGE = towerJson.stage as unknown as StageDefinition;
 /** Where two squads meet; it looks like the tower. */
 export const ARENA_STAGE: StageDefinition = { ...TOWER_STAGE, id: 'arena', nameKey: 'stage.arena.name', descriptionKey: 'army.hint' };
 
+/** Where the boss of the week waits. */
+export const HUNT_STAGE: StageDefinition = { ...TOWER_STAGE, id: 'hunt', nameKey: 'stage.hunt.name', descriptionKey: 'hunt.hint' };
+
 export const STAGE_MAP: Record<string, StageDefinition> = Object.fromEntries(
-  [...STAGES, TOWER_STAGE, ARENA_STAGE].map((stage) => [stage.id, stage]),
+  [...STAGES, TOWER_STAGE, ARENA_STAGE, HUNT_STAGE].map((stage) => [stage.id, stage]),
 );
 
 export const WORLD_EVENT_MAP: Record<string, WorldEventDefinition> = Object.fromEntries(

@@ -45,6 +45,12 @@ export function tickBossPhase(
   return { entered: null, ability: config.abilities[state.lastIndex] ?? null };
 }
 
+/** Directions a beam passes through, one after the other, with `middle` halfway. */
+export function sweepAngles(middle: number, arcDeg: number, beams: number): number[] {
+  const arc = (arcDeg * Math.PI) / 180;
+  return Array.from({ length: beams }, (_, i) => middle - arc / 2 + (arc * i) / Math.max(1, beams - 1));
+}
+
 export interface Lane {
   x: number;
   y: number;

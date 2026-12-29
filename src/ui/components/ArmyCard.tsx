@@ -6,7 +6,7 @@ import { inviteToMatch } from '../duelInvite';
 import { useGameStore } from '../store/useGameStore';
 import { SpriteArt } from './SpriteArt';
 
-function Faces({ army }: { army: readonly ArmyUnit[] }): React.ReactElement {
+export function Faces({ army }: { army: readonly ArmyUnit[] }): React.ReactElement {
   return (
     <span className="flex min-w-0 flex-1 flex-wrap gap-0.5">
       {army.map(({ id, star, col, row }) => {

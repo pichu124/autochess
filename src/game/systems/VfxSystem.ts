@@ -231,6 +231,18 @@ export class VfxSystem {
     this.glow(from.x, from.y, 60, color, 320);
   }
 
+  /** The only safe ground for a moment. */
+  refuge(x: number, y: number, radius: number, sec: number): void {
+    const color = 0x5eead4;
+    const circle = this.scene.add.circle(x, y, radius, color, 0.28).setStrokeStyle(5, 0xf0fdfa, 1).setDepth(GROUND_DEPTH);
+    const closing = this.scene.add.circle(x, y, radius, color, 0).setStrokeStyle(4, color, 0.9).setDepth(GROUND_DEPTH).setScale(2.6);
+    const pillar = this.scene.add.image(x, y - radius * 0.4, 'fx_glow').setTint(color).setBlendMode(Phaser.BlendModes.ADD).setDisplaySize(radius * 2.4, radius * 4).setAlpha(0.6).setDepth(GROUND_DEPTH);
+    this.scene.tweens.add({ targets: closing, scale: 1, duration: sec * 1000 });
+    this.scene.tweens.add({ targets: pillar, alpha: 0.25, duration: 260, yoyo: true, repeat: -1 });
+    this.scene.time.delayedCall(sec * 1000, () => [circle, closing, pillar].forEach((part) => part.destroy()));
+    this.rise(x, y, radius * 0.8, [color, 0xffffff], 14);
+  }
+
   /** Marks ground that stays dangerous for a while. */
   groundZone(x: number, y: number, radius: number, color: number, sec: number): void {
     const zone = this.scene.add.circle(x, y, radius, color, 0.2).setStrokeStyle(2, color, 0.7).setDepth(GROUND_DEPTH);

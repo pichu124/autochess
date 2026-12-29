@@ -6,6 +6,7 @@ import { getHighestSelectableTier, getTierModifiers } from '../../core/tiers';
 import { resolveModifiers, resolveStacks } from '../../core/resolve';
 import { CHALLENGE_CONFIG, ENEMY_MAP, PROGRESSION_CONFIG, STAGE_MAP, STAGES, TIER_CONFIG, TOWER_CONFIG, TOWER_STAGE, t } from '../../data';
 import { ArmyCard } from './ArmyCard';
+import { HuntCard } from './HuntCard';
 import { JourneyCard } from './JourneyCard';
 import { DuelCard } from './DuelCard';
 import { CommanderPicker } from './CommanderPicker';
@@ -152,7 +153,7 @@ function ChallengeCard(): React.ReactElement {
 /** The campaign on one side, every other way to play on the other. */
 export function StageTab(): React.ReactElement {
   const invited = useGameStore((s) => s.duelOffer !== null || s.armyOffer !== null);
-  const inMode = useGameStore((s) => Boolean(s.runState?.challenge || s.runState?.tower || s.runState?.match || s.runState?.journey));
+  const inMode = useGameStore((s) => Boolean(s.runState?.challenge || s.runState?.tower || s.runState?.match || s.runState?.hunt || s.runState?.journey));
   const [showModes, setShowModes] = useState(inMode || invited);
   useEffect(() => {
     if (invited) setShowModes(true);
@@ -178,6 +179,7 @@ export function StageTab(): React.ReactElement {
       </div>
       {showModes ? (
         <>
+          <HuntCard />
           <JourneyCard />
           <ChallengeCard />
           <TowerCard />

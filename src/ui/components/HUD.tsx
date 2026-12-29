@@ -3,6 +3,7 @@ import { inviteToDuel, inviteToMatch } from '../duelInvite';
 import { isFeatureOpen, nextNewFeature } from '../../core/features';
 import type { FeatureId } from '../../core/types';
 import { FeatureCard } from './FeatureCard';
+import { HuntResult } from './HuntResult';
 import { LossAdvice } from './LossAdvice';
 import React, { useEffect, useMemo, useState } from 'react';
 import { commanderOf } from '../../core/commanders';
@@ -78,18 +79,19 @@ export function HUD(): React.ReactElement {
   const duelBest = challenge?.duel ? duelRecord(saveState, challenge.duel) : null;
   const duelTarget = Math.max(challenge?.duel?.target ?? 0, duelBest?.target ?? 0);
   const journey = runState?.journey;
-  const nextStage = challenge || runState?.match || journey ? undefined : STAGES.find((entry) => entry.index === stage.index + 1);
+  const nextStage = challenge || runState?.match || runState?.hunt || journey ? undefined : STAGES.find((entry) => entry.index === stage.index + 1);
   const latestArmy = saveState.armies[0];
   const tower = runState?.tower;
   const match = runState?.match;
+  const hunt = runState?.hunt;
   const campNumber = stage.camps.findIndex((camp) => camp.id === combatStatus.campId) + 1;
   const isSecret = Boolean(stage.secret) && combatStatus.campId === `${stage.id}_secret`;
-  const bossArch = ENEMY_MAP[tower?.bossId ?? (isSecret ? stage.secret!.bossId : stage.boss.archetypeId)];
+  const bossArch = ENEMY_MAP[tower?.bossId ?? hunt?.bossId ?? (isSecret ? stage.secret!.bossId : stage.boss.archetypeId)];
   const bossName = bossArch ? t(bossArch.nameKey) : stage.boss.id;
   const towerCleared = (tower?.floor ?? 1) - 1;
   const tier = runState?.tier ?? 0;
   const nextTier =
-    !challenge && !runState?.match && !journey && !nextStage && tier < getHighestSelectableTier(saveState, STAGES.length, TIER_CONFIG)
+    !challenge && !runState?.match && !runState?.hunt && !journey && !nextStage && tier < getHighestSelectableTier(saveState, STAGES.length, TIER_CONFIG)
       ? tier + 1
       : null;
   const runLevel = runState?.runLevel ?? 1;
@@ -259,7 +261,11 @@ export function HUD(): React.ReactElement {
               <div className="flex items-center justify-between text-[10px] font-bold text-red-100">
                 <span>{t('hud.combat.boss', { name: bossName })}</span>
                 <span>
-                  {combatStatus.bossHp ?? 0}/{combatStatus.bossMaxHp ?? 0}
+                  {combatStatus.secondsLeft !== undefined ? (
+                    <b id="hunt-clock" className="whitespace-nowrap text-sm text-amber-300">{t('hunt.clock', { sec: combatStatus.secondsLeft })}</b>
+                  ) : (
+                    `${combatStatus.bossHp ?? 0}/${combatStatus.bossMaxHp ?? 0}`
+                  )}
                 </span>
               </div>
               <div className="mt-1 h-2 w-full overflow-hidden rounded-full bg-red-950">
@@ -420,7 +426,7 @@ export function HUD(): React.ReactElement {
             )}
           </button>
 
-          {!match && (<button
+          {!match && !hunt && (<button
             type="button"
             id="btn-open-shop"
             onClick={() => setShopOpen(!shopOpen)}
@@ -515,7 +521,8 @@ export function HUD(): React.ReactElement {
       </div>
 
       {/* Victory / Defeat Overlay */}
-      {runEnded && (
+      {runEnded?.hunt && <HuntResult />}
+      {runEnded && !runEnded.hunt && (
         <div className="pointer-events-auto absolute inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm">
           <div className="w-full max-w-[300px] space-y-3 rounded-2xl border border-[#334155] bg-[#121a2d] p-5 text-center shadow-2xl">
             <h2

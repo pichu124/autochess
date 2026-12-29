@@ -20,6 +20,7 @@ import {
   unequipItem,
 } from '../../core/equipment';
 import { build, houseLevel, withVillage } from '../../core/village';
+import { huntArmies, huntFor, huntOf, recordHunt, triesLeft } from '../../core/hunt';
 import { calculateIdleRewards, claimIdleRewards } from '../../core/idle';
 import { applyStageCompletion, isStageUnlocked, upgradePassiveTalent } from '../../core/progression';
 import { LocalStorageSaveAdapter } from '../../core/saveManager';
@@ -40,6 +41,7 @@ import { getTutorialStep } from '../../core/tutorial';
 import type {
   Duel,
   SquadMatch,
+  ArmyUnit,
   FeatureId,
   FightReport,
   DraftOption,
@@ -80,6 +82,8 @@ import {
   STORY,
   TOWER_CONFIG,
   VILLAGE_CONFIG,
+  HUNT_CONFIG,
+  HUNT_STAGE,
   TOWER_STAGE,
   ARENA_STAGE,
   JOURNEY_CONFIG,
@@ -124,6 +128,7 @@ export interface CombatStatus {
   enemiesTotal: number;
   bossHp?: number;
   bossMaxHp?: number;
+  secondsLeft?: number;
 }
 
 export interface ActiveSkillBuffs {
@@ -224,6 +229,8 @@ interface GameStoreState {
   /** Goes on with the journey of this week, or begins it. */
   startJourney: () => void;
   startMatch: (match: SquadMatch) => void;
+  /** Fights the boss of the week with one of the player's last squads. */
+  startHunt: (army?: ArmyUnit[]) => void;
   /** Shows the squad of a friend. */
   offerArmy: (code: string) => void;
   armyOffer: string | null;
@@ -530,6 +537,7 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
     if (duel) startDuel({ ...duel, target: Math.max(duel.target ?? 0, duelRecord(saveState, duel)?.target ?? 0) });
     else if (runState?.challenge) startChallenge();
     else if (runState?.journey) startJourney();
+    else if (runState?.hunt) get().startHunt(runState.hunt.army);
     else startStage(runState?.stageId ?? 'stage_1');
   },
 
@@ -606,6 +614,15 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
   startMatch: (match) => {
     set({ hubTab: null, selectedItemId: null, runEnded: null, resumeOffer: null, armyOffer: null });
     EventBus.emit('game:resetStage', { stageId: ARENA_STAGE.id, tier: 0, match });
+  },
+
+  startHunt: (army = huntArmies(get().saveState.armies, HUNT_CONFIG, ARMY_LISTS)[0]!) => {
+    const { saveState } = get();
+    const dayKey = getDayKey(Date.now());
+    const weekKey = weekKeyOf(dayKey);
+    if (saveState.highestStageCleared < HUNT_CONFIG.unlockStage || triesLeft(huntOf(saveState, weekKey, HUNT_CONFIG), dayKey, HUNT_CONFIG) === 0) return;
+    set({ hubTab: null, selectedItemId: null, runEnded: null, resumeOffer: null });
+    EventBus.emit('game:resetStage', { stageId: HUNT_STAGE.id, tier: 0, hunt: { weekKey, dayKey, bossId: huntFor(weekKey, HUNT_CONFIG).id, army } });
   },
 
   offerArmy: (code) => {
@@ -897,6 +914,15 @@ export function bindGameEvents(): () => void {
       const ended = useGameStore.getState();
       if (summary.match) {
         ended.commitSave(recordMatch(ended.saveState, summary.match.foe, summary.victory, ARMY_CONFIG));
+        return;
+      }
+      if (summary.hunt) {
+        const { damage, ...place } = summary.hunt;
+        const { gold, marks, items, saveState } = recordHunt(ended.saveState, place, damage, HUNT_CONFIG, (minRarity) =>
+          rollLootDrop(getIdleStageIndex(ended.saveState, IDLE_CONFIG), ITEM_TEMPLATES, ITEM_RARITIES, nextIdleItemId, Math.random, minRarity),
+        );
+        ended.commitSave(saveState);
+        useGameStore.setState({ runEnded: { ...summary, gold, hunt: { ...summary.hunt, marks, items } } });
         return;
       }
       const army = armyFrom(ended.runState?.roster ?? []);

@@ -1,0 +1,44 @@
+{
+  "unlockStage": 2,
+  "triesPerDay": 3,
+  "fightSec": 60,
+  "baseHp": 260000,
+  "hpPctPerStage": 30,
+  "hpPctPerTier": 35,
+  "baseAtk": 150,
+  "atkPctPerStage": 14,
+  "atkPctPerTier": 18,
+  "def": 40,
+  "opening": { "firstDelaySec": 3, "intervalSec": 5 },
+  "marks": [
+    { "pct": 10, "gold": 200 },
+    { "pct": 25, "gold": 400 },
+    { "pct": 50, "gold": 700, "minRarity": "rare" },
+    { "pct": 75, "gold": 1100 },
+    { "pct": 100, "gold": 1800, "minRarity": "epic" }
+  ],
+  "beginners": [
+    { "id": "iron_vanguard", "star": 2, "col": 1, "row": 0, "gear": [] },
+    { "id": "bark_guardian", "star": 2, "col": 2, "row": 0, "gear": [] },
+    { "id": "thorn_weaver", "star": 2, "col": 0, "row": 1, "gear": [] },
+    { "id": "void_acolyte", "star": 2, "col": 1, "row": 2, "gear": [] },
+    { "id": "forest_ranger", "star": 2, "col": 2, "row": 2, "gear": [] }
+  ],
+  "moves": {
+    "sweep": { "kind": "sweep", "telegraphSec": 1.2, "beams": 7, "stepSec": 0.16, "arcDeg": 150, "width": 58, "length": 460, "damageMult": 0.9 },
+    "chase": { "kind": "chase", "telegraphSec": 0.85, "count": 5, "gapSec": 0.55, "radius": 66, "damageMult": 0.95 },
+    "refuge": { "kind": "refuge", "telegraphSec": 2.6, "radius": 74, "distance": 190, "damageMult": 1.7 }
+  },
+  "bosses": [
+    { "id": "boss_mist_treant", "moves": ["chase", "refuge"] },
+    { "id": "boss_ruin_warden", "moves": ["sweep", "refuge"] },
+    { "id": "boss_mushroom_king", "moves": ["chase", "sweep"] },
+    { "id": "boss_crystal_dragon", "moves": ["sweep", "chase"] },
+    { "id": "boss_mimic_king", "moves": ["refuge", "chase"] },
+    { "id": "boss_frost_giant", "moves": ["refuge", "sweep"] },
+    { "id": "boss_shade_knight", "moves": ["sweep", "chase"] },
+    { "id": "boss_storm_lord", "moves": ["sweep", "refuge"] },
+    { "id": "boss_snow_owl", "moves": ["chase", "refuge"] },
+    { "id": "boss_sun_lion", "moves": ["chase", "sweep"] }
+  ]
+}

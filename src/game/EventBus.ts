@@ -1,6 +1,8 @@
 import type {
   Duel,
   SquadMatch,
+  HuntPlace,
+  HuntRun,
   JourneyCarry,
   JourneyPlace,
   DailyChallenge,
@@ -96,7 +98,7 @@ export interface GameEvents {
   'world:chestOpened': { chestId: string; gold: number; exp: number; item?: ItemInstance };
   'world:shrineUsed': { shrineId: string; healAmount: number };
   'world:toast': { text: string; tone: 'info' | 'loot' | 'heal' | 'warning' };
-  'game:resetStage': { stageId: string; tier: number; challenge?: DailyChallenge; match?: SquadMatch; journey?: JourneyPlace };
+  'game:resetStage': { stageId: string; tier: number; challenge?: DailyChallenge; match?: SquadMatch; journey?: JourneyPlace; hunt?: HuntRun };
   'combat:status': {
     active: boolean;
     campId: string | null;
@@ -105,6 +107,8 @@ export interface GameEvents {
     enemiesTotal: number;
     bossHp?: number;
     bossMaxHp?: number;
+    /** Time left in a fight that has a limit. */
+    secondsLeft?: number;
   };
   'skill:buffUpdated': {
     hasteRemainingSec: number;
@@ -123,6 +127,8 @@ export interface GameEvents {
     /** `dayKey` is empty for a duel; `duel` lets friends play the same. */
     challenge?: { dayKey: string; score: number; isRecord?: boolean; duel?: Duel };
     match?: SquadMatch;
+    /** The game adds what the damage earned. */
+    hunt?: HuntPlace & { damage: number; marks?: number; items?: ItemInstance[] };
     /** `carry` is what goes on to the next place; null after a defeat. */
     journey?: JourneyPlace & { carry: JourneyCarry | null };
   };
