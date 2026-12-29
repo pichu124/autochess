@@ -17,12 +17,14 @@ import { QuickInventoryPanel } from './components/QuickInventoryPanel';
 import { StoryModal } from './components/StoryModal';
 import { ScoutModal } from './components/ScoutModal';
 import { VillageScreen } from './components/VillageScreen';
+import { CloudChoice } from './components/CloudPanel';
 import { SettingsPanel } from './components/SettingsPanel';
 import { ShopDrawer } from './components/ShopDrawer';
 import { SynergyPanel } from './components/SynergyPanel';
 import { WorldEventModal } from './components/WorldEventModal';
 import { openDuelLink } from './duelInvite';
 import { bindNativeApp } from './nativeApp';
+import { bindCloud } from './cloud/cloudStore';
 import { bindGameEvents, useGameStore } from './store/useGameStore';
 
 export function App(): React.ReactElement {
@@ -33,6 +35,7 @@ export function App(): React.ReactElement {
 
   useEffect(() => {
     const unbindGame = bindGameEvents();
+    const unbindCloud = bindCloud();
     openDuelLink();
     window.addEventListener('hashchange', openDuelLink);
     const unbindNative = bindNativeApp();
@@ -41,6 +44,7 @@ export function App(): React.ReactElement {
       window.removeEventListener('hashchange', openDuelLink);
       unbindSound();
       unbindNative();
+      unbindCloud();
       unbindGame();
     };
   }, []);
@@ -77,6 +81,7 @@ export function App(): React.ReactElement {
         <StoryModal />
         <ResumeModal />
         <IdleModal />
+        <CloudChoice />
 
         {/* Mobile Slide-Over Drawers (< lg only) */}
         {activeMobileDrawer !== 'none' && (

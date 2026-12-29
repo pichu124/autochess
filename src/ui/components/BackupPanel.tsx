@@ -1,7 +1,9 @@
 import React, { useMemo, useRef, useState } from 'react';
 import { decodeSave, encodeSave } from '../../core/saveCode';
 import { t } from '../../data';
+import { isCloudReady } from '../cloud/cloudStore';
 import { useGameStore } from '../store/useGameStore';
+import { CloudPanel } from './CloudPanel';
 
 /** Copies the progress as a code, and brings it back from one, for instance on a new phone. */
 export function BackupPanel({ onClose }: { onClose: () => void }): React.ReactElement {
@@ -44,7 +46,9 @@ export function BackupPanel({ onClose }: { onClose: () => void }): React.ReactEl
           {t('backup.title')}
         </h3>
 
-        <section className="space-y-2">
+        {isCloudReady && <CloudPanel />}
+
+        <section className={`space-y-2 ${isCloudReady ? 'border-t border-[#24324f] pt-3' : ''}`}>
           <p className="text-xs text-slate-300">{t('backup.copyHint')}</p>
           <textarea ref={codeBox} id="backup-code" readOnly rows={3} value={code} className={box} aria-label={t('backup.code')} />
           <button

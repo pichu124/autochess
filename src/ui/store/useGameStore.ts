@@ -178,6 +178,8 @@ interface GameStoreState {
   startPerf: () => void;
   closePerf: () => void;
   villageOpen: boolean;
+  /** The player has to choose between two saves. */
+  choosingSave: boolean;
   setSettingsOpen: (open: boolean) => void;
   /** Plays the same thing again from the start. */
   restartRun: () => void;
@@ -334,6 +336,7 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
   settingsOpen: false,
   perf: null,
   villageOpen: false,
+  choosingSave: false,
   activeEventId: null,
   scout: null,
   weatherId: null,
@@ -852,7 +855,7 @@ export function bindGameEvents(): () => void {
   const teach = (signal: TutorialSignal) => useGameStore.getState().signalTutorial(signal);
 
   const isPaused = (state: GameStoreState) =>
-    state.hubTab !== null || state.idlePreview !== null || state.resumeOffer !== null || state.formationOpen || state.reportOpen || state.scout !== null || state.story !== null || state.settingsOpen || state.villageOpen || Boolean(state.perf?.report);
+    state.hubTab !== null || state.idlePreview !== null || state.resumeOffer !== null || state.formationOpen || state.reportOpen || state.scout !== null || state.story !== null || state.settingsOpen || state.villageOpen || state.choosingSave || Boolean(state.perf?.report);
   /** Whatever has not been told yet. */
   const tell = (stageId: string, when: 'start' | 'end') => {
     const { saveState, tellStory } = useGameStore.getState();

@@ -2057,6 +2057,36 @@ export interface StorageLike {
   removeItem(key: string): void;
 }
 
+export interface CloudSave {
+  /** A save code. */
+  save: string;
+  /** Goes up by one with every save. */
+  rev: number;
+}
+
+export interface CloudRow {
+  rank: number;
+  name: string;
+  score: number;
+  isMe: boolean;
+}
+
+export interface CloudBoard {
+  rows: CloudRow[];
+  mine: CloudRow | null;
+  total: number;
+}
+
+/** The server. Every call may fail when there is no network. */
+export interface CloudApi {
+  /** Refuses when the stored revision is not `baseRev`; null writes over anything. */
+  putSave(code: string, save: string, baseRev: number | null): Promise<{ ok: boolean; rev: number }>;
+  getSave(code: string): Promise<CloudSave | null>;
+  forget(code: string): Promise<void>;
+  putScore(code: string, dayKey: string, name: string, score: number): Promise<void>;
+  board(code: string, dayKey: string): Promise<CloudBoard>;
+}
+
 export interface SaveAdapter {
   load(): SaveState;
   save(state: SaveState): void;
