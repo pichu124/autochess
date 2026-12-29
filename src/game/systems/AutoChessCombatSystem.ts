@@ -21,6 +21,7 @@ import { blocksFromFront, pickHealTarget } from '../../core/enemyBehavior';
 import { damageDealtMult } from '../../core/relics';
 import { goesForGate } from '../../core/siege';
 import { findDuo } from '../../core/duos';
+import { mirrorMove } from '../../core/mirror';
 import { FightRecorder } from '../../core/replay';
 import { masteryOf, ultimateFor } from '../../core/mastery';
 import type {
@@ -40,7 +41,7 @@ import type {
 } from '../../core/types';
 import { pickRisen, risenFrom } from '../../core/risen';
 import { buildSummon, jumpTargets, landBehind, pickLeapTarget, strongestTargets, weakestTargets } from '../../core/roles';
-import { ARMY_CONFIG, ASSASSIN_CONFIG, BURN_CONFIG, COMMANDER_BASE_STATS, CONTROL_CONFIG, DUO_CONFIG, REPLAY_CONFIG, FORMATION_CONFIG, GEAR_CONFIG, RELIC_CONFIG, PROGRESSION_CONFIG, STAR_SCALING, SUMMON_MAP, VFX_CONFIG, t } from '../../data';
+import { ARMY_CONFIG, ASSASSIN_CONFIG, BURN_CONFIG, COMMANDER_BASE_STATS, CONTROL_CONFIG, DUO_CONFIG, MIRROR_CONFIG, REPLAY_CONFIG, FORMATION_CONFIG, GEAR_CONFIG, RELIC_CONFIG, PROGRESSION_CONFIG, SKILL_MAP, STAR_SCALING, SUMMON_MAP, VFX_CONFIG, t } from '../../data';
 import { EventBus } from '../EventBus';
 import { AutoUnit } from '../entities/AutoUnit';
 import type { Gate } from '../entities/Gate';
@@ -106,6 +107,8 @@ export interface CombatCallbacks {
   addLavaPool: (x: number, y: number, radius: number, seconds: number) => void;
   /** Explosion that hurts every enemy in range. */
   onBlast: (x: number, y: number, radius: number, rawDamage: number, color: number) => void;
+  /** What the Commander can do, for a boss that does the same. */
+  commanderSkills: () => readonly string[];
   spawnMinion: (archetypeId: string, x: number, y: number) => Enemy | null;
   onEnemyKilled: (enemy: Enemy) => void;
   onCombatEnded: (campId: string, victory: boolean, isBoss: boolean) => void;
@@ -472,8 +475,9 @@ export class AutoChessCombatSystem {
         const step = tickBossPhase(enemy.phaseState, phases, dtSec, hpPct, enemy.cooldownMult);
         if (step.entered !== null) this.announceEnrage(enemy, step.entered === phases.length - 1 && step.entered > 0);
         if (step.ability) {
-          this.startBossMove(enemy, step.ability, commander);
-          enemy.castRemainingSec = step.ability.telegraphSec;
+          const ability = this.unmask(enemy, step.ability);
+          this.startBossMove(enemy, ability, commander);
+          enemy.castRemainingSec = ability.telegraphSec;
           continue;
         }
       }
@@ -1379,8 +1383,18 @@ export class AutoChessCombatSystem {
     });
   }
 
+  /** A mimic borrows the next skill of the Commander, and says which one. */
+  private unmask(boss: Enemy, ability: BossAbility): Exclude<BossAbility, { kind: 'mimic' }> {
+    if (ability.kind !== 'mimic') return ability;
+    const { skillId, ability: move } = mirrorMove(this.callbacks.commanderSkills(), boss.mimicked, MIRROR_CONFIG);
+    boss.mimicked += 1;
+    boss.callOut(t('combat.bossMimic', { skill: t(SKILL_MAP[skillId]!.nameKey) }), MIRROR_CONFIG.tint);
+    this.vfx.ring(boss.x, boss.y, boss.archetype.radius * 3, hexColor(MIRROR_CONFIG.tint), 480);
+    return move as Exclude<BossAbility, { kind: 'mimic' }>;
+  }
+
   /** Every move is announced first; stunning the boss before it lands cancels it. */
-  private startBossMove(boss: Enemy, ability: BossAbility, commander: Commander): void {
+  private startBossMove(boss: Enemy, ability: Exclude<BossAbility, { kind: 'mimic' }>, commander: Commander): void {
     // Asked right before each blow of the move, so this is also where the blow gets its name.
     const canAct = () => {
       this.blame = { nameKey: boss.archetype.nameKey, move: ability.kind };
@@ -1435,6 +1449,17 @@ export class AutoChessCombatSystem {
           if (canAct()) this.strikeSpot(boss, commander, ability, canAct);
         });
       }
+      return;
+    }
+
+    if (ability.kind === 'mend') {
+      this.warn(t('combat.bossMend'));
+      this.vfx.rise(boss.x, boss.y + boss.archetype.radius, boss.archetype.radius, [0x86efac, 0xd9f99d], 18);
+      this.later(ability.telegraphSec, () => {
+        if (!canAct()) return;
+        boss.mend((boss.maxHp * ability.healPct) / 100);
+        this.vfx.ring(boss.x, boss.y, boss.archetype.radius * 3.4, 0x86efac, 480);
+      });
       return;
     }
 

@@ -17,6 +17,8 @@
     { "id": "boss_snow_owl", "secret": 4, "x": 27, "y": 17, "size": 17 },
     { "id": "boss_sun_lion", "secret": 5, "x": 50, "y": 95, "size": 19 },
     { "id": "boss_kraken", "stage": 6, "x": 50, "y": 24, "size": 21 },
-    { "id": "boss_moon_jelly", "secret": 6, "x": 77, "y": 97, "size": 17 }
+    { "id": "boss_moon_jelly", "secret": 6, "x": 77, "y": 97, "size": 17 },
+    { "id": "boss_mirror_queen", "stage": 7, "x": 13, "y": 68, "size": 20 },
+    { "id": "boss_clock_rabbit", "secret": 7, "x": 24, "y": 96, "size": 17 }
   ]
 }

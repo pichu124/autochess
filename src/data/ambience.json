@@ -74,6 +74,14 @@
         {"everySec": [14, 28], "layers": [{"wave": "sine", "from": 210, "to": 320, "durationSec": 1.3, "gain": 0.06, "attackSec": 0.4}, {"wave": "sine", "from": 330, "to": 240, "durationSec": 1.7, "gain": 0.05, "attackSec": 0.3, "delaySec": 1.3}]}
       ]
     },
+    "stage_7": {
+      "bed": {"cutoff": 300, "gain": 0.07, "swaySec": 9},
+      "calls": [
+        {"everySec": [5, 11], "layers": [{"wave": "sine", "from": 1975, "to": 1970, "durationSec": 0.9, "gain": 0.035}, {"wave": "sine", "from": 2637, "to": 2630, "durationSec": 1.1, "gain": 0.028, "delaySec": 0.14}]},
+        {"everySec": [3, 6], "layers": [{"wave": "square", "from": 1300, "to": 900, "durationSec": 0.025, "gain": 0.03}, {"wave": "square", "from": 1000, "to": 700, "durationSec": 0.025, "gain": 0.03, "delaySec": 0.5}]},
+        {"everySec": [16, 30], "layers": [{"wave": "sine", "from": 440, "to": 415, "durationSec": 1.6, "gain": 0.04, "attackSec": 0.5}, {"wave": "sine", "from": 415, "to": 440, "durationSec": 1.6, "gain": 0.035, "attackSec": 0.5, "delaySec": 1.5}]}
+      ]
+    },
     "hunt": {
       "bed": { "cutoff": 700, "gain": 0.09, "swaySec": 3 },
       "calls": [{ "everySec": [6, 13], "layers": [{ "wave": "noise", "from": 220, "to": 60, "durationSec": 1.8, "gain": 0.3, "attackSec": 0.1 }] }]

@@ -13,6 +13,7 @@ import heroes
 import monsters
 import recruits
 import scenery
+import mirror
 import sea
 import sky
 import warden
@@ -251,6 +252,23 @@ def _sea(s, rng):
     _put(s, sea._grass, -3.6, -1.0, 0.7, z=-2.75)
 
 
+
+@scene("#1d1548", "#7a62c9", (0.5, 0.36, 0.55, "#bff3ff"))
+def _mirrors(s, rng):
+    _land(s, ("#5f5799", "#3f3678"))
+    with s.part("carpet"):
+        s.box((0, 2.0, -2.72), (2.3, 11, 0.1), s.mat("#9c3a70", 0.9), bevel=0.02, line=0.04)
+    for x, y, k in ((-3.7, 4.2, 1.5), (3.7, 4.2, 1.5), (-3.9, 0.6, 1.25), (3.9, 0.6, 1.25)):
+        _put(s, mirror._pillar, x, y, k, z=-2.75)
+    for x, y, k in ((-2.35, 5.4, 1.35), (2.35, 5.4, 1.35)):
+        _put(s, mirror._tall_mirror, x, y, k, z=-2.7)
+    _being(s, mirror.mirror_queen, 0, 1.2, 1.36, 10, z=-2.75)
+    _put(s, mirror._candles, -2.5, 0.2, 0.9, z=-2.75)
+    _put(s, mirror._candles, 2.5, 0.2, 0.9, z=-2.75)
+    _put(s, mirror._tiny_shards, -1.6, -1.6, 0.6, z=-2.75)
+    _put(s, mirror._rose_bush, 3.1, -1.4, 0.6, z=-2.75)
+
+
 PICTURES = {
     "story_breaking": _breaking,
     "story_forest": _forest,
@@ -260,4 +278,5 @@ PICTURES = {
     "story_city": _city,
     "story_morning": _morning,
     "story_sea": _sea,
+    "story_mirror": _mirrors,
 }

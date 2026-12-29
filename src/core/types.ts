@@ -155,7 +155,7 @@ export interface DuoMove {
 
 export type ReplayMove =
   | 'hit' | 'slam' | 'charge' | 'row_strike' | 'eruption' | 'whirlpool' | 'sweep' | 'chase' | 'refuge' | 'bullet_ring' | 'summon'
-  | 'explode' | 'burst' | 'skill' | 'thorns' | 'lava';
+  | 'mend' | 'explode' | 'burst' | 'skill' | 'thorns' | 'lava';
 
 /** Who struck a blow, and how. */
 export interface ReplayBlame {
@@ -694,7 +694,22 @@ export type BossAbility =
   /** Draws the Commander in, then bursts. */
   | { kind: 'whirlpool'; telegraphSec: number; radius: number; reach: number; pullPxPerSec: number; damageMult: number }
   /** Hits the whole grid row that holds the most units. */
-  | { kind: 'row_strike'; telegraphSec: number; damageMult: number };
+  | { kind: 'row_strike'; telegraphSec: number; damageMult: number }
+  /** The boss heals itself, unless it is stunned in time. */
+  | { kind: 'mend'; telegraphSec: number; healPct: number }
+  /** Whatever the Commander could do, turned against them. */
+  | { kind: 'mimic'; telegraphSec: number };
+
+/** How a squad and its Commander come out of a mirror. */
+export interface MirrorConfig {
+  /** Strength of the reflections in the first and in the last camp, compared with the squad. */
+  statPct: [number, number];
+  goldReward: number;
+  expReward: number;
+  tint: string;
+  /** By skill of a Commander. */
+  moves: Record<string, BossAbility>;
+}
 
 /** Extra moves a boss gains once its HP falls to `hpPct`. */
 export interface BossPhaseConfig {
@@ -849,6 +864,8 @@ export interface CampDefinition {
   y: number;
   aggroRadius: number;
   enemies: CampEnemySpawn[];
+  /** So many of the player's own squad step out of the mirrors to fight along. */
+  mirror?: number;
   /** On the dangerous side of a fork, where there is more to gain. */
   risky?: boolean;
   /** Groups that arrive later in the same fight. */
@@ -916,12 +933,16 @@ export type SecretMetric =
   /** Camps beaten on the dangerous side of a fork. */
   | 'riskyCamps'
   /** Chests taken from the sea bed. */
-  | 'seaChests';
+  | 'seaChests'
+  /** Camps beaten within `withinSec`. */
+  | 'fastCamps';
 
 /** A boss the stage only shows to those who do the right thing. */
 export interface SecretDefinition {
   metric: SecretMetric;
   goal: number;
+  /** For `fastCamps`. */
+  withinSec?: number;
   bossId: string;
   /** Its prize, found nowhere else. */
   itemId: string;
@@ -2533,5 +2554,7 @@ export interface ScoutReport {
   title: string;
   enemies: CampEnemySpawn[];
   rating: FightRating;
+  /** How many of the player's own squad will step out of the mirrors. */
+  mirror?: number;
   mutationId?: string;
 }

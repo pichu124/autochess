@@ -95,5 +95,15 @@
       { "key": "prop_sea_grass", "count": 120, "size": [22, 34], "pathGap": 30, "gap": 0, "sway": 6 },
       { "key": "prop_sea_starfish", "count": 44, "size": [16, 24], "pathGap": 10, "gap": 0 }
     ]
-  }
+  },
+    "stage_7": {"ground": {"base": "#5d5796", "patches": ["#6a64a6", "#534d88", "#7a70b8"], "path": ["#6d2550", "#9c3a70", "#e3b752"], "pebble": "#cfe6ff", "tiles": {"floor": "ground_mirror", "path": "ground_mirror_path"}}, "motes": {"count": 26, "color": "#d8f6ff", "size": [3, 8], "speed": 7, "rise": 14}, "mist": {"count": 4, "color": "#a99bff", "alpha": 0.06}, "props": [
+        {"key": "prop_mirror_tall", "count": 18, "size": [104, 136], "solid": true, "tall": true, "pathGap": 84, "gap": 110, "glow": "#bff3ff"},
+        {"key": "prop_mirror_pillar", "count": 26, "size": [104, 136], "solid": true, "tall": true, "pathGap": 80, "gap": 100},
+        {"key": "prop_mirror_crystal", "count": 20, "size": [70, 104], "solid": true, "tall": true, "pathGap": 72, "gap": 78, "glow": "#c9b8ff"},
+        {"key": "prop_mirror_broken", "count": 12, "size": [84, 112], "solid": true, "tall": true, "pathGap": 80, "gap": 110},
+        {"key": "prop_mirror_candles", "count": 22, "size": [64, 84], "solid": true, "pathGap": 58, "gap": 100, "glow": "#bfeaff"},
+        {"key": "prop_mirror_roses", "count": 26, "size": [52, 76], "solid": true, "pathGap": 54, "gap": 60},
+        {"key": "prop_mirror_pawn", "count": 14, "size": [56, 76], "solid": true, "pathGap": 56, "gap": 80},
+        {"key": "prop_mirror_shards", "count": 60, "size": [22, 36], "pathGap": 24, "gap": 0},
+        {"key": "prop_mirror_petals", "count": 70, "size": [20, 32], "pathGap": 10, "gap": 0}]}
 }

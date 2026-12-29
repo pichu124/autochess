@@ -131,6 +131,14 @@
       "baseStats": { "skillPowerPct": 18, "manaRegenPct": 14, "hpPct": 6 },
       "iconKey": "item_moon_pearl",
       "secret": true
+    },
+    {
+      "id": "stopped_watch",
+      "nameKey": "item.stopped_watch.name",
+      "slot": "accessory",
+      "baseStats": { "attackSpeedPct": 16, "manaRegenPct": 14, "critChancePct": 6 },
+      "iconKey": "item_stopped_watch",
+      "secret": true
     }
   ],
   "rarities": {

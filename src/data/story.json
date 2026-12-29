@@ -59,6 +59,8 @@
       {"picture": "story_sea", "speaker": "commander"},
       {"picture": "story_sea", "speaker": "boss_kraken"},
       {"picture": "story_sea", "speaker": "narrator"}
-    ] }
+    ] },
+    {"id": "stage_7_start", "stageId": "stage_7", "when": "start", "panels": [{"picture": "story_mirror", "speaker": "narrator"}, {"picture": "story_mirror", "speaker": "commander"}, {"picture": "story_mirror", "speaker": "boss_mirror_queen"}]},
+    {"id": "stage_7_end", "stageId": "stage_7", "when": "end", "panels": [{"picture": "story_mirror", "speaker": "boss_mirror_queen"}, {"picture": "story_mirror", "speaker": "commander"}, {"picture": "story_mirror", "speaker": "boss_mirror_queen"}, {"picture": "story_mirror", "speaker": "narrator"}]}
   ]
 }

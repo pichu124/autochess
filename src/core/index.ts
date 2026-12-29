@@ -17,6 +17,7 @@ export * from './duel';
 export * from './features';
 export * from './quickRun';
 export * from './duos';
+export * from './mirror';
 export * from './plans';
 export * from './replay';
 export * from './army';

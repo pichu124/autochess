@@ -61,6 +61,7 @@ import { NO_RELIC_RULES, applyRelicStats, collectRelicRules, damageTakenMult, ro
 import { countSpawns, fightPower, rateFight } from '../../core/scout';
 import { advanceSecret, secretSpot } from '../../core/secrets';
 import { bondModifiers, lookOf } from '../../core/bonds';
+import { freeCells, pickReflected } from '../../core/mirror';
 import { decodeArmy, foeArchetype, rosterOf } from '../../core/army';
 import { carriedRun, continueRun, journeyFor, journeyOf, journeyRule } from '../../core/journey';
 import { isFeatureOpen } from '../../core/features';
@@ -167,6 +168,7 @@ import {
   BESTIARY_CONFIG,
   PATH_CONFIG,
   TACTICS_CONFIG,
+  MIRROR_CONFIG,
   MUTATION_CONFIG,
   WEATHER_CONFIG,
   MUTATION_MAP,
@@ -409,6 +411,8 @@ export class ExploreCombatScene extends Phaser.Scene {
   private vortexRing: Phaser.GameObjects.Container | null = null;
   private burnZones: BurnZone[] = [];
   /** Who leads this run, and their skills. */
+  /** How long the current fight of a camp has lasted. */
+  private fightSec = 0;
   private leader: CommanderDefinition = COMMANDERS[0]!;
   private skills: ActiveSkillDefinition[] = [];
   private fallen: EnemyArchetype[] = [];
@@ -599,6 +603,7 @@ export class ExploreCombatScene extends Phaser.Scene {
       damageTakenMult: () => damageTakenMult(this.relicRules, this.runState.gold, RELIC_CONFIG),
       getGust: () => this.gust,
       onBlast: (x, y, radius, rawDamage, color) => this.blast(x, y, radius, rawDamage, color),
+      commanderSkills: () => this.leader.skills,
       spawnMinion: (archetypeId, x, y) => this.spawnMinion(archetypeId, x, y),
       onEnemyKilled: (enemy) => this.handleEnemyKilled(enemy),
       onCombatEnded: (campId, victory, isBoss) => this.handleCombatEnded(campId, victory, isBoss),
@@ -1597,7 +1602,7 @@ export class ExploreCombatScene extends Phaser.Scene {
     if (this.runEnded || this.bossIntro || this.isPaused || this.combat.isActive || this.siege || this.towerFloor || this.isDuelGround) return;
     const isTapped = (at: { x: number; y: number; aggroRadius: number }) => Math.hypot(at.x - x, at.y - y) <= at.aggroRadius && this.fog.isExplored(at.x, at.y);
     const camp = this.camps.find(({ cleared, def }) => !cleared && isTapped(def));
-    if (camp) this.openScout(camp.name, [camp.enemies], this.mutationOf(camp.def.id));
+    if (camp) this.openScout(camp.name, [[...camp.enemies, ...this.reflectionsFor(camp.def)]], this.mutationOf(camp.def.id), camp.def.mirror);
     else {
       const boss = [this.secretZone, this.bossZone].find((zone) => zone && !zone.defeated && isTapped(zone));
       if (boss) this.openScout(boss.name, [[boss.enemy]]);
@@ -1623,7 +1628,7 @@ export class ExploreCombatScene extends Phaser.Scene {
   }
 
   /** Groups that come one after the other are only as hard as the hardest of them. */
-  private openScout(title: string, groups: ReadonlyArray<ReadonlyArray<Pick<Enemy, 'archetype' | 'hp' | 'atk' | 'def' | 'attackSpeed'>>>, mutation?: MutationDefinition): void {
+  private openScout(title: string, groups: ReadonlyArray<ReadonlyArray<Pick<Enemy, 'archetype' | 'hp' | 'atk' | 'def' | 'attackSpeed'>>>, mutation?: MutationDefinition, mirror?: number): void {
     for (const camp of this.camps) camp.label.setText(camp.name);
     const squad = this.squad.map(({ effectiveStats }) => effectiveStats);
     const hardest = [...groups].sort((a, b) => fightPower(b) - fightPower(a))[0]!;
@@ -1631,9 +1636,10 @@ export class ExploreCombatScene extends Phaser.Scene {
     EventBus.emit('scout:opened', {
       report: {
         title,
-        enemies: countSpawns(groups.flat().map(({ archetype }) => ({ archetypeId: archetype.id, count: 1 }))),
+        enemies: countSpawns(groups.flat().filter(({ archetype }) => ENEMY_MAP[archetype.id]).map(({ archetype }) => ({ archetypeId: archetype.id, count: 1 }))),
         rating: rateFight(hardest.map((foe) => ({ hp: foe.hp * threat, atk: foe.atk * threat, def: foe.def, attackSpeed: foe.attackSpeed })), squad, SCOUTING_CONFIG),
         mutationId: mutation?.id,
+        mirror,
       },
     });
   }
@@ -2195,6 +2201,7 @@ export class ExploreCombatScene extends Phaser.Scene {
 
     if (!this.combat.isActive && !this.isDuelGround && nextToEvolve(this.runState.roster, EVOLUTIONS)) this.openNextDraft();
     if (this.combat.isActive) {
+      this.fightSec += dtSec;
       this.combat.update(dtSec, this.commander, this.hasteRemainingSec > 0 ? this.hastePct : 0);
     } else {
       for (const unit of this.squad) {
@@ -2372,9 +2379,49 @@ export class ExploreCombatScene extends Phaser.Scene {
     }
   }
 
+  /** The squad as the mirrors of a camp show it: weaker than the original, but it grows along. */
+  private reflectionsFor({ id, mirror }: CampDefinition) {
+    if (!mirror) return [];
+    const { statPct, goldReward, expReward } = MIRROR_CONFIG;
+    const { camps } = this.stage;
+    const along = Math.max(0, camps.findIndex((camp) => camp.id === id)) / Math.max(1, camps.length - 1);
+    const share = (statPct[0] + (statPct[1] - statPct[0]) * along) / 100;
+    const inField = new Map(this.squad.map((unit) => [unit.instance.instanceId, unit]));
+    return pickReflected(this.squad.map(({ instance }) => instance), mirror).map((instance) => {
+      const { definition, effectiveStats } = inField.get(instance.instanceId)!;
+      const whole = foeArchetype(instance, definition, effectiveStats, STAR_SCALING[`${instance.star}`].skillMult, ARMY_CONFIG);
+      const behavior = whole.behavior?.kind === 'caster' ? { ...whole.behavior, power: Math.round(whole.behavior.power * share) } : whole.behavior;
+      const archetype = { ...whole, behavior, goldReward, expReward };
+      return { archetype, share, hp: whole.hp * share, atk: whole.atk * share, def: whole.def * share, attackSpeed: whole.attackSpeed, cell: { col: instance.gridCol!, row: instance.gridRow! } };
+    });
+  }
+
+  private stepOutOfMirrors(camp: Pick<CampRuntime, 'def' | 'enemies'>): void {
+    const reflections = this.reflectionsFor(camp.def);
+    if (reflections.length === 0) return;
+    const tint = hexColor(MIRROR_CONFIG.tint);
+    const { reward } = this.enemyScaling(1);
+    const { enemyAttackSpeedPct: attackSpeedPct } = this.tierMods;
+    const cells = freeCells(reflections.map(({ cell }) => cell), camp.enemies.map(({ archetype }) => archetype.role === 'ranged'));
+    camp.enemies.forEach((enemy, i) => (enemy.cell = cells[i]!));
+    const copies = reflections.map(({ archetype, share, cell }, i) => {
+      const { x, y } = computeGridSlotPosition(camp.def.x, camp.def.y, 'enemy', cell.col, cell.row);
+      const copy = new Enemy(this, archetype, x, y, { stat: share, reward, attackSpeedPct, cooldownPct: 0 }, i * 1.4, false);
+      copy.cell = cell;
+      copy.becomeReflection(tint);
+      this.vfx.helperArrive(x, y, tint);
+      return copy;
+    });
+    camp.enemies.push(...copies);
+    EventBus.emit('sfx:play', { id: 'mystery' });
+    EventBus.emit('world:toast', { text: t('mirror.steps'), tone: 'warning' });
+  }
+
   private startCampCombat(camp: Pick<CampRuntime, 'def' | 'enemies'>, siege?: SiegeFight): void {
+    this.fightSec = 0;
+    this.stepOutOfMirrors(camp);
     this.fog.lightArea(camp.def.x, camp.def.y, ARENA_LIGHT_RADIUS);
-    if (!siege) EventBus.emit('world:toast', { text: t('combat.startCamp'), tone: 'warning' });
+    if (!siege && !camp.def.mirror) EventBus.emit('world:toast', { text: t('combat.startCamp'), tone: 'warning' });
     this.pet?.fightStarted();
     this.combat.startCombat({
       commander: this.commander,
@@ -2916,6 +2963,7 @@ export class ExploreCombatScene extends Phaser.Scene {
 
       if (this.unlockChests()) EventBus.emit('world:toast', { text: t('combat.chestUnlocked'), tone: 'loot' });
 
+      if (this.fightSec <= (this.stage.secret?.withinSec ?? 0)) this.noteSecret('fastCamps', (this.runState.secret?.count ?? 0) + 1);
       this.noteSecret('flawlessCamps', nobodyFell ? (this.runState.secret?.count ?? 0) + 1 : 0);
       if (def.risky) this.noteSecret('riskyCamps', (this.runState.secret?.count ?? 0) + 1);
       this.bringFollowUps();

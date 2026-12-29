@@ -65,6 +65,11 @@ export function ScoutModal(): React.ReactElement | null {
               <p className="mt-1 text-[11px] font-semibold text-amber-300">{t('mutation.reward')}</p>
             </div>
           )}
+          {scout.mirror && (
+            <p id="scout-mirror" className="rounded-xl border border-cyan-200/60 bg-[#0f172a] px-3 py-2 text-[12px] leading-snug text-cyan-100">
+              {t('mirror.copies', { count: scout.mirror })}
+            </p>
+          )}
           <h3 className="text-xs font-bold text-rose-200">{t('scout.dangers')}</h3>
           {dangers.length === 0 && <p className="-mt-2 text-xs text-slate-300">{t('scout.none')}</p>}
           <ul className="-mt-1.5 space-y-1.5">

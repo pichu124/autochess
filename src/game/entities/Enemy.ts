@@ -77,6 +77,9 @@ export class Enemy {
   castRemainingSec = 0;
   /** What it is turned to: the side its shield covers. */
   watching = { x: 0, y: 0 };
+  /** How many skills of the Commander it has turned around. */
+  mimicked = 0;
+  private restTint: number | null = null;
   /** Where it stands in the squad of a friend. */
   cell: GridCell | null = null;
   /** Counts toward the next use of its special behaviour. */
@@ -346,7 +349,19 @@ export class Enemy {
   private resetTint(): void {
     if (this.cursePct > 0) this.rig.setTint(CURSE_TINT);
     else if (this.enraged) this.rig.setTint(0xff9a8a);
+    else if (this.restTint !== null) this.rig.setTint(this.restTint);
     else this.rig.clearTint();
+  }
+
+  /** Made of glass: seen through, and a little blue. */
+  becomeReflection(tint: number): void {
+    this.restTint = tint;
+    this.rig.setTint(tint);
+    this.container.setAlpha(0.86);
+  }
+
+  callOut(text: string, color: string): void {
+    this.spawnFloatingText(text, color, 15, true);
   }
 
   dashTo(x: number, y: number, durationSec: number): void {
@@ -478,9 +493,9 @@ export class Enemy {
     return false;
   }
 
-  private spawnFloatingText(text: string, color: string, sizePx: number): void {
+  private spawnFloatingText(text: string, color: string, sizePx: number, atFeet = false): void {
     const label = this.scene.add
-      .text(this.container.x + (Math.random() - 0.5) * 16, this.container.y - this.rig.size / 2 - 8, text, {
+      .text(this.container.x + (Math.random() - 0.5) * 16, this.container.y + (atFeet ? this.rig.size / 2 + 26 : -this.rig.size / 2 - 8), text, {
         resolution: TEXT_RESOLUTION,
         fontSize: `${sizePx}px`,
         fontStyle: 'bold',
@@ -495,8 +510,8 @@ export class Enemy {
       targets: label,
       y: label.y - 28,
       alpha: 0,
-      duration: 620,
-      ease: 'Cubic.easeOut',
+      duration: atFeet ? 1500 : 620,
+      ease: atFeet ? 'Cubic.easeIn' : 'Cubic.easeOut',
       onComplete: () => label.destroy(),
     });
   }

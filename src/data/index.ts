@@ -25,6 +25,7 @@ import armyJson from './army.json';
 import adviceJson from './advice.json';
 import replayJson from './replay.json';
 import plansJson from './plans.json';
+import mirrorJson from './mirror.json';
 import duosJson from './duos.json';
 import quickJson from './quick.json';
 import featuresJson from './features.json';
@@ -49,6 +50,7 @@ import type {
   QuickConfig,
   DuoConfig,
   PlanConfig,
+  MirrorConfig,
   ReplayConfig,
   ArmyLists,
   AdviceId,
@@ -268,6 +270,7 @@ export { vi, t } from './i18n';
 export type { I18nKey } from './i18n';
 
 export const REPLAY_CONFIG = replayJson as ReplayConfig;
+export const MIRROR_CONFIG = mirrorJson as unknown as MirrorConfig;
 export const DUO_CONFIG = duosJson as DuoConfig;
 export const QUICK_CONFIG: QuickConfig = quickJson;
 export const JOURNEY_CONFIG = journeyJson as JourneyConfig;

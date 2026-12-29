@@ -1,0 +1,24 @@
+{
+  "statPct": [38, 60],
+  "goldReward": 12,
+  "expReward": 24,
+  "tint": "#bdefff",
+  "moves": {
+    "rally_heal": {"kind": "mend", "telegraphSec": 1.6, "healPct": 4},
+    "attack_order": {"kind": "row_strike", "telegraphSec": 1.25, "damageMult": 1.35},
+    "loot_vortex": {"kind": "whirlpool", "telegraphSec": 2.0, "radius": 88, "reach": 300, "pullPxPerSec": 84, "damageMult": 1.35},
+    "meteor_strike": {"kind": "chase", "telegraphSec": 0.95, "count": 3, "gapSec": 0.6, "radius": 82, "damageMult": 1.1},
+    "call_sprouts": {"kind": "summon", "telegraphSec": 0.9, "archetypeId": "glass_sprite", "count": 2, "maxAlive": 3},
+    "root_grasp": {"kind": "whirlpool", "telegraphSec": 2.0, "radius": 88, "reach": 300, "pullPxPerSec": 84, "damageMult": 1.35},
+    "bark_shield": {"kind": "mend", "telegraphSec": 1.6, "healPct": 3},
+    "life_spring": {"kind": "refuge", "telegraphSec": 2.6, "radius": 80, "distance": 170, "damageMult": 1.5},
+    "ice_lance": {"kind": "sweep", "telegraphSec": 1.1, "beams": 3, "stepSec": 0.3, "arcDeg": 50, "width": 54, "length": 460, "damageMult": 1.1},
+    "frost_nova": {"kind": "refuge", "telegraphSec": 2.6, "radius": 80, "distance": 170, "damageMult": 1.5},
+    "ice_armor": {"kind": "mend", "telegraphSec": 1.6, "healPct": 3},
+    "frost_turret": {"kind": "bullet_ring", "telegraphSec": 1.0, "bullets": 10, "waves": 2, "waveGapSec": 0.6, "speed": 165, "range": 500, "bulletRadius": 9, "damageMult": 0.5},
+    "raise_dead": {"kind": "summon", "telegraphSec": 0.9, "archetypeId": "mirror_guard", "count": 1, "maxAlive": 2},
+    "soul_drain": {"kind": "mend", "telegraphSec": 1.6, "healPct": 4},
+    "dark_curse": {"kind": "chase", "telegraphSec": 0.95, "count": 3, "gapSec": 0.6, "radius": 82, "damageMult": 1.1},
+    "blood_pact": {"kind": "row_strike", "telegraphSec": 1.25, "damageMult": 1.4}
+  }
+}

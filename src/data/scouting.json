@@ -12,6 +12,9 @@
     "eruption": ["xa_thu"],
     "whirlpool": ["xa_thu"],
     "row_strike": ["trieu_hoi", "do_don"],
-    "summon": ["phap_su"]
+    "summon": ["phap_su"],
+    "chase": ["xa_thu"],
+    "mimic": ["xa_thu"],
+    "mend": ["do_don"]
   }
 }

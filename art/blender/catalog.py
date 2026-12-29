@@ -12,6 +12,7 @@ import brood
 import pets
 import recruits
 import scenery
+import mirror
 import sea
 import sky
 import story
@@ -235,6 +236,10 @@ CHARACTERS = {
     "enemy_reef_shark": {"model": sea.reef_shark, "scale": 0.94, "order": ["tail", "armB", "legB", "legF", "body", "jaw", "head", "armF"]},
     "enemy_boss_kraken": {"model": sea.kraken, "yaw": 14, "scale": 0.72, "order": ["tail", "armB", "legB", "legF", "body", "head", "armF"]},
     "enemy_boss_moon_jelly": {"model": sea.moon_jelly, "yaw": 14, "scale": 0.76, "order": ["tail", "armB", "body", "head", "armF"]},
+    "enemy_mirror_guard": {"model": mirror.mirror_guard, "scale": 0.9, "order": ["armF", "legB", "legF", "body", "head", "armB"]},
+    "enemy_glass_sprite": {"model": mirror.glass_sprite, "scale": 0.96, "order": ["wingB", "wingF", "armB", "body", "head", "armF"]},
+    "enemy_boss_mirror_queen": {"model": mirror.mirror_queen, "yaw": 14, "scale": 0.72, "order": ["cloak", "armB", "body", "head", "armF"]},
+    "enemy_boss_clock_rabbit": {"model": mirror.clock_rabbit, "yaw": 18, "scale": 0.8, "order": ["tail", "armB", "legB", "legF", "body", "head", "armF"]},
     "enemy_boss_mist_treant": {
         "model": monsters.mist_treant,
         "yaw": 18,
@@ -264,6 +269,9 @@ PICTURES = {
     **sea.PROPS,
     **sea.GROUND,
     **sea.ITEMS,
+    **mirror.PROPS,
+    **mirror.GROUND,
+    **mirror.ITEMS,
     **story.PICTURES,
     **tactics.PICTURES,
     **village.PICTURES,
