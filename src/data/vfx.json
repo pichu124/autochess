@@ -46,7 +46,11 @@
     "steel_duelist": { "style": "ice_blades", "color": "#fbbf24", "glow": "#fecdd3", "particles": 16 },
     "storm_titan": { "style": "storm", "color": "#facc15", "glow": "#93c5fd", "particles": 22 },
     "night_queen": { "style": "eclipse", "color": "#a855f7", "glow": "#ffe9a8", "particles": 22 },
-    "elder_stag": { "style": "blizzard", "color": "#5eead4", "glow": "#ffb3d9", "particles": 24 }
+    "elder_stag": { "style": "blizzard", "color": "#5eead4", "glow": "#ffb3d9", "particles": 24 },
+    "magma_turtle": { "style": "inferno", "color": "#ff6a1f", "glow": "#ffd34d", "particles": 18 },
+    "flame_dancer": { "style": "shadow_blades", "color": "#ff7a1f", "glow": "#ffe066", "particles": 14 },
+    "forge_smith": { "style": "blueprint", "color": "#ff8a2b", "glow": "#ffd34d", "particles": 18 },
+    "phoenix": { "style": "inferno", "color": "#ff5a2a", "glow": "#ffe066", "particles": 26 }
   },
   "skills": {
     "rally_heal": { "color": "#22c55e", "glow": "#bbf7d0", "particles": 24 },

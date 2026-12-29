@@ -31,6 +31,10 @@
     "steel_duelist": { "cloth": { "hue": 344, "range": 20 }, "fresh": { "hue": 218, "saturation": 0.95, "lightness": 1.05 } },
     "storm_titan": { "cloth": { "hue": 222, "range": 20 }, "fresh": { "hue": 162, "saturation": 1.0, "lightness": 0.95 } },
     "night_queen": { "cloth": { "hue": 250, "range": 30 }, "fresh": { "hue": 348, "saturation": 1.0, "lightness": 1.0 } },
-    "elder_stag": { "cloth": { "hue": 170, "range": 28 }, "fresh": { "hue": 285, "saturation": 0.95, "lightness": 1.0 } }
+    "elder_stag": { "cloth": { "hue": 170, "range": 28 }, "fresh": { "hue": 285, "saturation": 0.95, "lightness": 1.0 } },
+    "magma_turtle": { "cloth": { "hue": 22, "range": 14 }, "fresh": { "hue": 200, "saturation": 1.0, "lightness": 1.0 } },
+    "flame_dancer": { "cloth": { "hue": 4, "range": 14 }, "fresh": { "hue": 280, "saturation": 0.95, "lightness": 1.0 } },
+    "forge_smith": { "cloth": { "hue": 10, "range": 10 }, "fresh": { "hue": 160, "saturation": 0.9, "lightness": 0.95 } },
+    "phoenix": { "cloth": { "hue": 6, "range": 16 }, "fresh": { "hue": 210, "saturation": 1.0, "lightness": 1.05 } }
   }
 }

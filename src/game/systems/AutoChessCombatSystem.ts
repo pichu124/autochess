@@ -15,6 +15,7 @@ import {
 import { MELEE_RANGE, isCovered, pickCrowdedRow } from '../../core/formation';
 import { type Lane, isInsideLane, ringAngles, sweepAngles, tickBossPhase } from '../../core/bossPhase';
 import { isVeiled, reflected } from '../../core/mutation';
+import { type Burn, catchFire, tickBurn } from '../../core/burn';
 import { elementMult } from '../../core/weather';
 import { blocksFromFront, pickHealTarget } from '../../core/enemyBehavior';
 import { damageDealtMult } from '../../core/relics';
@@ -35,7 +36,7 @@ import type {
 } from '../../core/types';
 import { pickRisen, risenFrom } from '../../core/risen';
 import { buildSummon, jumpTargets, landBehind, pickLeapTarget, strongestTargets, weakestTargets } from '../../core/roles';
-import { ARMY_CONFIG, ASSASSIN_CONFIG, COMMANDER_BASE_STATS, CONTROL_CONFIG, FORMATION_CONFIG, GEAR_CONFIG, RELIC_CONFIG, PROGRESSION_CONFIG, STAR_SCALING, SUMMON_MAP, VFX_CONFIG, t } from '../../data';
+import { ARMY_CONFIG, ASSASSIN_CONFIG, BURN_CONFIG, COMMANDER_BASE_STATS, CONTROL_CONFIG, FORMATION_CONFIG, GEAR_CONFIG, RELIC_CONFIG, PROGRESSION_CONFIG, STAR_SCALING, SUMMON_MAP, VFX_CONFIG, t } from '../../data';
 import { EventBus } from '../EventBus';
 import { AutoUnit } from '../entities/AutoUnit';
 import type { Gate } from '../entities/Gate';
@@ -132,6 +133,7 @@ export class AutoChessCombatSystem {
   /** Set by the stage. */
   wind?: WindConfig;
   weather: WeatherDefinition | null = null;
+  private readonly fires = new Map<Enemy, Burn<AutoUnit>>();
   /** Things that happen a little later in the same fight. */
   private readonly masters: MasterUltimates;
   private scheduled: Array<{ delaySec: number; fire: () => void }> = [];
@@ -259,6 +261,7 @@ export class AutoChessCombatSystem {
     for (const unit of params.squad) this.enlist(unit);
     this.secondWindUsed.clear();
     this.revived.clear();
+    this.fires.clear();
 
     const center = clampArenaCenter(
       params.arenaX,
@@ -385,6 +388,7 @@ export class AutoChessCombatSystem {
     this.fightSec += dtSec;
     if (this.firstFallSec === undefined && this.squad.some((unit) => !unit.alive)) this.firstFallSec = this.fightSec;
     this.updateScheduled(dtSec);
+    this.updateFires(dtSec);
     this.updateBullets(dtSec, commander);
     this.releaseStored(dtSec, commander);
     this.updateGroups(dtSec);
@@ -543,6 +547,7 @@ export class AutoChessCombatSystem {
       if (gear.chainPct > 0 && unit.hits % GEAR_CONFIG.chainEvery === 0) this.strikeLightning(unit, target);
       EventBus.emit('sfx:play', { id: isCrit ? 'crit' : 'hit' });
       if (isCrit) this.bounceCrit(unit, target, damage);
+      if (!killed) this.ignite(target, unit, this.callbacks.getEffects().burnPct);
       if (!killed && Math.random() * 100 < this.callbacks.getEffects().freezeChancePct + gear.freezeChancePct) {
         this.freeze(target, CONTROL_CONFIG.attackFreezeSec);
       }
@@ -612,7 +617,7 @@ export class AutoChessCombatSystem {
       killed = enemy.takeDamage(enemy.hp, true);
     }
     this.credit(by, 'dealt', hpBefore - enemy.hp);
-    const back = by.effectiveStats.range <= MELEE_RANGE ? reflected(enemy.mutation, hpBefore - enemy.hp, by.maxHp) : 0;
+    const back = from && by.effectiveStats.range <= MELEE_RANGE ? reflected(enemy.mutation, hpBefore - enemy.hp, by.maxHp) : 0;
     if (back >= 1 && by.alive) this.wound(by, back);
     if (killed) this.callbacks.onEnemyKilled(enemy);
     return killed;
@@ -809,9 +814,9 @@ export class AutoChessCombatSystem {
         if (Math.hypot(enemy.x - primaryTarget.x, enemy.y - primaryTarget.y) <= hitRadius) {
           const dmg = computeMitigatedDamage(basePower, enemy.def);
           const killed = this.hurtEnemy(enemy, dmg, true, unit);
-          if (!killed && ult.durationSec) {
-            enemy.applyStun(ult.durationSec);
-          }
+          if (killed) continue;
+          this.ignite(enemy, unit, ult.ignitePct);
+          if (ult.durationSec) enemy.applyStun(ult.durationSec);
         }
       }
       return;
@@ -876,7 +881,7 @@ export class AutoChessCombatSystem {
     for (const enemy of this.getAliveEnemies()) {
       if (Math.hypot(enemy.x - primaryTarget.x, enemy.y - primaryTarget.y) <= ult.radius) {
         const dmg = computeMitigatedDamage(basePower, enemy.def);
-        this.hurtEnemy(enemy, dmg, true, unit);
+        if (!this.hurtEnemy(enemy, dmg, true, unit)) this.ignite(enemy, unit, ult.ignitePct);
       }
     }
   }
@@ -893,6 +898,38 @@ export class AutoChessCombatSystem {
         if (!killed && durationSec > 0) enemy.applyStun(durationSec);
       });
     });
+  }
+
+  /** Sets a foe on fire. `pct` is the part of the attack it loses while it burns. */
+  private ignite(enemy: Enemy, by: AutoUnit, pct = 0): void {
+    if (pct <= 0 || !enemy.alive) return;
+    const total = ((by.effectiveStats.atk * pct) / 100) * (this.weather ? elementMult(this.weather, 'fire') : 1);
+    this.fires.set(enemy, catchFire(this.fires.get(enemy) ?? null, total, by, BURN_CONFIG.sec));
+  }
+
+  private updateFires(dtSec: number): void {
+    const spread = this.callbacks.getEffects().burnSpread;
+    for (const [enemy, fire] of [...this.fires]) {
+      if (enemy.alive) {
+        const { burn, damage } = tickBurn(fire, dtSec, BURN_CONFIG.tickSec);
+        if (burn) this.fires.set(enemy, burn);
+        else this.fires.delete(enemy);
+        if (damage <= 0) continue;
+        this.vfx.rise(enemy.x, enemy.y + enemy.archetype.radius * 0.5, enemy.archetype.radius, [0xff7a1f, 0xffd34d], 4);
+        this.hurtEnemy(enemy, damage, false, fire.by);
+      }
+      if (enemy.alive) continue;
+      this.fires.delete(enemy);
+      if (spread <= 0) continue;
+      const near = this.getAliveEnemies()
+        .filter((other) => !this.fires.has(other) && Math.hypot(other.x - enemy.x, other.y - enemy.y) <= BURN_CONFIG.spreadRadius)
+        .sort((a, b) => Math.hypot(a.x - enemy.x, a.y - enemy.y) - Math.hypot(b.x - enemy.x, b.y - enemy.y))
+        .slice(0, spread);
+      for (const other of near) {
+        this.vfx.burst(other.x, other.y, [0xff7a1f, 0xffe066], 8, { speed: 150, lifeMs: 380 });
+        this.fires.set(other, { ...fire, leftSec: BURN_CONFIG.sec, sinceTickSec: 0 });
+      }
+    }
   }
 
   /** A wound that keeps hurting for a while. */
@@ -931,6 +968,7 @@ export class AutoChessCombatSystem {
           this.vfx.crossCut(target.x, target.y, color);
           EventBus.emit('sfx:play', { id: 'crit' });
           const killed = this.hurtEnemy(target, computeMitigatedDamage(power, target.def), true, unit, unit);
+          if (!killed) this.ignite(target, unit, ult.ignitePct);
           if (!killed && ult.bleedPct) this.bleed(target, (power * ult.bleedPct) / 100, unit);
           if (!killed && mastery?.strikeFreezeSec) this.freeze(target, mastery.strikeFreezeSec);
           if (killed && i + 1 >= strikes && i + 1 < hunts) {

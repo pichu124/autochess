@@ -968,6 +968,214 @@
         "accentColor": "#9ff0ff",
         "shape": "hex"
       }
+    },
+    {
+      "id": "magma_turtle",
+      "nameKey": "unit.magma_turtle.name",
+      "cost": 1,
+      "origins": [
+        "liet_hoa"
+      ],
+      "classes": [
+        "do_don"
+      ],
+      "baseStats": {
+        "hp": 700,
+        "atk": 44,
+        "def": 32,
+        "attackSpeed": 0.68,
+        "range": 64,
+        "moveSpeed": 112,
+        "maxMana": 100,
+        "startingMana": 20,
+        "critChancePct": 8,
+        "critDamagePct": 150
+      },
+      "ultimate": {
+        "id": "lava_shell",
+        "nameKey": "unit.magma_turtle.ult.name",
+        "descriptionKey": "unit.magma_turtle.ult.desc",
+        "element": "fire",
+        "effect": "shield_bash",
+        "powerMultiplier": 1.9,
+        "radius": 100,
+        "durationSec": 0.9,
+        "ignitePct": 120,
+        "mastery": {
+          "nameKey": "unit.magma_turtle.mastery.name",
+          "descriptionKey": "unit.magma_turtle.mastery.desc",
+          "squadShieldPct": 10,
+          "field": {
+            "sec": 4,
+            "tickSec": 0.5,
+            "powerPct": 20,
+            "radius": 130
+          }
+        }
+      },
+      "visual": {
+        "textureKey": "unit_magma_turtle",
+        "primaryColor": "#5b4650",
+        "accentColor": "#ff6a1f",
+        "shape": "shield"
+      }
+    },
+    {
+      "id": "flame_dancer",
+      "nameKey": "unit.flame_dancer.name",
+      "cost": 2,
+      "origins": [
+        "liet_hoa"
+      ],
+      "classes": [
+        "sat_thu"
+      ],
+      "baseStats": {
+        "hp": 490,
+        "atk": 72,
+        "def": 17,
+        "attackSpeed": 1.08,
+        "range": 62,
+        "moveSpeed": 186,
+        "maxMana": 95,
+        "startingMana": 20,
+        "critChancePct": 24,
+        "critDamagePct": 175
+      },
+      "ultimate": {
+        "id": "fire_waltz",
+        "nameKey": "unit.flame_dancer.ult.name",
+        "descriptionKey": "unit.flame_dancer.ult.desc",
+        "element": "fire",
+        "effect": "assassinate",
+        "powerMultiplier": 1.6,
+        "radius": 70,
+        "count": 2,
+        "ignitePct": 160,
+        "mastery": {
+          "nameKey": "unit.flame_dancer.mastery.name",
+          "descriptionKey": "unit.flame_dancer.mastery.desc",
+          "change": {
+            "count": 4,
+            "ignitePct": 260
+          },
+          "untouchable": true
+        }
+      },
+      "visual": {
+        "textureKey": "unit_flame_dancer",
+        "primaryColor": "#e8412c",
+        "accentColor": "#ffb23e",
+        "shape": "diamond"
+      }
+    },
+    {
+      "id": "forge_smith",
+      "nameKey": "unit.forge_smith.name",
+      "cost": 3,
+      "origins": [
+        "liet_hoa",
+        "thiet_giap"
+      ],
+      "classes": [
+        "trieu_hoi"
+      ],
+      "baseStats": {
+        "hp": 840,
+        "atk": 70,
+        "def": 36,
+        "attackSpeed": 0.7,
+        "range": 66,
+        "moveSpeed": 116,
+        "maxMana": 110,
+        "startingMana": 40,
+        "critChancePct": 10,
+        "critDamagePct": 160
+      },
+      "ultimate": {
+        "id": "living_flame",
+        "nameKey": "unit.forge_smith.ult.name",
+        "descriptionKey": "unit.forge_smith.ult.desc",
+        "element": "fire",
+        "effect": "summon",
+        "powerMultiplier": 1,
+        "radius": 80,
+        "count": 2,
+        "summonId": "fire_sprite",
+        "mastery": {
+          "nameKey": "unit.forge_smith.mastery.name",
+          "descriptionKey": "unit.forge_smith.mastery.desc",
+          "change": {
+            "count": 3
+          },
+          "aftershock": {
+            "delaySec": 0.3,
+            "powerPct": 120,
+            "radius": 140,
+            "stunSec": 0.8,
+            "aroundCaster": true
+          }
+        }
+      },
+      "visual": {
+        "textureKey": "unit_forge_smith",
+        "primaryColor": "#77839c",
+        "accentColor": "#ff8a2b",
+        "shape": "hex"
+      }
+    },
+    {
+      "id": "phoenix",
+      "nameKey": "unit.phoenix.name",
+      "cost": 4,
+      "origins": [
+        "liet_hoa"
+      ],
+      "classes": [
+        "phap_su"
+      ],
+      "baseStats": {
+        "hp": 780,
+        "atk": 96,
+        "def": 26,
+        "attackSpeed": 0.82,
+        "range": 225,
+        "moveSpeed": 134,
+        "maxMana": 110,
+        "startingMana": 35,
+        "critChancePct": 14,
+        "critDamagePct": 165
+      },
+      "ultimate": {
+        "id": "sunfall",
+        "nameKey": "unit.phoenix.ult.name",
+        "descriptionKey": "unit.phoenix.ult.desc",
+        "element": "fire",
+        "effect": "void_burst",
+        "powerMultiplier": 2.7,
+        "radius": 140,
+        "ignitePct": 260,
+        "mastery": {
+          "nameKey": "unit.phoenix.mastery.name",
+          "descriptionKey": "unit.phoenix.mastery.desc",
+          "change": {
+            "radius": 180
+          },
+          "reviveAllyPct": 70,
+          "field": {
+            "sec": 5,
+            "tickSec": 0.5,
+            "powerPct": 16,
+            "radius": 170
+          }
+        }
+      },
+      "visual": {
+        "textureKey": "unit_phoenix",
+        "primaryColor": "#f0512b",
+        "accentColor": "#ffe066",
+        "shape": "circle"
+      }
     }
   ],
   "starScaling": {
@@ -1057,7 +1265,30 @@
       "maxAlive": 4,
       "size": 42,
       "ghost": true,
-      "visual": { "textureKey": "ally_shade", "primaryColor": "#2f5d4b", "accentColor": "#6dffb0", "shape": "circle" }
+      "visual": {
+        "textureKey": "ally_shade",
+        "primaryColor": "#2f5d4b",
+        "accentColor": "#6dffb0",
+        "shape": "circle"
+      }
+    },
+    {
+      "id": "fire_sprite",
+      "nameKey": "summon.fire_sprite.name",
+      "hpPct": 40,
+      "atkPct": 85,
+      "def": 10,
+      "attackSpeed": 1.0,
+      "range": 60,
+      "moveSpeed": 150,
+      "maxAlive": 4,
+      "size": 40,
+      "visual": {
+        "textureKey": "ally_fire_sprite",
+        "primaryColor": "#ff6a1f",
+        "accentColor": "#ffd34d",
+        "shape": "circle"
+      }
     }
   ],
   "control": {
@@ -1128,5 +1359,10 @@
         }
       }
     ]
+  },
+  "burn": {
+    "sec": 3,
+    "tickSec": 0.5,
+    "spreadRadius": 170
   }
 }

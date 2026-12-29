@@ -39,10 +39,10 @@ describe('sprite art', () => {
 
 describe('skill effects data', () => {
   const stylesByEffect: Record<string, string[]> = {
-    shield_bash: ['shield'],
+    shield_bash: ['shield', 'inferno'],
     aoe_heal: ['bloom', 'quake_bloom'],
     pierce_volley: ['arrows', 'laser'],
-    void_burst: ['implosion', 'thorns', 'black_hole'],
+    void_burst: ['inferno', 'implosion', 'thorns', 'black_hole'],
     assassinate: ['ice_blades', 'shadow_blades'],
     summon: ['spores', 'blueprint', 'eclipse'],
     freeze_nova: ['blizzard', 'glacier'],

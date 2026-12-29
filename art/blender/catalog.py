@@ -1,6 +1,7 @@
 """What to render: characters by texture key, with their parts in drawing order, and still pictures."""
 
 import effects
+import embers
 import heroes
 import legends
 import lords
@@ -150,6 +151,30 @@ CHARACTERS = {
         "scale": 0.94,
         "order": ["cloak", "legB", "legF", "body", "head", "armB", "armF"],
     },
+    "unit_magma_turtle": {
+        "model": embers.magma_turtle,
+        "stars": UNIT_STARS,
+        "scale": 0.9,
+        "order": ["cloak", "legB", "legF", "body", "armB", "head", "armF"],
+    },
+    "unit_flame_dancer": {
+        "model": embers.flame_dancer,
+        "stars": UNIT_STARS,
+        "scale": 0.92,
+        "order": ["cloak", "legB", "legF", "armB", "body", "head", "armF"],
+    },
+    "unit_forge_smith": {
+        "model": embers.forge_smith,
+        "stars": UNIT_STARS,
+        "order": ["cloak", "legB", "legF", "body", "armB", "head", "armF"],
+    },
+    "unit_phoenix": {
+        "model": embers.phoenix,
+        "stars": UNIT_STARS,
+        "scale": 0.9,
+        "order": ["tail", "cloak", "legB", "legF", "body", "head", "armB", "armF"],
+    },
+    "ally_fire_sprite": {"model": embers.fire_sprite, "scale": 0.96, "order": ["armB", "legB", "legF", "body", "armF"]},
     "ally_shade": {"model": legends.shade, "scale": 0.96, "order": ["tail", "armB", "body", "armF"]},
     "ally_sprout": {"model": recruits.sprout, "order": ["armB", "legB", "legF", "body", "head", "armF"]},
     "ally_frost_turret": {"model": recruits.frost_turret, "order": ["body", "head", "armF"]},
@@ -169,10 +194,10 @@ CHARACTERS = {
         "scale": 0.92,
         "order": ["armF", "legF", "legB", "body", "head", "armB"],
     },
-    "enemy_spore_bomb": {"model": brood.spore_bomb, "scale": 0.84, "order": ["legB", "legF", "orb", "body"]},
+    "enemy_spore_bomb": {"model": brood.spore_bomb, "scale": 0.92, "order": ["legB", "legF", "orb", "body"]},
     "enemy_moss_witch": {"model": brood.moss_witch, "scale": 0.94, "order": ["body", "head", "armB", "orb", "armF"]},
     "enemy_shield_guard": {"model": brood.shield_guard, "scale": 0.98, "order": ["cloak", "armB", "legB", "legF", "body", "head", "armF"]},
-    "enemy_gold_champion": {"model": brood.gold_champion, "scale": 0.84, "order": ["cloak", "legB", "legF", "body", "head", "armB", "armF"]},
+    "enemy_gold_champion": {"model": brood.gold_champion, "scale": 0.92, "order": ["cloak", "legB", "legF", "body", "head", "armB", "armF"]},
     "enemy_crystal_crab": {"model": abyss.crystal_crab, "scale": 0.79, "order": ["legB", "legF", "armB", "body", "head", "armF"]},
     "enemy_ember_imp": {"model": abyss.ember_imp, "scale": 0.96, "order": ["tail", "wingB", "wingF", "armB", "legB", "legF", "body", "head", "armF", "orb"]},
     "enemy_boss_crystal_dragon": {

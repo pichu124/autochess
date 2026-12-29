@@ -73,6 +73,7 @@ import type {
   VillageConfig,
   AmbienceConfig,
   MutationConfig,
+  BurnConfig,
   WeatherConfig,
   HuntConfig,
   PathConfig,
@@ -145,6 +146,7 @@ export const SHOP_CONFIG = UNITS_CONFIG.shopConfig;
 export const FORMATION_CONFIG = UNITS_CONFIG.formation;
 export const CONTROL_CONFIG = UNITS_CONFIG.control;
 export const ASSASSIN_CONFIG = UNITS_CONFIG.assassin;
+export const BURN_CONFIG: BurnConfig = UNITS_CONFIG.burn;
 export const SUMMONS: SummonDefinition[] = UNITS_CONFIG.summons;
 
 export const SYNERGIES: SynergyDefinition[] = SYNERGIES_CONFIG.synergies;

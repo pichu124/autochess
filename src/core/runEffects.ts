@@ -13,6 +13,8 @@ export const NO_RUN_EFFECTS: Readonly<RunEffects> = {
   holyFirePct: 0,
   orderManaPct: 0,
   secondWindPct: 0,
+  burnPct: 0,
+  burnSpread: 0,
   freezeChancePct: 0,
   summonPowerPct: 0,
   extraSummons: 0,

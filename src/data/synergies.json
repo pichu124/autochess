@@ -252,6 +252,37 @@
           }
         }
       ]
+    },
+    {
+      "id": "liet_hoa",
+      "kind": "origin",
+      "nameKey": "synergy.liet_hoa.name",
+      "descriptionKey": "synergy.liet_hoa.desc",
+      "color": "#fb923c",
+      "appliesTo": "all",
+      "thresholds": [
+        {
+          "count": 2,
+          "labelKey": "synergy.liet_hoa.t2",
+          "modifiers": {
+            "atkPct": 8
+          },
+          "effects": {
+            "burnPct": 70
+          }
+        },
+        {
+          "count": 3,
+          "labelKey": "synergy.liet_hoa.t3",
+          "modifiers": {
+            "atkPct": 18
+          },
+          "effects": {
+            "burnPct": 150,
+            "burnSpread": 1
+          }
+        }
+      ]
     }
   ]
 }

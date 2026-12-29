@@ -1,4 +1,4 @@
-export type OriginId = 'thiet_giap' | 'rung_sau' | 'hu_khong' | 'bang_tinh';
+export type OriginId = 'thiet_giap' | 'rung_sau' | 'hu_khong' | 'bang_tinh' | 'liet_hoa';
 export type ClassId = 'do_don' | 'xa_thu' | 'phap_su' | 'sat_thu' | 'trieu_hoi';
 export type SynergyId = OriginId | ClassId;
 export type SynergyKind = 'origin' | 'class';
@@ -84,6 +84,8 @@ export interface WeatherConfig {
 export interface UnitUltimateConfig {
   /** What the weather acts on. */
   element?: ElementId;
+  /** Sets everyone it strikes on fire: this part of the caster's attack while it burns. */
+  ignitePct?: number;
   id: string;
   nameKey: string;
   descriptionKey: string;
@@ -343,6 +345,14 @@ export interface UnitsConfigFile {
   summons: SummonDefinition[];
   control: ControlConfig;
   assassin: AssassinConfig;
+  burn: BurnConfig;
+}
+
+export interface BurnConfig {
+  sec: number;
+  tickSec: number;
+  /** How far fire jumps from a fallen foe. */
+  spreadRadius: number;
 }
 
 export interface SynergyThreshold {
@@ -1042,6 +1052,10 @@ export interface RunEffects {
   /** Once per fight a fallen unit stands up with this share of its HP. */
   secondWindPct: number;
   /** Chance that a unit's basic attack freezes its target. */
+  /** Normal attacks set foes on fire: this part of the attack while it burns. */
+  burnPct: number;
+  /** How many others catch fire when a burning foe falls. */
+  burnSpread: number;
   freezeChancePct: number;
   /** Extra health and attack of summoned helpers. */
   summonPowerPct: number;
@@ -1770,6 +1784,7 @@ export interface FeelConfig {
 }
 
 export type UltimateStyle =
+  | 'inferno'
   | 'shield'
   | 'bloom'
   | 'arrows'

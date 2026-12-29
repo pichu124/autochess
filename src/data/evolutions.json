@@ -78,5 +78,21 @@
   "elder_stag": [
     {"id": "spring_crown", "modifiers": {"hpPct": 20}, "effects": {"castHealPct": 8}, "mastery": {"reviveAllyPct": 100}},
     {"id": "winter_crown", "modifiers": {"skillPowerPct": 25}, "mastery": {"change": {"radius": 250, "durationSec": 2.6}}}
+  ],
+  "magma_turtle": [
+    { "id": "crater", "modifiers": { "hpPct": 30 }, "effects": { "thornsPct": 35 } },
+    { "id": "eruption", "modifiers": { "atkPct": 35 }, "effects": { "splashPct": 35 }, "mastery": { "change": { "radius": 150, "ignitePct": 240 } } }
+  ],
+  "flame_dancer": [
+    { "id": "wildfire", "modifiers": { "atkPct": 15 }, "mastery": { "change": { "ignitePct": 420 } } },
+    { "id": "ember_veil", "modifiers": { "attackSpeedPct": 25 }, "effects": { "dodgePct": 20 } }
+  ],
+  "forge_smith": [
+    { "id": "great_forge", "modifiers": { "manaRegenPct": 30 }, "mastery": { "change": { "count": 4 } } },
+    { "id": "molten_mail", "modifiers": { "hpPct": 35, "damageReductionPct": 10 }, "effects": { "guardPct": 12 } }
+  ],
+  "phoenix": [
+    { "id": "rebirth", "modifiers": { "hpPct": 20 }, "effects": { "revivePct": 60 } },
+    { "id": "solar_flare", "modifiers": { "skillPowerPct": 25 }, "mastery": { "change": { "radius": 230, "ignitePct": 420 } } }
   ]
 }

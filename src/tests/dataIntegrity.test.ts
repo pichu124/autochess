@@ -25,11 +25,11 @@ function assertHasI18nKey(key: string): void {
 }
 
 describe('data integrity & architectural rules', () => {
-  it('defines 20 units of every cost, and enough of each trait to reach its last threshold', () => {
-    expect(UNITS).toHaveLength(20);
-    expect(new Set(UNITS.map((u) => u.id)).size).toBe(20);
+  it('defines 24 units of every cost, and enough of each trait to reach its last threshold', () => {
+    expect(UNITS).toHaveLength(24);
+    expect(new Set(UNITS.map((u) => u.id)).size).toBe(24);
     for (const cost of [1, 2, 3]) expect(UNITS.filter((u) => u.cost === cost).length).toBeGreaterThanOrEqual(4);
-    expect(UNITS.filter((u) => u.cost === 4)).toHaveLength(3);
+    expect(UNITS.filter((u) => u.cost === 4)).toHaveLength(4);
 
     for (const { id, thresholds } of SYNERGIES) {
       const count = UNITS.filter((u) => ([...u.origins, ...u.classes] as string[]).includes(id)).length;
@@ -49,8 +49,8 @@ describe('data integrity & architectural rules', () => {
     }
   });
 
-  it('defines 4 origins and 5 classes whose thresholds start at 2', () => {
-    expect(SYNERGIES.filter((s) => s.kind === 'origin')).toHaveLength(4);
+  it('defines 5 origins and 5 classes whose thresholds start at 2', () => {
+    expect(SYNERGIES.filter((s) => s.kind === 'origin')).toHaveLength(5);
     expect(SYNERGIES.filter((s) => s.kind === 'class')).toHaveLength(5);
 
     for (const syn of SYNERGIES) {

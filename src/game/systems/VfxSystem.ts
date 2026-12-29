@@ -690,6 +690,13 @@ export class VfxSystem {
         }
         this.burst(caster.x, caster.y, [color, glow, 0xffffff], look.particles, { speed: 280, lifeMs: 460, texture: 'fx_shard' });
         break;
+      case 'inferno':
+        this.ring(target.x, target.y, radius, glow, 420);
+        this.glow(target.x, target.y, radius * 1.3, color, 460);
+        this.puff(target.x, target.y, radius * 1.7, color, 520, { alpha: 0.7 });
+        this.rise(target.x, target.y, radius * 0.8, [color, glow, 0xffffff], look.particles);
+        this.burst(target.x, target.y, [color, glow], look.particles, { speed: 270, lifeMs: 520 });
+        break;
       case 'eclipse':
         this.runeCircle(caster.x, caster.y + 6, radius, color, 1100);
         this.glow(caster.x, caster.y - 24, radius * 1.3, 0x1e1038, 700, GROUND_DEPTH);
