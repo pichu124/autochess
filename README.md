@@ -41,9 +41,17 @@ Bật một lần: Settings > Pages > Build and deployment > Source: **GitHub Ac
 - **Giao tranh:** chạm vào trại để xem trước quái và mức nguy hiểm; nút x2 tăng tốc; sau mỗi trận có bảng sát thương, đỡ đòn, hồi máu của từng quân.
 - **Thẻ thăng cấp:** ngoài thẻ cộng chỉ số còn có thẻ đổi cách đánh, ví dụ xác quái nổ dây chuyền.
 - **Trùm:** mất máu thì nổi giận, gọi quái, lao thẳng hoặc bắn đạn vòng tròn. Rồng Tinh Thể ở màn 3 đổi chiêu hai lần và phun dung nham.
+- **Đường riêng của từng Chỉ huy:** mỗi người có hai nhánh, mở dần theo cấp, đổi cách dùng chiêu và đội.
+- **Biến đổi chiêu trong lượt:** thẻ thăng cấp có loại làm chiêu của Chỉ huy đổi hẳn cách hoạt động tới hết lượt.
+- **Địa hình chiến thuật:** thùng nổ, bụi rậm để phục kích và tháp cổ bắn giúp phe chiếm được nó.
+- **Làng:** trùm ẩn được giải thoát dọn về làng. Dùng vàng xây bốn căn nhà, mỗi nhà cho một lợi ích lâu dài.
+- **Săn trùm tuần:** mỗi tuần một trùm quay lại với chiêu mới và máu rất lớn. Mỗi ngày đánh ba lượt, sát thương cộng dồn cả tuần, nhận quà theo năm mốc.
+- **Sổ tay quái và trùm:** gặp con nào thì mở trang con đó, có cách đánh từng chiêu của trùm.
+- **Âm nhạc:** mỗi vùng đất có nhạc đi đường và nhạc trận, mỗi trùm có nhạc riêng, thêm tiếng gió, chim, than nổ và băng nứt.
+- **Dễ nhìn, dễ chơi:** trong phần Cài đặt có chữ to, màu dễ phân biệt, giảm chớp sáng và chế độ chơi bằng tay trái.
 - **Doanh trại (nút Chỉ Huy):** trang bị, thiên phú, chọn màn và bậc, 3 nhiệm vụ mỗi ngày, sổ tay tướng và trang bị, nút tắt âm thanh, nhạc và rung. Nút Sao lưu tạo mã để mang tiến trình sang máy khác.
 
-Muốn chỉnh cân bằng, sửa các file trong `src/data/`: `stages.json` (màn, trùm, bậc khó, thẻ), `events.json` (sự kiện), `goals.json` (nhiệm vụ, hướng dẫn), `units.json` (tướng, phần `mastery` là chiêu 3★), `evolutions.json` (hai hướng tiến hóa), `story.json` (cốt truyện, lời thoại nằm trong `i18n.ts`), `commanders.json`, `challenge.json`, `achievements.json`, `feel.json` (âm thanh, rung), `vfx.json` (cỡ hình, màu và kiểu hiệu ứng kỹ năng, cảnh trùm ra mắt), `rigs.json` (tư thế và nhịp cử động của nhân vật), `gear.json` (trang bị ghép trong lượt), `relics.json` (di vật), `bonds.json` (thân thiết, màu áo của tướng), `terrain.json` (băng, dung nham), `tower.json` (tháp vô tận), `music.json` (nhạc nền viết bằng nốt), `scenery.json` (nền đất, cây cối, sương và đom đóm của từng màn).
+Muốn chỉnh cân bằng, sửa các file trong `src/data/`: `stages.json` (màn, trùm, bậc khó, thẻ), `events.json` (sự kiện), `goals.json` (nhiệm vụ, hướng dẫn), `units.json` (tướng, phần `mastery` là chiêu 3★), `evolutions.json` (hai hướng tiến hóa), `story.json` (cốt truyện, lời thoại nằm trong `i18n.ts`), `commanders.json`, `challenge.json`, `achievements.json`, `feel.json` (âm thanh, rung), `vfx.json` (cỡ hình, màu và kiểu hiệu ứng kỹ năng, cảnh trùm ra mắt), `rigs.json` (tư thế và nhịp cử động của nhân vật), `gear.json` (trang bị ghép trong lượt), `relics.json` (di vật), `bonds.json` (thân thiết, màu áo của tướng), `terrain.json` (băng, dung nham), `tower.json` (tháp vô tận), `music.json` (nhạc nền viết bằng nốt), `ambience.json` (tiếng gió, chim, băng nứt), `village.json` (làng), `hunt.json` (săn trùm tuần), `paths.json` (đường của Chỉ huy), `tactics.json` (địa hình chiến thuật), `scenery.json` (nền đất, cây cối, sương và đom đóm của từng màn).
 
 Bản dự phòng của nhân vật, hiệu ứng và biểu tượng kỹ năng là các file SVG trong `src/game/art/`, tên file trùng với mã hình trong game. Muốn đổi hình, ghi đè file đó (nhân vật vẽ quay mặt sang phải). Nếu một hình bị lỗi, game tự vẽ hình đơn giản thay thế.
 
