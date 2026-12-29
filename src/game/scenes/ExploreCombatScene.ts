@@ -44,6 +44,7 @@ import { equipGear, reclaimLostGear, rollFragment, unequipGear } from '../../cor
 import { islandAt, secretIsland } from '../../core/islands';
 import { gustAt } from '../../core/wind';
 import { SkySystem } from '../systems/SkySystem';
+import { foeDamagePct } from '../../core/bestiary';
 import { rememberFallen } from '../../core/risen';
 import { NO_RELIC_RULES, applyRelicStats, collectRelicRules, damageTakenMult, rollRelicOptions } from '../../core/relics';
 import { countSpawns, fightPower, rateFight } from '../../core/scout';
@@ -142,6 +143,7 @@ import {
   ARENA_STAGE,
   JOURNEY_CONFIG,
   ARMY_CONFIG,
+  BESTIARY_CONFIG,
   ARMY_LISTS,
   SYNERGIES,
   TIER_CONFIG,
@@ -258,6 +260,8 @@ interface SceneInitData {
   journey?: JourneyPlace;
   resume?: RunSnapshot | null;
 }
+
+type Tail<T extends unknown[]> = T extends [unknown, unknown, unknown, unknown, ...infer Rest] ? Rest : never;
 
 /** Below this the sharp picture is dropped, once per visit. */
 const MIN_SHARP_FPS = 38;
@@ -1483,7 +1487,7 @@ export class ExploreCombatScene extends Phaser.Scene {
     const who = group.flatMap(({ archetypeId, count }) => Array.from({ length: count }, () => ENEMY_MAP[archetypeId]).flatMap((arch) => arch ?? []));
     return who.map((arch, i) => {
       const x = boss.x + (i - (who.length - 1) / 2) * MARCH_GAP;
-      return new Enemy(this, arch, x, boss.y - MARCH_FROM + (i % 2) * 26, scaling, i * 1.4, false);
+      return this.meet(arch, x, boss.y - MARCH_FROM + (i % 2) * 26, scaling, i * 1.4, false);
     });
   }
 
@@ -1529,7 +1533,7 @@ export class ExploreCombatScene extends Phaser.Scene {
         const dist = 28 + (spawnIdx % 2) * 18;
         const ex = def.x + Math.cos(angle) * dist;
         const ey = def.y + Math.sin(angle) * dist;
-        const enemy = new Enemy(this, arch, ex, ey, scaling, spawnIdx * 1.4, false);
+        const enemy = this.meet(arch, ex, ey, scaling, spawnIdx * 1.4, false);
         enemies.push(enemy);
         spawnIdx += 1;
       }
@@ -1777,7 +1781,7 @@ export class ExploreCombatScene extends Phaser.Scene {
     const index = Math.min(this.runState.clearedCampIds.length, this.stage.camps.length - 1);
     const scaling = this.campScaling(Math.max(0, index));
     const who = spawns.flatMap(({ archetypeId, count }) => Array.from({ length: count }, () => ENEMY_MAP[archetypeId]!));
-    const enemies = who.map((arch, i) => new Enemy(this, arch, x + (i - (who.length - 1) / 2) * MARCH_GAP, y - 70, scaling, i * 1.4, false));
+    const enemies = who.map((arch, i) => this.meet(arch, x + (i - (who.length - 1) / 2) * MARCH_GAP, y - 70, scaling, i * 1.4, false));
     EventBus.emit('world:toast', { text: t('event.fight'), tone: 'warning' });
     this.startExtraFight({ id: event.point.id, x, y, enemies, won: () => this.settleEvent(event, choice) });
   }
@@ -1908,7 +1912,7 @@ export class ExploreCombatScene extends Phaser.Scene {
     const arch = ENEMY_MAP[archetypeId]!;
     const dangerRing = this.add.circle(x, y, aggroRadius, color, 0.09).setDepth(8);
     dangerRing.setStrokeStyle(3, color, 0.6);
-    const enemy = new Enemy(this, arch, x, y, this.enemyScaling(this.stage.bossStatMult), 0, true);
+    const enemy = this.meet(arch, x, y, this.enemyScaling(this.stage.bossStatMult), 0, true);
     return { id, enemy, dangerRing, x, y, aggroRadius, name: t(arch.nameKey), defeated: false, inZone: false };
   }
 
@@ -2341,10 +2345,17 @@ export class ExploreCombatScene extends Phaser.Scene {
     if (vibrateMs > 0) navigator.vibrate?.(vibrateMs);
   }
 
+  /** Everyone who is not from another player's army: those who know them hit harder. */
+  private meet(archetype: EnemyArchetype, x: number, y: number, ...rest: Tail<ConstructorParameters<typeof Enemy>>): Enemy {
+    const enemy = new Enemy(this, archetype, x, y, ...rest);
+    if (!this.isFair) enemy.knownPct = foeDamagePct(archetype, this.saveState.foes[archetype.id] ?? 0, BESTIARY_CONFIG);
+    return enemy;
+  }
+
   private spawnMinion(archetypeId: string, x: number, y: number): Enemy | null {
     const archetype = ENEMY_MAP[archetypeId];
     if (!archetype) return null;
-    const minion = new Enemy(this, archetype, x, y, this.enemyScaling(1), 0, false);
+    const minion = this.meet(archetype, x, y, this.enemyScaling(1), 0, false);
     this.minions.push(minion);
     return minion;
   }
@@ -2360,6 +2371,7 @@ export class ExploreCombatScene extends Phaser.Scene {
     }
     // Summoned minions pay nothing, so a long boss fight cannot be farmed.
     if (!this.minions.includes(enemy)) {
+      EventBus.emit('foe:defeated', { archetypeId: enemy.archetype.id });
       this.lootDrops.push(
         new LootDrop(this, { kind: 'gold', x: enemy.x, y: enemy.y, amount: this.goldWorth(enemy.goldReward) }),
         new LootDrop(this, { kind: 'exp', x: enemy.x, y: enemy.y, amount: enemy.expReward }),

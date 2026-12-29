@@ -1800,6 +1800,8 @@ export interface SaveState {
   fightsWon: number;
   /** Features already explained. */
   featuresSeen: string[];
+  /** How often each kind of foe was beaten. */
+  foes: Record<string, number>;
   /** Scenes of the story already told. */
   storySeen: string[];
   /** Codes of the squads of past runs, the newest first. */
@@ -1901,6 +1903,16 @@ export interface MatchRecord {
   code: string;
   wins: number;
   tries: number;
+}
+
+export interface FoeRank {
+  kills: number;
+  /** Extra damage against this foe. */
+  damagePct: number;
+}
+
+export interface BestiaryConfig {
+  ranks: Record<'crowd' | 'boss', FoeRank[]>;
 }
 
 export interface StoryPanel {

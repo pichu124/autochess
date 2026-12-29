@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import { addStat, claimAchievement, countFeats, newlyDone, winKey } from '../../core/achievements';
 import { challengeFor, recordChallenge } from '../../core/challenge';
 import { chooseCommander } from '../../core/commanders';
+import { foeDamagePct, recordFoe } from '../../core/bestiary';
 import { masteryOf } from '../../core/mastery';
 import { markSeen, sceneFor } from '../../core/story';
 import { chooseOutfit } from '../../core/outfits';
@@ -70,6 +71,8 @@ import {
   PROGRESSION_CONFIG,
   QUEST_CONFIG,
   RUN_CONTENT,
+  ENEMY_MAP,
+  BESTIARY_CONFIG,
   STAGE_MAP,
   STORY,
   TOWER_CONFIG,
@@ -836,6 +839,17 @@ export function bindGameEvents(): () => void {
       teach('arranged');
     }),
     EventBus.on('shop:bought', () => teach('bought')),
+    EventBus.on('foe:defeated', ({ archetypeId }) => {
+      const foe = ENEMY_MAP[archetypeId];
+      if (!foe) return;
+      const { saveState, commitSave, pushToast } = useGameStore.getState();
+      const result = recordFoe(saveState, foe, BESTIARY_CONFIG);
+      commitSave(result.saveState);
+      if (result.rank !== null) {
+        const pct = foeDamagePct(foe, result.saveState.foes[foe.id]!, BESTIARY_CONFIG);
+        pushToast(t('bestiary.rankUp', { name: t(foe.nameKey), pct }), 'loot');
+      }
+    }),
     EventBus.on('quest:progress', ({ metric }) => {
       track(metric);
       if (metric === 'skillsCast') {

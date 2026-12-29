@@ -30,6 +30,8 @@ export class Enemy {
   private readonly hpFill: Phaser.GameObjects.Rectangle;
   private readonly hpBack: Phaser.GameObjects.Rectangle;
   private cursePct = 0;
+  /** Extra damage from those who know this foe well. */
+  knownPct = 0;
   private curseRemainingSec = 0;
   private readonly stunBadge: Phaser.GameObjects.Text;
   private readonly barWidth: number;
@@ -384,7 +386,7 @@ export class Enemy {
 
   takeDamage(amount: number, isCrit = false): boolean {
     if (!this.alive) return false;
-    const dealt = Math.max(1, Math.round(amount * (1 + this.cursePct / 100)));
+    const dealt = Math.max(1, Math.round(amount * (1 + (this.cursePct + this.knownPct) / 100)));
     this.hp = Math.max(0, this.hp - dealt);
     this.updateHpBar();
     this.spawnFloatingText(isCrit ? `${dealt}!` : `${dealt}`, isCrit ? '#fde047' : '#f8fafc', isCrit ? 15 : 12);

@@ -1,0 +1,6 @@
+{
+  "ranks": {
+    "crowd": [{ "kills": 20, "damagePct": 2 }, { "kills": 80, "damagePct": 4 }, { "kills": 250, "damagePct": 7 }],
+    "boss": [{ "kills": 1, "damagePct": 2 }, { "kills": 4, "damagePct": 4 }, { "kills": 10, "damagePct": 7 }]
+  }
+}

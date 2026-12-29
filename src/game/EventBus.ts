@@ -66,6 +66,7 @@ export interface GameEvents {
   'scout:requested': undefined;
   'scout:opened': { report: ScoutReport };
   /** Something a daily quest may count. */
+  'foe:defeated': { archetypeId: string };
   'quest:progress': { metric: QuestMetric };
   /** The camera is showing a boss (its name), or is done (null). */
   'cinematic:bossIntro': { bossName: string | null };

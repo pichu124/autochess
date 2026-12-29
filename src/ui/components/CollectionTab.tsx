@@ -3,6 +3,7 @@ import { bondRank } from '../../core/bonds';
 import { BOND_CONFIG, ITEM_RARITIES, ITEM_TEMPLATES, SYNERGY_MAP, UNITS, UNIT_MAP, t } from '../../data';
 import { useGameStore } from '../store/useGameStore';
 import type { StarLevel } from '../../core/types';
+import { BestiaryPanel } from './BestiaryPanel';
 import { BondPanel, UnitPortrait } from './BondPanel';
 import { EvolutionWays } from './EvolutionModal';
 import { StatsPanel } from './StatsPanel';
@@ -13,6 +14,7 @@ const UNKNOWN = `${CELL} border-dashed border-[#24324f] bg-[#0f172a] text-slate-
 
 const VIEWS = [
   { id: 'collection', label: 'stats.collection' },
+  { id: 'foes', label: 'bestiary.tab' },
   { id: 'story', label: 'story.tab' },
   { id: 'stats', label: 'stats.title' },
 ] as const;
@@ -22,7 +24,7 @@ export function CollectionTab(): React.ReactElement {
   const [view, setView] = useState<View>('collection');
   return (
     <div className="space-y-2 overflow-y-auto">
-      <div className="grid grid-cols-3 gap-1 rounded-lg bg-[#0b101d] p-1">
+      <div className="grid grid-cols-4 gap-1 rounded-lg bg-[#0b101d] p-1">
         {VIEWS.map(({ id, label }) => (
           <button
             key={id}
@@ -38,7 +40,7 @@ export function CollectionTab(): React.ReactElement {
           </button>
         ))}
       </div>
-      {view === 'stats' ? <StatsPanel /> : view === 'story' ? <StoryList /> : <Collection />}
+      {view === 'stats' ? <StatsPanel /> : view === 'foes' ? <BestiaryPanel /> : view === 'story' ? <StoryList /> : <Collection />}
     </div>
   );
 }

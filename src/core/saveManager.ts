@@ -53,6 +53,7 @@ export function createDefaultSaveState(nowTimestamp: number = Date.now()): SaveS
     tutorialDone: false,
     fightsWon: 0,
     featuresSeen: [],
+    foes: {},
     storySeen: [],
     armies: [],
     matches: [],
@@ -297,6 +298,7 @@ export function migrateSaveState(raw: unknown, nowTimestamp: number = Date.now()
         ? VETERAN_FIGHTS
         : Math.floor(toFiniteNonNegative(raw['fightsWon'], 0)),
     featuresSeen: sanitizeStrings(raw['featuresSeen']),
+    foes: sanitizeNumberMap(raw['foes'], {}),
     storySeen:
       raw['storySeen'] === undefined
         ? knownScenes(Math.floor(toFiniteNonNegative(raw['highestStageCleared'], 0)))
