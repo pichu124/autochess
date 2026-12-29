@@ -1,0 +1,77 @@
+{
+  "fadeSec": 2.5,
+  "fightShare": 0.35,
+  "places": {
+    "stage_1": {
+      "bed": { "cutoff": 900, "gain": 0.03, "swaySec": 7 },
+      "calls": [
+        { "everySec": [4, 9], "layers": [
+          { "wave": "sine", "from": 2300, "to": 3100, "durationSec": 0.09, "gain": 0.055 },
+          { "wave": "sine", "from": 2900, "to": 2200, "durationSec": 0.12, "gain": 0.05, "delaySec": 0.13 },
+          { "wave": "sine", "from": 2500, "to": 3300, "durationSec": 0.08, "gain": 0.045, "delaySec": 0.32 }
+        ] },
+        { "everySec": [9, 18], "layers": [
+          { "wave": "sine", "from": 620, "to": 520, "durationSec": 0.28, "gain": 0.07 },
+          { "wave": "sine", "from": 560, "to": 470, "durationSec": 0.45, "gain": 0.07, "delaySec": 0.4 }
+        ] },
+        { "everySec": [6, 13], "layers": [{ "wave": "noise", "from": 700, "to": 2600, "durationSec": 1.1, "gain": 0.05, "attackSec": 0.5 }] }
+      ]
+    },
+    "stage_2": {
+      "bed": { "cutoff": 380, "gain": 0.055, "swaySec": 11 },
+      "calls": [
+        { "everySec": [2, 5], "layers": [
+          { "wave": "noise", "from": 5200, "to": 2600, "durationSec": 0.03, "gain": 0.075 },
+          { "wave": "noise", "from": 4200, "to": 1800, "durationSec": 0.04, "gain": 0.065, "delaySec": 0.11 }
+        ] },
+        { "everySec": [9, 19], "layers": [
+          { "wave": "noise", "from": 420, "to": 120, "durationSec": 0.7, "gain": 0.175 },
+          { "wave": "noise", "from": 900, "to": 300, "durationSec": 0.12, "gain": 0.1, "delaySec": 0.5 }
+        ] }
+      ]
+    },
+    "stage_3": {
+      "bed": { "cutoff": 240, "gain": 0.088, "swaySec": 9 },
+      "calls": [
+        { "everySec": [4, 10], "layers": [
+          { "wave": "sine", "from": 1900, "to": 1880, "durationSec": 0.9, "gain": 0.035 },
+          { "wave": "sine", "from": 2850, "to": 2830, "durationSec": 0.7, "gain": 0.022, "delaySec": 0.06 }
+        ] },
+        { "everySec": [5, 12], "layers": [{ "wave": "sine", "from": 380, "to": 900, "durationSec": 0.07, "gain": 0.088 }] },
+        { "everySec": [10, 20], "layers": [{ "wave": "noise", "from": 160, "to": 90, "durationSec": 1.6, "gain": 0.225, "attackSec": 0.72 }] }
+      ]
+    },
+    "stage_4": {
+      "bed": { "cutoff": 620, "gain": 0.075, "swaySec": 5 },
+      "calls": [
+        { "everySec": [7, 15], "layers": [
+          { "wave": "noise", "from": 6500, "to": 1500, "durationSec": 0.05, "gain": 0.15 },
+          { "wave": "triangle", "from": 1500, "to": 240, "durationSec": 0.16, "gain": 0.088, "delaySec": 0.02 },
+          { "wave": "noise", "from": 5000, "to": 900, "durationSec": 0.09, "gain": 0.112, "delaySec": 0.17 },
+          { "wave": "sine", "from": 420, "to": 90, "durationSec": 0.5, "gain": 0.1, "delaySec": 0.2 }
+        ] },
+        { "everySec": [6, 14], "layers": [{ "wave": "noise", "from": 500, "to": 1500, "durationSec": 1.8, "gain": 0.088, "attackSec": 0.81 }] }
+      ]
+    },
+    "stage_5": {
+      "bed": { "cutoff": 760, "gain": 0.085, "swaySec": 4 },
+      "calls": [
+        { "everySec": [6, 13], "layers": [{ "wave": "noise", "from": 400, "to": 2200, "durationSec": 2.2, "gain": 0.1, "attackSec": 0.99 }] },
+        { "everySec": [11, 22], "layers": [
+          { "wave": "sine", "from": 2100, "to": 1450, "durationSec": 0.7, "gain": 0.04 }
+        ] },
+        { "everySec": [8, 17], "layers": [
+          { "wave": "sine", "from": 1320, "to": 1318, "durationSec": 1.4, "gain": 0.025 },
+          { "wave": "sine", "from": 1760, "to": 1757, "durationSec": 1.2, "gain": 0.02, "delaySec": 0.3 }
+        ] }
+      ]
+    },
+    "hunt": {
+      "bed": { "cutoff": 700, "gain": 0.09, "swaySec": 3 },
+      "calls": [{ "everySec": [6, 13], "layers": [{ "wave": "noise", "from": 220, "to": 60, "durationSec": 1.8, "gain": 0.3, "attackSec": 0.1 }] }]
+    },
+    "tower": { "bed": { "cutoff": 200, "gain": 0.075, "swaySec": 10 }, "calls": [
+      { "everySec": [8, 18], "layers": [{ "wave": "sine", "from": 196, "to": 194, "durationSec": 2.4, "gain": 0.075 }] }
+    ] }
+  }
+}

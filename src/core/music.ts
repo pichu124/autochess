@@ -1,4 +1,4 @@
-import type { MusicNote, MusicTrack } from './types';
+import type { MusicConfig, MusicMood, MusicNote, MusicTrack } from './types';
 
 export const STEPS_PER_BAR = 16;
 
@@ -30,6 +30,16 @@ export function chordNotes(name: string): number[] {
   return shape.map((step) => pitch + step);
 }
 
+const FIRST_LAND = 'stage_1';
+const FIRST_BOSS = 'boss_mist_treant';
+
+/** Which tune belongs to this moment. */
+export function trackFor(mood: MusicMood, { stageId, bossId = FIRST_BOSS }: { stageId: string; bossId?: string }, { places, tracks }: MusicConfig): string {
+  if (mood === 'village') return 'village';
+  if (mood === 'boss') return tracks[bossId] ? bossId : FIRST_BOSS;
+  return (places[stageId] ?? places[FIRST_LAND]!)[mood];
+}
+
 /** Bars until the track starts over. */
 export function trackBars(track: MusicTrack): number {
   return Math.max(track.chords.length, track.melody.bars.length);
@@ -39,7 +49,7 @@ export function trackBars(track: MusicTrack): number {
  * Everything that sounds in one bar. A voice pattern has a character per sixteenth: a digit picks a note of the chord
  * (3 to 5 the same an octave up), "+" strikes the whole chord, "-" holds and "." rests.
  */
-export function barNotes(track: MusicTrack, barIndex: number, transpose = 0): MusicNote[] {
+export function barNotes(track: MusicTrack, barIndex: number): MusicNote[] {
   const bar = barIndex % trackBars(track);
   const chord = chordNotes(track.chords[bar % track.chords.length]!);
   const notes: MusicNote[] = [];
@@ -52,7 +62,7 @@ export function barNotes(track: MusicTrack, barIndex: number, transpose = 0): Mu
       while (pattern[step + steps] === '-') steps += 1;
       const picks = mark === '+' ? [0, 1, 2] : [Number(mark)];
       for (const pick of picks) {
-        const semitone = chord[pick % 3]! + 12 * (octave + Math.floor(pick / 3)) + transpose;
+        const semitone = chord[pick % 3]! + 12 * (octave + Math.floor(pick / 3));
         notes.push({ kind: 'tone', step, steps, hz: semitoneHz(semitone), sound });
       }
     }
@@ -63,7 +73,7 @@ export function barNotes(track: MusicTrack, barIndex: number, transpose = 0): Mu
   for (const token of (bars[bar % bars.length] ?? '').split(' ')) {
     const [name = '-', length = '0'] = token.split('/');
     if (name && name !== '-') {
-      notes.push({ kind: 'tone', step, steps: Number(length), hz: noteHz(name, transpose), sound });
+      notes.push({ kind: 'tone', step, steps: Number(length), hz: noteHz(name), sound });
     }
     step += Number(length);
   }

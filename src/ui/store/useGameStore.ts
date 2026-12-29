@@ -378,8 +378,14 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
 
   closeHub: () => set({ hubTab: null, selectedItemId: null }),
 
-  openVillage: () => set({ villageOpen: true }),
-  closeVillage: () => set({ villageOpen: false }),
+  openVillage: () => {
+    set({ villageOpen: true });
+    EventBus.emit('village:visited', { open: true });
+  },
+  closeVillage: () => {
+    set({ villageOpen: false });
+    EventBus.emit('village:visited', { open: false });
+  },
 
   buildHouse: (houseId) => {
     const { saveState, commitSave, pushToast } = get();

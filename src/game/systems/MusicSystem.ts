@@ -1,5 +1,5 @@
 import { STEPS_PER_BAR, barNotes } from '../../core/music';
-import type { DrumSound, MusicMood, MusicNote, MusicTone, MusicTrack } from '../../core/types';
+import type { DrumSound, MusicNote, MusicTone, MusicTrack } from '../../core/types';
 import { MUSIC_CONFIG } from '../../data';
 
 const TICK_MS = 100;
@@ -17,13 +17,12 @@ interface PlayingTrack {
   notes: MusicNote[];
 }
 
-/** Plays the scores in `music.json`, crossfading whenever the mood changes. */
+/** Plays the scores in `music.json`, crossfading whenever another one is asked for. */
 export class MusicSystem {
   /** How many times a track was begun. */
   startedTracks = 0;
   private enabled = true;
-  private mood: MusicMood | null = null;
-  private transpose = 0;
+  private wanted: string | null = null;
   private playing: PlayingTrack | null = null;
   private master: AudioNode | null = null;
   private masterOf: AudioContext | null = null;
@@ -40,15 +39,10 @@ export class MusicSystem {
   }
 
   /** `null` fades to silence. */
-  setMood(mood: MusicMood | null): void {
-    if (mood === this.mood) return;
-    this.mood = mood;
+  play(trackId: string | null): void {
+    if (trackId === this.wanted) return;
+    this.wanted = trackId;
     this.fadeOut();
-  }
-
-  /** Every place has its own key; it counts from the next bar on. */
-  setPlace(stageId: string): void {
-    this.transpose = MUSIC_CONFIG.transpose[stageId] ?? 0;
   }
 
   destroy(): void {
@@ -70,8 +64,8 @@ export class MusicSystem {
 
   private tick(): void {
     const audio = this.getAudio();
-    if (!audio || audio.state !== 'running' || !this.enabled || !this.mood) return;
-    this.playing ??= this.begin(audio, MUSIC_CONFIG.tracks[this.mood]);
+    if (!audio || audio.state !== 'running' || !this.enabled || !this.wanted) return;
+    this.playing ??= this.begin(audio, MUSIC_CONFIG.tracks[this.wanted]!);
     this.schedule(audio, this.playing);
   }
 
@@ -82,7 +76,7 @@ export class MusicSystem {
     bus.gain.linearRampToValueAtTime(MUSIC_CONFIG.gain * track.gain, audio.currentTime + MUSIC_CONFIG.fadeSec / 2);
     bus.connect(this.getMaster(audio));
     const barStart = audio.currentTime + START_DELAY_SEC;
-    return { track, bus, bar: 0, barStart, step: 0, notes: barNotes(track, 0, this.transpose) };
+    return { track, bus, bar: 0, barStart, step: 0, notes: barNotes(track, 0) };
   }
 
   private schedule(audio: AudioContext, playing: PlayingTrack): void {
@@ -105,7 +99,7 @@ export class MusicSystem {
       playing.step = 0;
       playing.bar += 1;
       playing.barStart += STEPS_PER_BAR * stepSec;
-      playing.notes = barNotes(playing.track, playing.bar, this.transpose);
+      playing.notes = barNotes(playing.track, playing.bar);
     }
   }
 

@@ -1589,6 +1589,8 @@ export interface SoundLayer {
   durationSec: number;
   gain: number;
   delaySec?: number;
+  /** Time to swell to full loudness; almost none when left out. */
+  attackSec?: number;
 }
 
 export interface SoundDefinition {
@@ -1597,8 +1599,8 @@ export interface SoundDefinition {
   layers: SoundLayer[];
 }
 
-export type MusicMood = 'explore' | 'fight' | 'boss';
-export type DrumKind = 'kick' | 'snare' | 'hat' | 'tom';
+export type MusicMood = 'explore' | 'fight' | 'boss' | 'village';
+export type DrumKind = 'kick' | 'snare' | 'hat' | 'tom' | 'shaker' | 'gong';
 
 export interface MusicTone {
   wave: 'sine' | 'square' | 'sawtooth' | 'triangle';
@@ -1634,11 +1636,26 @@ export interface MusicTrack {
 export interface MusicConfig {
   gain: number;
   fadeSec: number;
-  /** Semitones per stage, so every place has its own key. */
-  transpose: Record<string, number>;
+  /** The tunes of every place; a boss has the track of its own id. */
+  places: Record<string, { explore: string; fight: string }>;
   drums: Record<DrumKind, DrumSound>;
   sounds: Record<string, MusicTone>;
-  tracks: Record<MusicMood, MusicTrack>;
+  tracks: Record<string, MusicTrack>;
+}
+
+/** What a land sounds like besides its music. */
+export interface PlaceAmbience {
+  /** Wind that swells and falls. */
+  bed: { cutoff: number; gain: number; swaySec: number };
+  /** Heard now and then, after a random time within `everySec`. */
+  calls: Array<{ everySec: [number, number]; layers: SoundLayer[] }>;
+}
+
+export interface AmbienceConfig {
+  fadeSec: number;
+  /** How much of it is left during a fight. */
+  fightShare: number;
+  places: Record<string, PlaceAmbience>;
 }
 
 export type MusicNote =

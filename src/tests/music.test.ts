@@ -1,10 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { barNotes, chordNotes, noteHz, trackBars } from '../core/music';
+import { barNotes, chordNotes, noteHz, trackBars, trackFor } from '../core/music';
 import { createDefaultSaveState, migrateSaveState } from '../core/saveManager';
-import { MUSIC_CONFIG, STAGES, TOWER_STAGE } from '../data';
+import { AMBIENCE_CONFIG, ENEMY_MAP, MUSIC_CONFIG, STAGE_MAP, STAGES } from '../data';
+import { AmbienceSystem } from '../game/systems/AmbienceSystem';
 import { MusicSystem } from '../game/systems/MusicSystem';
 
-const MOODS = ['explore', 'fight', 'boss'] as const;
+const TRACKS = Object.keys(MUSIC_CONFIG.tracks);
+const BOSSES = Object.values(ENEMY_MAP).filter(({ role }) => role === 'boss').map(({ id }) => id);
 
 describe('notes', () => {
   it('turn names into pitches', () => {
@@ -23,8 +25,8 @@ describe('notes', () => {
 });
 
 describe('music data', () => {
-  it.each(MOODS)('%s fills every bar exactly and stays in a comfortable range', (mood) => {
-    const track = MUSIC_CONFIG.tracks[mood];
+  it.each(TRACKS)('%s fills every bar exactly and stays in a comfortable range', (id) => {
+    const track = MUSIC_CONFIG.tracks[id]!;
     for (const bar of track.melody.bars) {
       if (!bar) continue;
       const steps = bar.split(' ').reduce((sum, token) => sum + Number(token.split('/')[1]), 0);
@@ -43,15 +45,34 @@ describe('music data', () => {
     }
   });
 
-  it('gets faster as the danger grows, and has a key for every stage', () => {
-    const [explore, fight, boss] = MOODS.map((mood) => MUSIC_CONFIG.tracks[mood].bpm);
-    expect(explore!).toBeLessThan(fight!);
-    expect(fight!).toBeLessThan(boss!);
-    for (const { id } of [...STAGES, TOWER_STAGE]) expect(MUSIC_CONFIG.transpose[id], id).toBeTypeOf('number');
+  it.each(TRACKS)('%s sings in tune with its chords and uses sounds that exist', (id) => {
+    const track = MUSIC_CONFIG.tracks[id]!;
+    track.melody.bars.forEach((bar, i) => {
+      const [first] = bar.split('/');
+      if (!first || first === '-') return;
+      const pitch = Math.round(12 * Math.log2(noteHz(first) / noteHz('C0'))) % 12;
+      expect(chordNotes(track.chords[i % track.chords.length]!).map((note) => note % 12), `bar ${i + 1}`).toContain(pitch);
+    });
+    for (const { sound } of [...track.voices, track.melody]) expect(MUSIC_CONFIG.sounds[sound], sound).toBeDefined();
+    for (const { kind } of track.drums) expect(MUSIC_CONFIG.drums[kind], kind).toBeDefined();
+  });
+
+  it('has its own tune for every land and every boss, faster as the danger grows', () => {
+    const lands = STAGES.flatMap(({ id }) => [trackFor('explore', { stageId: id }, MUSIC_CONFIG), trackFor('fight', { stageId: id }, MUSIC_CONFIG)]);
+    const bosses = BOSSES.map((bossId) => trackFor('boss', { stageId: 'stage_1', bossId }, MUSIC_CONFIG));
+    expect(new Set([...lands, ...bosses]).size).toBe(STAGES.length * 2 + BOSSES.length);
+    const bpm = (id: string) => MUSIC_CONFIG.tracks[id]!.bpm;
+    for (const { id, boss, secret } of STAGES) {
+      const [explore, fight] = (['explore', 'fight'] as const).map((mood) => bpm(trackFor(mood, { stageId: id }, MUSIC_CONFIG)));
+      expect(explore!).toBeLessThan(fight!);
+      for (const bossId of [boss.archetypeId, secret!.bossId]) expect(bpm(`${bossId}`)).toBeGreaterThan(fight!);
+    }
+    for (const stageId of [...Object.keys(STAGE_MAP), 'unknown'])
+      for (const mood of ['explore', 'fight', 'boss', 'village'] as const) expect(MUSIC_CONFIG.tracks[trackFor(mood, { stageId }, MUSIC_CONFIG)]).toBeDefined();
   });
 
   it('repeats the same way after the last bar', () => {
-    const track = MUSIC_CONFIG.tracks.fight;
+    const track = MUSIC_CONFIG.tracks['fight_forest']!;
     expect(barNotes(track, trackBars(track))).toEqual(barNotes(track, 0));
   });
 });
@@ -119,7 +140,7 @@ describe('MusicSystem', () => {
   it('plays only once a mood is set, and never schedules into the past', () => {
     play(1);
     expect(starts).toEqual([]);
-    music.setMood('explore');
+    music.play('explore_forest');
     play(6);
     expect(starts.length).toBeGreaterThan(10);
     expect(Math.min(...starts)).toBeGreaterThanOrEqual(1);
@@ -127,7 +148,7 @@ describe('MusicSystem', () => {
 
   it('stays silent while switched off, and stops when switched off', () => {
     music.setEnabled(false);
-    music.setMood('fight');
+    music.play('fight_forest');
     play(3);
     expect(starts).toEqual([]);
     music.setEnabled(true);
@@ -141,25 +162,72 @@ describe('MusicSystem', () => {
   });
 
   it('does not restart when the mood stays the same', () => {
-    music.setMood('fight');
+    music.play('fight_forest');
     play(2);
     const made = music.startedTracks;
-    music.setMood('fight');
+    music.play('fight_forest');
     play(1);
     expect(music.startedTracks).toBe(made);
-    music.setMood('boss');
+    music.play('boss_mist_treant');
     play(1);
     expect(music.startedTracks).toBe(made + 1);
   });
 
   it('skips ahead after a long pause instead of playing a burst', () => {
-    music.setMood('fight');
+    music.play('fight_forest');
     play(2);
     audio.currentTime += 60;
     starts = [];
     play(0.5);
     expect(Math.min(...starts)).toBeGreaterThanOrEqual(62);
     expect(starts.length).toBeLessThan(80);
+  });
+});
+
+describe('AmbienceSystem', () => {
+  let audio: FakeAudio;
+  let ambience: AmbienceSystem;
+  const wait = (seconds: number) => {
+    for (let t = 0; t < seconds; t += 0.5) {
+      audio.currentTime += 0.5;
+      vi.advanceTimersByTime(500);
+    }
+  };
+  beforeEach(() => {
+    vi.useFakeTimers();
+    starts = [];
+    buses = [];
+    audio = new FakeAudio();
+    ambience = new AmbienceSystem(() => audio as unknown as AudioContext);
+  });
+  afterEach(() => {
+    ambience.destroy();
+    vi.useRealTimers();
+  });
+
+  it('has a voice for every land', () => {
+    for (const { id } of STAGES) expect(AMBIENCE_CONFIG.places[id]!.calls.length, id).toBeGreaterThan(1);
+  });
+
+  it('lets the land be heard now and then, and is still when switched off', () => {
+    ambience.setPlace('stage_4');
+    wait(40);
+    const heard = starts.length;
+    expect(heard).toBeGreaterThan(5);
+    ambience.setEnabled(false);
+    wait(40);
+    expect(starts.length).toBe(heard);
+  });
+
+  it('goes on without a restart in the same land, and steps back in a fight', () => {
+    ambience.setPlace('stage_1');
+    wait(1);
+    const [bed] = buses;
+    ambience.setPlace('stage_1');
+    ambience.setFighting(true);
+    wait(1);
+    expect(bed!.connected).toBe(true);
+    expect(bed!.gain.ramps.at(-1)![0]).toBeCloseTo(AMBIENCE_CONFIG.fightShare);
   });
 });
 

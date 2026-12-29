@@ -2250,7 +2250,7 @@ export class ExploreCombatScene extends Phaser.Scene {
     this.zoomTarget = VFX_CONFIG.cinematic.zoom;
     this.cameras.main.startFollow(zone.enemy.container, false, 0.09, 0.09);
     zone.enemy.aimAt(this.commander.x);
-    EventBus.emit('cinematic:bossIntro', { bossName: zone.name });
+    EventBus.emit('cinematic:bossIntro', { bossName: zone.name, bossId: zone.enemy.archetype.id });
   }
 
   private endBossIntro(): void {

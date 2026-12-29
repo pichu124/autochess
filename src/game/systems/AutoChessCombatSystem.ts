@@ -283,6 +283,7 @@ export class AutoChessCombatSystem {
     EventBus.emit('combat:started', {
       campId: params.campId,
       isBoss: params.isBoss,
+      bossId: params.enemies.find((enemy) => enemy.isBoss)?.archetype.id,
     });
     this.emitStatus();
   }

@@ -28,7 +28,7 @@ export interface GameEvents {
   'run:stateChanged': { runState: RunState; synergies: SynergyStatus[] };
   /** The run as it stands between fights; null once it is over. */
   'run:checkpoint': { snapshot: RunSnapshot | null };
-  'combat:started': { campId: string; isBoss: boolean };
+  'combat:started': { campId: string; isBoss: boolean; bossId?: string };
   /** `fallen` and `squadSize` count the squad, not the helpers it called. */
   'combat:ended': { campId: string; victory: boolean; isBoss: boolean; fallen: number; squadSize: number };
   'shop:buyRequested': { slotIndex: number };
@@ -71,7 +71,9 @@ export interface GameEvents {
   'foe:defeated': { archetypeId: string };
   'quest:progress': { metric: QuestMetric };
   /** The camera is showing a boss (its name), or is done (null). */
-  'cinematic:bossIntro': { bossName: string | null };
+  'cinematic:bossIntro': { bossName: string | null; bossId?: string };
+  /** The player walks into the village, or out of it. */
+  'village:visited': { open: boolean };
   'cinematic:skip': undefined;
   /** What everyone did in the fight that just ended. */
   'combat:report': { report: FightReport };

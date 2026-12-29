@@ -27,6 +27,7 @@ import rigsJson from './rigs.json';
 import scoutingJson from './scouting.json';
 import sceneryJson from './scenery.json';
 import musicJson from './music.json';
+import ambienceJson from './ambience.json';
 import terrainJson from './terrain.json';
 import storyJson from './story.json';
 import towerJson from './tower.json';
@@ -68,6 +69,7 @@ import type {
   BestiaryConfig,
   TacticsConfig,
   VillageConfig,
+  AmbienceConfig,
   HuntConfig,
   PathConfig,
   ComfortConfig,
@@ -201,6 +203,7 @@ export const SCOUTING_CONFIG: ScoutingConfig = {
   ) as unknown as ScoutingConfig['dangers'],
 };
 
+export const AMBIENCE_CONFIG = ambienceJson as unknown as AmbienceConfig;
 export const MUSIC_CONFIG = musicJson as unknown as MusicConfig;
 export const FEAT_LIMITS: FeatLimits = achievementsJson.limits;
 export const ACHIEVEMENTS: AchievementDefinition[] = achievementsJson.achievements.map((entry) => ({

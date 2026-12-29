@@ -42,7 +42,7 @@ describe('the village', () => {
     expect(canBuild(alone, 'forge', VILLAGE_CONFIG)).toBe('friends');
     expect(build(alone, 'forge', VILLAGE_CONFIG)).toBe(alone);
     expect(canBuild(rich(0), 'forge', VILLAGE_CONFIG)).toBe('friends');
-    expect(build(rich(5), 'castle', VILLAGE_CONFIG)).toEqual(rich(5));
+    expect(build(poor, 'castle', VILLAGE_CONFIG)).toBe(poor);
   });
 
   it('gives each house its own small use', () => {
