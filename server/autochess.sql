@@ -9,7 +9,7 @@ revoke all on schema autochess from public;
 
 create table if not exists autochess.saves (
   owner text primary key,
-  save text not null check (length(save) <= 300000),
+  save text not null check (length(save) <= 60000),
   rev integer not null default 1,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
@@ -38,6 +38,12 @@ begin
   return encode(sha256(convert_to(p_code, 'UTF8')), 'hex');
 end $$;
 
+-- Bytes on disk, so the game never uses up the project's quota.
+create or replace function autochess.used() returns bigint
+language sql volatile set search_path = '' as $$
+  select pg_total_relation_size('autochess.saves') + pg_total_relation_size('autochess.scores')
+$$;
+
 -- `p_base` is the revision the device last saw; null writes over whatever is there.
 create or replace function public.autochess_save_put(p_code text, p_save text, p_base integer) returns json
 language plpgsql security definer set search_path = '' as $$
@@ -45,7 +51,7 @@ declare
   v_owner text := autochess.owner_of(p_code);
   v_rev integer;
 begin
-  if p_save is null or p_save !~ '^AC1\.[A-Za-z0-9_-]+\.[a-z0-9]+$' or length(p_save) > 300000 then
+  if p_save is null or p_save !~ '^AC1\.[A-Za-z0-9_-]+\.[a-z0-9]+$' or length(p_save) > 60000 then
     raise exception 'bad save' using errcode = '22023';
   end if;
   select rev into v_rev from autochess.saves where owner = v_owner for update;
@@ -54,7 +60,7 @@ begin
       return json_build_object('ok', false, 'rev', 0);
     end if;
     -- A brake on anyone filling the database.
-    if (select count(*) from autochess.saves where created_at > now() - interval '1 hour') >= 300 then
+    if (select count(*) from autochess.saves where created_at > now() - interval '1 hour') >= 300 or autochess.used() >= 100000000 then
       raise exception 'busy' using errcode = '53400';
     end if;
     insert into autochess.saves (owner, save) values (v_owner, p_save) on conflict (owner) do nothing;
@@ -65,6 +71,10 @@ begin
   end if;
   if p_base is not null and p_base <> v_rev then
     return json_build_object('ok', false, 'rev', v_rev);
+  end if;
+  -- Players who already save go on doing so past the first limit; past the second a save may not grow.
+  if autochess.used() >= 200000000 and length(p_save) > (select length(save) from autochess.saves where owner = v_owner) then
+    raise exception 'busy' using errcode = '53400';
   end if;
   update autochess.saves set save = p_save, rev = v_rev + 1, updated_at = now() where owner = v_owner;
   return json_build_object('ok', true, 'rev', v_rev + 1);
@@ -94,7 +104,8 @@ begin
   if p_day is null or abs(p_day - (now() at time zone 'utc')::date) > 1 then
     raise exception 'bad day' using errcode = '22023';
   end if;
-  if (select count(*) from autochess.scores where day = p_day) >= 20000 then
+  if not exists (select 1 from autochess.scores where day = p_day and owner = v_owner)
+    and ((select count(*) from autochess.scores where day = p_day) >= 20000 or autochess.used() >= 100000000) then
     raise exception 'busy' using errcode = '53400';
   end if;
   insert into autochess.scores as s (day, owner, name, score) values (p_day, v_owner, p_name, p_score)
@@ -119,6 +130,7 @@ language sql stable security definer set search_path = '' as $$
 $$;
 
 revoke all on function autochess.owner_of(text) from public;
+revoke all on function autochess.used() from public;
 revoke all on function public.autochess_save_put(text, text, integer) from public;
 revoke all on function public.autochess_save_get(text) from public;
 revoke all on function public.autochess_forget(text) from public;
