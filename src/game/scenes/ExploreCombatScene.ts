@@ -48,6 +48,7 @@ import { NO_RUN_EFFECTS, collectRunEffects } from '../../core/runEffects';
 import { chooseEvolution, evolutionOf, nextToEvolve, unitEffects, unitModifiers } from '../../core/evolution';
 import { equipGear, reclaimLostGear, rollFragment, unequipGear } from '../../core/gear';
 import { islandAt, secretIsland } from '../../core/islands';
+import { elementMult, pctMult, rollWeather } from '../../core/weather';
 import { gustAt } from '../../core/wind';
 import { SkySystem } from '../systems/SkySystem';
 import { foeDamagePct } from '../../core/bestiary';
@@ -71,6 +72,7 @@ import { buildTowerFloor, prizeGold, rollDoor, slotsAfterFloor, towerFloorReward
 import type {
   MutationDefinition,
   MutationRoll,
+  WeatherDefinition,
   Duel,
   SquadMatch,
   HuntRun,
@@ -157,6 +159,7 @@ import {
   PATH_CONFIG,
   TACTICS_CONFIG,
   MUTATION_CONFIG,
+  WEATHER_CONFIG,
   MUTATION_MAP,
   HUNT_CONFIG,
   HUNT_STAGE,
@@ -180,6 +183,7 @@ import { frameFight } from '../../core/fightView';
 import { RIG_TICK } from '../entities/CharacterRig';
 import { TerrainSystem } from '../systems/TerrainSystem';
 import { TacticSystem } from '../systems/TacticSystem';
+import { WeatherSystem } from '../systems/WeatherSystem';
 import { WorldScenery } from '../systems/WorldScenery';
 import { AutoUnit } from '../entities/AutoUnit';
 import { dressCharacter } from '../textures/artTextures';
@@ -315,6 +319,8 @@ const FALLEN_KEPT = 6;
 /** Keeps the dice for kegs and towers apart from those for the map, so old seeds give the same map. */
 const TACTICS_SALT = 0x7ac71c5;
 const MUTATION_SALT = 0x3d1f;
+const WEATHER_SALT = 0x5ea7;
+const VISION_TILES = 4.8;
 
 /** Echoes of a skill look for another enemy this far away. */
 const ECHO_REACH = 520;
@@ -330,6 +336,8 @@ export class ExploreCombatScene extends Phaser.Scene {
   private lavaWarnedAt = -Infinity;
   private eliteCampId: string | null = null;
   private mutated: MutationRoll | null = null;
+  private weather: WeatherDefinition = WEATHER_CONFIG.kinds[0]!;
+  private weatherView: WeatherSystem | null = null;
   private challenge: (DailyChallenge & Partial<Duel>) | null = null;
   /** Set while on the journey of the week. */
   private journey: JourneyPlace | null = null;
@@ -456,6 +464,7 @@ export class ExploreCombatScene extends Phaser.Scene {
     this.eliteCampId = eliteCampId;
     const isArena = base === TOWER_STAGE || base === ARENA_STAGE || base === HUNT_STAGE;
     this.mutated = isArena ? null : rollMutation(stage, eliteCampId, MUTATION_CONFIG, createSeededRng(this.layoutSeed ^ MUTATION_SALT));
+    this.weather = rollWeather(WEATHER_CONFIG, createSeededRng(this.layoutSeed ^ WEATHER_SALT), isArena || this.saveState.totalRunsCompleted === 0);
   }
 
   create(): void {
@@ -562,6 +571,8 @@ export class ExploreCombatScene extends Phaser.Scene {
     });
 
     this.combat.wind = this.stage.wind;
+    this.combat.weather = this.weather;
+    this.weatherView = new WeatherSystem(this, this.weather);
 
     this.spells = new CommanderSpells({
       scene: this,
@@ -604,7 +615,7 @@ export class ExploreCombatScene extends Phaser.Scene {
       this.stage.mapWidth,
       this.stage.mapHeight,
       this.stage.tileSize,
-      4.8,
+      VISION_TILES * pctMult(this.weather.visionPct),
     );
     if (this.runState.tower || this.isDuelGround) this.fog.lightArea(this.stage.boss.x, this.stage.boss.y, this.stage.mapHeight);
     else this.fog.update(this.commander.x, this.commander.y);
@@ -696,6 +707,7 @@ export class ExploreCombatScene extends Phaser.Scene {
       enemiesAlive: 0,
       enemiesTotal: 0,
     });
+    EventBus.emit('weather:changed', { weatherId: this.towerFloor || this.isDuelGround || this.runState.tower ? null : this.weather.id });
     EventBus.emit('game:ready', {
       stageId: this.stage.id,
       tier: this.tier,
@@ -1585,7 +1597,7 @@ export class ExploreCombatScene extends Phaser.Scene {
 
   private spawnCamp(def: CampDefinition, index: number): void {
     const hasElite = def.id === this.eliteCampId || this.rule?.allElite === true;
-    const ring = this.add.circle(def.x, def.y, def.aggroRadius, hasElite ? 0xfbbf24 : 0xef4444, 0.05).setDepth(8);
+    const ring = this.add.circle(def.x, def.y, def.aggroRadius * pctMult(this.weather.aggroPct), hasElite ? 0xfbbf24 : 0xef4444, 0.05).setDepth(8);
     ring.setStrokeStyle(2, hasElite ? 0xfbbf24 : 0xf87171, hasElite ? 0.6 : 0.32);
     const mutation = this.mutationOf(def.id);
     if (mutation) ring.setFillStyle(hexColor(mutation.color), 0.08).setStrokeStyle(2, hexColor(mutation.color), 0.75);
@@ -2077,6 +2089,7 @@ export class ExploreCombatScene extends Phaser.Scene {
     this.updateCinematics(realSec);
     this.events.emit(RIG_TICK, dtSec);
     this.scenery.update(dtSec, this.commander);
+    this.weatherView?.update(dtSec, this.cameras.main, this.commander);
     const { steps, stepSec } = splitStep(dtSec, FEEL_CONFIG.maxStepSec);
     for (let i = 0; i < steps; i += 1) {
       // Any step may end the fight, open a card or start the boss's entrance.
@@ -2145,7 +2158,7 @@ export class ExploreCombatScene extends Phaser.Scene {
       }
 
       const dist = Math.hypot(this.commander.x - camp.def.x, this.commander.y - camp.def.y);
-      const inside = dist <= camp.def.aggroRadius && !this.tactics?.hides(camp.def.id);
+      const inside = dist <= camp.def.aggroRadius * pctMult(this.weather.aggroPct) && !this.tactics?.hides(camp.def.id);
       if (inside) {
         nearbyCampId = camp.def.id;
         if (!this.combat.isActive) {
@@ -2560,8 +2573,8 @@ export class ExploreCombatScene extends Phaser.Scene {
     this.startCampCombat(camp);
     EventBus.emit('world:toast', { text: t('tactic.thicket.sprung'), tone: 'loot' });
     this.vfx.runeCircle(this.commander.x, this.commander.y, 70, 0x4ade80, 700);
-    for (const enemy of camp.enemies) enemy.applyStun(TACTICS_CONFIG.thicket.stunSec);
-    for (const unit of this.squad) unit.gainMana((unit.maxMana * TACTICS_CONFIG.thicket.manaPct) / 100);
+    for (const enemy of camp.enemies) enemy.applyStun(TACTICS_CONFIG.thicket.stunSec * pctMult(this.weather.ambushPct));
+    for (const unit of this.squad) unit.gainMana((unit.maxMana * TACTICS_CONFIG.thicket.manaPct * pctMult(this.weather.ambushPct)) / 100);
   }
 
   /** Some Commanders fight by running through the enemy. */
@@ -2832,7 +2845,7 @@ export class ExploreCombatScene extends Phaser.Scene {
     const level = this.runState.skillLevels[skillId] ?? 1;
     const { bloodPowerPct } = this.runEffects;
     const blood = GENTLE_EFFECTS.has(skill.effect) ? 0 : bloodPowerPct * (1 - this.commander.hp / this.commander.maxHp);
-    const power = computeCommanderSkillPower(skill, level, this.computeCommanderStats(), COMMANDER_BASE_STATS) * (1 + blood / 100);
+    const power = computeCommanderSkillPower(skill, level, this.computeCommanderStats(), COMMANDER_BASE_STATS) * (1 + blood / 100) * elementMult(this.weather, skill.element);
     this.skillCooldowns[skillId] = this.cooldownOf(skill);
     this.commander.playCommand();
     EventBus.emit('quest:progress', { metric: 'skillsCast' });

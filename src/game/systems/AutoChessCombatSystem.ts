@@ -15,6 +15,7 @@ import {
 import { MELEE_RANGE, isCovered, pickCrowdedRow } from '../../core/formation';
 import { type Lane, isInsideLane, ringAngles, sweepAngles, tickBossPhase } from '../../core/bossPhase';
 import { isVeiled, reflected } from '../../core/mutation';
+import { elementMult } from '../../core/weather';
 import { blocksFromFront, pickHealTarget } from '../../core/enemyBehavior';
 import { damageDealtMult } from '../../core/relics';
 import { goesForGate } from '../../core/siege';
@@ -29,6 +30,7 @@ import type {
   UnitUltimateConfig,
   EnemyArchetype,
   SummonDefinition,
+  WeatherDefinition,
   WindConfig,
 } from '../../core/types';
 import { pickRisen, risenFrom } from '../../core/risen';
@@ -129,6 +131,7 @@ export class AutoChessCombatSystem {
   private bullets: EnemyBullet[] = [];
   /** Set by the stage. */
   wind?: WindConfig;
+  weather: WeatherDefinition | null = null;
   /** Things that happen a little later in the same fight. */
   private readonly masters: MasterUltimates;
   private scheduled: Array<{ delaySec: number; fire: () => void }> = [];
@@ -527,7 +530,7 @@ export class AutoChessCombatSystem {
       const surePct = this.callbacks.getRelicRules().openingCrit > 0 && this.fightSec < RELIC_CONFIG.openingCritSec ? 100 : 0;
       const { damage: blow, isCrit } = computeAttackDamage({
         atk: unit.effectiveStats.atk,
-        critChancePct: surePct || unit.effectiveStats.critChancePct,
+        critChancePct: surePct || unit.effectiveStats.critChancePct + (this.weather?.squadCritPct ?? 0),
         critDamagePct: unit.effectiveStats.critDamagePct,
         targetDef: target.def,
       });
@@ -652,9 +655,9 @@ export class AutoChessCombatSystem {
   private strikeLightning(by: AutoUnit, target: Enemy): void {
     const reached = this.getAliveEnemies()
       .sort((a, b) => Math.hypot(a.x - target.x, a.y - target.y) - Math.hypot(b.x - target.x, b.y - target.y))
-      .slice(0, GEAR_CONFIG.chainTargets);
+      .slice(0, GEAR_CONFIG.chainTargets + (this.weather?.extraJumps ?? 0));
     this.vfx.lightning([by, ...reached], 0xc084fc);
-    const power = (by.effectiveStats.atk * by.gear.chainPct) / 100;
+    const power = ((by.effectiveStats.atk * by.gear.chainPct) / 100) * (this.weather ? elementMult(this.weather, 'lightning') : 1);
     for (const enemy of reached) this.hurtEnemy(enemy, computeMitigatedDamage(power, enemy.def), false, by);
   }
 
@@ -755,7 +758,7 @@ export class AutoChessCombatSystem {
     const starKey = String(unit.instance.star) as '1' | '2' | '3';
     const starMult = STAR_SCALING[starKey].skillMult;
     const skillPowerMult = 1 + unit.effectiveStats.skillPowerPct / 100;
-    const basePower = unit.effectiveStats.atk * ult.powerMultiplier * starMult * skillPowerMult;
+    const basePower = unit.effectiveStats.atk * ult.powerMultiplier * starMult * skillPowerMult * (this.weather ? elementMult(this.weather, ult.element) : 1);
 
     unit.showUltimateCallout(t(ult.nameKey));
     const look = VFX_CONFIG.ultimates[unit.definition.id];
@@ -880,7 +883,7 @@ export class AutoChessCombatSystem {
 
   /** Lightning from the caster through one enemy after the other. */
   private storm(unit: AutoUnit, first: Enemy, { count = 1, radius, durationSec = 0 }: UnitUltimateConfig, power: number, color: number): void {
-    const path = jumpTargets(first, this.getAliveEnemies(), count, radius);
+    const path = jumpTargets(first, this.getAliveEnemies(), count + (this.weather?.extraJumps ?? 0), radius);
     path.forEach((enemy, i) => {
       this.later(i * STORM_JUMP_SEC, () => {
         if (!enemy.alive) return;

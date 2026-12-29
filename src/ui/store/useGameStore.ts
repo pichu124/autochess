@@ -83,6 +83,7 @@ import {
   STORY,
   TOWER_CONFIG,
   VILLAGE_CONFIG,
+  WEATHER_CONFIG,
   HUNT_CONFIG,
   HUNT_STAGE,
   TOWER_STAGE,
@@ -188,6 +189,8 @@ interface GameStoreState {
   activeEventId: string | null;
   /** The fight the player is studying; the game waits. */
   scout: ScoutReport | null;
+  weatherId: string | null;
+  weatherOpen: boolean;
   /** Name of the boss being introduced. */
   bossIntro: string | null;
   recentMerge: MergeEvent | null;
@@ -326,6 +329,8 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
   villageOpen: false,
   activeEventId: null,
   scout: null,
+  weatherId: null,
+  weatherOpen: false,
   bossIntro: null,
   recentMerge: null,
   skillCooldowns: {},
@@ -834,6 +839,11 @@ export function bindGameEvents(): () => void {
   };
 
   const unsubscribers: Array<() => void> = [
+    EventBus.on('weather:changed', ({ weatherId }) => {
+      useGameStore.setState({ weatherId, weatherOpen: false });
+      const isUsual = !weatherId || weatherId === WEATHER_CONFIG.kinds[0]!.id;
+      if (!isUsual) useGameStore.getState().pushToast(t('weather.today', { name: t(`weather.${weatherId}.name`), desc: t(`weather.${weatherId}.desc`) }), 'info');
+    }),
     EventBus.on('game:ready', ({ stageId, isCampaign }) => {
       useGameStore.setState({
         runEnded: null,

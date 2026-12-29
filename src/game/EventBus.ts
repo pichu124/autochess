@@ -29,6 +29,8 @@ export interface GameEvents {
   'perf:progress': { secondsLeft: number };
   'perf:done': { report: PerfReport; device: string };
   /** `seed` rebuilds the same map layout, which helps when chasing a bug report. */
+  /** Null where there is no sky. */
+  'weather:changed': { weatherId: string | null };
   'game:ready': { stageId: string; tier: number; seed: number; isCampaign: boolean };
   'run:stateChanged': { runState: RunState; synergies: SynergyStatus[] };
   /** The run as it stands between fights; null once it is over. */

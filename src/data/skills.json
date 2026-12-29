@@ -51,6 +51,7 @@
     },
     {
       "id": "meteor_strike",
+      "element": "fire",
       "nameKey": "skill.meteor_strike.name",
       "descriptionKey": "skill.meteor_strike.desc",
       "effect": "meteor_stun",
@@ -122,6 +123,7 @@
     },
     {
       "id": "ice_lance",
+      "element": "ice",
       "nameKey": "skill.ice_lance.name",
       "descriptionKey": "skill.ice_lance.desc",
       "effect": "ice_lance",
@@ -137,6 +139,7 @@
     },
     {
       "id": "frost_nova",
+      "element": "ice",
       "nameKey": "skill.frost_nova.name",
       "descriptionKey": "skill.frost_nova.desc",
       "effect": "freeze_nova",
@@ -151,6 +154,7 @@
     },
     {
       "id": "ice_armor",
+      "element": "ice",
       "nameKey": "skill.ice_armor.name",
       "descriptionKey": "skill.ice_armor.desc",
       "effect": "squad_shield",

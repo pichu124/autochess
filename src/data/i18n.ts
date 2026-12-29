@@ -1702,6 +1702,18 @@ export const vi = {
   'mutation.reward': 'Hạ trại này được thêm 60% vàng và 1 mảnh trang bị.',
   'mutation.drop': 'Trại biến dị đã sạch! Nhận thêm mảnh trang bị.',
   'mutation.bubblePop': 'Chặn',
+  'weather.clear.name': 'Trời đẹp',
+  'weather.clear.desc': 'Nắng nhẹ, không có gì khác thường.',
+  'weather.rain.name': 'Mưa',
+  'weather.rain.desc': 'Chiêu lửa yếu đi 25%. Sét mạnh thêm 15% và lan thêm 2 mục tiêu.',
+  'weather.night.name': 'Ban đêm',
+  'weather.night.desc': 'Tầm nhìn hẹp hơn 30%. Phục kích từ bụi rậm mạnh thêm 70%, cả đội thêm 5% chí mạng.',
+  'weather.mist.name': 'Sương mù',
+  'weather.mist.desc': 'Tầm nhìn hẹp hơn một chút, nhưng quái phát hiện bạn trễ hơn 22%.',
+  'weather.heat.name': 'Nắng gắt',
+  'weather.heat.desc': 'Chiêu lửa mạnh thêm 20%, chiêu băng yếu đi 15%.',
+  'weather.today': 'Thời tiết: {name}. {desc}',
+  'weather.show': 'Xem thời tiết: {name}',
 } as const;
 
 export type I18nKey = keyof typeof vi;

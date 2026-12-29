@@ -1,5 +1,5 @@
 import { RARITY_ORDER } from '../../core/equipment';
-import { FEEL_CONFIG, MUSIC_CONFIG, SOUNDS, type SoundId } from '../../data';
+import { FEEL_CONFIG, MUSIC_CONFIG, SOUNDS, type SoundId, WEATHER_CONFIG } from '../../data';
 import { trackFor } from '../../core/music';
 import type { GameSettings, MusicMood, Rarity } from '../../core/types';
 import { EventBus } from '../EventBus';
@@ -67,6 +67,8 @@ export function isRareDrop(rarity: Rarity): boolean {
   return RARITY_ORDER.indexOf(rarity) >= RARITY_ORDER.indexOf(FEEL_CONFIG.rareDropMinRarity);
 }
 
+const WEATHER_SOUNDS = Object.fromEntries(WEATHER_CONFIG.kinds.flatMap(({ id, sound }) => (sound ? [[id, sound]] : [])));
+
 /** Connects game events to sounds. Returns a cleanup callback. */
 export function bindSound(settings: GameSettings): () => void {
   const sound = new SoundSystem();
@@ -75,6 +77,8 @@ export function bindSound(settings: GameSettings): () => void {
   music.setEnabled(settings.music);
   const ambience = new AmbienceSystem(() => sound.context);
   ambience.setEnabled(settings.sound);
+  const sky = new AmbienceSystem(() => sound.context, Math.random, WEATHER_SOUNDS);
+  sky.setEnabled(settings.sound);
 
   let place = 'stage_1';
   let bossId: string | undefined;
@@ -84,6 +88,7 @@ export function bindSound(settings: GameSettings): () => void {
   const setMood = (next: MusicMood | null) => {
     mood = next;
     ambience.setFighting(next === 'fight' || next === 'boss');
+    sky.setFighting(next === 'fight' || next === 'boss');
     tune();
   };
   tune();
@@ -93,6 +98,7 @@ export function bindSound(settings: GameSettings): () => void {
       sound.setEnabled(saveState.settings.sound);
       music.setEnabled(saveState.settings.music);
       ambience.setEnabled(saveState.settings.sound);
+      sky.setEnabled(saveState.settings.sound);
     }),
     EventBus.on('run:stateChanged', ({ runState }) => {
       place = runState.stageId;
@@ -103,6 +109,7 @@ export function bindSound(settings: GameSettings): () => void {
       atHome = open;
       tune();
     }),
+    EventBus.on('weather:changed', ({ weatherId }) => sky.setPlace(weatherId ?? 'none')),
     EventBus.on('game:resetStage', () => setMood('explore')),
     EventBus.on('cinematic:bossIntro', ({ bossId: next }) => {
       bossId = next ?? bossId;
@@ -153,6 +160,7 @@ export function bindSound(settings: GameSettings): () => void {
     document.removeEventListener('visibilitychange', onVisibility);
     music.destroy();
     ambience.destroy();
+    sky.destroy();
     sound.destroy();
   };
 }

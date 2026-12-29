@@ -49,7 +49,41 @@ export type UnitUltimateEffect =
   /** Lightning that jumps from enemy to enemy. */
   | 'storm';
 
+export type ElementId = 'fire' | 'ice' | 'lightning';
+
+/** What the sky does during one run. */
+export interface WeatherDefinition {
+  id: string;
+  weight: number;
+  icon: string;
+  color: string;
+  /** Change of everything an element does. */
+  elementPct?: Partial<Record<ElementId, number>>;
+  /** More enemies reached by lightning. */
+  extraJumps?: number;
+  visionPct?: number;
+  /** Change of how far off camps notice the Commander. */
+  aggroPct?: number;
+  /** An ambush from a thicket does this much more. */
+  ambushPct?: number;
+  squadCritPct?: number;
+  tint?: { color: string; alpha: number };
+  /** Rain or mist drifting over the screen, in points per second. */
+  drops?: { speedX: number; speedY: number; alpha: number };
+  /** Light around the Commander. */
+  lantern?: { radius: number; alpha: number };
+  /** Heard on top of the land. */
+  sound?: PlaceAmbience;
+}
+
+export interface WeatherConfig {
+  /** The first one is what a new player gets. */
+  kinds: WeatherDefinition[];
+}
+
 export interface UnitUltimateConfig {
+  /** What the weather acts on. */
+  element?: ElementId;
   id: string;
   nameKey: string;
   descriptionKey: string;
@@ -433,6 +467,7 @@ export interface PathConfig {
 }
 
 export interface ActiveSkillDefinition {
+  element?: ElementId;
   id: string;
   nameKey: string;
   descriptionKey: string;

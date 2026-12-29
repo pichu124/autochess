@@ -27,6 +27,7 @@ export class AmbienceSystem {
   constructor(
     private readonly getAudio: () => AudioContext | null,
     private readonly rng: () => number = Math.random,
+    private readonly places: Readonly<Record<string, PlaceAmbience>> = AMBIENCE_CONFIG.places,
   ) {
     this.timer = setInterval(() => this.tick(), TICK_MS);
   }
@@ -75,7 +76,7 @@ export class AmbienceSystem {
 
   private tick(): void {
     const audio = this.getAudio();
-    const place = this.placeId && AMBIENCE_CONFIG.places[this.placeId];
+    const place = this.placeId && this.places[this.placeId];
     if (!audio || audio.state !== 'running' || !this.enabled || !place) return;
     this.around ??= this.arrive(audio, place);
     const { around } = this;

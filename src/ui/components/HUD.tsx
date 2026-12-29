@@ -29,6 +29,7 @@ import {
 import { EventBus } from '../../game/EventBus';
 import { useGameStore } from '../store/useGameStore';
 import { TutorialHint } from './TutorialHint';
+import { WeatherChip, WeatherNote } from './WeatherChip';
 import { RelicIcon } from './RelicModal';
 import { ShareModal } from './ShareModal';
 import { SiegePanel } from './SiegePanel';
@@ -166,6 +167,7 @@ export function HUD(): React.ReactElement {
               <span className="shrink-0 rounded bg-amber-400/20 px-1.5 py-0.5 text-[10px] font-semibold text-amber-300">
                 {t('hud.level', { level: runLevel })}
               </span>
+              <WeatherChip />
               {tower && (
                 <span
                   id="tower-floor"
@@ -240,6 +242,7 @@ export function HUD(): React.ReactElement {
           />
         </div>
 
+        <WeatherNote />
         {(runState?.relics.length ?? 0) > 0 && (
           <button
             type="button"
