@@ -2453,8 +2453,10 @@ export class ExploreCombatScene extends Phaser.Scene {
         EventBus.emit('world:toast', { text: t('lava.touch'), tone: 'warning' });
       }
     }
-    const people = isFight ? [...combat.fighters, ...combat.getAliveEnemies()] : this.squad;
+    const people = isFight ? [...combat.fighters, ...combat.getAliveEnemies()] : [];
     for (const who of [commander, ...people]) who.container.copyPosition(keepAbove(y - LAVA_FEET, who, step));
+    // Whoever follows the Commander is put back in line every frame, so half a step would never do.
+    if (!isFight) for (const unit of this.squad) unit.container.copyPosition(keepAbove(y - LAVA_FEET, unit, Infinity));
 
     this.takeByLava(y);
     this.lava.update(dtSec, y);
