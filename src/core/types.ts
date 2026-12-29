@@ -495,7 +495,35 @@ export type CommanderSkillEffect =
   /** Enemies around the nearest one suffer more from every blow; power is how much, in percent. */
   | 'curse'
   /** Fills a share of every unit's mana. */
-  | 'blood_pact';
+  | 'blood_pact'
+  /** Notes fly out one after the other, at the nearest enemies in turn. */
+  | 'note_volley'
+  /** Heals the squad and fills some mana. */
+  | 'encore';
+
+/** How well a skill was timed. */
+export type BeatVerdict = 'perfect' | 'good' | 'off';
+
+export interface RhythmConfig {
+  minPulseSec: number;
+  /** Largest distance from the beat. */
+  perfectSec: number;
+  goodSec: number;
+  /** Tempo when no music has been played yet. */
+  restBpm: number;
+  maxCombo: number;
+  /** The song dies away this long after the last skill on the beat. */
+  holdSec: number;
+  damagePctPerCombo: number;
+  hastePctPerCombo: number;
+  /** Added to the skill itself. */
+  powerPct: Record<BeatVerdict, number>;
+}
+
+export interface SongState {
+  combo: number;
+  quietSec: number;
+}
 
 export interface CommanderDefinition {
   cloth: ClothColor;
@@ -507,6 +535,8 @@ export interface CommanderDefinition {
   /** Campaign stage that has to be cleared first. */
   unlockStage: number;
   skills: string[];
+  /** Skills pressed on the beat of the music do more. */
+  rhythm?: boolean;
   /** For the whole squad, all run long. */
   modifiers?: StatModifier;
   effects?: Partial<RunEffects>;
@@ -578,6 +608,8 @@ export interface ActiveSkillDefinition {
   sfx?: string;
   summonId?: string;
   count?: number;
+  /** For `encore`. */
+  manaPct?: number;
   /** Width of a lance. */
   width?: number;
   /** Enemies this close to a shielded unit freeze for `durationSec`. */

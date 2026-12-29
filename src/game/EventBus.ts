@@ -1,4 +1,5 @@
 import type {
+  BeatVerdict,
   Duel,
   SquadMatch,
   HuntPlace,
@@ -78,6 +79,8 @@ export interface GameEvents {
   'scout:requested': undefined;
   'scout:opened': { report: ScoutReport };
   /** Something a daily quest may count. */
+  /** `verdict` is left out when the song just died away. */
+  'song:changed': { combo: number; verdict?: BeatVerdict };
   'foe:defeated': { archetypeId: string };
   'quest:progress': { metric: QuestMetric };
   /** The camera is showing a boss (its name), or is done (null). */

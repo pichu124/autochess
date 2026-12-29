@@ -1868,6 +1868,42 @@
         "weight": 14
       },
       {
+        "id": "draft_skill_note_volley",
+        "kind": "skill_upgrade",
+        "nameKey": "draft.skill_note_volley.name",
+        "descriptionKey": "draft.skill_note_volley.desc",
+        "skillId": "note_volley",
+        "maxPicks": 4,
+        "weight": 14
+      },
+      {
+        "id": "draft_skill_brisk_song",
+        "kind": "skill_upgrade",
+        "nameKey": "draft.skill_brisk_song.name",
+        "descriptionKey": "draft.skill_brisk_song.desc",
+        "skillId": "brisk_song",
+        "maxPicks": 4,
+        "weight": 14
+      },
+      {
+        "id": "draft_skill_lullaby",
+        "kind": "skill_upgrade",
+        "nameKey": "draft.skill_lullaby.name",
+        "descriptionKey": "draft.skill_lullaby.desc",
+        "skillId": "lullaby",
+        "maxPicks": 4,
+        "weight": 14
+      },
+      {
+        "id": "draft_skill_encore",
+        "kind": "skill_upgrade",
+        "nameKey": "draft.skill_encore.name",
+        "descriptionKey": "draft.skill_encore.desc",
+        "skillId": "encore",
+        "maxPicks": 4,
+        "weight": 14
+      },
+      {
         "id": "draft_fx_more_risen",
         "kind": "run_effect",
         "nameKey": "draft.fx_more_risen.name",
@@ -2033,7 +2069,11 @@
       {"id": "draft_twist_raise_dead", "kind": "skill_twist", "nameKey": "draft.twist_raise_dead.name", "descriptionKey": "draft.twist_raise_dead.desc", "skillId": "raise_dead", "twist": {"after": [{"kind": "blast", "at": "target", "pct": 80, "radius": 140}]}, "maxPicks": 1, "weight": 9},
       {"id": "draft_twist_soul_drain", "kind": "skill_twist", "nameKey": "draft.twist_soul_drain.name", "descriptionKey": "draft.twist_soul_drain.desc", "skillId": "soul_drain", "twist": {"powerPct": -15, "echo": {"times": 1, "powerPct": 80, "delaySec": 0.35}}, "maxPicks": 1, "weight": 9},
       {"id": "draft_twist_dark_curse", "kind": "skill_twist", "nameKey": "draft.twist_dark_curse.name", "descriptionKey": "draft.twist_dark_curse.desc", "skillId": "dark_curse", "twist": {"after": [{"kind": "burn", "at": "target", "flat": 75, "radius": 150, "sec": 5}]}, "maxPicks": 1, "weight": 9},
-      {"id": "draft_twist_blood_pact", "kind": "skill_twist", "nameKey": "draft.twist_blood_pact.name", "descriptionKey": "draft.twist_blood_pact.desc", "skillId": "blood_pact", "twist": {"after": [{"kind": "shield", "flat": 190}]}, "maxPicks": 1, "weight": 9}
+      {"id": "draft_twist_blood_pact", "kind": "skill_twist", "nameKey": "draft.twist_blood_pact.name", "descriptionKey": "draft.twist_blood_pact.desc", "skillId": "blood_pact", "twist": {"after": [{"kind": "shield", "flat": 190}]}, "maxPicks": 1, "weight": 9},
+      {"id": "draft_twist_note_volley", "kind": "skill_twist", "nameKey": "draft.twist_note_volley.name", "descriptionKey": "draft.twist_note_volley.desc", "skillId": "note_volley", "twist": {"powerPct": -15, "count": 3}, "maxPicks": 1, "weight": 9},
+      {"id": "draft_twist_brisk_song", "kind": "skill_twist", "nameKey": "draft.twist_brisk_song.name", "descriptionKey": "draft.twist_brisk_song.desc", "skillId": "brisk_song", "twist": {"after": [{"kind": "shield", "flat": 170}]}, "maxPicks": 1, "weight": 9},
+      {"id": "draft_twist_lullaby", "kind": "skill_twist", "nameKey": "draft.twist_lullaby.name", "descriptionKey": "draft.twist_lullaby.desc", "skillId": "lullaby", "twist": {"after": [{"kind": "heal", "flat": 130}]}, "maxPicks": 1, "weight": 9},
+      {"id": "draft_twist_encore", "kind": "skill_twist", "nameKey": "draft.twist_encore.name", "descriptionKey": "draft.twist_encore.desc", "skillId": "encore", "twist": {"after": [{"kind": "blast", "at": "target", "pct": 130, "radius": 150}]}, "maxPicks": 1, "weight": 9}
     ]
   },
   "idleConfig": {

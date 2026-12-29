@@ -19,6 +19,10 @@
     "raise_dead": {"kind": "summon", "telegraphSec": 0.9, "archetypeId": "mirror_guard", "count": 1, "maxAlive": 2},
     "soul_drain": {"kind": "mend", "telegraphSec": 1.6, "healPct": 4},
     "dark_curse": {"kind": "chase", "telegraphSec": 0.95, "count": 3, "gapSec": 0.6, "radius": 82, "damageMult": 1.1},
-    "blood_pact": {"kind": "row_strike", "telegraphSec": 1.25, "damageMult": 1.4}
+    "blood_pact": {"kind": "row_strike", "telegraphSec": 1.25, "damageMult": 1.4},
+    "note_volley": {"kind": "bullet_ring", "telegraphSec": 1.0, "bullets": 10, "waves": 2, "waveGapSec": 0.6, "speed": 165, "range": 500, "bulletRadius": 9, "damageMult": 0.5},
+    "brisk_song": {"kind": "chase", "telegraphSec": 0.95, "count": 3, "gapSec": 0.6, "radius": 82, "damageMult": 1.1},
+    "lullaby": {"kind": "refuge", "telegraphSec": 2.6, "radius": 80, "distance": 170, "damageMult": 1.5},
+    "encore": {"kind": "mend", "telegraphSec": 1.6, "healPct": 4}
   }
 }

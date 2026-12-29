@@ -50,6 +50,18 @@
         { "twists": { "blood_pact": { "hpCostPct": 60, "powerPct": 40, "after": [{ "kind": "shield", "flat": 160 }] } } },
         { "twists": { "soul_drain": { "echo": { "times": 1, "powerPct": 70, "delaySec": 0.4 } } } }
       ] }
+    ],
+    "bard": [
+      { "id": "virtuoso", "steps": [
+        { "twists": { "note_volley": { "count": 2 } } },
+        { "twists": { "note_volley": { "cooldownPct": -25 } } },
+        { "twists": { "note_volley": { "echo": { "times": 1, "powerPct": 45, "delaySec": 0.6 } } } }
+      ] },
+      { "id": "choirmaster", "steps": [
+        { "twists": { "brisk_song": { "cooldownPct": -20 } } },
+        { "twists": { "encore": { "powerPct": 40, "after": [{ "kind": "shield", "flat": 150 }] } } },
+        { "twists": { "lullaby": { "after": [{ "kind": "mana", "flat": 15 }] }, "encore": { "cooldownPct": -20 } } }
+      ] }
     ]
   }
 }

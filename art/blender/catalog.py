@@ -12,6 +12,7 @@ import brood
 import pets
 import recruits
 import scenery
+import bard
 import mirror
 import sea
 import sky
@@ -41,6 +42,7 @@ CHARACTERS = {
         "scale": 0.96,
         "order": ["cloak", "legB", "legF", "armF.shoulder", "body", "head", "armB", "armF"],
     },
+    "commander_bard": {"model": bard.bard, "scale": 0.84, "order": ["cloak", "armB", "legB", "legF", "body", "head", "armF", "orb"]},
     "commander_shadow": {
         "model": lords.shadow_lord,
         "scale": 0.95,
@@ -257,6 +259,7 @@ CHARACTERS = {
 PICTURES = {
     **effects.PICTURES,
     **lords.PICTURES,
+    **bard.PICTURES,
     **trinkets.PICTURES,
     **tales.PICTURES,
     **abyss.PROPS,

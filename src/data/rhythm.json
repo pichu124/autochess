@@ -1,0 +1,11 @@
+{
+  "minPulseSec": 0.7,
+  "perfectSec": 0.075,
+  "goodSec": 0.16,
+  "restBpm": 84,
+  "maxCombo": 5,
+  "holdSec": 9,
+  "damagePctPerCombo": 5,
+  "hastePctPerCombo": 4,
+  "powerPct": { "perfect": 30, "good": 15, "off": 0 }
+}

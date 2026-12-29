@@ -19,6 +19,13 @@
     },
     "kill": { "throttleMs": 60, "layers": [{ "wave": "triangle", "from": 420, "to": 90, "durationSec": 0.16, "gain": 0.16 }] },
     "unitDown": { "throttleMs": 150, "layers": [{ "wave": "sawtooth", "from": 300, "to": 80, "durationSec": 0.3, "gain": 0.1 }] },
+    "onBeat": {
+      "throttleMs": 100,
+      "layers": [
+        { "wave": "sine", "from": 1047, "to": 1047, "durationSec": 0.16, "gain": 0.1 },
+        { "wave": "sine", "from": 1568, "to": 1568, "durationSec": 0.28, "gain": 0.08, "delaySec": 0.05 }
+      ]
+    },
     "hurt": {
       "throttleMs": 120,
       "layers": [

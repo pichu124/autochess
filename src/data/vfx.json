@@ -68,6 +68,10 @@
     "raise_dead": {"color": "#6dffb0", "glow": "#eafff4", "particles": 16},
     "soul_drain": {"color": "#a855f7", "glow": "#f0dcff", "particles": 16, "style": "implosion"},
     "dark_curse": {"color": "#8b3fd6", "glow": "#ff5c8a", "particles": 14, "style": "shadow_blades"},
-    "blood_pact": {"color": "#e11d48", "glow": "#ffd5df", "particles": 14}
+    "blood_pact": {"color": "#e11d48", "glow": "#ffd5df", "particles": 14},
+    "note_volley": {"color": "#ff6fbe", "glow": "#fff0b8", "particles": 14},
+    "brisk_song": {"color": "#ffc93c", "glow": "#fff6cf", "particles": 20},
+    "lullaby": {"color": "#8fb3ff", "glow": "#fff3b0", "particles": 16, "style": "eclipse"},
+    "encore": {"color": "#ffd24a", "glow": "#ff9ad5", "particles": 24}
   }
 }

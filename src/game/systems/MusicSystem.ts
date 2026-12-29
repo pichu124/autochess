@@ -1,6 +1,7 @@
 import { STEPS_PER_BAR, barNotes } from '../../core/music';
 import type { DrumSound, MusicNote, MusicTone, MusicTrack } from '../../core/types';
 import { MUSIC_CONFIG } from '../../data';
+import { beatClock } from '../beat';
 
 const TICK_MS = 100;
 /** Notes are handed to the browser this far ahead, so a busy frame cannot make the beat stumble. */
@@ -82,10 +83,12 @@ export class MusicSystem {
   private schedule(audio: AudioContext, playing: PlayingTrack): void {
     const stepSec = 60 / playing.track.bpm / 4;
     const until = audio.currentTime + LOOKAHEAD_SEC;
+    const lateSec = audio.outputLatency || audio.baseLatency || 0;
     // The app slept: pick the tune up from here rather than rushing through what was missed.
     if (playing.barStart + playing.step * stepSec < audio.currentTime) {
       playing.barStart = audio.currentTime + START_DELAY_SEC - playing.step * stepSec;
     }
+    beatClock.sync(playing.track.bpm, performance.now() / 1000 + playing.barStart - audio.currentTime + lateSec);
     for (;;) {
       const at = playing.barStart + playing.step * stepSec;
       if (at >= until) return;

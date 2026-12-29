@@ -61,6 +61,8 @@ import { NO_RELIC_RULES, applyRelicStats, collectRelicRules, damageTakenMult, ro
 import { countSpawns, fightPower, rateFight } from '../../core/scout';
 import { advanceSecret, secretSpot } from '../../core/secrets';
 import { bondModifiers, lookOf } from '../../core/bonds';
+import { advanceSong, songBonus, startSong, tickSong } from '../../core/rhythm';
+import { beatClock } from '../beat';
 import { freeCells, pickReflected } from '../../core/mirror';
 import { decodeArmy, foeArchetype, rosterOf } from '../../core/army';
 import { carriedRun, continueRun, journeyFor, journeyOf, journeyRule } from '../../core/journey';
@@ -89,6 +91,7 @@ import type {
   CommanderSkillEffect,
   EnemyArchetype,
   PathStep,
+  BeatVerdict,
   CampDefinition,
   CampEnemySpawn,
   ChallengeRule,
@@ -169,6 +172,7 @@ import {
   PATH_CONFIG,
   TACTICS_CONFIG,
   MIRROR_CONFIG,
+  RHYTHM_CONFIG,
   MUTATION_CONFIG,
   WEATHER_CONFIG,
   MUTATION_MAP,
@@ -402,6 +406,7 @@ export class ExploreCombatScene extends Phaser.Scene {
   private skillCooldowns: Record<string, number> = {};
   private hasteRemainingSec = 0;
   private hastePct = 0;
+  private song = startSong();
   private vortexRemainingSec = 0;
   private vortexTickAccum = 0;
   private vortexDamage = 0;
@@ -520,6 +525,8 @@ export class ExploreCombatScene extends Phaser.Scene {
     this.unsubscribers = [];
     this.skillCooldowns = {};
     this.hasteRemainingSec = 0;
+    this.song = startSong();
+    EventBus.emit('song:changed', { combo: 0 });
     this.hastePct = 0;
     this.vortexRemainingSec = 0;
     this.vortexTickAccum = 0;
@@ -603,6 +610,7 @@ export class ExploreCombatScene extends Phaser.Scene {
       damageTakenMult: () => damageTakenMult(this.relicRules, this.runState.gold, RELIC_CONFIG),
       getGust: () => this.gust,
       onBlast: (x, y, radius, rawDamage, color) => this.blast(x, y, radius, rawDamage, color),
+      songDamagePct: () => songBonus(this.song, RHYTHM_CONFIG).damagePct,
       commanderSkills: () => this.leader.skills,
       spawnMinion: (archetypeId, x, y) => this.spawnMinion(archetypeId, x, y),
       onEnemyKilled: (enemy) => this.handleEnemyKilled(enemy),
@@ -2202,7 +2210,7 @@ export class ExploreCombatScene extends Phaser.Scene {
     if (!this.combat.isActive && !this.isDuelGround && nextToEvolve(this.runState.roster, EVOLUTIONS)) this.openNextDraft();
     if (this.combat.isActive) {
       this.fightSec += dtSec;
-      this.combat.update(dtSec, this.commander, this.hasteRemainingSec > 0 ? this.hastePct : 0);
+      this.combat.update(dtSec, this.commander, (this.hasteRemainingSec > 0 ? this.hastePct : 0) + songBonus(this.song, RHYTHM_CONFIG).hastePct);
     } else {
       for (const unit of this.squad) {
         unit.updateFollow(
@@ -3018,7 +3026,7 @@ export class ExploreCombatScene extends Phaser.Scene {
     const level = this.runState.skillLevels[skillId] ?? 1;
     const { bloodPowerPct } = this.runEffects;
     const blood = GENTLE_EFFECTS.has(skill.effect) ? 0 : bloodPowerPct * (1 - this.commander.hp / this.commander.maxHp);
-    const power = computeCommanderSkillPower(skill, level, this.computeCommanderStats(), COMMANDER_BASE_STATS) * (1 + blood / 100) * elementMult(this.weather, skill.element);
+    const power = computeCommanderSkillPower(skill, level, this.computeCommanderStats(), COMMANDER_BASE_STATS) * (1 + blood / 100) * elementMult(this.weather, skill.element) * this.playOnBeat();
     this.skillCooldowns[skillId] = this.cooldownOf(skill);
     this.commander.playCommand();
     EventBus.emit('quest:progress', { metric: 'skillsCast' });
@@ -3031,6 +3039,24 @@ export class ExploreCombatScene extends Phaser.Scene {
     this.castEffect(skill, power);
     this.spells.addTwists(skill, power);
     this.emitSkillCooldowns();
+  }
+
+  /** What the timing of a skill makes of its power. Only a minstrel plays for more. */
+  private playOnBeat(): number {
+    if (!this.leader.rhythm) return 1;
+    const verdict = this.judgePress();
+    this.song = advanceSong(this.song, verdict, RHYTHM_CONFIG);
+    EventBus.emit('song:changed', { combo: this.song.combo, verdict });
+    if (verdict !== 'off') {
+      EventBus.emit('sfx:play', { id: 'onBeat' });
+      const color = hexColor(this.leader.color);
+      for (const { x, y } of [this.commander, ...this.squad.filter((unit) => unit.alive)]) this.vfx.ring(x, y, verdict === 'perfect' ? 46 : 32, color, 360);
+    }
+    return 1 + RHYTHM_CONFIG.powerPct[verdict] / 100;
+  }
+
+  private judgePress(): BeatVerdict {
+    return beatClock.judge();
   }
 
   private castEffect(skill: ActiveSkillDefinition, power: number): void {
@@ -3053,7 +3079,7 @@ export class ExploreCombatScene extends Phaser.Scene {
       }
     } else if (skill.effect === 'squad_haste') {
       this.hasteRemainingSec = skill.durationSec;
-      this.hastePct = power;
+      this.hastePct = Math.round(power);
       if (look) {
         const allies = this.squad.filter((unit) => unit.alive);
         this.vfx.warCry(this.commander.x, this.commander.y, VFX_CONFIG.warCryRadius, look, skill.iconKey, allies);
@@ -3122,6 +3148,10 @@ export class ExploreCombatScene extends Phaser.Scene {
     }
 
     let buffDirty = false;
+    const { combo } = this.song;
+    this.song = tickSong(this.song, dtSec, RHYTHM_CONFIG);
+    if (this.song.combo !== combo) EventBus.emit('song:changed', { combo: this.song.combo });
+
     if (this.hasteRemainingSec > 0) {
       this.hasteRemainingSec = Math.max(0, this.hasteRemainingSec - dtSec);
       buffDirty = true;

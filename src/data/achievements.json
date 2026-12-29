@@ -5,7 +5,7 @@
     { "id": "campaign", "metric": "highestStageCleared", "target": 7, "rewardGold": 150, "outfitId": "gold" },
     { "id": "flawless", "metric": "flawlessBosses", "target": 1, "rewardGold": 80, "outfitId": "royal" },
     { "id": "small_squad", "metric": "smallSquadBosses", "target": 1, "rewardGold": 120, "outfitId": "night" },
-    { "id": "all_commanders", "metric": "commandersWon", "target": 4, "rewardGold": 150, "outfitId": "snow" },
+    { "id": "all_commanders", "metric": "commandersWon", "target": 5, "rewardGold": 150, "outfitId": "snow" },
     { "id": "tower_10", "metric": "towerBest", "target": 10, "rewardGold": 100, "outfitId": "jade" },
     { "id": "tower_25", "metric": "towerBest", "target": 25, "rewardGold": 300 },
     { "id": "challenger", "metric": "challengesWon", "target": 5, "rewardGold": 200, "outfitId": "rose" },

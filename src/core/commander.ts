@@ -8,7 +8,7 @@ import type {
   StatModifier,
 } from './types';
 
-export const GENTLE_EFFECTS: ReadonlySet<CommanderSkillEffect> = new Set(['aoe_heal', 'heal_zone', 'squad_shield', 'curse', 'blood_pact']);
+export const GENTLE_EFFECTS: ReadonlySet<CommanderSkillEffect> = new Set(['aoe_heal', 'heal_zone', 'squad_shield', 'curse', 'blood_pact', 'encore']);
 
 export function computeCommanderEffectiveStats(
   base: CommanderBaseStats,

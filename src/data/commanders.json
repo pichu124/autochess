@@ -37,5 +37,15 @@
     "skills": ["raise_dead", "soul_drain", "dark_curse", "blood_pact"],
     "modifiers": { "hpPct": 12, "atkPct": 10 },
     "effects": { "corpseBlastPct": 6 }
+  },
+  {
+    "id": "bard",
+    "textureKey": "commander_bard",
+    "color": "#f472b6",
+    "cloth": { "hue": 326, "range": 20 },
+    "unlockStage": 4,
+    "skills": ["note_volley", "brisk_song", "lullaby", "encore"],
+    "rhythm": true,
+    "modifiers": { "hpPct": 8, "attackSpeedPct": 6 }
   }
 ]

@@ -1,4 +1,5 @@
 import { duelRecord } from '../../core/duel';
+import { BeatBar } from './BeatBar';
 import { inviteToDuel, inviteToMatch } from '../duelInvite';
 import { quickStage } from '../../core/quickRun';
 import { isFeatureOpen, nextNewFeature } from '../../core/features';
@@ -467,6 +468,7 @@ export function HUD(): React.ReactElement {
             />
           </div>
 
+          {commanderOf(commanderId, COMMANDERS).rhythm && <BeatBar />}
           <div className="grid grid-cols-4 gap-1.5" style={{ direction: lefty ? 'rtl' : 'ltr' }}>
             {skills.map((skill, idx) => {
               const cd = skillCooldowns[skill.id];

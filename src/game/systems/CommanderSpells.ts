@@ -9,6 +9,7 @@ import type { AutoChessCombatSystem } from './AutoChessCombatSystem';
 import { type VfxSystem, hexColor } from './VfxSystem';
 
 const SPRING_TICK_SEC = 0.5;
+const NOTE_GAP_SEC = 0.11;
 
 interface HealSpring {
   x: number;
@@ -51,6 +52,7 @@ export interface SpellHost {
 export class CommanderSpells {
   private springs: HealSpring[] = [];
   private echoes: Echo[] = [];
+  private notes: Array<{ skill: ActiveSkillDefinition; power: number; turn: number; inSec: number }> = [];
 
   constructor(private readonly host: SpellHost) {}
 
@@ -86,6 +88,12 @@ export class CommanderSpells {
         break;
       case 'blood_pact':
         this.pact(skill, power);
+        break;
+      case 'note_volley':
+        for (let turn = 0; turn < (skill.count ?? 1); turn += 1) this.notes.push({ skill, power, turn, inSec: turn * NOTE_GAP_SEC });
+        break;
+      case 'encore':
+        this.encore(skill, power);
         break;
       default:
         return false;
@@ -143,6 +151,9 @@ export class CommanderSpells {
   }
 
   update(dtSec: number): void {
+    const flying = this.notes.filter((note) => (note.inSec -= dtSec) <= 0);
+    this.notes = this.notes.filter((note) => note.inSec > 0);
+    for (const note of flying) this.playNote(note);
     const due = this.echoes.filter((echo) => (echo.inSec -= dtSec) <= 0);
     this.echoes = this.echoes.filter((echo) => echo.inSec > 0);
     for (const { skill, power, pick } of due) this.host.recast(skill, power, pick);
@@ -217,6 +228,27 @@ export class CommanderSpells {
       unit.gainMana((unit.maxMana * power) / 100);
       if (look) vfx.soulStream(commander, unit, look);
     }
+  }
+
+  /** Every note picks the next of the nearest enemies, and starts over when there are no more. */
+  private playNote({ skill, power, turn }: { skill: ActiveSkillDefinition; power: number; turn: number }): void {
+    const from = this.host.commander();
+    const near = this.host.enemies().sort((a, b) => Math.hypot(a.x - from.x, a.y - from.y) - Math.hypot(b.x - from.x, b.y - from.y));
+    const target = near[turn % Math.min(near.length, 3)];
+    if (!target) return;
+    const look = VFX_CONFIG.skills[skill.id];
+    if (look) this.host.vfx.soulStream(from, target, turn % 2 ? { color: look.glow, glow: look.color } : look);
+    this.host.vfx.ring(target.x, target.y, 30, hexColor(skill.color), 260);
+    this.hit(target, power);
+  }
+
+  private encore(skill: ActiveSkillDefinition, power: number): void {
+    const { vfx, combat } = this.host;
+    const commander = this.host.commander();
+    const look = VFX_CONFIG.skills[skill.id];
+    for (const who of [commander, ...this.allies]) combat.creditCommander('healed', who.heal(power));
+    for (const unit of this.allies) unit.gainMana((unit.maxMana * (skill.manaPct ?? 0)) / 100);
+    if (look) vfx.healWave(commander.x, commander.y, 220, look, [commander, ...this.allies]);
   }
 
   private nova(skill: ActiveSkillDefinition, power: number): void {

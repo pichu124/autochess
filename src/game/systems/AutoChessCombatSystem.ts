@@ -107,6 +107,8 @@ export interface CombatCallbacks {
   addLavaPool: (x: number, y: number, radius: number, seconds: number) => void;
   /** Explosion that hurts every enemy in range. */
   onBlast: (x: number, y: number, radius: number, rawDamage: number, color: number) => void;
+  /** What a song adds to every blow of the squad. */
+  songDamagePct: () => number;
   /** What the Commander can do, for a boss that does the same. */
   commanderSkills: () => readonly string[];
   spawnMinion: (archetypeId: string, x: number, y: number) => Enemy | null;
@@ -621,6 +623,7 @@ export class AutoChessCombatSystem {
   private hurtEnemy(enemy: Enemy, damage: number, isCrit: boolean, by: AutoUnit, from?: { x: number; y: number }): boolean {
     let dealt =
       damage *
+      (1 + this.callbacks.songDamagePct() / 100) *
       damageDealtMult(this.callbacks.getRelicRules(), {
         hpShare: by.hp / Math.max(1, by.maxHp),
         fallen: this.squad.filter((unit) => !unit.alive).length,
