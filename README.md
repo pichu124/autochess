@@ -98,10 +98,7 @@ APK debug chỉ để chơi thử. Để đưa lên Google Play cần tạo khó
 
 ## Lưu trên mạng và bảng xếp hạng
 
-Hai phần này đang ẩn vì chưa có máy chủ. Để bật:
-
-1. Chạy `server/autochess.sql` trên một dự án Supabase (chạy lại nhiều lần cũng được).
-2. Điền địa chỉ dự án và khóa công khai (publishable key) vào `src/data/cloud.json`, rồi build lại.
+Hai phần này chạy trên một dự án Supabase. Địa chỉ và khóa công khai nằm trong `src/data/cloud.json`; để trống địa chỉ thì cả hai tự ẩn. Muốn dùng dự án khác: chạy `server/autochess.sql` ở đó rồi đổi hai giá trị này.
 
 Người chơi không cần tài khoản: mỗi bản lưu gắn với một mã 16 ký tự do máy tạo ra, máy chủ chỉ giữ dấu vân tay của mã. Điểm do máy người chơi gửi lên, máy chủ chỉ kiểm tra ngày và khoảng điểm hợp lệ, nên không chống được người cố tình gian lận.
 
