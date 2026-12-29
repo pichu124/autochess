@@ -9,6 +9,7 @@
     "stage_5": {"explore": "explore_sky", "fight": "fight_sky"},
     "stage_6": {"explore": "explore_sea", "fight": "fight_sea"},
     "stage_7": {"explore": "explore_mirror", "fight": "fight_mirror"},
+    "stage_8": {"explore": "explore_volcano", "fight": "fight_volcano"},
     "tower": {"explore": "explore_tower", "fight": "fight_tower"},
     "arena": {"explore": "explore_tower", "fight": "fight_tower"},
     "hunt": {"explore": "explore_tower", "fight": "fight_tower"}
@@ -451,6 +452,70 @@
         "A4/2 Bb4/2 A4/4 D4/8", "E4/4 G4/4 C5/8", "Bb4/2 F4/2 D4/4 F4/8", "E4/8 C#4/8"
       ] },
       "drums": [{"kind": "kick", "pattern": "X..x..X.X..x..X."}, {"kind": "tom", "pattern": "x.....x.x.....xx"}, {"kind": "snare", "pattern": "....X.......X..x"}, {"kind": "gong", "pattern": "X..............."}]
+    },
+    "explore_volcano": {
+      "bpm": 84, "gain": 0.6,
+      "chords": ["Dm", "Dm", "Bb", "C", "Dm", "Gm", "A", "A"],
+      "voices": [
+        {"sound": "pad", "octave": 3, "pattern": "+---------------"},
+        {"sound": "bass", "octave": 2, "pattern": "0---0---0-----2-"},
+        {"sound": "glass", "octave": 4, "pattern": "0...2...3...2..."}
+      ],
+      "melody": { "sound": "horn", "bars": [
+        "D4/6 F4/2 A4/8", "A4/6 F4/2 D4/8", "F4/8 D4/8", "E4/12 -/4",
+        "", "", "", "",
+        "A4/6 G4/2 F4/8", "F4/4 A4/4 D5/8", "Bb4/6 A4/2 F4/8", "E4/12 -/4",
+        "D4/4 F4/4 A4/8", "D5/8 Bb4/8", "C#5/6 B4/2 A4/8", "E4/8 A4/8"
+      ] },
+      "drums": [{"kind": "tom", "pattern": "x.....x.x......."}, {"kind": "kick", "pattern": "X..............."}]
+    },
+    "fight_volcano": {
+      "bpm": 138, "gain": 1,
+      "chords": ["Dm", "Dm", "Bb", "C", "Dm", "F", "Gm", "A"],
+      "voices": [
+        {"sound": "drive", "octave": 2, "pattern": "0.00..0.0.00..2."},
+        {"sound": "stab", "octave": 4, "pattern": "+...+..+....+..."},
+        {"sound": "choir", "octave": 3, "pattern": "+-------+-------"}
+      ],
+      "melody": { "sound": "horn", "bars": [
+        "D4/4 F4/4 A4/8", "D5/6 A4/6 F4/4", "Bb4/6 F4/6 D4/4", "C5/4 G4/4 E4/8",
+        "A4/4 D5/4 F5/8", "C5/4 A4/4 F4/8", "G4/4 Bb4/4 D5/8", "C#5/8 E5/8",
+        "", "", "", "",
+        "F5/6 D5/6 A4/4", "C5/6 F5/6 C5/4", "Bb4/2 D5/2 G5/4 D5/8", "E5/4 C#5/4 A4/8"
+      ] },
+      "drums": [{"kind": "kick", "pattern": "X..x..X.X..x..X."}, {"kind": "tom", "pattern": "..x...x...x...xx"}, {"kind": "snare", "pattern": "....X.......X..."}]
+    },
+    "boss_ancient_dragon": {
+      "bpm": 144, "gain": 1,
+      "chords": ["Cm", "Cm", "Ab", "G", "Cm", "Eb", "Fm", "G"],
+      "voices": [
+        {"sound": "drive", "octave": 2, "pattern": "0.0.00.00.0.00.2"},
+        {"sound": "choir", "octave": 3, "pattern": "+---------------"},
+        {"sound": "stab", "octave": 3, "pattern": "+.....+...+....."}
+      ],
+      "melody": { "sound": "horn", "bars": [
+        "C4/6 Eb4/2 G4/8", "C5/8 Bb4/4 G4/4", "Ab4/6 Eb4/6 C4/4", "B4/8 G4/8",
+        "Eb5/6 D5/2 C5/8", "Bb4/4 G4/4 Eb4/8", "F4/4 Ab4/4 C5/8", "D5/8 B4/8",
+        "", "", "", "",
+        "G5/6 Eb5/6 C5/4", "Bb4/4 Eb5/4 G5/8", "F5/6 C5/6 Ab4/4", "G4/4 B4/4 D5/8"
+      ] },
+      "drums": [{"kind": "kick", "pattern": "X..x..X.X..x..X."}, {"kind": "tom", "pattern": "x.x...x.x.x...xx"}, {"kind": "snare", "pattern": "....X.......X..x"}, {"kind": "gong", "pattern": "X..............."}]
+    },
+    "boss_spring_turtle": {
+      "bpm": 150, "gain": 1,
+      "chords": ["F", "Dm", "Bb", "C", "F", "Am", "Bb", "C"],
+      "voices": [
+        {"sound": "bass", "octave": 2, "pattern": "0..0..2.0..0..2."},
+        {"sound": "stab", "octave": 4, "pattern": "..+...+...+...+."},
+        {"sound": "glass", "octave": 4, "pattern": "0..2..3..2..0..."}
+      ],
+      "melody": { "sound": "flute", "bars": [
+        "F4/6 A4/2 C5/8", "D5/6 A4/2 F4/8", "Bb4/4 D5/4 F5/8", "E5/8 C5/8",
+        "A4/4 C5/4 F5/8", "E5/6 C5/2 A4/8", "D5/4 Bb4/4 F4/8", "G4/8 C5/8",
+        "", "", "", "",
+        "C5/2 D5/2 F5/4 A5/8", "A5/4 E5/4 C5/8", "D5/6 F5/2 Bb4/8", "C5/16"
+      ] },
+      "drums": [{"kind": "kick", "pattern": "X.....x.X......."}, {"kind": "tom", "pattern": "....x.......x.x."}, {"kind": "shaker", "pattern": "x.x.x.x.x.x.x.x."}]
     },
     "explore_mirror": {
       "bpm": 90, "gain": 0.6,

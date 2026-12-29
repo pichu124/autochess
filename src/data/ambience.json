@@ -82,6 +82,14 @@
         {"everySec": [16, 30], "layers": [{"wave": "sine", "from": 440, "to": 415, "durationSec": 1.6, "gain": 0.04, "attackSec": 0.5}, {"wave": "sine", "from": 415, "to": 440, "durationSec": 1.6, "gain": 0.035, "attackSec": 0.5, "delaySec": 1.5}]}
       ]
     },
+    "stage_8": {
+      "bed": {"cutoff": 190, "gain": 0.13, "swaySec": 7},
+      "calls": [
+        {"everySec": [2, 5], "layers": [{"wave": "sine", "from": 95, "to": 190, "durationSec": 0.12, "gain": 0.09}, {"wave": "sine", "from": 80, "to": 170, "durationSec": 0.1, "gain": 0.07, "delaySec": 0.19}]},
+        {"everySec": [9, 18], "layers": [{"wave": "triangle", "from": 48, "to": 36, "durationSec": 2.4, "gain": 0.12, "attackSec": 0.8}]},
+        {"everySec": [14, 26], "layers": [{"wave": "sine", "from": 700, "to": 320, "durationSec": 0.7, "gain": 0.02, "attackSec": 0.15}, {"wave": "sine", "from": 620, "to": 280, "durationSec": 0.8, "gain": 0.016, "attackSec": 0.15, "delaySec": 0.5}]}
+      ]
+    },
     "hunt": {
       "bed": { "cutoff": 700, "gain": 0.09, "swaySec": 3 },
       "calls": [{ "everySec": [6, 13], "layers": [{ "wave": "noise", "from": 220, "to": 60, "durationSec": 1.8, "gain": 0.3, "attackSec": 0.1 }] }]

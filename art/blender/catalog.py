@@ -24,6 +24,7 @@ import squad
 import tales
 import trinkets
 import village
+import volcano
 import warden
 
 UNIT_STARS = (1, 2, 3)
@@ -246,6 +247,15 @@ CHARACTERS = {
     "enemy_glass_sprite": {"model": mirror.glass_sprite, "scale": 0.96, "order": ["wingB", "wingF", "armB", "body", "head", "armF"]},
     "enemy_boss_mirror_queen": {"model": mirror.mirror_queen, "yaw": 14, "scale": 0.72, "order": ["cloak", "armB", "body", "head", "armF"]},
     "enemy_boss_clock_rabbit": {"model": mirror.clock_rabbit, "yaw": 18, "scale": 0.8, "order": ["tail", "armB", "legB", "legF", "body", "head", "armF"]},
+    "enemy_basalt_beetle": {"model": volcano.basalt_beetle, "scale": 0.96, "order": ["legB", "legF", "body", "head"]},
+    "enemy_cinder_bat": {"model": volcano.cinder_bat, "scale": 0.9, "order": ["wingB", "wingF", "tail", "body", "head"]},
+    "enemy_boss_ancient_dragon": {
+        "model": volcano.ancient_dragon,
+        "yaw": 20,
+        "scale": 0.7,
+        "order": ["tail", "wingB", "wingF", "armB", "legB", "legF", "body", "jaw", "head", "armF"],
+    },
+    "enemy_boss_spring_turtle": {"model": volcano.spring_turtle, "yaw": 20, "scale": 0.78, "order": ["tail", "armB", "legB", "legF", "body", "head", "armF"]},
     "enemy_boss_mist_treant": {
         "model": monsters.mist_treant,
         "yaw": 18,
@@ -280,6 +290,9 @@ PICTURES = {
     **season.PROPS,
     **mirror.GROUND,
     **mirror.ITEMS,
+    **volcano.PROPS,
+    **volcano.GROUND,
+    **volcano.ITEMS,
     **story.PICTURES,
     **tactics.PICTURES,
     **village.PICTURES,

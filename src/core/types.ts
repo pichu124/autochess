@@ -967,7 +967,9 @@ export type SecretMetric =
   /** Chests taken from the sea bed. */
   | 'seaChests'
   /** Camps beaten within `withinSec`. */
-  | 'fastCamps';
+  | 'fastCamps'
+  /** Chests taken right at the edge of the lava. */
+  | 'hotChests';
 
 /** A boss the stage only shows to those who do the right thing. */
 export interface SecretDefinition {
@@ -1047,7 +1049,33 @@ export interface TideConfig {
   eventSpots: Array<{ x: number; y: number }>;
 }
 
+/** Lava that climbs up the map behind the player. Distances are in px. */
+export interface LavaConfig {
+  /** How long it sleeps at the start of a run. */
+  waitSec: number;
+  pxPerSec: number;
+  fightPxPerSec: number;
+  /** How far below the starting point it begins. */
+  startBelow: number;
+  /** It never falls farther behind the Commander than this. */
+  maxBehind: number;
+  /** How far below the middle of a fight it stays. */
+  room: number;
+  /** The same, once the boss has woken the mountain. */
+  bossRoom: number;
+  /** Below this much HP the boss of the stage does so. */
+  bossWakesPct: number;
+  bossPxPerSec: number;
+  /** Outside of fights it stops this far below the boss. */
+  stopBelowBoss: number;
+  /** What it costs the Commander to touch it, in percent of full HP a second. */
+  burnPct: number;
+  /** A chest this close to the edge counts for the secret of the stage. */
+  hotPx: number;
+}
+
 export interface StageDefinition {
+  lava?: LavaConfig;
   tide?: TideConfig;
   islands?: IslandLayout;
   wind?: WindConfig;
@@ -1403,6 +1431,8 @@ export interface RunState {
   usedTactics?: string[];
   /** Islands that fell when the player chose another way. */
   closedIslands?: string[];
+  /** How high the lava has come, and how long it has been awake. */
+  lava?: { y: number; sec: number };
 }
 
 /** Something left lying on the ground. */

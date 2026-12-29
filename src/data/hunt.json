@@ -43,6 +43,8 @@
     { "id": "boss_kraken", "moves": ["chase", "refuge"] },
     { "id": "boss_moon_jelly", "moves": ["refuge", "sweep"] },
     { "id": "boss_mirror_queen", "moves": ["sweep", "refuge"] },
-    { "id": "boss_clock_rabbit", "moves": ["sweep", "refuge"] }
+    { "id": "boss_clock_rabbit", "moves": ["sweep", "refuge"] },
+    { "id": "boss_ancient_dragon", "moves": ["chase", "sweep"] },
+    { "id": "boss_spring_turtle", "moves": ["refuge", "chase"] }
   ]
 }

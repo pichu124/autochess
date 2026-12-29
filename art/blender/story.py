@@ -16,6 +16,7 @@ import scenery
 import mirror
 import sea
 import sky
+import volcano
 import warden
 from effects import _shoot
 from kit import Stage, aim
@@ -269,6 +270,20 @@ def _mirrors(s, rng):
     _put(s, mirror._rose_bush, 3.1, -1.4, 0.6, z=-2.75)
 
 
+@scene("#2a0f1c", "#b8432a", (0.5, 0.42, 0.55, "#ffc24a"))
+def _volcano(s, rng):
+    _land(s, ("#4a3a42", "#3a2830"), [(-4.0, 9, 2.8, 2.6), (4.2, 9, 2.8, 2.2)])
+    with s.part("river"):
+        s.tube([(-4.8, 3.2, -2.66), (-2.0, 2.2, -2.62), (-3.2, 0.2, -2.6), (-1.6, -2.4, -2.56)], [0.5, 0.42, 0.5, 0.6], s.mat("#ff7a1f", 0.2, 0, 2.4), line=0.05)
+    for x, y, k in ((-3.9, 4.6, 1.5), (3.9, 4.4, 1.6), (4.6, 1.2, 1.2)):
+        _put(s, volcano._obsidian, x, y, k, z=-2.75, seed=int(k * 10))
+    _put(s, volcano._vent, 2.7, 4.6, 1.1, z=-2.75)
+    _being(s, volcano.ancient_dragon, 0.2, 1.2, 1.36, 16, z=-2.75)
+    _put(s, volcano._nest, 3.2, -0.4, 0.8, z=-2.75)
+    _put(s, volcano._cracked_rock, -3.9, -0.6, 0.7, z=-2.75)
+    _put(s, volcano._fire_flower, 2.0, -1.7, 0.55, z=-2.75)
+
+
 PICTURES = {
     "story_breaking": _breaking,
     "story_forest": _forest,
@@ -279,4 +294,5 @@ PICTURES = {
     "story_morning": _morning,
     "story_sea": _sea,
     "story_mirror": _mirrors,
+    "story_volcano": _volcano,
 }

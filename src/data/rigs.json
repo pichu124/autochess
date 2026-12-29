@@ -69,7 +69,11 @@
     "enemy_mirror_guard": { "gait": "walk", "attack": "bash" },
     "enemy_glass_sprite": { "gait": "hover", "attack": "cast" },
     "enemy_boss_mirror_queen": { "gait": "hover", "attack": "cast" },
-    "enemy_boss_clock_rabbit": { "gait": "walk", "attack": "smash" }
+    "enemy_boss_clock_rabbit": { "gait": "walk", "attack": "smash" },
+    "enemy_basalt_beetle": { "gait": "walk", "attack": "bash" },
+    "enemy_cinder_bat": { "gait": "hover", "attack": "cast" },
+    "enemy_boss_ancient_dragon": { "gait": "walk", "attack": "claws" },
+    "enemy_boss_spring_turtle": { "gait": "walk", "attack": "smash" }
   },
   "attacks": {
     "swing": {

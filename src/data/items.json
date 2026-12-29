@@ -139,6 +139,14 @@
       "baseStats": { "attackSpeedPct": 16, "manaRegenPct": 14, "critChancePct": 6 },
       "iconKey": "item_stopped_watch",
       "secret": true
+    },
+    {
+      "id": "spring_towel",
+      "nameKey": "item.spring_towel.name",
+      "slot": "armor",
+      "baseStats": { "flatHp": 150, "flatDef": 15, "manaRegenPct": 14 },
+      "iconKey": "item_spring_towel",
+      "secret": true
     }
   ],
   "rarities": {

@@ -105,5 +105,15 @@
         {"key": "prop_mirror_roses", "count": 26, "size": [52, 76], "solid": true, "pathGap": 54, "gap": 60},
         {"key": "prop_mirror_pawn", "count": 14, "size": [56, 76], "solid": true, "pathGap": 56, "gap": 80},
         {"key": "prop_mirror_shards", "count": 60, "size": [22, 36], "pathGap": 24, "gap": 0},
-        {"key": "prop_mirror_petals", "count": 70, "size": [20, 32], "pathGap": 10, "gap": 0}]}
+        {"key": "prop_mirror_petals", "count": 70, "size": [20, 32], "pathGap": 10, "gap": 0}]},
+    "stage_8": {"ground": {"base": "#463a42", "patches": ["#52444c", "#3c3139", "#5c4d54"], "path": ["#5e5156", "#85777a", "#a3969a"], "pebble": "#94838a", "tiles": {"floor": "ground_volcano", "path": "ground_volcano_path"}}, "motes": {"count": 34, "color": "#ffb060", "size": [3, 7], "speed": 12, "rise": 26}, "mist": {"count": 5, "color": "#7a5a5a", "alpha": 0.07}, "props": [
+        {"key": "prop_volcano_obsidian", "count": 26, "size": [90, 130], "solid": true, "tall": true, "pathGap": 80, "gap": 90},
+        {"key": "prop_volcano_rock", "count": 22, "size": [84, 118], "solid": true, "tall": true, "pathGap": 78, "gap": 90, "glow": "#ff8a3a"},
+        {"key": "prop_volcano_vent", "count": 12, "size": [96, 128], "solid": true, "tall": true, "pathGap": 86, "gap": 130, "glow": "#ff9a4a"},
+        {"key": "prop_volcano_tree", "count": 24, "size": [92, 128], "solid": true, "tall": true, "pathGap": 74, "gap": 80},
+        {"key": "prop_volcano_ribs", "count": 9, "size": [96, 132], "solid": true, "pathGap": 84, "gap": 150},
+        {"key": "prop_volcano_nest", "count": 12, "size": [60, 80], "solid": true, "pathGap": 62, "gap": 120},
+        {"key": "prop_volcano_flower", "count": 34, "size": [42, 62], "solid": true, "pathGap": 48, "gap": 50, "glow": "#ff8a4a"},
+        {"key": "prop_volcano_pebbles", "count": 80, "size": [24, 40], "pathGap": 24, "gap": 0},
+        {"key": "prop_volcano_ash", "count": 90, "size": [24, 38], "pathGap": 10, "gap": 0}]}
 }

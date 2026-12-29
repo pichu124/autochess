@@ -76,6 +76,8 @@
     "boss_kraken": {"hz": 58, "size": 0.66, "rough": 0.7, "breath": 0.4, "say": {"roar": "uou", "down": "ou u"}},
     "boss_moon_jelly": {"hz": 260, "size": 1.1, "rough": 0, "breath": 0.5, "say": {"roar": "uiu i", "down": "iuo"}},
     "boss_mirror_queen": {"hz": 214, "size": 1.05, "rough": 0.08, "breath": 0.35, "say": {"roar": "a iai", "down": "eiu"}},
-    "boss_clock_rabbit": {"hz": 340, "size": 1.24, "rough": 0.15, "breath": 0.2, "say": {"roar": "i a i", "down": "iaou"}}
+    "boss_clock_rabbit": {"hz": 340, "size": 1.24, "rough": 0.15, "breath": 0.2, "say": {"roar": "i a i", "down": "iaou"}},
+    "boss_ancient_dragon": {"hz": 58, "size": 0.62, "rough": 0.75, "breath": 0.3, "say": {"roar": "o a oa", "down": "oau"}},
+    "boss_spring_turtle": {"hz": 104, "size": 0.86, "rough": 0.3, "breath": 0.35, "say": {"roar": "e o a", "down": "aou"}}
   }
 }

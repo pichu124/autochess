@@ -51,7 +51,9 @@ import { islandAt, secretIsland } from '../../core/islands';
 import { elementMult, pctMult, rollWeather } from '../../core/weather';
 import { PetSystem } from '../systems/PetSystem';
 import { petTalent } from '../../core/pets';
+import { LavaSystem } from '../systems/LavaSystem';
 import { TideSystem } from '../systems/TideSystem';
+import { keepAbove, lavaCeiling, riseLava, startLava } from '../../core/volcano';
 import { fightRoom, flatAt, isDeep, keepWithin, moveTide, shoreNear, tideAhead, tideTarget } from '../../core/tide';
 import { gustAt } from '../../core/wind';
 import { SkySystem } from '../systems/SkySystem';
@@ -326,6 +328,12 @@ const ARENA_LIGHT_RADIUS = 240;
 const SECRET_DISTANCE = 250;
 /** How fast the water carries people back into a fight. */
 const TIDE_PUSH_PX_PER_SEC = 320;
+const LAVA_PUSH_PX_PER_SEC = 320;
+/** People stand this far above the edge. */
+const LAVA_FEET = 20;
+/** What lies this close to the edge is already lost. */
+const LAVA_TAKES_FROM = 60;
+const LAVA_PX_PER_METER = 12;
 const SECRET_COLOR = 0xa855f7;
 /** Height of a boss above its middle, as a multiple of its radius. */
 const BOSS_HEADROOM = 1.7;
@@ -366,6 +374,10 @@ export class ExploreCombatScene extends Phaser.Scene {
   private tide: TideSystem | null = null;
   /** 0 when the water is out, 1 when it is in. */
   private tideLevel = 0;
+  private lava: LavaSystem | null = null;
+  private lavaEdge = { y: 0, sec: 0 };
+  private lavaTold = '';
+  private isMountainAwake = false;
   private tideRising = false;
   /** The last countdown told to the HUD. */
   private tideSec = -1;
@@ -585,6 +597,10 @@ export class ExploreCombatScene extends Phaser.Scene {
     this.gust = 0;
     this.tide = this.stage.tide ? new TideSystem(this, this.stage.tide) : null;
     this.tideLevel = 0;
+    this.lava = this.stage.lava ? new LavaSystem(this, this.stage) : null;
+    this.lavaEdge = this.resume?.runState.lava ?? { y: startLava(this.stage), sec: 0 };
+    this.lavaTold = '';
+    this.isMountainAwake = false;
     this.tideSec = -1;
     this.tideRising = false;
     this.scenery = new WorldScenery(
@@ -795,6 +811,7 @@ export class ExploreCombatScene extends Phaser.Scene {
       enemiesTotal: 0,
     });
     EventBus.emit('tide:changed', { tide: null });
+    EventBus.emit('lava:changed', { lava: null });
     EventBus.emit('weather:changed', { weatherId: this.towerFloor || this.isDuelGround || this.runState.tower ? null : this.weather.id });
     EventBus.emit('game:ready', {
       stageId: this.stage.id,
@@ -2145,7 +2162,7 @@ export class ExploreCombatScene extends Phaser.Scene {
         ? secretIsland(this.sky.open, this.commander, [...taken, this.commander])
         : shoreNear(
             this.stage.tide?.flats ?? [],
-            secretSpot(this.commander, { width, height }, [...taken, ...(this.stage.tide?.flats ?? [])], { distance: SECRET_DISTANCE, margin: secret.aggroRadius }),
+            secretSpot(this.commander, { width, height: this.stage.lava ? Math.min(height, this.lavaEdge.y) : height }, [...taken, ...(this.stage.tide?.flats ?? [])], { distance: SECRET_DISTANCE, margin: secret.aggroRadius }),
           );
       this.runState = { ...this.runState, secret: { ...progress, at } };
       this.wakeSecret(at);
@@ -2237,6 +2254,7 @@ export class ExploreCombatScene extends Phaser.Scene {
     this.updateTerrain(dtSec);
     this.updateSky(dtSec);
     this.updateTide(dtSec);
+    this.updateLava(dtSec);
     this.pet?.update(dtSec, this.combat.isActive);
 
     // Tick skill cooldowns & active buffs
@@ -2396,6 +2414,67 @@ export class ExploreCombatScene extends Phaser.Scene {
     this.tide.update(dtSec, this.tideLevel, this.combat.isActive ? { ...this.combat.middle, room } : null);
   }
 
+  /** The mountain wakes: the lava climbs after the player, and takes what was left behind. */
+  private updateLava(dtSec: number): void {
+    const { lava, boss: goal } = this.stage;
+    if (!lava || !this.lava) return;
+    const { commander, combat, secretZone } = this;
+    const isFight = combat.isActive;
+    const boss = isFight && this.bossZone?.inZone ? this.bossZone.enemy : null;
+    const isAwake = boss !== null && boss.alive && (boss.hp / boss.maxHp) * 100 <= lava.bossWakesPct;
+    if (isAwake && !this.isMountainAwake) {
+      EventBus.emit('world:toast', { text: t('lava.awake'), tone: 'warning' });
+      EventBus.emit('fx:shake', { strength: 'heavy' });
+      sfx('boom');
+    }
+    this.isMountainAwake = isAwake;
+
+    // The hidden boss likes the heat, but not under the blanket: the lava waits below it.
+    const bath = secretZone && !secretZone.defeated ? secretZone.y + lava.room : -Infinity;
+    const top = isFight ? lavaCeiling(combat.middle.y, lava, isAwake) : Math.max(goal.y + lava.stopBelowBoss, bath);
+    const wasAsleep = this.lavaEdge.sec < lava.waitSec;
+    const sec = this.lavaEdge.sec + dtSec;
+    this.lavaEdge = { y: riseLava(this.lavaEdge.y, sec, dtSec, lava, { commanderY: commander.y, top, isFight, isAwake }), sec };
+    const { y } = this.lavaEdge;
+    if (wasAsleep && sec >= lava.waitSec) {
+      EventBus.emit('world:toast', { text: t('lava.rises'), tone: 'warning' });
+      EventBus.emit('fx:shake', { strength: 'light' });
+      sfx('boom');
+    }
+    this.runState = { ...this.runState, lava: this.lavaEdge };
+
+    const step = LAVA_PUSH_PX_PER_SEC * dtSec;
+    if (commander.alive && commander.y > y - LAVA_FEET) {
+      commander.payHp(lava.burnPct * dtSec);
+      if (this.worldTime - this.lavaWarnedAt > TERRAIN_CONFIG.warnEverySec) {
+        this.lavaWarnedAt = this.worldTime;
+        this.vfx.rise(commander.x, commander.y + 14, 24, [0xff6a1f, 0xffc14d], 12);
+        sfx('hurt');
+        EventBus.emit('world:toast', { text: t('lava.touch'), tone: 'warning' });
+      }
+    }
+    const people = isFight ? [...combat.fighters, ...combat.getAliveEnemies()] : this.squad;
+    for (const who of [commander, ...people]) who.container.copyPosition(keepAbove(y - LAVA_FEET, who, step));
+
+    this.takeByLava(y);
+    this.lava.update(dtSec, y);
+    const meters = Math.max(0, Math.round((y - commander.y) / LAVA_PX_PER_METER));
+    const wait = Math.max(0, Math.ceil(lava.waitSec - sec));
+    const told = `${wait} ${meters}`;
+    if (told === this.lavaTold) return;
+    this.lavaTold = told;
+    EventBus.emit('lava:changed', { lava: { sec: wait, meters, isNear: y - commander.y < lava.hotPx } });
+  }
+
+  /** Camps and chests that the lava has reached are lost. */
+  private takeByLava(y: number): void {
+    const isGone = (at: { y: number }) => at.y + LAVA_TAKES_FROM > y;
+    const camps = this.combat.isActive ? [] : this.camps.filter(({ cleared, def }) => !cleared && isGone(def));
+    for (const camp of camps) this.removeCamp(camp);
+    for (const chest of this.chests) if (!chest.opened && isGone(chest.def)) this.removeChest(chest);
+    if (camps.length > 0) EventBus.emit('world:toast', { text: t('lava.camp'), tone: 'warning' });
+  }
+
   private closeIslands(falling: readonly string[]): void {
     this.runState = { ...this.runState, closedIslands: [...(this.runState.closedIslands ?? []), ...falling] };
     this.clearFallenIslands();
@@ -2413,18 +2492,23 @@ export class ExploreCombatScene extends Phaser.Scene {
     const isGone = (at: { x: number; y: number }) => closedIslands.includes(islandAt(islands, at)?.id ?? '');
     for (const camp of this.camps) {
       if (camp.cleared || !isGone(camp.def)) continue;
-      camp.cleared = true;
-      camp.ring.setVisible(false);
-      camp.label.setVisible(false);
-      for (const enemy of camp.enemies) enemy.destroy();
-      camp.enemies = [];
+      this.removeCamp(camp);
     }
-    for (const chest of this.chests) {
-      if (chest.opened || !isGone(chest.def)) continue;
-      chest.opened = true;
-      chest.sprite.setVisible(false);
-      chest.glow.setVisible(false);
-    }
+    for (const chest of this.chests) if (!chest.opened && isGone(chest.def)) this.removeChest(chest);
+  }
+
+  private removeCamp(camp: CampRuntime): void {
+    camp.cleared = true;
+    camp.ring.setVisible(false);
+    camp.label.setVisible(false);
+    for (const enemy of camp.enemies) enemy.destroy();
+    camp.enemies = [];
+  }
+
+  private removeChest(chest: ChestRuntime): void {
+    chest.opened = true;
+    chest.sprite.setVisible(false);
+    chest.glow.setVisible(false);
   }
 
   /** The squad as the mirrors of a camp show it: weaker than the original, but it grows along. */
@@ -3317,6 +3401,7 @@ export class ExploreCombatScene extends Phaser.Scene {
       };
       const { tide } = this.stage;
       if (tide && flatAt(tide.flats, chest.def)) this.noteSecret('seaChests', (this.runState.secret?.count ?? 0) + 1);
+      if (this.lava && this.lavaEdge.y - chest.def.y < this.stage.lava!.hotPx) this.noteSecret('hotChests', (this.runState.secret?.count ?? 0) + 1);
 
       const burst = this.add.particles(chest.def.x, chest.def.y, 'particle_dot', {
         speed: { min: 40, max: 130 },

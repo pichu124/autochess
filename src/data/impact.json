@@ -61,6 +61,10 @@
     "mirror_guard": "glass",
     "glass_sprite": "glass",
     "boss_mirror_queen": "glass",
-    "boss_clock_rabbit": "metal"
+    "boss_clock_rabbit": "metal",
+    "basalt_beetle": "stone",
+    "cinder_bat": "ember",
+    "boss_ancient_dragon": "stone",
+    "boss_spring_turtle": "stone"
   }
 }

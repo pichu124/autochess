@@ -99,8 +99,8 @@ describe('data integrity & architectural rules', () => {
     }
   });
 
-  it('defines 7 playable stages with exact camp, chest, and boss counts', () => {
-    expect(STAGES).toHaveLength(7);
+  it('defines 8 playable stages with exact camp, chest, and boss counts', () => {
+    expect(STAGES).toHaveLength(8);
 
     const stage1 = STAGES[0]!;
     expect(stage1.id).toBe('stage_1');

@@ -11,6 +11,7 @@
     "stage_5": {"sec": 1.2, "tone": 5200, "mix": 0.5},
     "stage_6": {"sec": 1.9, "tone": 1300, "mix": 1},
     "stage_7": {"sec": 2.4, "tone": 5600, "mix": 1},
+    "stage_8": {"sec": 2.1, "tone": 1700, "mix": 0.9},
     "tower": {"sec": 1.8, "tone": 3000, "mix": 0.9}
   },
   "units": {
@@ -94,6 +95,7 @@
     "boss_moon_jelly": {"shot": "shotMagic", "hit": "hitMagic"},
     "boss_mirror_queen": {"shot": "shotMagic", "hit": "hitMagic"},
     "ember_imp": {"shot": "shotFire", "hit": "hitFire"},
+    "cinder_bat": {"shot": "shotFire", "hit": "hitFire"},
     "boss_crystal_dragon": {"shot": "shotFire", "hit": "hitFire"},
     "glass_sprite": {"shot": "shotFrost", "hit": "hitFrost"}
   },

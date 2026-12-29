@@ -10,7 +10,7 @@ const POOL_PX = 256;
 const POOL_DEPTH = 9;
 const GLOW_DEPTH = 5;
 /** World pixels along one side of a terrain tile; smaller than the floor's, so that cracks and bubbles read. */
-const TILE_SIZE = 230;
+export const TILE_SIZE = 230;
 
 interface Point {
   x: number;

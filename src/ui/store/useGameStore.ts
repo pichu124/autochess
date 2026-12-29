@@ -217,6 +217,7 @@ interface GameStoreState {
   weatherId: string | null;
   /** What the sea of the stage is doing. */
   tide: { isHigh: boolean; sec: number } | null;
+  lava: { sec: number; meters: number; isNear: boolean } | null;
   weatherOpen: boolean;
   /** Name of the boss being introduced. */
   bossIntro: string | null;
@@ -375,6 +376,7 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
   scout: null,
   weatherId: null,
   tide: null,
+  lava: null,
   weatherOpen: false,
   bossIntro: null,
   recentMerge: null,
@@ -964,6 +966,7 @@ export function bindGameEvents(): () => void {
   };
 
   const unsubscribers: Array<() => void> = [
+    EventBus.on('lava:changed', ({ lava }) => useGameStore.setState({ lava })),
     EventBus.on('tide:changed', ({ tide }) => useGameStore.setState({ tide })),
     EventBus.on('weather:changed', ({ weatherId }) => {
       useGameStore.setState({ weatherId, weatherOpen: false });
