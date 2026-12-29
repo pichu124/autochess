@@ -16,6 +16,7 @@ export * from './history';
 export * from './duel';
 export * from './features';
 export * from './quickRun';
+export * from './firstRun';
 export * from './duos';
 export * from './mirror';
 export * from './rhythm';

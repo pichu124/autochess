@@ -1,0 +1,19 @@
+{
+  "mapWidth": 900,
+  "mapHeight": 1480,
+  "spawn": { "x": 450, "y": 1300 },
+  "camps": [
+    { "x": 450, "y": 1000, "aggroRadius": 190, "enemies": [{ "archetypeId": "mist_slime", "count": 3 }] },
+    { "x": 450, "y": 640, "aggroRadius": 190, "enemies": [{ "archetypeId": "mist_slime", "count": 6 }, { "archetypeId": "forest_wolf", "count": 2 }] }
+  ],
+  "boss": { "archetypeId": "boss_mist_treant", "x": 450, "y": 260 },
+  "bossStatMult": 0.55,
+  "roster": [
+    { "unitId": "iron_vanguard", "star": 2 },
+    { "unitId": "forest_ranger", "star": 2 },
+    { "unitId": "forest_ranger", "star": 2 },
+    { "unitId": "mush_shaman", "star": 1 }
+  ],
+  "shopUnits": ["forest_ranger"],
+  "startingGold": 3
+}

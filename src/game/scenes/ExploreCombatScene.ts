@@ -37,6 +37,7 @@ import {
   challengeStage,
   starterUnits,
 } from '../../core/challenge';
+import { firstRoster, firstStage, isNewcomer } from '../../core/firstRun';
 import { outfitOf } from '../../core/outfits';
 import { commanderOf } from '../../core/commanders';
 import { openSteps } from '../../core/paths';
@@ -157,6 +158,7 @@ import {
   BOND_CONFIG,
   FEATURES,
   QUICK_CONFIG,
+  FIRST_RUN_CONFIG,
   WORKSHOP_CONFIG,
   COMFORT_CONFIG,
   RELIC_MAP,
@@ -390,6 +392,8 @@ export class ExploreCombatScene extends Phaser.Scene {
   private challenge: (DailyChallenge & Partial<Duel>) | null = null;
   /** Set in a run on a small map. */
   private quick = false;
+  /** The first run of a new player. It counts as a quick one too. */
+  private first = false;
   /** The code of a map somebody made. */
   private workshop: string | null = null;
   /** Set while on the journey of the week. */
@@ -491,6 +495,12 @@ export class ExploreCombatScene extends Phaser.Scene {
   }
 
   init(data: SceneInitData): void {
+    // Who plays decides what kind of run this is.
+    const stopListening = EventBus.on('save:updated', ({ saveState }) => {
+      this.saveState = saveState;
+    });
+    EventBus.emit('meta:syncRequested');
+    stopListening();
     const requestedId = data.stageId ?? 'stage_1';
     const saved = STAGE_MAP[requestedId] ?? STAGE_MAP['stage_1']!;
     this.tier = data.tier ?? 0;
@@ -505,26 +515,30 @@ export class ExploreCombatScene extends Phaser.Scene {
         : challengeFor(played.dayKey, CHALLENGE_CONFIG)
       : (data.challenge ?? null);
     this.journey = (this.resume ? this.resume.runState.journey : data.journey) ?? null;
-    this.quick = (this.resume ? this.resume.runState.quick : data.quick) === true;
+    const isPlainStart = requestedId === 'stage_1' && ![data.challenge, data.match, data.journey, data.hunt, data.quick, data.workshop].some(Boolean);
+    this.first = this.resume ? this.resume.runState.first === true : isPlainStart && isNewcomer(this.saveState);
+    this.quick = this.first || (this.resume ? this.resume.runState.quick : data.quick) === true;
     const code = (this.resume ? this.resume.runState.workshop : data.workshop) ?? null;
     const made = code && decodeMap(code, WORKSHOP_CONFIG);
     this.workshop = made ? code : null;
     const way = this.journey && journeyFor(this.journey.weekKey, JOURNEY_CONFIG, CHALLENGE_CONFIG);
     this.rule = way
       ? journeyRule(way.ruleId, JOURNEY_CONFIG)
-      : this.quick
+      : this.first
+        ? { id: 'first', startingGold: FIRST_RUN_CONFIG.startingGold }
+        : this.quick
         ? { id: 'quick', startingGold: QUICK_CONFIG.startingGold, goldPct: QUICK_CONFIG.goldPct }
         : made
           ? { id: 'workshop', startingGold: WORKSHOP_CONFIG.startingGold }
           : challengeRule(this.challenge?.ruleId, CHALLENGE_CONFIG);
-    const leveled = this.challenge || way ? challengeStage(saved, CHALLENGE_CONFIG) : this.quick ? quickStage(saved, QUICK_CONFIG) : made ? mapStage(made, WORKSHOP_CONFIG, STAGE_MAP) : saved;
+    const leveled = this.challenge || way ? challengeStage(saved, CHALLENGE_CONFIG) : this.first ? firstStage(saved, FIRST_RUN_CONFIG) : this.quick ? quickStage(saved, QUICK_CONFIG) : made ? mapStage(made, WORKSHOP_CONFIG, STAGE_MAP) : saved;
     const base = this.journey
       ? { ...leveled, enemyStatScale: leveled.enemyStatScale * JOURNEY_CONFIG.legs[this.journey.leg]!.strength }
       : leveled;
     this.layoutSeed = this.resume?.seed ?? this.challenge?.seed ?? way?.legs[this.journey!.leg]!.seed ?? (code ? mapSeed(code) : undefined) ?? Math.floor(Math.random() * 0xffffffff);
     // The tower is one fixed arena, with nothing to rearrange.
     const { stage, eventPoints, eliteCampId, terrain } =
-      base === TOWER_STAGE || base === ARENA_STAGE || base === HUNT_STAGE || made
+      base === TOWER_STAGE || base === ARENA_STAGE || base === HUNT_STAGE || made || this.first
         ? { stage: base, eventPoints: [], eliteCampId: null, terrain: [] }
         : generateRunStage(base, WORLD_EVENTS, this.quick ? { ...RUN_VARIATION_CONFIG, ...QUICK_CONFIG.variation } : RUN_VARIATION_CONFIG, createSeededRng(this.layoutSeed));
     this.stage = stage;
@@ -532,7 +546,7 @@ export class ExploreCombatScene extends Phaser.Scene {
     this.terrainPatches = terrain;
     this.eliteCampId = eliteCampId;
     const isArena = base === TOWER_STAGE || base === ARENA_STAGE || base === HUNT_STAGE;
-    this.mutated = isArena || made ? null : rollMutation(stage, eliteCampId, MUTATION_CONFIG, createSeededRng(this.layoutSeed ^ MUTATION_SALT));
+    this.mutated = isArena || made || this.first ? null : rollMutation(stage, eliteCampId, MUTATION_CONFIG, createSeededRng(this.layoutSeed ^ MUTATION_SALT));
     this.weather = rollWeather(WEATHER_CONFIG, createSeededRng(this.layoutSeed ^ WEATHER_SALT), isArena || (!made && this.saveState.totalRunsCompleted === 0));
   }
 
@@ -823,14 +837,14 @@ export class ExploreCombatScene extends Phaser.Scene {
       this.resume = null;
       this.openNextDraft();
     } else if (this.rule) {
-      EventBus.emit('world:toast', { text: t(this.quick ? 'quick.toast' : this.workshop ? 'workshop.toast' : `${this.journey ? 'journey' : 'challenge'}.rule.${this.rule.id}.desc`), tone: this.quick || this.workshop ? 'loot' : 'warning' });
+      EventBus.emit('world:toast', { text: t(this.first ? 'first.toast' : this.quick ? 'quick.toast' : this.workshop ? 'workshop.toast' : `${this.journey ? 'journey' : 'challenge'}.rule.${this.rule.id}.desc`), tone: this.quick || this.workshop ? 'loot' : 'warning' });
     } else if (this.resolve > 0) {
       EventBus.emit('world:toast', { text: t('resolve.toast', resolveModifiers(this.resolve, PROGRESSION_CONFIG.resolve) as Record<string, number>), tone: 'heal' });
     }
   }
 
   private initRunState(): void {
-    const starterRoster: UnitInstance[] = starterUnits(PROGRESSION_CONFIG.starterUnits, UNITS, this.rule).map(
+    const starterRoster: UnitInstance[] = this.first ? firstRoster(FIRST_RUN_CONFIG, PROGRESSION_CONFIG.startingMaxSquadSlots) : starterUnits(PROGRESSION_CONFIG.starterUnits, UNITS, this.rule).map(
       (definitionId, index) => ({ instanceId: `starter_${index + 1}`, definitionId, star: 1, deployed: true }),
     );
 
@@ -864,6 +878,7 @@ export class ExploreCombatScene extends Phaser.Scene {
         },
       }),
       ...(this.quick && { quick: true }),
+      ...(this.first && { first: true }),
       ...(this.workshop && { workshop: this.workshop }),
       ...this.matchState(),
       ...(isTower && {
@@ -1017,7 +1032,7 @@ export class ExploreCombatScene extends Phaser.Scene {
 
   /** Who the shop may offer. */
   private get unitPool(): UnitDefinition[] {
-    return allowedUnits(UNITS, this.rule);
+    return this.first ? UNITS.filter(({ id }) => FIRST_RUN_CONFIG.shopUnits.includes(id)) : allowedUnits(UNITS, this.rule);
   }
 
   private get isFair(): boolean {
@@ -1318,7 +1333,6 @@ export class ExploreCombatScene extends Phaser.Scene {
       return;
     }
 
-    EventBus.emit('shop:bought');
     if (hired) say(hired, 'hire');
     const nextRoster = autoDeployUpToLimit(res.roster, this.runState.maxSquadSlots);
     this.runState = {
@@ -3085,7 +3099,7 @@ export class ExploreCombatScene extends Phaser.Scene {
       this.time.delayedCall(700, () => {
         if (!this.isDraftPaused) this.openNextDraft();
       });
-      this.dropFragments(GEAR_CONFIG.fragmentsPerCamp, def.x, def.y);
+      if (!this.first) this.dropFragments(GEAR_CONFIG.fragmentsPerCamp, def.x, def.y);
       if (this.mutationOf(def.id)) {
         this.dropFragments(MUTATION_CONFIG.fragments, def.x, def.y);
         EventBus.emit('world:toast', { text: t('mutation.drop'), tone: 'loot' });

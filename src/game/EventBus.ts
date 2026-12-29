@@ -54,7 +54,6 @@ export interface GameEvents {
   'formation:changed': { formation: Record<string, GridCell> };
   'gear:equipRequested': { unitId: string; gearId: string };
   'gear:unequipRequested': { unitId: string; gearId: string };
-  'shop:bought': undefined;
   'shop:merged': { event: MergeEvent };
   'draft:opened': { options: DraftOption[] };
   'draft:selected': { option: DraftOption };

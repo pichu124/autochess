@@ -1423,6 +1423,8 @@ export interface RunState {
   journey?: JourneyPlace;
   /** A short run on a small map. */
   quick?: boolean;
+  /** The first run of a new player, which is also a quick one. */
+  first?: boolean;
   /** A map somebody made, as its code. */
   workshop?: string;
   /** Only in a stage with a gate to hold. */
@@ -1617,6 +1619,20 @@ export interface TowerDoor {
 }
 
 /** A run of a few minutes. */
+/** The very first run of a new player. */
+export interface FirstRunConfig {
+  mapWidth: number;
+  mapHeight: number;
+  spawn: { x: number; y: number };
+  camps: Array<Pick<CampDefinition, 'x' | 'y' | 'aggroRadius' | 'enemies'>>;
+  boss: { archetypeId: string; x: number; y: number };
+  bossStatMult: number;
+  roster: Array<{ unitId: string; star: StarLevel }>;
+  /** All the shop offers, so the first purchases make a hero grow. */
+  shopUnits: string[];
+  startingGold: number;
+}
+
 export interface QuickConfig {
   mapWidth: number;
   mapHeight: number;
@@ -1844,7 +1860,7 @@ export interface CollectionState {
   items: Record<string, Rarity>;
 }
 
-export type TutorialSignal = 'moved' | 'fought' | 'cast' | 'bought' | 'arranged' | 'boss';
+export type TutorialSignal = 'moved' | 'fought' | 'cast' | 'merged' | 'arranged' | 'boss';
 
 export interface TutorialStep {
   signal: TutorialSignal;

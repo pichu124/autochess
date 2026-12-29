@@ -2,6 +2,7 @@ import { duelRecord } from '../../core/duel';
 import { BeatBar } from './BeatBar';
 import { inviteToDuel, inviteToMap, inviteToMatch } from '../duelInvite';
 import { quickStage } from '../../core/quickRun';
+import { firstStage } from '../../core/firstRun';
 import { decodeMap, mapStage } from '../../core/workshop';
 import { isFeatureOpen, nextNewFeature } from '../../core/features';
 import type { FeatureId } from '../../core/types';
@@ -22,7 +23,7 @@ import {
   SKILL_MAP,
   ENEMY_MAP,
   FEATURES,
-  QUICK_CONFIG, WORKSHOP_CONFIG,
+  FIRST_RUN_CONFIG, QUICK_CONFIG, WORKSHOP_CONFIG,
   JOURNEY_CONFIG,
   FEEL_CONFIG,
   PROGRESSION_CONFIG,
@@ -86,14 +87,15 @@ export function HUD(): React.ReactElement {
   const stageId = runState?.stageId ?? 'stage_1';
   const known = STAGE_MAP[stageId] ?? STAGE_MAP['stage_1']!;
   const quick = runState?.quick === true;
+  const first = runState?.first === true;
   const workshop = runState?.workshop;
   const made = workshop ? decodeMap(workshop, WORKSHOP_CONFIG) : null;
-  const stage = quick ? quickStage(known, QUICK_CONFIG) : made ? mapStage(made, WORKSHOP_CONFIG, STAGE_MAP) : known;
+  const stage = first ? firstStage(known, FIRST_RUN_CONFIG) : quick ? quickStage(known, QUICK_CONFIG) : made ? mapStage(made, WORKSHOP_CONFIG, STAGE_MAP) : known;
   const challenge = runState?.challenge ?? null;
   const duelBest = challenge?.duel ? duelRecord(saveState, challenge.duel) : null;
   const duelTarget = Math.max(challenge?.duel?.target ?? 0, duelBest?.target ?? 0);
   const journey = runState?.journey;
-  const nextStage = challenge || runState?.match || runState?.hunt || journey || quick || workshop ? undefined : STAGES.find((entry) => entry.index === stage.index + 1);
+  const nextStage = first ? known : challenge || runState?.match || runState?.hunt || journey || quick || workshop ? undefined : STAGES.find((entry) => entry.index === stage.index + 1);
   const latestArmy = saveState.armies[0];
   const tower = runState?.tower;
   const match = runState?.match;
@@ -270,7 +272,7 @@ export function HUD(): React.ReactElement {
           </button>
         )}
 
-        {newFeature ? <FeatureCard /> : <TutorialHint />}
+        {newFeature && !first ? <FeatureCard /> : <TutorialHint />}
 
         {/* Combat Banner, Active Buff Pills & Toasts */}
         <div className="flex flex-col items-center gap-1">
@@ -574,6 +576,8 @@ export function HUD(): React.ReactElement {
                     floor: towerCleared,
                     best: saveState.towerBest,
                   })
+                : first
+                ? t(runEnded.victory ? 'first.won' : 'first.lost', { boss: bossName })
                 : runEnded.victory
                 ? t('run.victory.desc', { boss: bossName, stage: t(stage.nameKey) })
                 : t(runEnded.gateLost ? 'siege.lost' : 'run.defeat.desc', { stage: t(stage.nameKey) })}
@@ -639,7 +643,7 @@ export function HUD(): React.ReactElement {
                 onClick={() => startStage(nextStage.id)}
                 className="w-full rounded-xl bg-amber-400 py-2 text-sm font-bold text-slate-950 transition hover:bg-amber-300"
               >
-                {t('run.nextStage', { stage: t(nextStage.nameKey) })}
+                {first ? t('first.goOn') : t('run.nextStage', { stage: t(nextStage.nameKey) })}
               </button>
             )}
             {runEnded.victory && nextTier !== null && (
@@ -654,7 +658,7 @@ export function HUD(): React.ReactElement {
             )}
             {!runEnded.victory && !tower && !match && <LossAdvice />}
             {!runEnded.victory && <ReplayButton />}
-            {!(journey && runEnded.victory) && <button
+            {!((journey || first) && runEnded.victory) && <button
               type="button"
               id="btn-run-retry"
               onClick={restartRun}
@@ -664,7 +668,7 @@ export function HUD(): React.ReactElement {
                   : 'bg-amber-400 text-slate-950 hover:bg-amber-300'
               }`}
             >
-              {t(match ? 'army.again' : quick ? 'quick.again' : 'run.retry')}
+              {t(match ? 'army.again' : quick && !first ? 'quick.again' : 'run.retry')}
             </button>}
             {workshop && runEnded.victory && (
               <button
@@ -676,7 +680,7 @@ export function HUD(): React.ReactElement {
                 {t('workshop.send')}
               </button>
             )}
-            {latestArmy && !match && (
+            {latestArmy && !match && !first && (
               <button
                 type="button"
                 id="btn-run-army"

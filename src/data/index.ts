@@ -37,6 +37,7 @@ import rhythmJson from './rhythm.json';
 import mirrorJson from './mirror.json';
 import duosJson from './duos.json';
 import quickJson from './quick.json';
+import firstRunJson from './firstRun.json';
 import workshopJson from './workshop.json';
 import featuresJson from './features.json';
 import bondsJson from './bonds.json';
@@ -57,6 +58,7 @@ import type {
   AdviceConfig,
   ArmyConfig,
   JourneyConfig,
+  FirstRunConfig,
   QuickConfig,
   DuoConfig,
   PlanConfig,
@@ -308,6 +310,7 @@ export const RHYTHM_CONFIG: RhythmConfig = rhythmJson;
 export const MIRROR_CONFIG = mirrorJson as unknown as MirrorConfig;
 export const DUO_CONFIG = duosJson as DuoConfig;
 export const QUICK_CONFIG: QuickConfig = quickJson;
+export const FIRST_RUN_CONFIG = firstRunJson as FirstRunConfig;
 export const WORKSHOP_CONFIG: WorkshopConfig = workshopJson;
 export const JOURNEY_CONFIG = journeyJson as JourneyConfig;
 export const ARMY_CONFIG: ArmyConfig = armyJson;

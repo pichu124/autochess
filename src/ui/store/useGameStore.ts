@@ -109,6 +109,7 @@ import {
   STAGES,
   TIER_CONFIG,
   TUTORIAL_STEPS,
+  FIRST_RUN_CONFIG,
   UNIT_MAP,
   WORLD_EVENT_MAP,
   t,
@@ -631,7 +632,11 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
 
   seeFeature: (id) => get().commitSave(seeFeature(get().saveState, id)),
 
-  knowEverything: () => get().commitSave({ ...get().saveState, tutorialDone: true, fightsWon: VETERAN_FIGHTS }),
+  knowEverything: () => {
+    const { saveState, runState, commitSave, startStage } = get();
+    commitSave({ ...saveState, tutorialDone: true, fightsWon: VETERAN_FIGHTS });
+    if (runState?.first) startStage('stage_1');
+  },
 
   takeSavedRun: () => {
     const snapshot = runStorage.load(RUN_CONTENT);
@@ -658,6 +663,7 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
     if (duel) startDuel({ ...duel, target: Math.max(duel.target ?? 0, duelRecord(saveState, duel)?.target ?? 0) });
     else if (runState?.challenge) startChallenge();
     else if (runState?.journey) startJourney();
+    else if (runState?.first) startStage('stage_1');
     else if (runState?.quick) get().startQuick();
     else if (runState?.workshop) get().startMap(runState.workshop);
     else if (runState?.hunt) get().startHunt(runState.hunt.army);
@@ -1017,7 +1023,8 @@ export function bindGameEvents(): () => void {
     }),
     EventBus.on('exploration:telemetry', (telemetry) => {
       useGameStore.setState({ telemetry });
-      const spawn = STAGE_MAP[useGameStore.getState().runState?.stageId ?? '']?.spawnPoint;
+      const { runState } = useGameStore.getState();
+      const spawn = runState?.first ? FIRST_RUN_CONFIG.spawn : STAGE_MAP[runState?.stageId ?? '']?.spawnPoint;
       const walked = spawn
         ? Math.hypot(telemetry.commanderX - spawn.x, telemetry.commanderY - spawn.y)
         : 0;
@@ -1045,7 +1052,8 @@ export function bindGameEvents(): () => void {
         const { saveState, runState, commitSave, pushToast } = useGameStore.getState();
         const fought = (runState?.roster ?? []).filter((unit) => unit.deployed).map((unit) => unit.definitionId);
         const grown = addBonds(saveState, fought, isBoss ? BOND_CONFIG.bossPoints : BOND_CONFIG.campPoints, BOND_CONFIG);
-        commitSave({ ...grown.saveState, fightsWon: grown.saveState.fightsWon + 1 });
+        // What opens after so many fights waits until the first run is over.
+        commitSave({ ...grown.saveState, fightsWon: grown.saveState.fightsWon + (runState?.first ? 0 : 1) });
         if (runState) {
           const { bossPoints, campPoints } = PATH_CONFIG;
           const learned = addPathPoints(useGameStore.getState().saveState, runState.commanderId, isBoss ? bossPoints : campPoints, PATH_CONFIG);
@@ -1063,7 +1071,6 @@ export function bindGameEvents(): () => void {
       commitSave({ ...saveState, formation });
       teach('arranged');
     }),
-    EventBus.on('shop:bought', () => teach('bought')),
     EventBus.on('foe:defeated', ({ archetypeId }) => {
       const foe = ENEMY_MAP[archetypeId];
       if (!foe) return;
@@ -1189,6 +1196,7 @@ export function bindGameEvents(): () => void {
         inventory: transferEquipmentOnMerge(saveState.inventory, event, ITEM_TEMPLATE_MAP),
       });
       track('unitsMerged');
+      teach('merged');
       const unit = UNIT_MAP[event.definitionId];
       const mastery = unit && masteryOf(unit, event.toStar);
       if (mastery) {

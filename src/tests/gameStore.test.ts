@@ -4,7 +4,7 @@ import { createDefaultSaveState } from '../core/saveManager';
 import type { ItemInstance, RunState, SaveState } from '../core/types';
 import { getDailyQuests, getDayKey } from '../core/quests';
 import { challengeFor } from '../core/challenge';
-import { CHALLENGE_CONFIG, QUEST_CONFIG, STAGES, TOWER_STAGE, TUTORIAL_STEPS } from '../data';
+import { CHALLENGE_CONFIG, QUEST_CONFIG, STAGES, TOWER_STAGE, TUTORIAL_STEPS, FIRST_RUN_CONFIG } from '../data';
 import { EventBus } from '../game/EventBus';
 import { bindGameEvents, useGameStore } from '../ui/store/useGameStore';
 
@@ -332,10 +332,38 @@ describe('tutorial', () => {
     EventBus.emit('exploration:telemetry', { ...useGameStore.getState().telemetry, commanderX: 720, commanderY: 1500 });
     EventBus.emit('combat:started', { campId: 'c', isBoss: false });
     EventBus.emit('quest:progress', { metric: 'skillsCast' });
-    EventBus.emit('shop:bought');
-    EventBus.emit('formation:changed', { formation: {} });
-    expect(useGameStore.getState().saveState.tutorialDone).toBe(false);
+    EventBus.emit('shop:merged', { event: { definitionId: 'forest_ranger', fromStar: 1, toStar: 2, consumedInstanceIds: [], resultInstanceId: 'u1' } });
     EventBus.emit('combat:started', { campId: 'b', isBoss: true });
+    expect(useGameStore.getState().saveState.tutorialDone).toBe(false);
+    EventBus.emit('formation:changed', { formation: {} });
+    expect(useGameStore.getState().saveState.tutorialDone).toBe(true);
+  });
+
+  it('knows where the first run begins', () => {
+    unbind = bindGameEvents();
+    const { x, y } = FIRST_RUN_CONFIG.spawn;
+    EventBus.emit('run:stateChanged', { runState: { ...makeRun(['u1']), quick: true, first: true }, synergies: [] });
+    EventBus.emit('exploration:telemetry', { ...useGameStore.getState().telemetry, commanderX: x, commanderY: y });
+    expect(useGameStore.getState().tutorialSeen).not.toContain('moved');
+    EventBus.emit('exploration:telemetry', { ...useGameStore.getState().telemetry, commanderX: x, commanderY: y - 100 });
+    expect(useGameStore.getState().tutorialSeen).toContain('moved');
+  });
+
+  it('counts no fights towards new features during the first run', () => {
+    unbind = bindGameEvents();
+    EventBus.emit('run:stateChanged', { runState: { ...makeRun(['u1']), quick: true, first: true }, synergies: [] });
+    EventBus.emit('combat:ended', { campId: 'c', victory: true, isBoss: false, seconds: 9, alliesFallen: 0 } as never);
+    expect(useGameStore.getState().saveState.fightsWon).toBe(0);
+  });
+
+  it('leads whoever knows the game from the first run to the first stage', () => {
+    unbind = bindGameEvents();
+    const started: string[] = [];
+    const off = EventBus.on('game:resetStage', ({ stageId }) => started.push(stageId));
+    EventBus.emit('run:stateChanged', { runState: { ...makeRun(['u1']), quick: true, first: true }, synergies: [] });
+    useGameStore.getState().knowEverything();
+    off();
+    expect(started).toEqual(['stage_1']);
     expect(useGameStore.getState().saveState.tutorialDone).toBe(true);
   });
 

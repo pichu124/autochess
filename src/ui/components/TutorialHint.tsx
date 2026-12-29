@@ -7,10 +7,12 @@ import { useGameStore } from '../store/useGameStore';
 export function TutorialHint(): React.ReactElement | null {
   const done = useGameStore((s) => s.saveState.tutorialDone);
   const seen = useGameStore((s) => s.tutorialSeen);
+  const fighting = useGameStore((s) => s.combatStatus.active);
   const skipTutorial = useGameStore((s) => s.knowEverything);
 
   const step = done ? null : getTutorialStep(TUTORIAL_STEPS, seen);
-  if (!step) return null;
+  // The squad board stays closed during a fight.
+  if (!step || (step.signal === 'arranged' && fighting)) return null;
 
   return (
     <div
