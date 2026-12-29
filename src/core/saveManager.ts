@@ -53,6 +53,8 @@ export function createDefaultSaveState(nowTimestamp: number = Date.now()): SaveS
     tutorialDone: false,
     fightsWon: 0,
     featuresSeen: [],
+    paths: {},
+    pathPoints: {},
     foes: {},
     storySeen: [],
     armies: [],
@@ -223,6 +225,12 @@ function sanitizeFormation(raw: unknown): Record<string, GridCell> {
   return result;
 }
 
+function sanitizeTextMap(raw: unknown): Record<string, string> {
+  return Object.fromEntries(
+    Object.entries(isRecord(raw) ? raw : {}).filter((entry): entry is [string, string] => typeof entry[1] === 'string'),
+  );
+}
+
 /**
  * Validates and migrates any raw parsed JSON payload into a valid current SaveState.
  */
@@ -257,11 +265,7 @@ export function migrateSaveState(raw: unknown, nowTimestamp: number = Date.now()
     tally: sanitizeTally(raw['tally']),
     duels: sanitizeDuels(raw['duels']),
     bonds: sanitizeNumberMap(raw['bonds'], {}),
-    outfits: Object.fromEntries(
-      Object.entries(isRecord(raw['outfits']) ? raw['outfits'] : {}).filter(
-        (entry): entry is [string, string] => typeof entry[1] === 'string',
-      ),
-    ),
+    outfits: sanitizeTextMap(raw['outfits']),
     losses: sanitizeNumberMap(raw['losses'], {}, 1),
     commander: {
       level: Math.max(1, Math.floor(toFiniteNonNegative(rawCommander['level'], 1))),
@@ -298,6 +302,8 @@ export function migrateSaveState(raw: unknown, nowTimestamp: number = Date.now()
         ? VETERAN_FIGHTS
         : Math.floor(toFiniteNonNegative(raw['fightsWon'], 0)),
     featuresSeen: sanitizeStrings(raw['featuresSeen']),
+    paths: sanitizeTextMap(raw['paths']),
+    pathPoints: sanitizeNumberMap(raw['pathPoints'], {}),
     foes: sanitizeNumberMap(raw['foes'], {}),
     storySeen:
       raw['storySeen'] === undefined

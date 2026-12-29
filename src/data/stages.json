@@ -1622,7 +1622,7 @@
       "burnTickSec": 0.5,
       "deathBlastRadius": 130,
       "corpseBlastRadius": 110,
-      "critBounceRange": 220
+      "critBounceRange": 220, "helperBlastRadius": 120, "guardRadius": 240, "guardFloorPct": 25, "guardBurstEverySec": 2.5, "guardBurstRadius": 150, "trampleEverySec": 0.5, "trampleRadius": 62
     },
     "draftUpgrades": [
       {
@@ -1928,7 +1928,23 @@
         },
         "maxPicks": 2,
         "weight": 9
-      }
+      },
+      {"id": "draft_twist_rally_heal", "kind": "skill_twist", "nameKey": "draft.twist_rally_heal.name", "descriptionKey": "draft.twist_rally_heal.desc", "skillId": "rally_heal", "twist": {"after": [{"kind": "spring", "at": "commander", "pct": 22, "radius": 130, "sec": 5}]}, "maxPicks": 1, "weight": 9},
+      {"id": "draft_twist_attack_order", "kind": "skill_twist", "nameKey": "draft.twist_attack_order.name", "descriptionKey": "draft.twist_attack_order.desc", "skillId": "attack_order", "twist": {"after": [{"kind": "shield", "flat": 150}]}, "maxPicks": 1, "weight": 9},
+      {"id": "draft_twist_loot_vortex", "kind": "skill_twist", "nameKey": "draft.twist_loot_vortex.name", "descriptionKey": "draft.twist_loot_vortex.desc", "skillId": "loot_vortex", "twist": {"after": [{"kind": "pull", "at": "commander", "radius": 300}, {"kind": "blast", "at": "commander", "flat": 180, "radius": 130}]}, "maxPicks": 1, "weight": 9},
+      {"id": "draft_twist_meteor_strike", "kind": "skill_twist", "nameKey": "draft.twist_meteor_strike.name", "descriptionKey": "draft.twist_meteor_strike.desc", "skillId": "meteor_strike", "twist": {"powerPct": -45, "echo": {"times": 2, "powerPct": 100, "delaySec": 0.3}}, "maxPicks": 1, "weight": 9},
+      {"id": "draft_twist_call_sprouts", "kind": "skill_twist", "nameKey": "draft.twist_call_sprouts.name", "descriptionKey": "draft.twist_call_sprouts.desc", "skillId": "call_sprouts", "twist": {"after": [{"kind": "freeze", "at": "target", "radius": 130, "sec": 1.4}]}, "maxPicks": 1, "weight": 9},
+      {"id": "draft_twist_root_grasp", "kind": "skill_twist", "nameKey": "draft.twist_root_grasp.name", "descriptionKey": "draft.twist_root_grasp.desc", "skillId": "root_grasp", "twist": {"after": [{"kind": "burn", "at": "target", "pct": 22, "radius": 120, "sec": 5}]}, "maxPicks": 1, "weight": 9},
+      {"id": "draft_twist_bark_shield", "kind": "skill_twist", "nameKey": "draft.twist_bark_shield.name", "descriptionKey": "draft.twist_bark_shield.desc", "skillId": "bark_shield", "twist": {"after": [{"kind": "heal", "pct": 45}]}, "maxPicks": 1, "weight": 9},
+      {"id": "draft_twist_life_spring", "kind": "skill_twist", "nameKey": "draft.twist_life_spring.name", "descriptionKey": "draft.twist_life_spring.desc", "skillId": "life_spring", "twist": {"after": [{"kind": "mana", "flat": 25}]}, "maxPicks": 1, "weight": 9},
+      {"id": "draft_twist_ice_lance", "kind": "skill_twist", "nameKey": "draft.twist_ice_lance.name", "descriptionKey": "draft.twist_ice_lance.desc", "skillId": "ice_lance", "twist": {"powerPct": -40, "echo": {"times": 2, "powerPct": 100, "delaySec": 0.22}}, "maxPicks": 1, "weight": 9},
+      {"id": "draft_twist_frost_nova", "kind": "skill_twist", "nameKey": "draft.twist_frost_nova.name", "descriptionKey": "draft.twist_frost_nova.desc", "skillId": "frost_nova", "twist": {"echo": {"times": 1, "powerPct": 60, "delaySec": 1.4}}, "maxPicks": 1, "weight": 9},
+      {"id": "draft_twist_ice_armor", "kind": "skill_twist", "nameKey": "draft.twist_ice_armor.name", "descriptionKey": "draft.twist_ice_armor.desc", "skillId": "ice_armor", "twist": {"after": [{"kind": "blast", "at": "target", "pct": 70, "radius": 150}]}, "maxPicks": 1, "weight": 9},
+      {"id": "draft_twist_frost_turret", "kind": "skill_twist", "nameKey": "draft.twist_frost_turret.name", "descriptionKey": "draft.twist_frost_turret.desc", "skillId": "frost_turret", "twist": {"after": [{"kind": "freeze", "at": "target", "radius": 150, "sec": 1.2}]}, "maxPicks": 1, "weight": 9},
+      {"id": "draft_twist_raise_dead", "kind": "skill_twist", "nameKey": "draft.twist_raise_dead.name", "descriptionKey": "draft.twist_raise_dead.desc", "skillId": "raise_dead", "twist": {"after": [{"kind": "blast", "at": "target", "pct": 80, "radius": 140}]}, "maxPicks": 1, "weight": 9},
+      {"id": "draft_twist_soul_drain", "kind": "skill_twist", "nameKey": "draft.twist_soul_drain.name", "descriptionKey": "draft.twist_soul_drain.desc", "skillId": "soul_drain", "twist": {"powerPct": -15, "echo": {"times": 1, "powerPct": 80, "delaySec": 0.35}}, "maxPicks": 1, "weight": 9},
+      {"id": "draft_twist_dark_curse", "kind": "skill_twist", "nameKey": "draft.twist_dark_curse.name", "descriptionKey": "draft.twist_dark_curse.desc", "skillId": "dark_curse", "twist": {"after": [{"kind": "burn", "at": "target", "flat": 75, "radius": 150, "sec": 5}]}, "maxPicks": 1, "weight": 9},
+      {"id": "draft_twist_blood_pact", "kind": "skill_twist", "nameKey": "draft.twist_blood_pact.name", "descriptionKey": "draft.twist_blood_pact.desc", "skillId": "blood_pact", "twist": {"after": [{"kind": "shield", "flat": 190}]}, "maxPicks": 1, "weight": 9}
     ]
   },
   "idleConfig": {

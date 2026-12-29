@@ -31,7 +31,9 @@ export function LevelUpModal(): React.ReactElement | null {
                 ? runState?.skillLevels[option.skillId] ?? 1
                 : null;
             const badgeColor =
-              option.kind === 'max_slots'
+              option.kind === 'skill_twist'
+                ? 'bg-rose-500/20 text-rose-200 border-rose-400/40'
+                : option.kind === 'max_slots'
                 ? 'bg-emerald-500/20 text-emerald-300 border-emerald-400/40'
                 : option.kind === 'skill_upgrade'
                   ? 'bg-sky-500/20 text-sky-300 border-sky-400/40'

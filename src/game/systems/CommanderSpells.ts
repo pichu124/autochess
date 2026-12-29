@@ -1,6 +1,6 @@
 import type Phaser from 'phaser';
 import { computeMitigatedDamage, segmentDistance } from '../../core/combat';
-import type { ActiveSkillDefinition, EnemyArchetype, UltimateLook } from '../../core/types';
+import type { ActiveSkillDefinition, EnemyArchetype, SkillAfter, UltimateLook } from '../../core/types';
 import { VFX_CONFIG } from '../../data';
 import type { AutoUnit } from '../entities/AutoUnit';
 import type { Commander } from '../entities/Commander';
@@ -21,7 +21,19 @@ interface HealSpring {
   ground: Phaser.GameObjects.Arc;
 }
 
+/** A skill about to be cast again. */
+interface Echo {
+  skill: ActiveSkillDefinition;
+  power: number;
+  pick: number;
+  inSec: number;
+}
+
 export interface SpellHost {
+  /** Casts a skill again; `pick` 1 means the second nearest enemy. */
+  recast: (skill: ActiveSkillDefinition, power: number, pick: number) => void;
+  burn: (x: number, y: number, radius: number, damagePerSec: number, seconds?: number) => void;
+  blast: (x: number, y: number, radius: number, damage: number, color: number) => void;
   scene: Phaser.Scene;
   vfx: VfxSystem;
   combat: AutoChessCombatSystem;
@@ -38,6 +50,7 @@ export interface SpellHost {
 /** The skills of the Commanders other than the first. */
 export class CommanderSpells {
   private springs: HealSpring[] = [];
+  private echoes: Echo[] = [];
 
   constructor(private readonly host: SpellHost) {}
 
@@ -80,7 +93,60 @@ export class CommanderSpells {
     return true;
   }
 
+  /** What twists add to a skill that was just cast. */
+  addTwists(skill: ActiveSkillDefinition, power: number): void {
+    for (const { times, powerPct, delaySec } of skill.echoes ?? []) {
+      for (let i = 1; i <= times; i += 1) this.echoes.push({ skill, power: (power * powerPct) / 100, pick: i, inSec: delaySec * i });
+    }
+    const target = this.host.nearestEnemy() ?? this.host.commander();
+    const spots = { commander: { x: this.host.commander().x, y: this.host.commander().y }, target: { x: target.x, y: target.y } };
+    for (const extra of skill.after ?? []) {
+      // `flat` grows with everything that makes the skill itself stronger.
+      const amount = ((extra.pct ?? 0) * power) / 100 + (extra.flat ?? 0) * (power / Math.max(1, skill.powerValue));
+      this.addAfter(extra, amount, spots[extra.at ?? 'commander'], skill);
+    }
+  }
+
+  private addAfter({ kind, radius = 0, sec = 0, flat = 0 }: SkillAfter, amount: number, { x, y }: { x: number; y: number }, skill: ActiveSkillDefinition): void {
+    const { vfx, combat, commander } = this.host;
+    const color = hexColor(skill.color);
+    switch (kind) {
+      case 'burn':
+        this.host.burn(x, y, radius, amount, sec);
+        break;
+      case 'spring':
+        this.openSpring({ ...skill, radius, durationSec: sec }, amount);
+        break;
+      case 'blast':
+        this.host.blast(x, y, radius, amount, color);
+        break;
+      case 'freeze':
+        vfx.ring(x, y, radius, 0x7dd3fc, 380);
+        for (const enemy of this.around({ x, y }, radius)) combat.freeze(enemy, sec);
+        break;
+      case 'pull':
+        for (const enemy of this.around({ x, y }, radius)) if (!enemy.isBoss) enemy.pullToward(x, y, 0.6);
+        break;
+      case 'shield':
+        for (const who of [commander(), ...this.allies]) {
+          who.addShield(amount);
+          vfx.ring(who.x, who.y, 34, color, 420);
+        }
+        break;
+      case 'heal':
+        for (const who of [commander(), ...this.allies]) combat.creditCommander('healed', who.heal(amount));
+        break;
+      case 'mana':
+        for (const unit of this.allies) unit.gainMana((unit.maxMana * flat) / 100);
+        break;
+    }
+  }
+
   update(dtSec: number): void {
+    const due = this.echoes.filter((echo) => (echo.inSec -= dtSec) <= 0);
+    this.echoes = this.echoes.filter((echo) => echo.inSec > 0);
+    for (const { skill, power, pick } of due) this.host.recast(skill, power, pick);
+
     for (const spring of this.springs) {
       spring.remainingSec -= dtSec;
       spring.tickIn -= dtSec;

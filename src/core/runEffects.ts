@@ -16,6 +16,12 @@ export const NO_RUN_EFFECTS: Readonly<RunEffects> = {
   freezeChancePct: 0,
   summonPowerPct: 0,
   extraSummons: 0,
+  guardPct: 0,
+  guardReflectPct: 0,
+  tramplePct: 0,
+  helperBlastPct: 0,
+  shatterPct: 0,
+  bloodPowerPct: 0,
 };
 
 /** Sums the play-changing effects of every picked card, every active synergy threshold and the Commander's own trait. */
@@ -24,7 +30,7 @@ export function collectRunEffects(
   upgrades: readonly DraftUpgradeDefinition[],
   synergyStatuses: readonly SynergyStatus[],
   synergyDefs: readonly SynergyDefinition[],
-  own?: Partial<RunEffects>,
+  ...own: ReadonlyArray<Partial<RunEffects> | undefined>
 ): RunEffects {
   const total: RunEffects = { ...NO_RUN_EFFECTS };
   const add = (effects: Partial<RunEffects> | undefined, times: number) => {
@@ -33,7 +39,7 @@ export function collectRunEffects(
     }
   };
 
-  add(own, 1);
+  for (const effects of own) add(effects, 1);
   for (const upgrade of upgrades) add(upgrade.effects, draftPickCounts[upgrade.id] ?? 0);
   for (const status of synergyStatuses) {
     const threshold = synergyDefs

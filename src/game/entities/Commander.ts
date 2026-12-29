@@ -189,6 +189,27 @@ export class Commander {
     return dealt;
   }
 
+  /** Takes a blow meant for someone else, down to `floorPct` of health. Returns what was taken. */
+  takeFor(damage: number, floorPct: number): number {
+    if (!this.alive) return 0;
+    const room = this.shield + Math.max(0, this.hp - (this.maxHp * floorPct) / 100);
+    const taken = Math.min(damage, room);
+    const soaked = Math.min(this.shield, taken);
+    this.shield -= soaked;
+    this.hp -= taken - soaked;
+    this.damageTaken += taken - soaked;
+    this.updateHpBar();
+    return taken;
+  }
+
+  get atk(): number {
+    return this.stats.atk;
+  }
+
+  get def(): number {
+    return this.stats.def;
+  }
+
   /** Pays part of max HP for an event. Never kills. */
   payHp(pct: number): void {
     if (!this.alive || pct <= 0) return;

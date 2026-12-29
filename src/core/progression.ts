@@ -137,6 +137,7 @@ function isUpgradeEligible(
     return upgrade.skillId !== undefined;
   }
 
+  if (upgrade.kind === 'skill_twist') return upgrade.twist !== undefined;
   if (upgrade.kind === 'run_effect') return upgrade.effects !== undefined;
 
   return upgrade.buffModifiers !== undefined;

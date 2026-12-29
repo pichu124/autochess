@@ -382,6 +382,56 @@ export interface CommanderDefinition {
   effects?: Partial<RunEffects>;
 }
 
+/** Something that happens on top of a skill: `pct` of its power, or `flat`, which grows with the skill. */
+export interface SkillAfter {
+  kind: 'burn' | 'spring' | 'blast' | 'freeze' | 'pull' | 'shield' | 'heal' | 'mana';
+  at?: 'commander' | 'target';
+  pct?: number;
+  flat?: number;
+  radius?: number;
+  sec?: number;
+}
+
+/** The skill is cast again a moment later, on another enemy if there is one. */
+export interface SkillEcho {
+  times: number;
+  powerPct: number;
+  delaySec: number;
+}
+
+/** Changes what a skill does. */
+export interface SkillTwist {
+  powerPct?: number;
+  cooldownPct?: number;
+  radiusPct?: number;
+  hpCostPct?: number;
+  /** More helpers. */
+  count?: number;
+  echo?: SkillEcho;
+  after?: SkillAfter[];
+}
+
+export interface PathStep {
+  /** For the Commander alone. */
+  commander?: StatModifier;
+  effects?: Partial<RunEffects>;
+  twists?: Record<string, SkillTwist>;
+}
+
+export interface CommanderPath {
+  id: string;
+  steps: PathStep[];
+}
+
+export interface PathConfig {
+  /** Points needed for each step. */
+  points: number[];
+  campPoints: number;
+  bossPoints: number;
+  /** Two ways for every Commander. */
+  commanders: Record<string, CommanderPath[]>;
+}
+
 export interface ActiveSkillDefinition {
   id: string;
   nameKey: string;
@@ -405,6 +455,9 @@ export interface ActiveSkillDefinition {
   hpCostPct?: number;
   /** Share of the damage dealt that heals the Commander. */
   healPct?: number;
+  /** Set by twists. */
+  echoes?: SkillEcho[];
+  after?: SkillAfter[];
 }
 
 export interface PassiveTalentDefinition {
@@ -887,7 +940,7 @@ export interface TierModifiers {
   affixes: TierAffix[];
 }
 
-export type DraftUpgradeKind = 'skill_upgrade' | 'squad_buff' | 'max_slots' | 'run_effect';
+export type DraftUpgradeKind = 'skill_upgrade' | 'skill_twist' | 'squad_buff' | 'max_slots' | 'run_effect';
 
 /** Effects that change how a run plays instead of raising a stat. Percentages unless said otherwise. */
 export interface RunEffects {
@@ -909,6 +962,18 @@ export interface RunEffects {
   freezeChancePct: number;
   /** Extra health and attack of summoned helpers. */
   summonPowerPct: number;
+  /** The Commander takes this share of the blows on units nearby. */
+  guardPct: number;
+  /** What the Commander took for others bursts out around them, times this share. */
+  guardReflectPct: number;
+  /** Running through enemies hurts them for this share of the Commander's attack. */
+  tramplePct: number;
+  /** A helper that falls explodes for this share of its max HP. */
+  helperBlastPct: number;
+  /** Extra damage to frozen enemies. */
+  shatterPct: number;
+  /** Extra skill power with no health left; grows as health is lost. */
+  bloodPowerPct: number;
   /** Helpers added to every summon. A number, not a percentage. */
   extraSummons: number;
 }
@@ -920,6 +985,15 @@ export interface RunEffectTuning {
   deathBlastRadius: number;
   corpseBlastRadius: number;
   critBounceRange: number;
+  helperBlastRadius: number;
+  /** How near a unit has to be for the Commander to take its blows. */
+  guardRadius: number;
+  /** The Commander stops taking blows for others below this share of health. */
+  guardFloorPct: number;
+  guardBurstEverySec: number;
+  guardBurstRadius: number;
+  trampleEverySec: number;
+  trampleRadius: number;
 }
 
 export interface DraftUpgradeDefinition {
@@ -932,6 +1006,7 @@ export interface DraftUpgradeDefinition {
   buffModifiers?: StatModifier;
   slotDelta?: number;
   effects?: Partial<RunEffects>;
+  twist?: SkillTwist;
   maxPicks: number;
   weight: number;
 }
@@ -1800,6 +1875,9 @@ export interface SaveState {
   fightsWon: number;
   /** Features already explained. */
   featuresSeen: string[];
+  /** The way each Commander walks, and what they learned by winning. */
+  paths: Record<string, string>;
+  pathPoints: Record<string, number>;
   /** How often each kind of foe was beaten. */
   foes: Record<string, number>;
   /** Scenes of the story already told. */

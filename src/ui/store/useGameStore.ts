@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { addStat, claimAchievement, countFeats, newlyDone, winKey } from '../../core/achievements';
 import { challengeFor, recordChallenge } from '../../core/challenge';
+import { addPathPoints, choosePath } from '../../core/paths';
 import { chooseCommander } from '../../core/commanders';
 import { foeDamagePct, recordFoe } from '../../core/bestiary';
 import { masteryOf } from '../../core/mastery';
@@ -73,6 +74,7 @@ import {
   RUN_CONTENT,
   ENEMY_MAP,
   BESTIARY_CONFIG,
+  PATH_CONFIG,
   STAGE_MAP,
   STORY,
   TOWER_CONFIG,
@@ -222,6 +224,7 @@ interface GameStoreState {
   /** Shows an invitation to a duel. */
   offerDuel: (code: string) => void;
   chooseCommander: (id: string) => void;
+  choosePath: (commanderId: string, pathId: string) => void;
   checkIdleRewards: () => void;
   claimIdle: () => void;
   /** Adds to a lifetime counter. */
@@ -533,6 +536,10 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
     get().commitSave(chooseCommander(get().saveState, id, COMMANDERS));
   },
 
+  choosePath: (commanderId, pathId) => {
+    get().commitSave(choosePath(get().saveState, commanderId, pathId, PATH_CONFIG));
+  },
+
   startStage: (stageId, tier = get().runState?.tier ?? 0) => {
     const { saveState, runState, startMatch } = get();
     if (stageId === ARENA_STAGE.id) {
@@ -827,6 +834,12 @@ export function bindGameEvents(): () => void {
         const fought = (runState?.roster ?? []).filter((unit) => unit.deployed).map((unit) => unit.definitionId);
         const grown = addBonds(saveState, fought, isBoss ? BOND_CONFIG.bossPoints : BOND_CONFIG.campPoints, BOND_CONFIG);
         commitSave({ ...grown.saveState, fightsWon: grown.saveState.fightsWon + 1 });
+        if (runState) {
+          const { bossPoints, campPoints } = PATH_CONFIG;
+          const learned = addPathPoints(useGameStore.getState().saveState, runState.commanderId, isBoss ? bossPoints : campPoints, PATH_CONFIG);
+          commitSave(learned.saveState);
+          if (learned.opened !== null) pushToast(t('path.opened', { step: learned.opened, name: t(`commander.${runState.commanderId}.name`) }), 'loot');
+        }
         for (const { unitId, rank } of grown.raised) pushToast(t('bond.raised', { name: t(UNIT_MAP[unitId]!.nameKey), rank }), 'loot');
       }
       for (const feat of countFeats(outcome, FEAT_LIMITS)) useGameStore.getState().addStat(feat);

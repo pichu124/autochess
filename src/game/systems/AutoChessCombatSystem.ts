@@ -148,6 +148,9 @@ export class AutoChessCombatSystem {
   private firstFallSec: number | undefined;
   private commander: Commander | null = null;
   private commanderHurtBefore = 0;
+  /** What the Commander took for others and has not given back yet. */
+  private stored = 0;
+  private burstIn = 0;
   /** Units that already used their second wind in this fight. */
   private readonly secondWindUsed = new Set<string>();
   /** Units whose gear already brought them back in this fight. */
@@ -374,6 +377,7 @@ export class AutoChessCombatSystem {
     if (this.firstFallSec === undefined && this.squad.some((unit) => !unit.alive)) this.firstFallSec = this.fightSec;
     this.updateScheduled(dtSec);
     this.updateBullets(dtSec, commander);
+    this.releaseStored(dtSec, commander);
     this.updateGroups(dtSec);
 
     // Squad AI
@@ -588,6 +592,7 @@ export class AutoChessCombatSystem {
       enemy.showBlock();
       this.vfx.shieldSpark(enemy.x, enemy.y, Math.atan2(from.y - enemy.y, from.x - enemy.x), enemy.archetype.radius);
     }
+    if (enemy.isFrozen) dealt *= 1 + this.callbacks.getEffects().shatterPct / 100;
     const { executePct, lifestealPct } = by.gear;
     if (lifestealPct > 0) this.credit(by, 'healed', by.drain((Math.min(dealt, enemy.hp) * lifestealPct) / 100));
     const hpBefore = enemy.hp;
@@ -659,7 +664,29 @@ export class AutoChessCombatSystem {
       unit.showDodge();
       return;
     }
-    this.wound(unit, damage * (1 - this.guardPct(unit) / 100) * this.callbacks.damageTakenMult(), isCrit);
+    const left = damage * (1 - this.guardPct(unit) / 100) * this.callbacks.damageTakenMult();
+    this.wound(unit, left - this.shieldedByCommander(unit, left), isCrit);
+  }
+
+  /** The part of a blow the Commander takes instead of a unit nearby. */
+  private shieldedByCommander(unit: AutoUnit, damage: number): number {
+    const { guardPct, guardReflectPct } = this.callbacks.getEffects();
+    const { commander } = this;
+    if (guardPct <= 0 || !commander?.alive || Math.hypot(commander.x - unit.x, commander.y - unit.y) > FX.guardRadius) return 0;
+    const share = (damage * guardPct) / 100;
+    const softened = computeMitigatedDamage(share, commander.def);
+    const taken = commander.takeFor(softened, FX.guardFloorPct);
+    this.stored += (taken * guardReflectPct) / 100;
+    return share * (taken / Math.max(1, softened));
+  }
+
+  /** What the Commander took for others bursts out around them. */
+  private releaseStored(dtSec: number, commander: Commander): void {
+    this.burstIn -= dtSec;
+    if (this.burstIn > 0) return;
+    this.burstIn = FX.guardBurstEverySec;
+    if (this.stored >= 1 && commander.alive) this.callbacks.onBlast(commander.x, commander.y, FX.guardBurstRadius, this.stored, 0xfacc15);
+    this.stored = 0;
   }
 
   /** Damage that nothing dodges or softens, such as burning ground. */
@@ -676,6 +703,9 @@ export class AutoChessCombatSystem {
       this.callbacks.onBlast(unit.x, unit.y, FX.deathBlastRadius, rawDamage, 0xf97316);
     }
     if (unit.isHelper) {
+      if (effects.helperBlastPct > 0) {
+        this.callbacks.onBlast(unit.x, unit.y, FX.helperBlastRadius, (unit.maxHp * effects.helperBlastPct) / 100, hexColor(unit.definition.visual.accentColor));
+      }
       this.dismissHelpers((helper) => helper === unit);
       return;
     }

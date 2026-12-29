@@ -4,6 +4,7 @@ import { isOutfitUnlocked, outfitOf } from '../../core/outfits';
 import { ACHIEVEMENTS, COMMANDERS, OUTFITS, SKILL_MAP, t } from '../../data';
 import { useGameStore } from '../store/useGameStore';
 import { CommanderPortrait } from './CommanderPortrait';
+import { PathPicker } from './PathPicker';
 import { SpriteArt } from './SpriteArt';
 
 /** Colours for one Commander. A locked one tells how to get it. */
@@ -96,6 +97,7 @@ export function CommanderPicker(): React.ReactElement {
       </div>
       {isCommanderUnlocked(shown, highestStageCleared) && <OutfitRow commanderId={shown.id} />}
       <p className="text-[11px] leading-relaxed text-slate-300">{t(shown.descriptionKey)}</p>
+      {isCommanderUnlocked(shown, highestStageCleared) && <PathPicker commanderId={shown.id} color={shown.color} />}
       <ul className="space-y-1">
         {shown.skills.map((id) => {
           const skill = SKILL_MAP[id];

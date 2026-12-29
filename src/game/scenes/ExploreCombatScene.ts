@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { computeGridSlotPosition, computeMitigatedDamage } from '../../core/combat';
-import { computeCommanderEffectiveStats, computeCommanderSkillPower } from '../../core/commander';
+import { computeCommanderEffectiveStats, GENTLE_EFFECTS, computeCommanderSkillPower } from '../../core/commander';
 import {
   COMMANDER_TARGET_ID,
   createUniqueIdGenerator,
@@ -38,6 +38,8 @@ import {
 } from '../../core/challenge';
 import { outfitOf } from '../../core/outfits';
 import { commanderOf } from '../../core/commanders';
+import { openSteps } from '../../core/paths';
+import { twistSkill, twistsFor } from '../../core/skillTwists';
 import { NO_RUN_EFFECTS, collectRunEffects } from '../../core/runEffects';
 import { chooseEvolution, evolutionOf, nextToEvolve, unitEffects, unitModifiers } from '../../core/evolution';
 import { equipGear, reclaimLostGear, rollFragment, unequipGear } from '../../core/gear';
@@ -70,6 +72,7 @@ import type {
   ActiveSkillDefinition,
   CommanderSkillEffect,
   EnemyArchetype,
+  PathStep,
   CampDefinition,
   CampEnemySpawn,
   ChallengeRule,
@@ -144,6 +147,7 @@ import {
   JOURNEY_CONFIG,
   ARMY_CONFIG,
   BESTIARY_CONFIG,
+  PATH_CONFIG,
   ARMY_LISTS,
   SYNERGIES,
   TIER_CONFIG,
@@ -293,6 +297,9 @@ interface Finale {
 
 /** How many of the last fallen the shadow Commander can call back. */
 const FALLEN_KEPT = 6;
+/** Echoes of a skill look for another enemy this far away. */
+const ECHO_REACH = 520;
+
 const NEEDS_FIGHT: ReadonlySet<CommanderSkillEffect> = new Set(['summon', 'raise_fallen', 'blood_pact']);
 
 export class ExploreCombatScene extends Phaser.Scene {
@@ -357,6 +364,9 @@ export class ExploreCombatScene extends Phaser.Scene {
   private gust = 0;
   private spells!: CommanderSpells;
   private runEffects: RunEffects = NO_RUN_EFFECTS;
+  /** What the Commander learned on their path; set when a run starts. */
+  private pathSteps: PathStep[] = [];
+  private trampleIn = 0;
   private relicRules: RelicRules = NO_RELIC_RULES;
   /** Relic choices still owed to the player. */
   private pendingRelics = 0;
@@ -504,7 +514,8 @@ export class ExploreCombatScene extends Phaser.Scene {
     const carry = this.resume ? null : this.arriveFromJourney();
 
     this.leader = commanderOf(this.runState.commanderId, COMMANDERS);
-    this.skills = this.leader.skills.flatMap((id) => SKILL_MAP[id] ?? []);
+    this.pathSteps = this.isFair ? [] : openSteps(this.saveState, this.leader.id, PATH_CONFIG);
+    this.twistSkills();
     for (const skill of this.skills) this.skillCooldowns[skill.id] = 0;
 
     // Systems
@@ -532,7 +543,15 @@ export class ExploreCombatScene extends Phaser.Scene {
       commander: () => this.commander,
       squad: () => this.squad,
       enemies: () => this.getAllAliveEnemies(),
-      nearestEnemy: () => this.findNearestActiveEnemy(this.commander.x, this.commander.y),
+      nearestEnemy: () => this.skillTarget(),
+      recast: (skill, power, pick) => {
+        if (this.runEnded || !this.commander.alive || (NEEDS_FIGHT.has(skill.effect) && !this.combat.isActive)) return;
+        this.targetPick = pick;
+        this.castEffect(skill, power);
+        this.targetPick = 0;
+      },
+      burn: (x, y, radius, damagePerSec, seconds) => this.spawnBurnZone(x, y, radius, damagePerSec, seconds),
+      blast: (x, y, radius, damage, color) => this.blast(x, y, radius, damage, color),
       strike: (enemy, damage, isCrit) => this.strikeByCommander(enemy, damage, isCrit),
       fallen: () => this.fallen,
     });
@@ -874,7 +893,7 @@ export class ExploreCombatScene extends Phaser.Scene {
   private computeCommanderStats(): CommanderEffectiveStats {
     return computeCommanderEffectiveStats(
       COMMANDER_BASE_STATS,
-      this.getMetaModifiers(COMMANDER_TARGET_ID),
+      [...this.getMetaModifiers(COMMANDER_TARGET_ID), ...this.pathSteps.flatMap(({ commander }) => commander ?? [])],
     );
   }
 
@@ -968,6 +987,15 @@ export class ExploreCombatScene extends Phaser.Scene {
     return { ...def, visual: { ...def.visual, textureKey } };
   }
 
+  /** The skills as cards and the path of the Commander make them. */
+  private twistSkills(): void {
+    const own = this.pathSteps.map(({ twists }) => twists);
+    this.skills = this.leader.skills.flatMap((id) => {
+      const skill = SKILL_MAP[id];
+      return skill ? twistSkill(skill, twistsFor(id, this.runState.draftPickCounts, PROGRESSION_CONFIG.draftUpgrades, own)) : [];
+    });
+  }
+
   private syncSquadVisuals(mergedStars?: ReadonlyMap<string, StarLevel>): void {
     this.runState = {
       ...this.runState,
@@ -984,7 +1012,9 @@ export class ExploreCombatScene extends Phaser.Scene {
       synergies,
       SYNERGIES,
       this.leader.effects,
+      ...this.pathSteps.map(({ effects }) => effects),
     );
+    this.twistSkills();
     const offsets = this.computeFormationOffsets(deployed);
 
     const existingById = new Map(this.squad.map((u) => [u.instance.instanceId, u]));
@@ -2005,6 +2035,7 @@ export class ExploreCombatScene extends Phaser.Scene {
     const inputDir = this.joystick.getDirection();
     const onIce = this.terrain.at(this.commander) === 'ice';
     this.commander.update(dtSec, inputDir, this.stage.mapWidth, this.stage.mapHeight, onIce);
+    this.trample(dtSec);
     this.updateTerrain(dtSec);
     this.updateSky(dtSec);
 
@@ -2408,7 +2439,7 @@ export class ExploreCombatScene extends Phaser.Scene {
 
   private strikeByCommander(enemy: Enemy, damage: number, isCrit: boolean): boolean {
     const before = enemy.hp;
-    const killed = enemy.takeDamage(damage, isCrit);
+    const killed = enemy.takeDamage(enemy.isFrozen ? damage * (1 + this.runEffects.shatterPct / 100) : damage, isCrit);
     this.combat.creditCommander('dealt', before - enemy.hp);
     if (killed) this.handleEnemyKilled(enemy);
     return killed;
@@ -2420,6 +2451,23 @@ export class ExploreCombatScene extends Phaser.Scene {
     this.vfx.puff(x, y, radius * 1.8, color, 400);
     this.vfx.burst(x, y, [color, 0xffffff], 10, { speed: 200, lifeMs: 380 });
     this.damageEnemiesAround(x, y, radius, rawDamage);
+  }
+
+  /** Some Commanders fight by running through the enemy. */
+  private trample(dtSec: number): void {
+    const { tramplePct } = this.runEffects;
+    this.trampleIn -= dtSec;
+    if (tramplePct <= 0 || this.trampleIn > 0 || !this.combat.isActive || !this.commander.alive || !this.commander.isMoving) return;
+    const { trampleRadius, trampleEverySec } = PROGRESSION_CONFIG.runEffectTuning;
+    const { x, y, atk } = this.commander;
+    const hit = this.combat.getAliveEnemies().filter((enemy) => Math.hypot(enemy.x - x, enemy.y - y) <= trampleRadius + enemy.archetype.radius);
+    if (hit.length === 0) return;
+    this.trampleIn = trampleEverySec;
+    this.commander.playCommand();
+    for (const enemy of hit) {
+      this.vfx.slash(enemy.x, enemy.y, Math.atan2(enemy.y - y, enemy.x - x), 0xfacc15, 58);
+      this.strikeByCommander(enemy, computeMitigatedDamage((atk * tramplePct) / 100, enemy.def), false);
+    }
   }
 
   /** Lava hurts everyone who stands in it; outside a fight it only reaches the Commander, and never kills. */
@@ -2452,7 +2500,7 @@ export class ExploreCombatScene extends Phaser.Scene {
     }
   }
 
-  private spawnBurnZone(x: number, y: number, radius: number, damagePerSec: number): void {
+  private spawnBurnZone(x: number, y: number, radius: number, damagePerSec: number, seconds = PROGRESSION_CONFIG.runEffectTuning.burnDurationSec): void {
     const ground = this.add.circle(x, y, radius, 0xea580c, 0.28).setDepth(11);
     ground.setStrokeStyle(2, 0xfb923c, 0.7);
     this.burnZones.push({
@@ -2460,7 +2508,7 @@ export class ExploreCombatScene extends Phaser.Scene {
       y,
       radius,
       damagePerSec,
-      remainingSec: PROGRESSION_CONFIG.runEffectTuning.burnDurationSec,
+      remainingSec: seconds,
       tickAccum: 0,
       ground,
     });
@@ -2636,8 +2684,8 @@ export class ExploreCombatScene extends Phaser.Scene {
 
   private tryCastSkill(skillId: string): void {
     if (this.runEnded || this.isPaused || this.bossIntro || !this.commander.alive) return;
-    const skill: ActiveSkillDefinition | undefined = SKILL_MAP[skillId];
-    if (!skill || !this.skills.includes(skill)) return;
+    const skill = this.skills.find(({ id }) => id === skillId);
+    if (!skill) return;
     if (NEEDS_FIGHT.has(skill.effect) && !this.combat.isActive) {
       EventBus.emit('world:toast', { text: t('combat.skillNeedsFight', { name: t(skill.nameKey) }), tone: 'info' });
       return;
@@ -2659,15 +2707,11 @@ export class ExploreCombatScene extends Phaser.Scene {
     if (skill.hpCostPct) this.commander.payHp(skill.hpCostPct);
 
     const level = this.runState.skillLevels[skillId] ?? 1;
-    const power = computeCommanderSkillPower(
-      skill,
-      level,
-      this.computeCommanderStats(),
-      COMMANDER_BASE_STATS,
-    );
+    const { bloodPowerPct } = this.runEffects;
+    const blood = GENTLE_EFFECTS.has(skill.effect) ? 0 : bloodPowerPct * (1 - this.commander.hp / this.commander.maxHp);
+    const power = computeCommanderSkillPower(skill, level, this.computeCommanderStats(), COMMANDER_BASE_STATS) * (1 + blood / 100);
     this.skillCooldowns[skillId] = this.cooldownOf(skill);
     this.commander.playCommand();
-    const look = VFX_CONFIG.skills[skillId];
     EventBus.emit('quest:progress', { metric: 'skillsCast' });
 
     EventBus.emit('world:toast', {
@@ -2675,12 +2719,15 @@ export class ExploreCombatScene extends Phaser.Scene {
       tone: 'info',
     });
 
-    if (skill.sfx) EventBus.emit('sfx:play', { id: skill.sfx as SoundId });
+    this.castEffect(skill, power);
+    this.spells.addTwists(skill, power);
+    this.emitSkillCooldowns();
+  }
 
-    if (this.spells.cast(skill, power)) {
-      this.emitSkillCooldowns();
-      return;
-    }
+  private castEffect(skill: ActiveSkillDefinition, power: number): void {
+    if (skill.sfx) EventBus.emit('sfx:play', { id: skill.sfx as SoundId });
+    if (this.spells.cast(skill, power)) return;
+    const look = VFX_CONFIG.skills[skill.id];
     if (skill.effect === 'aoe_heal') {
       this.combat.creditCommander('healed', this.commander.heal(power));
       const healed: Array<AutoUnit | Commander> = [this.commander];
@@ -2723,7 +2770,7 @@ export class ExploreCombatScene extends Phaser.Scene {
       }
       this.emitBuffState();
     } else if (skill.effect === 'meteor_stun') {
-      const target = this.findNearestActiveEnemy(this.commander.x, this.commander.y);
+      const target = this.skillTarget();
       const tx = target ? target.x : this.commander.x;
       const ty = target ? target.y : this.commander.y - 120;
 
@@ -2746,8 +2793,6 @@ export class ExploreCombatScene extends Phaser.Scene {
         },
       });
     }
-
-    this.emitSkillCooldowns();
   }
 
   private updateSkillsAndBuffs(dtSec: number): void {
@@ -2826,6 +2871,19 @@ export class ExploreCombatScene extends Phaser.Scene {
     }
     if (this.secretZone && !this.secretZone.defeated && this.secretZone.enemy.alive) list.push(this.secretZone.enemy);
     return list;
+  }
+
+  /** 0 for the nearest enemy, 1 for the one after it: a skill cast twice should not hit the same one. */
+  private targetPick = 0;
+
+  private skillTarget(): Enemy | null {
+    const { x, y } = this.commander;
+    if (this.targetPick === 0) return this.findNearestActiveEnemy(x, y);
+    const near = this.getAllAliveEnemies()
+      .map((enemy) => ({ enemy, distance: Math.hypot(enemy.x - x, enemy.y - y) }))
+      .filter(({ distance }) => distance < ECHO_REACH)
+      .sort((a, b) => a.distance - b.distance);
+    return near[this.targetPick % Math.max(1, near.length)]?.enemy ?? null;
   }
 
   private findNearestActiveEnemy(x: number, y: number): Enemy | null {

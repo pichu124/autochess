@@ -30,6 +30,10 @@ export class Enemy {
   private readonly hpFill: Phaser.GameObjects.Rectangle;
   private readonly hpBack: Phaser.GameObjects.Rectangle;
   private cursePct = 0;
+  get isFrozen(): boolean {
+    return this.frozen && this.stunRemainingSec > 0;
+  }
+
   /** Extra damage from those who know this foe well. */
   knownPct = 0;
   private curseRemainingSec = 0;
@@ -369,6 +373,17 @@ export class Enemy {
   /** Rears back while a special move is announced. */
   playRoar(): void {
     this.rig.play('roar');
+  }
+
+  /** Dragged `share` of the way to a point. */
+  pullToward(x: number, y: number, share: number): void {
+    this.scene.tweens.add({
+      targets: this.container,
+      x: this.container.x + (x - this.container.x) * share,
+      y: this.container.y + (y - this.container.y) * share,
+      duration: 260,
+      ease: 'Cubic.easeOut',
+    });
   }
 
   lungeToward(tx: number, ty: number): void {

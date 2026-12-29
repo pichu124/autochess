@@ -1,0 +1,55 @@
+{
+  "points": [6, 24, 60],
+  "campPoints": 1,
+  "bossPoints": 3,
+  "commanders": {
+    "knight": [
+      { "id": "bulwark", "steps": [
+        { "effects": { "guardPct": 35 }, "commander": { "hpPct": 60, "flatDef": 20 } },
+        { "twists": { "rally_heal": { "after": [{ "kind": "shield", "pct": 60 }] } } },
+        { "effects": { "guardReflectPct": 60 }, "commander": { "hpRegenPctPerSec": 1.5 } }
+      ] },
+      { "id": "charge", "steps": [
+        { "effects": { "tramplePct": 110 }, "commander": { "hpPct": 25, "flatDef": 12 } },
+        { "twists": { "attack_order": { "cooldownPct": -25, "after": [{ "kind": "blast", "at": "commander", "flat": 220, "radius": 150 }] } } },
+        { "effects": { "tramplePct": 110 }, "twists": { "meteor_strike": { "cooldownPct": -30 } } }
+      ] }
+    ],
+    "grove": [
+      { "id": "swarm", "steps": [
+        { "effects": { "extraSummons": 1 } },
+        { "effects": { "helperBlastPct": 70 } },
+        { "twists": { "call_sprouts": { "cooldownPct": -35 } } }
+      ] },
+      { "id": "garden", "steps": [
+        { "twists": { "root_grasp": { "after": [{ "kind": "burn", "at": "target", "pct": 20, "radius": 120, "sec": 5 }] } } },
+        { "twists": { "life_spring": { "radiusPct": 30, "after": [{ "kind": "burn", "at": "commander", "flat": 70, "radius": 230, "sec": 5 }] } } },
+        { "twists": { "bark_shield": { "cooldownPct": -20, "after": [{ "kind": "heal", "pct": 45 }] } } }
+      ] }
+    ],
+    "frost": [
+      { "id": "shatter", "steps": [
+        { "effects": { "shatterPct": 30 } },
+        { "twists": { "ice_lance": { "echo": { "times": 1, "powerPct": 60, "delaySec": 0.35 } } } },
+        { "effects": { "shatterPct": 25 }, "twists": { "frost_nova": { "cooldownPct": -30 } } }
+      ] },
+      { "id": "fortress", "steps": [
+        { "twists": { "frost_turret": { "count": 1, "powerPct": -20 } } },
+        { "twists": { "ice_armor": { "powerPct": 40 } } },
+        { "effects": { "summonPowerPct": 35 }, "twists": { "frost_turret": { "cooldownPct": -25 } } }
+      ] }
+    ],
+    "shadow": [
+      { "id": "legion", "steps": [
+        { "effects": { "extraSummons": 1 } },
+        { "effects": { "helperBlastPct": 70 }, "twists": { "raise_dead": { "hpCostPct": -100 } } },
+        { "twists": { "raise_dead": { "cooldownPct": -30 } } }
+      ] },
+      { "id": "blood", "steps": [
+        { "effects": { "bloodPowerPct": 90 } },
+        { "twists": { "blood_pact": { "hpCostPct": 60, "powerPct": 40, "after": [{ "kind": "shield", "flat": 160 }] } } },
+        { "twists": { "soul_drain": { "echo": { "times": 1, "powerPct": 70, "delaySec": 0.4 } } } }
+      ] }
+    ]
+  }
+}
