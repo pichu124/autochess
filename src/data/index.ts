@@ -26,6 +26,7 @@ import relicsJson from './relics.json';
 import rigsJson from './rigs.json';
 import scoutingJson from './scouting.json';
 import sceneryJson from './scenery.json';
+import mutationsJson from './mutations.json';
 import musicJson from './music.json';
 import ambienceJson from './ambience.json';
 import terrainJson from './terrain.json';
@@ -70,6 +71,7 @@ import type {
   TacticsConfig,
   VillageConfig,
   AmbienceConfig,
+  MutationConfig,
   HuntConfig,
   PathConfig,
   ComfortConfig,
@@ -204,6 +206,8 @@ export const SCOUTING_CONFIG: ScoutingConfig = {
 };
 
 export const AMBIENCE_CONFIG = ambienceJson as unknown as AmbienceConfig;
+export const MUTATION_CONFIG = mutationsJson as unknown as MutationConfig;
+export const MUTATION_MAP = Object.fromEntries(MUTATION_CONFIG.kinds.map((kind) => [kind.id, kind]));
 export const MUSIC_CONFIG = musicJson as unknown as MusicConfig;
 export const FEAT_LIMITS: FeatLimits = achievementsJson.limits;
 export const ACHIEVEMENTS: AchievementDefinition[] = achievementsJson.achievements.map((entry) => ({

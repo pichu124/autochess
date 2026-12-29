@@ -4,9 +4,10 @@ import Phaser from 'phaser';
 import { createBossPhaseState } from '../../core/bossPhase';
 import { type Facing, turnToward } from '../../core/facing';
 import { freezeSeconds } from '../../core/roles';
-import type { GridCell, EnemyArchetype, EnemyBossConfig } from '../../core/types';
+import type { GridCell, EnemyArchetype, EnemyBossConfig, MutationDefinition } from '../../core/types';
 import { CONTROL_CONFIG, RIG_CONFIG, VFX_CONFIG, t } from '../../data';
 import { TEXT_RESOLUTION } from '../renderScale';
+import { hexColor } from '../systems/VfxSystem';
 import type { VfxSystem } from '../systems/VfxSystem';
 import { CharacterRig } from './CharacterRig';
 
@@ -15,6 +16,7 @@ export interface EnemyScaling {
   reward: number;
   attackSpeedPct: number;
   cooldownPct: number;
+  mutation?: MutationDefinition;
 }
 
 const CURSE_TINT = 0xc9a0ff;
@@ -55,6 +57,12 @@ export class Enemy {
   readonly expReward: number;
   /** Multiplies the wait between special moves; below 1 means more often. */
   readonly cooldownMult: number;
+  readonly mutation: MutationDefinition | null;
+  readonly scaling: EnemyScaling;
+  /** Blows it still shrugs off. */
+  private bubblesLeft: number;
+  private readonly bubble: Phaser.GameObjects.Arc | null = null;
+  private veiled = false;
 
   alive = true;
   attackTimer = 0.4;
@@ -98,14 +106,18 @@ export class Enemy {
 
     this.bossConfig = archetype.bossConfig ?? null;
 
-    this.maxHp = Math.max(1, Math.round(archetype.hp * scaling.stat));
+    this.scaling = scaling;
+    this.mutation = scaling.mutation ?? null;
+    this.bubblesLeft = this.mutation?.bubbles ?? 0;
+    const { hpPct = 0, attackSpeedPct = 0, movePct = 0 } = this.mutation ?? {};
+    this.maxHp = Math.max(1, Math.round(archetype.hp * scaling.stat * (1 + hpPct / 100)));
     this.hp = this.maxHp;
     this.atk = Math.max(1, Math.round(archetype.atk * scaling.stat));
     this.def = Math.max(0, Math.round(archetype.def * scaling.stat));
-    this.attackSpeed = archetype.attackSpeed * (1 + scaling.attackSpeedPct / 100);
+    this.attackSpeed = archetype.attackSpeed * (1 + (scaling.attackSpeedPct + attackSpeedPct) / 100);
     this.cooldownMult = 1 + scaling.cooldownPct / 100;
     this.range = archetype.range;
-    this.moveSpeed = archetype.moveSpeed;
+    this.moveSpeed = archetype.moveSpeed * (1 + movePct / 100);
     this.goldReward = Math.max(1, Math.round(archetype.goldReward * Math.max(1, scaling.reward)));
     this.expReward = Math.max(1, Math.round(archetype.expReward * Math.max(1, scaling.reward)));
     this.slamTimer = this.bossConfig ? this.bossConfig.slamCooldownSec * this.cooldownMult * 0.65 : 999;
@@ -118,9 +130,10 @@ export class Enemy {
     this.aura = scene.add
       .image(0, 0, 'fx_glow')
       .setDisplaySize(size * 1.7, size * 1.7)
-      .setTint(0xff3b1f)
+      .setTint(this.mutation ? hexColor(this.mutation.color) : 0xff3b1f)
       .setBlendMode(Phaser.BlendModes.ADD)
-      .setVisible(false);
+      .setAlpha(0.6)
+      .setVisible(this.mutation !== null);
     this.barWidth = isBoss ? 76 : 36;
     const barY = -size * 0.55 - 8;
     this.hpBack = scene.add.rectangle(0, barY, this.barWidth + 2, isBoss ? 8 : 5, 0x0f172a, 0.92);
@@ -142,6 +155,10 @@ export class Enemy {
 
     const children: Phaser.GameObjects.GameObject[] = [shadow, this.aura, this.rig.view, this.hpBack, this.hpFill, this.stunBadge];
 
+    if (this.bubblesLeft > 0) {
+      this.bubble = scene.add.circle(0, 0, size * 0.55, 0x67e8f9, 0.14).setStrokeStyle(2, 0xcffafe, 0.85);
+      children.push(this.bubble);
+    }
     if (archetype.star) {
       const stars = scene.add.text(0, barY - 9, '★'.repeat(archetype.star), { resolution: TEXT_RESOLUTION, fontSize: '9px', color: '#fca5a5', stroke: '#090d16', strokeThickness: 2.5 });
       children.push(stars.setOrigin(0.5));
@@ -193,6 +210,17 @@ export class Enemy {
   setAlpha(alpha: number): void {
     if (!this.alive) return;
     this.container.setAlpha(alpha);
+  }
+
+  /** Out of sight, and nobody can aim at it. */
+  get isVeiled(): boolean {
+    return this.veiled;
+  }
+
+  setVeiled(veiled: boolean): void {
+    if (veiled === this.veiled) return;
+    this.veiled = veiled;
+    this.setAlpha(veiled ? 0.2 : 1);
   }
 
   updatePatrol(worldTime: number): void {
@@ -401,6 +429,12 @@ export class Enemy {
 
   takeDamage(amount: number, isCrit = false): boolean {
     if (!this.alive) return false;
+    if (this.bubblesLeft > 0) {
+      this.bubblesLeft -= 1;
+      this.spawnFloatingText(t('mutation.bubblePop'), '#a5f3fc', 11);
+      this.bubble?.setVisible(this.bubblesLeft > 0).setScale(0.8 + this.bubblesLeft * 0.07);
+      return false;
+    }
     const dealt = Math.max(1, Math.round(amount * (1 + (this.cursePct + this.knownPct) / 100)));
     this.hp = Math.max(0, this.hp - dealt);
     this.updateHpBar();

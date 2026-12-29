@@ -665,6 +665,46 @@ export interface EnemyArchetype {
   dropMinRarity?: Rarity;
 }
 
+/** Something strange about all foes of one camp. */
+export interface MutationDefinition {
+  id: string;
+  color: string;
+  hpPct?: number;
+  attackSpeedPct?: number;
+  movePct?: number;
+  /** Falls apart into smaller ones. */
+  split?: { count: number; statPct: number };
+  /** Part of each close blow that comes back, up to a share of the attacker's health. */
+  reflectPct?: number;
+  reflectCapPct?: number;
+  /** Out of sight and out of reach by turns. */
+  veil?: { hiddenSec: number; shownSec: number };
+  /** Heals by this part of the damage it deals. */
+  leechPct?: number;
+  /** Blows that do nothing at first. */
+  bubbles?: number;
+  /** Blows up a moment after it fell. */
+  burst?: { radius: number; fuseSec: number; damageMult: number };
+}
+
+export interface MutationConfig {
+  /** Stages before this one have none. */
+  fromStage: number;
+  chancePct: number;
+  /** Extra gold of its foes. */
+  goldPct: number;
+  /** Gear pieces for clearing the camp. */
+  fragments: number;
+  /** How much harder it looks when scouted. */
+  dangerMult: number;
+  kinds: MutationDefinition[];
+}
+
+export interface MutationRoll {
+  campId: string;
+  mutationId: string;
+}
+
 export interface CampEnemySpawn {
   archetypeId: string;
   count: number;
@@ -2225,4 +2265,5 @@ export interface ScoutReport {
   title: string;
   enemies: CampEnemySpawn[];
   rating: FightRating;
+  mutationId?: string;
 }

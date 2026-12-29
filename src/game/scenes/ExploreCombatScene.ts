@@ -15,6 +15,7 @@ import {
 } from '../../core/progression';
 import { arrangeFormation, placeUnit } from '../../core/formation';
 import { resolveModifiers, resolveStacks } from '../../core/resolve';
+import { rollMutation } from '../../core/mutation';
 import { createSeededRng } from '../../core/rng';
 import { createDefaultSaveState } from '../../core/saveManager';
 import {
@@ -68,6 +69,8 @@ import {
 import { getTierModifiers } from '../../core/tiers';
 import { buildTowerFloor, prizeGold, rollDoor, slotsAfterFloor, towerFloorReward } from '../../core/tower';
 import type {
+  MutationDefinition,
+  MutationRoll,
   Duel,
   SquadMatch,
   HuntRun,
@@ -153,6 +156,8 @@ import {
   BESTIARY_CONFIG,
   PATH_CONFIG,
   TACTICS_CONFIG,
+  MUTATION_CONFIG,
+  MUTATION_MAP,
   HUNT_CONFIG,
   HUNT_STAGE,
   VILLAGE_CONFIG,
@@ -309,6 +314,7 @@ interface Finale {
 const FALLEN_KEPT = 6;
 /** Keeps the dice for kegs and towers apart from those for the map, so old seeds give the same map. */
 const TACTICS_SALT = 0x7ac71c5;
+const MUTATION_SALT = 0x3d1f;
 
 /** Echoes of a skill look for another enemy this far away. */
 const ECHO_REACH = 520;
@@ -323,6 +329,7 @@ export class ExploreCombatScene extends Phaser.Scene {
   private lavaTickIn = 0;
   private lavaWarnedAt = -Infinity;
   private eliteCampId: string | null = null;
+  private mutated: MutationRoll | null = null;
   private challenge: (DailyChallenge & Partial<Duel>) | null = null;
   /** Set while on the journey of the week. */
   private journey: JourneyPlace | null = null;
@@ -447,6 +454,8 @@ export class ExploreCombatScene extends Phaser.Scene {
     this.eventPoints = eventPoints;
     this.terrainPatches = terrain;
     this.eliteCampId = eliteCampId;
+    const isArena = base === TOWER_STAGE || base === ARENA_STAGE || base === HUNT_STAGE;
+    this.mutated = isArena ? null : rollMutation(stage, eliteCampId, MUTATION_CONFIG, createSeededRng(this.layoutSeed ^ MUTATION_SALT));
   }
 
   create(): void {
@@ -1503,7 +1512,13 @@ export class ExploreCombatScene extends Phaser.Scene {
   }
 
   private campScaling(index: number): EnemyScaling {
-    return this.enemyScaling(campStrength(index, this.stage.camps.length, this.stage.campRamp));
+    const scaling = this.enemyScaling(campStrength(index, this.stage.camps.length, this.stage.campRamp));
+    const mutation = this.mutationOf(this.stage.camps[index]?.id);
+    return mutation ? { ...scaling, reward: Math.max(1, scaling.reward) * (1 + MUTATION_CONFIG.goldPct / 100), mutation } : scaling;
+  }
+
+  private mutationOf(campId: string | undefined): MutationDefinition | undefined {
+    return this.mutated && this.mutated.campId === campId ? MUTATION_MAP[this.mutated.mutationId] : undefined;
   }
 
   /** Tapping a camp that can be seen shows what waits there. */
@@ -1511,7 +1526,7 @@ export class ExploreCombatScene extends Phaser.Scene {
     if (this.runEnded || this.bossIntro || this.isPaused || this.combat.isActive || this.siege || this.towerFloor || this.isDuelGround) return;
     const isTapped = (at: { x: number; y: number; aggroRadius: number }) => Math.hypot(at.x - x, at.y - y) <= at.aggroRadius && this.fog.isExplored(at.x, at.y);
     const camp = this.camps.find(({ cleared, def }) => !cleared && isTapped(def));
-    if (camp) this.openScout(camp.name, [camp.enemies]);
+    if (camp) this.openScout(camp.name, [camp.enemies], this.mutationOf(camp.def.id));
     else {
       const boss = [this.secretZone, this.bossZone].find((zone) => zone && !zone.defeated && isTapped(zone));
       if (boss) this.openScout(boss.name, [[boss.enemy]]);
@@ -1533,18 +1548,21 @@ export class ExploreCombatScene extends Phaser.Scene {
         return Array.from({ length: count }, () => ({ archetype, hp: hp * stat, atk: atk * stat, def: armour * stat, attackSpeed }));
       }),
     );
-    this.openScout(def ? t('siege.wave', { wave: index + 1, total: camps.length }) : t('siege.boss'), enemies);
+    this.openScout(def ? t('siege.wave', { wave: index + 1, total: camps.length }) : t('siege.boss'), enemies, this.mutationOf(def?.id));
   }
 
   /** Groups that come one after the other are only as hard as the hardest of them. */
-  private openScout(title: string, groups: ReadonlyArray<ReadonlyArray<Pick<Enemy, 'archetype' | 'hp' | 'atk' | 'def' | 'attackSpeed'>>>): void {
+  private openScout(title: string, groups: ReadonlyArray<ReadonlyArray<Pick<Enemy, 'archetype' | 'hp' | 'atk' | 'def' | 'attackSpeed'>>>, mutation?: MutationDefinition): void {
     for (const camp of this.camps) camp.label.setText(camp.name);
     const squad = this.squad.map(({ effectiveStats }) => effectiveStats);
+    const hardest = [...groups].sort((a, b) => fightPower(b) - fightPower(a))[0]!;
+    const threat = mutation ? MUTATION_CONFIG.dangerMult : 1;
     EventBus.emit('scout:opened', {
       report: {
         title,
         enemies: countSpawns(groups.flat().map(({ archetype }) => ({ archetypeId: archetype.id, count: 1 }))),
-        rating: rateFight([...groups].sort((a, b) => fightPower(b) - fightPower(a))[0]!, squad, SCOUTING_CONFIG),
+        rating: rateFight(hardest.map((foe) => ({ hp: foe.hp * threat, atk: foe.atk * threat, def: foe.def, attackSpeed: foe.attackSpeed })), squad, SCOUTING_CONFIG),
+        mutationId: mutation?.id,
       },
     });
   }
@@ -1569,11 +1587,14 @@ export class ExploreCombatScene extends Phaser.Scene {
     const hasElite = def.id === this.eliteCampId || this.rule?.allElite === true;
     const ring = this.add.circle(def.x, def.y, def.aggroRadius, hasElite ? 0xfbbf24 : 0xef4444, 0.05).setDepth(8);
     ring.setStrokeStyle(2, hasElite ? 0xfbbf24 : 0xf87171, hasElite ? 0.6 : 0.32);
+    const mutation = this.mutationOf(def.id);
+    if (mutation) ring.setFillStyle(hexColor(mutation.color), 0.08).setStrokeStyle(2, hexColor(mutation.color), 0.75);
 
-    const name = t(this.towerFloor ? 'tower.floor' : hasElite ? 'world.camp.elite' : 'world.camp.label', {
+    const plainName = t(this.towerFloor ? 'tower.floor' : hasElite ? 'world.camp.elite' : 'world.camp.label', {
       num: index + 1,
       floor: index + 1,
     });
+    const name = mutation ? `${plainName} · ${t(`mutation.${mutation.id}.name`)}` : plainName;
     const label = this.add
       .text(def.x, def.y - def.aggroRadius + 18, this.towerFloor ? name : t('scout.hint', { name }), {
         align: 'center',
@@ -2430,6 +2451,22 @@ export class ExploreCombatScene extends Phaser.Scene {
     return minion;
   }
 
+  /** Some mutants are not done yet when they fall. */
+  private afterMutant(enemy: Enemy): void {
+    this.combat.burstLater(enemy);
+    const { split } = enemy.mutation!;
+    if (!split) return;
+    const { mutation: _mutation, ...scaling } = enemy.scaling;
+    const small = { ...scaling, stat: (scaling.stat * split.statPct) / 100 };
+    const parts = Array.from({ length: split.count }, (_, i) => {
+      const part = this.meet(enemy.archetype, enemy.x + (i % 2 ? 26 : -26), enemy.y + 6, small, i * 1.4, false);
+      part.container.setScale(0.72);
+      return part;
+    });
+    this.minions.push(...parts);
+    this.combat.reinforce(parts);
+  }
+
   private handleEnemyKilled(enemy: Enemy): void {
     EventBus.emit('sfx:play', { id: 'kill' });
     this.fallen = rememberFallen(this.fallen, enemy.archetype, FALLEN_KEPT);
@@ -2447,6 +2484,7 @@ export class ExploreCombatScene extends Phaser.Scene {
         new LootDrop(this, { kind: 'exp', x: enemy.x, y: enemy.y, amount: enemy.expReward }),
       );
     }
+    if (enemy.mutation && this.combat.isActive) this.afterMutant(enemy);
     const { dropMinRarity } = enemy.archetype;
     if (dropMinRarity) {
       this.dropItem(
@@ -2724,6 +2762,10 @@ export class ExploreCombatScene extends Phaser.Scene {
         if (!this.isDraftPaused) this.openNextDraft();
       });
       this.dropFragments(GEAR_CONFIG.fragmentsPerCamp, def.x, def.y);
+      if (this.mutationOf(def.id)) {
+        this.dropFragments(MUTATION_CONFIG.fragments, def.x, def.y);
+        EventBus.emit('world:toast', { text: t('mutation.drop'), tone: 'loot' });
+      }
       if (Math.random() <= def.lootChance) {
         const dropItem = rollLootDrop(
           this.lootStage,

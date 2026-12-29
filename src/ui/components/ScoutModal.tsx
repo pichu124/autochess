@@ -1,7 +1,7 @@
 import React from 'react';
 import { dangersOf } from '../../core/scout';
 import type { ClassId, FightRating } from '../../core/types';
-import { ENEMY_MAP, SCOUTING_CONFIG, SYNERGY_MAP, UNIT_MAP, t } from '../../data';
+import { ENEMY_MAP, MUTATION_MAP, SCOUTING_CONFIG, SYNERGY_MAP, UNIT_MAP, t } from '../../data';
 import { useGameStore } from '../store/useGameStore';
 import { SpriteArt } from './SpriteArt';
 
@@ -24,6 +24,7 @@ export function ScoutModal(): React.ReactElement | null {
   });
   const dangers = [...new Set(enemies.flatMap(({ enemy }) => dangersOf(enemy)))];
   const owned = new Set<ClassId>((roster ?? []).flatMap(({ definitionId }) => UNIT_MAP[definitionId]?.classes ?? []));
+  const mutation = scout.mutationId ? MUTATION_MAP[scout.mutationId] : undefined;
   const close = () => useGameStore.setState({ scout: null });
 
   return (
@@ -55,6 +56,15 @@ export function ScoutModal(): React.ReactElement | null {
             ))}
           </ul>
 
+          {mutation && (
+            <div id="scout-mutation" className="rounded-xl border bg-[#0f172a] px-3 py-2" style={{ borderColor: mutation.color }}>
+              <p className="text-[13px] font-bold" style={{ color: mutation.color }}>
+                {t('mutation.label', { name: t(`mutation.${mutation.id}.name`) })}
+              </p>
+              <p className="mt-0.5 text-[11px] leading-snug text-slate-200">{t(`mutation.${mutation.id}.desc`)}</p>
+              <p className="mt-1 text-[11px] font-semibold text-amber-300">{t('mutation.reward')}</p>
+            </div>
+          )}
           <h3 className="text-xs font-bold text-rose-200">{t('scout.dangers')}</h3>
           {dangers.length === 0 && <p className="-mt-2 text-xs text-slate-300">{t('scout.none')}</p>}
           <ul className="-mt-1.5 space-y-1.5">

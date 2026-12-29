@@ -14,6 +14,7 @@ import {
 } from '../../core/combat';
 import { MELEE_RANGE, isCovered, pickCrowdedRow } from '../../core/formation';
 import { type Lane, isInsideLane, ringAngles, sweepAngles, tickBossPhase } from '../../core/bossPhase';
+import { isVeiled, reflected } from '../../core/mutation';
 import { blocksFromFront, pickHealTarget } from '../../core/enemyBehavior';
 import { damageDealtMult } from '../../core/relics';
 import { goesForGate } from '../../core/siege';
@@ -426,6 +427,7 @@ export class AutoChessCombatSystem {
     for (const enemy of this.enemies) {
       if (!enemy.alive) continue;
       enemy.updateVfx(dtSec, this.vfx);
+      if (enemy.mutation?.veil) enemy.setVeiled(isVeiled(enemy.mutation, this.fightSec));
       if (enemy.dashRemainingSec > 0) {
         enemy.dashRemainingSec -= dtSec;
         continue;
@@ -607,6 +609,8 @@ export class AutoChessCombatSystem {
       killed = enemy.takeDamage(enemy.hp, true);
     }
     this.credit(by, 'dealt', hpBefore - enemy.hp);
+    const back = by.effectiveStats.range <= MELEE_RANGE ? reflected(enemy.mutation, hpBefore - enemy.hp, by.maxHp) : 0;
+    if (back >= 1 && by.alive) this.wound(by, back);
     if (killed) this.callbacks.onEnemyKilled(enemy);
     return killed;
   }
@@ -1088,6 +1092,7 @@ export class AutoChessCombatSystem {
           targetUnit.effectiveStats.damageReductionPct,
         );
         this.damageUnit(targetUnit, dmg, false);
+        if (enemy.mutation?.leechPct) enemy.mend((dmg * enemy.mutation.leechPct) / 100);
         if (targetUnit.gear.thornsPct > 0 && enemy.range <= MELEE_RANGE && enemy.alive) {
           this.hurtEnemy(enemy, (dmg * targetUnit.gear.thornsPct) / 100, false, targetUnit);
         }
@@ -1579,11 +1584,41 @@ export class AutoChessCombatSystem {
     });
   }
 
+  /** More foes join the fight. */
+  reinforce(enemies: readonly Enemy[]): void {
+    if (this.activeCampId) this.enemies.push(...enemies);
+  }
+
+  /** A fallen foe blows up a moment later. */
+  burstLater({ x, y, atk, mutation }: Enemy): void {
+    const { commander } = this;
+    if (!mutation?.burst || !commander || !this.activeCampId) return;
+    const { radius, fuseSec, damageMult } = mutation.burst;
+    EventBus.emit('sfx:play', { id: 'warn' });
+    this.telegraphs.spawnEnemyTelegraph({
+      x,
+      y,
+      radius,
+      durationSec: fuseSec,
+      isCancelled: () => !this.activeCampId,
+      onDetonate: () => {
+        const damage = Math.round(atk * damageMult);
+        this.vfx.sporeBlast(x, y, radius, hexColor(mutation.color));
+        const distance = Math.hypot(commander.x - x, commander.y - y);
+        if (distance <= radius) commander.takeDamage(damage, true);
+        else if (distance <= radius + 55) commander.showDodgeText();
+        for (const unit of this.fighters) {
+          if (unit.alive && Math.hypot(unit.x - x, unit.y - y) <= radius) this.hitUnit(unit, damage);
+        }
+      },
+    });
+  }
+
   private findNearestEnemy(x: number, y: number): Enemy | null {
     let best: Enemy | null = null;
     let bestDist = Infinity;
     for (const enemy of this.enemies) {
-      if (!enemy.alive) continue;
+      if (!enemy.alive || enemy.isVeiled) continue;
       const dist = Math.hypot(enemy.x - x, enemy.y - y);
       if (dist < bestDist) {
         bestDist = dist;

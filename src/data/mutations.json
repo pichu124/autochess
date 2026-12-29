@@ -1,0 +1,16 @@
+{
+  "fromStage": 2,
+  "chancePct": 75,
+  "goldPct": 60,
+  "fragments": 1,
+  "dangerMult": 1.15,
+  "kinds": [
+    { "id": "split", "color": "#7dd3fc", "split": { "count": 2, "statPct": 38 } },
+    { "id": "thorns", "color": "#a3e635", "reflectPct": 14, "reflectCapPct": 7 },
+    { "id": "veil", "color": "#a78bfa", "veil": { "hiddenSec": 2.2, "shownSec": 4.5 } },
+    { "id": "leech", "color": "#fb7185", "leechPct": 55 },
+    { "id": "bubble", "color": "#67e8f9", "bubbles": 3 },
+    { "id": "swift", "color": "#fde047", "attackSpeedPct": 35, "movePct": 45, "hpPct": -15 },
+    { "id": "burst", "color": "#fb923c", "burst": { "radius": 95, "fuseSec": 0.9, "damageMult": 1.5 } }
+  ]
+}
