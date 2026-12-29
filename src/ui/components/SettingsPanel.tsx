@@ -4,6 +4,7 @@ import { t } from '../../data';
 import { useInstall } from '../install';
 import { useUpdate } from '../update';
 import { useGameStore } from '../store/useGameStore';
+import { FreshStart } from './FreshStart';
 import { BackupPanel } from './BackupPanel';
 
 type Key = keyof GameSettings;
@@ -69,6 +70,7 @@ export function SettingsPanel(): React.ReactElement | null {
             ))}
           </section>
         ))}
+          <FreshStart />
           <button type="button" id="btn-perf-start" onClick={startPerf} className="w-full rounded-lg bg-[#0f172a] px-3 py-2 text-left hover:bg-[#1e2c4d]">
             <span className="block text-sm font-semibold text-slate-100">{t('perf.start')}</span>
             <span className="block text-[11px] leading-snug text-slate-400">{t('perf.startHint')}</span>

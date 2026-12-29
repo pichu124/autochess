@@ -13,7 +13,7 @@ const STORAGE_KEY = 'autochess_cloud_v1';
 const PUSH_DELAY_MS = 20_000;
 
 /** What this device remembers between visits. */
-interface Kept {
+export interface CloudPlace {
   code: string | null;
   /** Whether progress is sent; a code alone only marks a place on the board. */
   isOn: boolean;
@@ -23,7 +23,7 @@ interface Kept {
   name: string | null;
 }
 
-export interface CloudState extends Kept {
+export interface CloudState extends CloudPlace {
   status: 'idle' | 'busy' | 'saved' | 'offline';
   /** Progress from the network that waits for a decision. */
   found: (CloudSave & { code: string; progress: SaveState }) | null;
@@ -32,6 +32,10 @@ export interface CloudState extends Kept {
   turnOn: () => Promise<void>;
   /** Also wipes what the server holds. */
   turnOff: () => Promise<void>;
+  /** Forgets the code on this device only; the server keeps its save. */
+  leave: () => void;
+  /** Goes on with a code this device left. */
+  rejoin: (place: CloudPlace) => void;
   sync: () => Promise<void>;
   noteChange: () => void;
   /** Looks up a code from another device. */
@@ -44,10 +48,10 @@ export interface CloudState extends Kept {
   loadBoard: (dayKey: string, best: number) => Promise<void>;
 }
 
-function load(storage: StorageLike | null): Kept {
-  const none: Kept = { code: null, isOn: false, rev: 0, isDirty: false, name: null };
+function load(storage: StorageLike | null): CloudPlace {
+  const none: CloudPlace = { code: null, isOn: false, rev: 0, isDirty: false, name: null };
   try {
-    const raw = JSON.parse(storage?.getItem(STORAGE_KEY) ?? 'null') as Partial<Kept> | null;
+    const raw = JSON.parse(storage?.getItem(STORAGE_KEY) ?? 'null') as Partial<CloudPlace> | null;
     const code = typeof raw?.code === 'string' ? readSyncCode(raw.code) : null;
     if (!raw || !code) return none;
     return { code, isOn: raw.isOn === true, rev: Number(raw.rev) || 0, isDirty: raw.isDirty === true, name: typeof raw.name === 'string' ? cleanName(raw.name) : null };
@@ -126,11 +130,17 @@ export function createCloudStore(api: CloudApi, storage: StorageLike | null): Us
         });
       },
 
+      leave: () => keep({ code: null, isOn: false, rev: 0, isDirty: false, name: null, found: null, board: null, status: 'idle' }),
+
+      rejoin: ({ code, isOn, rev, isDirty, name }) => keep({ code, isOn, rev, isDirty, name }),
+
       sync: async () => {
         const { code, isOn, found } = get();
         if (!isOn || !code || found) return;
         await attempt(async () => {
           const remote = await api.getSave(code);
+          // Someone else plays on this device by now.
+          if (get().code !== code) return;
           const step = decideSync(get(), remote?.rev ?? null);
           if (step === 'push') await push(remote?.rev ?? 0);
           if (step === 'ask') show(code, remote!);
