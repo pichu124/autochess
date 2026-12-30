@@ -274,7 +274,7 @@ begin
   insert into autochess.counts as c (day, key, n)
   select v_today, e.key, (e.value #>> '{}')::numeric::bigint
   from jsonb_each(p_counts) e
-  where e.key ~ '^(step|start|win|loss|quit)\.(stage_[1-9]|first|quick|tower|challenge|journey|match|hunt|workshop)(\.(boss|camp_[0-9]{1,3}|[a-z]{3,10}))?$'
+  where e.key ~ '^(step|start|win|loss|quit|ask)\.(stage_[1-9]|first|quick|tower|challenge|journey|match|hunt|coop|workshop)(\.(boss|camp_[0-9]{1,3}|[a-z]{3,10}))?$'
     and jsonb_typeof(e.value) = 'number' and (e.value #>> '{}')::numeric between 1 and 200
   order by e.key
   on conflict (day, key) do update set n = c.n + excluded.n;

@@ -80,6 +80,7 @@ export interface GameEvents {
   'evolution:selected': { unitId: string; wayId: string };
   'villain:castRequested': { kind: VillainMoveKind };
   /** What the player needs to see while being the boss. */
+  'ask:answered': { answer: string };
   'coop:pulse': CoopPulse;
   'coop:heard': { mate: CoopMate };
   'villain:status': { moves: Array<{ kind: VillainMoveKind; leftSec: number; totalSec: number }>; squadAlive: number; squadTotal: number; commanderPct: number };

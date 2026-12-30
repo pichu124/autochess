@@ -70,6 +70,12 @@ export function bindStats(): () => void {
     if (at) sender.note({ ...event, ...at });
   };
   const offs = [
+    EventBus.on('ask:answered', ({ answer }) => {
+      const at = place();
+      if (!at) return;
+      sender.note({ kind: 'answer', place: at.place, answer });
+      void sender.flush();
+    }),
     EventBus.on('game:ready', () => note({ kind: 'ready' })),
     EventBus.on('combat:started', ({ isBoss }) => note({ kind: 'fight', isBoss })),
     EventBus.on('run:ended', ({ victory }) => {

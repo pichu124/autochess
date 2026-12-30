@@ -41,6 +41,7 @@ export function createDefaultSaveState(nowTimestamp: number = Date.now()): SaveS
     bonds: {},
     duosFound: [],
     tales: {},
+    asked: { at: 0, count: 0 },
     reactionsFound: [],
     outfits: {},
     losses: {},
@@ -137,6 +138,11 @@ function sanitizeMatches(raw: unknown): MatchRecord[] {
 function toFiniteNonNegative(value: unknown, fallback = 0): number {
   if (typeof value !== 'number' || !Number.isFinite(value)) return fallback;
   return Math.max(0, value);
+}
+
+function sanitizeAsked(raw: unknown): SaveState['asked'] {
+  const { at = 0, count = 0 } = sanitizeNumberMap(raw, { at: 0, count: 0 });
+  return { at, count };
 }
 
 function sanitizeTales(raw: unknown): SaveState['tales'] {
@@ -359,6 +365,7 @@ export function migrateSaveState(raw: unknown, nowTimestamp: number = Date.now()
     bonds: sanitizeNumberMap(raw['bonds'], {}),
     duosFound: sanitizeStrings(raw['duosFound']),
     tales: sanitizeTales(raw['tales']),
+    asked: sanitizeAsked(raw['asked']),
     reactionsFound: sanitizeStrings(raw['reactionsFound']),
     outfits: sanitizeTextMap(raw['outfits']),
     losses: sanitizeNumberMap(raw['losses'], {}, 1),

@@ -2735,6 +2735,8 @@ export interface SaveState {
   collection: CollectionState;
   /** Pairs whose shared move the player has seen. */
   duosFound: string[];
+  /** Runs played when a question was last put, and how many were put so far. */
+  asked: { at: number; count: number };
   /** Steps done and what counts towards the next, by hero. */
   tales: Record<string, { step: number; count: number }>;
   /** Reactions of two elements the player has seen. */
@@ -3255,6 +3257,18 @@ export interface VillainRun {
 export interface HuntRun extends HuntPlace {
   bossId: string;
   army: ArmyUnit[];
+}
+
+export interface AskQuestion {
+  id: string;
+  /** Words of 3 to 10 letters, each used by one question only. */
+  answers: string[];
+}
+
+export interface AskConfig {
+  firstAfterRuns: number;
+  everyRuns: number;
+  questions: AskQuestion[];
 }
 
 export type TaleStep =

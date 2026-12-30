@@ -7,6 +7,7 @@ import { decodeMap, mapStage } from '../../core/workshop';
 import { isFeatureOpen, nextNewFeature } from '../../core/features';
 import type { FeatureId } from '../../core/types';
 import { FeatureCard } from './FeatureCard';
+import { AskCard } from './AskCard';
 import { CoopResult } from './CoopCard';
 import { HuntResult } from './HuntResult';
 import { VillainBar, VillainResult } from './VillainBar';
@@ -694,6 +695,7 @@ export function HUD(): React.ReactElement {
               </button>
             )}
             {!runEnded.victory && !tower && !match && <LossAdvice />}
+            <AskCard />
             {!runEnded.victory && <ReplayButton />}
             {match?.ladder && (
               <button

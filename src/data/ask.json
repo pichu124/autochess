@@ -1,0 +1,10 @@
+{
+  "firstAfterRuns": 3,
+  "everyRuns": 5,
+  "questions": [
+    { "id": "level", "answers": ["easy", "fair", "hard"] },
+    { "id": "length", "answers": ["tooshort", "justright", "toolong"] },
+    { "id": "best", "answers": ["bosses", "teaming", "roaming", "gearing"] },
+    { "id": "learn", "answers": ["clear", "muddled"] }
+  ]
+}

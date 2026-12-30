@@ -4,7 +4,7 @@ import type { StorageLike } from '../core/types';
 import { createStatSender } from '../ui/cloud/stats';
 
 // The same as in server/autochess.sql.
-const KEY = /^(step|start|win|loss|quit)\.(stage_[1-9]|first|quick|tower|challenge|journey|match|hunt|workshop)(\.(boss|camp_[0-9]{1,3}|[a-z]{3,10}))?$/;
+const KEY = /^(step|start|win|loss|quit|ask)\.(stage_[1-9]|first|quick|tower|challenge|journey|match|hunt|coop|workshop)(\.(boss|camp_[0-9]{1,3}|[a-z]{3,10}))?$/;
 const at = (place: string, camps: number) => ({ place, camps });
 
 describe('where a run takes place', () => {

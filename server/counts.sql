@@ -14,3 +14,7 @@ from totals group by place order by place;
 -- Who comes back: first visits, visits on a later day, visits after a week.
 select key, sum(n) as devices from autochess.counts
 where key in ('step.first.opened', 'step.first.nextday', 'step.first.nextweek') group by key order by devices desc;
+
+-- What players answered at the end of a run in the last 30 days.
+select split_part(key, '.', 2) as stage, split_part(key, '.', 3) as answer, sum(n) as players
+from autochess.counts where key like 'ask.%' and day > (now() at time zone 'utc')::date - 30 group by 1, 2 order by 1, 3 desc;

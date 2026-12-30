@@ -18,6 +18,7 @@ export type StatEvent =
   | { kind: 'ready'; place: string; camps: number }
   | { kind: 'fight'; place: string; camps: number; isBoss: boolean }
   | { kind: 'end'; place: string; camps: number; victory: boolean }
+  | { kind: 'answer'; place: string; answer: string }
   | { kind: 'step'; step: TutorialSignal | 'skipped' };
 
 export function startCounter(): StatNotes {
@@ -26,7 +27,7 @@ export function startCounter(): StatNotes {
 
 export function statPlace(run: Partial<RunState> & Pick<RunState, 'stageId'>): string {
   if (run.first) return 'first';
-  const mode = (['challenge', 'journey', 'match', 'hunt', 'villain', 'workshop', 'quick'] as const).find((id) => run[id]);
+  const mode = (['challenge', 'journey', 'match', 'hunt', 'coop', 'villain', 'workshop', 'quick'] as const).find((id) => run[id]);
   return mode ?? run.stageId;
 }
 
@@ -43,6 +44,7 @@ export function noteRun(notes: StatNotes, event: StatEvent): StatNotes {
     if (notes.steps.includes(event.step)) return notes;
     return addCount({ ...notes, steps: [...notes.steps, event.step] }, `step.first.${event.step}`);
   }
+  if (event.kind === 'answer') return addCount(notes, `ask.${event.place}.${event.answer}`);
   const { place, camps } = event;
   const { open } = notes;
   if (event.kind === 'fight') {

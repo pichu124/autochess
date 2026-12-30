@@ -50,6 +50,7 @@ Bật một lần: Settings > Pages > Build and deployment > Source: **GitHub Ac
 - **Đường có ngã rẽ:** trước mỗi màn (sau khi qua màn 1 và thắng 5 trận) có bản đồ ba bậc, mỗi bậc chọn một chỗ: trại khó nhiều thưởng, tiệm rong, chuyện lạ hoặc suối nghỉ. Có nút đi thẳng để bỏ qua. Chỉnh ở `src/data/route.json`.
 - **Hai người đánh một trùm (bản thử):** mỗi người một Chỉ Huy và 4 tướng, máu trùm tính chung. Đang tắt (`coop` trong `src/data/cloud.json`). Thử không cần máy chủ: mở hai cửa sổ cạnh nhau của cùng một trình duyệt với `?coop=local`, vào Màn Chơi, mục Bạn bè. Chỉnh ở `src/data/coop.json`.
 - **Chuyện riêng của tướng:** sáu tướng (có dấu ✎ trong Sổ Tay) kể chuyện của mình qua ba việc nhỏ; kể trọn thì mở chiêu thứ hai và nhận ngọc. Ở trận xếp hạng và thử thách, chiêu này tắt cho công bằng. Chỉnh ở `src/data/tales.json`.
+- **Hỏi ý người chơi:** thỉnh thoảng cuối lượt có một câu hỏi bấm một chạm, gửi dạng số đếm ẩn danh như các số khác. Đang tắt (`ask` trong `src/data/cloud.json`) vì hàm đếm trên máy chủ cần nhận thêm loại số này (`server/autochess.sql`). Câu hỏi ở `src/data/ask.json`, xem kết quả bằng `server/counts.sql`.
 - **Quái biến dị:** vài trại có quái mang một đặc điểm lạ, khó hơn nhưng thưởng nhiều hơn.
 - **Thời tiết và ngày đêm:** mỗi lượt một kiểu trời, đổi sức mạnh của từng loại chiêu. Chạm biểu tượng ở đầu màn hình để xem.
 - **Trang bị ghép trong lượt:** hạ trại nhặt mảnh, ghép hai mảnh thành trang bị rồi đeo cho từng quân ở bảng Đội Hình.
