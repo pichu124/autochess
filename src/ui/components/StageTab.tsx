@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { isFeatureOpen, nextToOpen } from '../../core/features';
-import type { FeatureId } from '../../core/types';
+import { groupOfMode, openGroups, shownStage } from '../../core/modes';
+import type { FeatureId, ModeGroupId } from '../../core/types';
 import { challengeFor } from '../../core/challenge';
 import { WorkshopCard } from './WorkshopCard';
 import { BoardButton } from './BoardButton';
@@ -8,7 +9,7 @@ import { getDayKey } from '../../core/quests';
 import { isStageUnlocked } from '../../core/progression';
 import { getHighestSelectableTier, getTierModifiers } from '../../core/tiers';
 import { resolveModifiers, resolveStacks } from '../../core/resolve';
-import { CHALLENGE_CONFIG, FEATURES, ENEMY_MAP, PROGRESSION_CONFIG, STAGE_MAP, STAGES, TIER_CONFIG, TOWER_CONFIG, TOWER_STAGE, t } from '../../data';
+import { CHALLENGE_CONFIG, FEATURES, ENEMY_MAP, MODE_GROUPS, PROGRESSION_CONFIG, STAGE_MAP, STAGES, TIER_CONFIG, TOWER_CONFIG, TOWER_STAGE, t } from '../../data';
 import { ArmyCard } from './ArmyCard';
 import { HuntCard } from './HuntCard';
 import { JourneyCard } from './JourneyCard';
@@ -83,7 +84,7 @@ function TowerCard(): React.ReactElement {
   const unlocked = highestStageCleared >= TOWER_CONFIG.unlockStage;
 
   return (
-    <div className="space-y-2 rounded-xl border border-indigo-400/50 bg-[#141a35] p-3">
+    <div id="tower-card" className="space-y-2 rounded-xl border border-indigo-400/50 bg-[#141a35] p-3">
       <div className="flex items-center justify-between gap-2">
         <h3 className="text-sm font-bold text-slate-50">{t(TOWER_STAGE.nameKey)}</h3>
         <span id="tower-best" className="shrink-0 text-[10px] font-semibold text-indigo-200">
@@ -148,8 +149,6 @@ function ChallengeCard(): React.ReactElement {
   );
 }
 
-const MODES: readonly FeatureId[] = ['quick', 'challenge', 'tower', 'friends', 'hunt', 'journey'];
-
 /** For when there are only a few minutes. */
 function QuickCard(): React.ReactElement {
   const startQuick = useGameStore((s) => s.startQuick);
@@ -171,62 +170,85 @@ function QuickCard(): React.ReactElement {
   );
 }
 
-/** The campaign on one side, every other way to play on the other. */
+/** Which group the current run belongs to; null for a plain stage. */
+function useGroupPlayed(): ModeGroupId | null {
+  const mode = useGameStore((s): FeatureId | null => {
+    const run = s.runState;
+    if (!run) return null;
+    if (run.match || run.workshop || run.challenge?.duel) return 'friends';
+    if (run.challenge) return 'challenge';
+    if (run.hunt) return 'hunt';
+    return null;
+  });
+  return mode && groupOfMode(mode, MODE_GROUPS);
+}
+
+/** Every way to play, in three groups: the adventure, what is new each day, and friends. */
 export function StageTab(): React.ReactElement {
   const invited = useGameStore((s) => s.duelOffer !== null || s.armyOffer !== null || s.mapOffer !== null);
-  const inMode = useGameStore((s) => Boolean(s.runState?.challenge || s.runState?.tower || s.runState?.match || s.runState?.hunt || s.runState?.journey || s.runState?.quick || s.runState?.workshop));
   const modeShown = useGameStore((s) => s.modeShown);
-  const [showModes, setShowModes] = useState(inMode || invited || modeShown !== null);
+  const played = useGroupPlayed();
+  const [group, setGroup] = useState<ModeGroupId>(invited ? 'friends' : modeShown ? groupOfMode(modeShown, MODE_GROUPS) : (played ?? 'adventure'));
   const saveState = useGameStore((s) => s.saveState);
   const isOpen = (id: FeatureId) => isFeatureOpen(id, saveState, FEATURES);
-  const next = nextToOpen(MODES, saveState, FEATURES);
+  const groups = MODE_GROUPS.map(({ id }) => id).filter((id) => id === group || openGroups(saveState, MODE_GROUPS, FEATURES).includes(id));
+  // What opens next is told where it will be, or in the adventure while its group is still missing.
+  const next = nextToOpen(MODE_GROUPS.flatMap(({ modes }) => modes), saveState, FEATURES);
+  const nextHome = next && groupOfMode(next.id, MODE_GROUPS);
   useEffect(() => {
-    if (invited) setShowModes(true);
+    if (invited) setGroup('friends');
   }, [invited]);
   useEffect(() => {
-    if (modeShown) document.getElementById(`${modeShown}-card`)?.scrollIntoView();
+    if (!modeShown) return;
+    setGroup(groupOfMode(modeShown, MODE_GROUPS));
+    document.getElementById(`${modeShown}-card`)?.scrollIntoView();
   }, [modeShown]);
 
   return (
     <div className="space-y-2 overflow-y-auto">
-      <div className="grid grid-cols-2 gap-1 rounded-lg bg-[#0b101d] p-1">
-        {[false, true].map((modes) => (
-          <button
-            key={String(modes)}
-            type="button"
-            id={modes ? 'btn-view-modes' : 'btn-view-campaign'}
-            aria-pressed={showModes === modes}
-            onClick={() => setShowModes(modes)}
-            className={`min-h-[36px] rounded-md text-xs font-bold transition ${
-              showModes === modes ? 'bg-[#24324f] text-slate-50' : 'text-slate-400 hover:text-slate-200'
-            }`}
-          >
-            {t(modes ? 'stage.modes' : 'stage.campaign')}
-          </button>
-        ))}
-      </div>
-      {showModes ? (
+      {groups.length > 1 && (
+        <div className="grid gap-1 rounded-lg bg-[#0b101d] p-1" style={{ gridTemplateColumns: `repeat(${groups.length}, minmax(0, 1fr))` }}>
+          {groups.map((id) => (
+            <button
+              key={id}
+              type="button"
+              id={`btn-group-${id}`}
+              aria-pressed={group === id}
+              onClick={() => setGroup(id)}
+              className={`min-h-[40px] rounded-md text-xs font-bold transition ${
+                group === id ? 'bg-[#24324f] text-slate-50' : 'text-slate-400 hover:text-slate-200'
+              }`}
+            >
+              {t(`stage.group.${id}`)}
+            </button>
+          ))}
+        </div>
+      )}
+      {group === 'adventure' && (
         <>
-          <QuickCard />
-          {isOpen('hunt') && <HuntCard />}
-          {isOpen('journey') && <JourneyCard />}
-          {isOpen('challenge') && <ChallengeCard />}
+          <Campaign />
+          {isOpen('quick') && <QuickCard />}
           {isOpen('tower') && <TowerCard />}
-          {(invited || isOpen('friends')) && (
-            <>
-              <DuelCard />
-              <ArmyCard />
-              <WorkshopCard />
-            </>
-          )}
-          {next && (
-            <p id="mode-next" className="rounded-xl border border-dashed border-[#334155] p-3 text-center text-xs text-slate-300">
-              {t(next.stage ? 'mode.nextStage' : 'mode.nextFights', { name: t(`feature.${next.id}.name`), index: next.stage ?? 0, fights: next.fightsLeft })}
-            </p>
-          )}
+          {isOpen('journey') && <JourneyCard />}
         </>
-      ) : (
-        <Campaign />
+      )}
+      {group === 'daily' && (
+        <>
+          {isOpen('challenge') && <ChallengeCard />}
+          {isOpen('hunt') && <HuntCard />}
+        </>
+      )}
+      {group === 'friends' && (
+        <>
+          <DuelCard />
+          <ArmyCard />
+          <WorkshopCard />
+        </>
+      )}
+      {next && (nextHome === group || (group === 'adventure' && !groups.includes(nextHome!))) && (
+        <p id="mode-next" className="rounded-xl border border-dashed border-[#334155] p-3 text-center text-xs text-slate-300">
+          {t(next.stage ? 'mode.nextStage' : 'mode.nextFights', { name: t(`feature.${next.id}.name`), index: next.stage ?? 0, fights: next.fightsLeft })}
+        </p>
       )}
     </div>
   );
@@ -242,10 +264,10 @@ function Campaign(): React.ReactElement {
   const currentStageId = useGameStore((s) => s.runState?.stageId);
   const inChallenge = useGameStore((s) => Boolean(s.runState?.challenge || s.runState?.journey || s.runState?.quick || s.runState?.workshop));
   const startStage = useGameStore((s) => s.startStage);
+  const [open, setOpen] = useState(() => shownStage(inChallenge ? undefined : currentStageId, highestStageCleared, STAGES));
 
   return (
     <div className="space-y-2">
-      <p className="text-[11px] text-slate-400">{t('stage.restartHint')}</p>
 
       <CommanderPicker />
       {maxTier > 0 && <TierPicker tier={tier} maxTier={maxTier} onChange={setTier} />}
@@ -256,6 +278,26 @@ function Campaign(): React.ReactElement {
         const losses = resolveStacks(saveState.losses, stage.id, tier);
         const { hpPct = 0, atkPct = 0 } = resolveModifiers(losses, PROGRESSION_CONFIG.resolve);
 
+        if (stage.id !== open) {
+          return (
+            <button
+              key={stage.id}
+              type="button"
+              id={`btn-unfold-${stage.id}`}
+              aria-label={t('stage.unfold', { name: t(stage.nameKey) })}
+              onClick={() => setOpen(stage.id)}
+              className={`flex min-h-[40px] w-full items-center gap-2 rounded-xl border border-[#24324f] bg-[#121a2d] px-3 text-left text-xs font-bold transition hover:bg-[#1e2c4d] ${
+                unlocked ? 'text-slate-100' : 'text-slate-500'
+              }`}
+            >
+              <span className="min-w-0 flex-1 truncate">
+                {stage.index}. {t(stage.nameKey)}
+              </span>
+              {stage.index <= highestStageCleared && <span className="shrink-0 text-[10px] font-semibold text-emerald-300">{t('stage.cleared')}</span>}
+              <span aria-hidden className="shrink-0 text-slate-400">›</span>
+            </button>
+          );
+        }
         return (
           <div
             key={stage.id}
@@ -274,6 +316,7 @@ function Campaign(): React.ReactElement {
               )}
             </div>
             <p className="text-[11px] leading-relaxed text-slate-300">{t(stage.descriptionKey)}</p>
+            {unlocked && !isCurrent && <p className="text-[11px] text-slate-400">{t('stage.restartHint')}</p>}
             {unlocked && stage.secret && (
               <p className="text-[11px] leading-relaxed text-violet-300">
                 {saveState.secretsBeaten.includes(stage.id)

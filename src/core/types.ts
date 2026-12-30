@@ -2806,6 +2806,14 @@ export interface ArmyConfig {
 
 export type FeatureId = 'synergy' | 'gear' | 'relics' | 'hub' | 'goals' | 'village' | 'quick' | 'challenge' | 'tower' | 'friends' | 'hunt' | 'journey';
 
+export type ModeGroupId = 'adventure' | 'daily' | 'friends';
+
+/** Ways to play that are listed together. */
+export interface ModeGroup {
+  id: ModeGroupId;
+  modes: FeatureId[];
+}
+
 /** A part of the game new players meet a little later. */
 export interface FeatureDefinition {
   id: FeatureId;

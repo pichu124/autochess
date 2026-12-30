@@ -163,6 +163,9 @@ export function HUD(): React.ReactElement {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [draftOptions, relicOptions, evolving, activeEventId, runEnded, skills]);
 
+  /** In a fight only what a fight needs stays on screen. */
+  const isFighting = combatStatus.active;
+
   const handleCastSkill = (skillId: string) => {
     EventBus.emit('skill:castRequested', { skillId });
   };
@@ -222,7 +225,7 @@ export function HUD(): React.ReactElement {
           </div>
 
           <div className="flex shrink-0 gap-1.5">
-            {isOpen('hub') && (<button
+            {isOpen('hub') && !isFighting && (<button
               type="button"
               id="btn-open-hub"
               onClick={() => openHub(isOpen('goals') ? 'quests' : 'equipment')}
@@ -260,7 +263,7 @@ export function HUD(): React.ReactElement {
         </div>
 
         <WeatherNote />
-        {(runState?.relics.length ?? 0) > 0 && (
+        {(runState?.relics.length ?? 0) > 0 && !isFighting && (
           <button
             type="button"
             id="btn-relics"
@@ -375,9 +378,15 @@ export function HUD(): React.ReactElement {
           </button>
         )}
 
-        <div className={`flex items-end justify-between ${lefty ? 'flex-row-reverse' : ''}`}>
-          {combatStatus.active ? <span /> : <ReportChip />}
-          {combatStatus.active && (
+        {!isFighting && (
+          <div className={`flex ${lefty ? 'justify-end' : ''}`}>
+            <ReportChip />
+          </div>
+        )}
+
+        {/* Action row: the drawers and the board between fights, the speed during one, the shop always. */}
+        <div className={`pointer-events-auto flex items-center justify-between gap-2 ${lefty ? 'flex-row-reverse' : ''}`}>
+          {isFighting && (
             <button
               type="button"
               id="btn-fight-speed"
@@ -393,11 +402,7 @@ export function HUD(): React.ReactElement {
               x{saveState.settings.fast ? FEEL_CONFIG.fightSpeed : 1}
             </button>
           )}
-        </div>
-
-        {/* Action Row: Mobile Drawers (< lg) + Shop Button (always visible) */}
-        <div className={`pointer-events-auto flex items-center justify-between gap-2 ${lefty ? 'flex-row-reverse' : ''}`}>
-          <div className="flex gap-1.5 lg:hidden">
+          {!isFighting && (<div className="flex gap-1.5 lg:hidden">
             {isOpen('synergy') && (<button
               type="button"
               id="btn-drawer-synergy"
@@ -426,17 +431,15 @@ export function HUD(): React.ReactElement {
             >
               {t('hud.drawer.inventory')}
             </button>)}
-          </div>
+          </div>)}
 
           <div className="hidden lg:block" />
 
-          <button
+          {!isFighting && (<button
             type="button"
             id="btn-open-formation"
-            disabled={combatStatus.active}
-            title={combatStatus.active ? t('formation.inFight') : undefined}
             onClick={() => setFormationOpen(true)}
-            className={`relative rounded-lg border border-emerald-400/60 bg-emerald-500/20 px-2.5 py-1.5 text-[11px] font-bold text-emerald-100 shadow backdrop-blur-sm transition hover:bg-emerald-500/30 disabled:opacity-40 ${lefty ? 'mr-auto' : 'ml-auto'}`}
+            className={`relative rounded-lg border border-emerald-400/60 bg-emerald-500/20 px-2.5 py-1.5 text-[11px] font-bold text-emerald-100 shadow backdrop-blur-sm transition hover:bg-emerald-500/30 ${lefty ? 'mr-auto' : 'ml-auto'}`}
           >
             {t('formation.open')}
             {(runState?.gearBag.length ?? 0) > 0 && (
@@ -444,13 +447,13 @@ export function HUD(): React.ReactElement {
                 {runState?.gearBag.length}
               </span>
             )}
-          </button>
+          </button>)}
 
           {!match && !hunt && (<button
             type="button"
             id="btn-open-shop"
             onClick={() => setShopOpen(!shopOpen)}
-            className="relative flex items-center gap-1.5 rounded-lg border border-amber-400/60 bg-amber-500/20 px-3 py-1.5 text-[11px] font-bold text-amber-200 shadow backdrop-blur-sm transition hover:bg-amber-500/30"
+            className={`relative flex items-center gap-1.5 rounded-lg border border-amber-400/60 bg-amber-500/20 px-3 py-1.5 text-[11px] font-bold text-amber-200 shadow backdrop-blur-sm transition hover:bg-amber-500/30 ${!isFighting ? '' : lefty ? 'mr-auto' : 'ml-auto'}`}
           >
             {hasMergeInShop && (
               <span className="h-2 w-2 animate-pulse rounded-full bg-amber-300" />

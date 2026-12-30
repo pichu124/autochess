@@ -40,6 +40,7 @@ import quickJson from './quick.json';
 import firstRunJson from './firstRun.json';
 import workshopJson from './workshop.json';
 import featuresJson from './features.json';
+import modesJson from './modes.json';
 import bondsJson from './bonds.json';
 import relicsJson from './relics.json';
 import rigsJson from './rigs.json';
@@ -69,6 +70,7 @@ import type {
   ArmyLists,
   AdviceId,
   FeatureDefinition,
+  ModeGroup,
   BondConfig,
   RunContent,
   ActiveSkillDefinition,
@@ -169,6 +171,7 @@ export const GEAR_MAP: Record<string, GearDefinition | CraftedGear | undefined> 
   [...GEAR_CONFIG.fragments, ...GEAR_CONFIG.crafted].map((piece) => [piece.id, piece]),
 );
 export const FEATURES = featuresJson as FeatureDefinition[];
+export const MODE_GROUPS = modesJson as ModeGroup[];
 export const ADVICE_CONFIG: AdviceConfig = adviceJson;
 export const ADVICE_ORDER: readonly AdviceId[] = ['gate', 'bench', 'gear', 'casts', 'front', 'frontPlace', 'gold', 'danger', 'slots', 'merge', 'talents', 'stronger'];
 export const BOND_CONFIG: BondConfig = bondsJson as BondConfig;

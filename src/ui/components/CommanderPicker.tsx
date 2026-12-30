@@ -58,6 +58,26 @@ export function CommanderPicker(): React.ReactElement {
   // Locked ones can still be looked at.
   const [shownId, setShownId] = useState(chosenId);
   const shown = commanderOf(shownId, COMMANDERS);
+  const [isOpen, setOpen] = useState(false);
+
+  if (!isOpen) {
+    const chosen = commanderOf(chosenId, COMMANDERS);
+    return (
+      <button
+        type="button"
+        id="btn-commander-open"
+        onClick={() => setOpen(true)}
+        className="flex min-h-[52px] w-full items-center gap-2 rounded-xl border border-amber-300/40 bg-[#121a2d] px-3 py-1 text-left transition hover:bg-[#1e2c4d]"
+      >
+        <CommanderPortrait commander={chosen} className="h-11 w-11 shrink-0" />
+        <span className="min-w-0 flex-1">
+          <span className="block text-[10px] text-slate-400">{t('commander.title')}</span>
+          <span className="block truncate text-xs font-bold text-slate-50">{t(chosen.nameKey)}</span>
+        </span>
+        <span className="shrink-0 text-xs font-semibold text-amber-300">{t('commander.change')}</span>
+      </button>
+    );
+  }
 
   return (
     <section className="space-y-2 rounded-xl border border-amber-300/40 bg-[#121a2d] p-3">

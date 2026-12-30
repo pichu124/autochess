@@ -479,7 +479,6 @@ export const vi = {
   'formation.squad': 'Ra trận {used}/{max}',
   'formation.covered': 'Được che',
   'formation.cell': 'Hàng {row}, cột {col}',
-  'formation.inFight': 'Đang đánh, chưa đổi đội hình được.',
   // Six later units
   'synergy.bang_tinh.name': 'Băng Tinh',
   'synergy.bang_tinh.desc': 'Đòn đánh thường của toàn đội có tỷ lệ đóng băng quái.',
@@ -689,6 +688,7 @@ export const vi = {
   'install.apple': 'Bấm nút Chia sẻ của trình duyệt, rồi chọn "Thêm vào MH chính"',
   // Commanders
   'commander.title': 'Chỉ huy',
+  'commander.change': 'Đổi',
   'commander.nextRun': 'Áp dụng từ lượt chơi mới',
   'commander.locked': 'Qua màn {index} để mở',
   'commander.chosen': 'Đang chọn',
@@ -1265,7 +1265,10 @@ export const vi = {
   'army.won': 'Đội của bạn đã đánh bại đội của bạn bè!',
   'army.lost': 'Đội của bạn bè mạnh hơn lần này. Thử đổi chỗ đứng hoặc chọn đội khác.',
   // Journey of the week
-  'stage.campaign': 'Các màn',
+  'stage.group.adventure': 'Phiêu lưu',
+  'stage.group.daily': 'Mỗi ngày',
+  'stage.group.friends': 'Bạn bè',
+  'stage.unfold': 'Xem màn {name}',
   'mode.nextStage': 'Sắp mở: {name}. Qua màn {index} là có.',
   'mode.nextFights': 'Sắp mở: {name}. Thắng thêm {fights} trận là có.',
   'first.name': 'Rìa Rừng',
@@ -1542,7 +1545,6 @@ export const vi = {
   'plan.frost': 'Đóng băng tất cả',
   'plan.shadow': 'Sức mạnh hư không',
   'plan.flame': 'Băng và lửa',
-  'stage.modes': 'Chế độ khác',
   'journey.title': 'Hành trình tuần',
   'journey.days': 'Còn {days} ngày',
   'journey.hint': 'Ba màn liền nhau. Đội hình, trang bị, di vật và máu của Chỉ huy giữ từ màn này sang màn sau. Thua thì đánh lại từ đầu màn đó.',
