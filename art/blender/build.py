@@ -99,14 +99,14 @@ def build_film(key, preview, only=None):
     """Every pose of every clip, rendered from the bent model."""
     spec = catalog.CHARACTERS[key]
     film = spec["film"]
-    clips = motion.strip(film["attack"], film.get("carry", ()), film.get("stride", 34))
+    clips = motion.strip(film["attack"], film.get("carry", ()), film.get("stride", 34), film.get("flies", False), film.get("lie", 0))
     if only:
         clips = {name: poses for name, poses in clips.items() if name in only}
-    looks = {}
+    looks, cell = {}, film.get("cell", FILM_CELL)
     for star in spec.get("stars", (1,))[: 1 if preview else None]:
-        stage = Stage(yaw=0, samples=16)
+        stage = Stage(yaw=0, samples=6 if preview else 16)
         spec["model"](stage, star)
-        puppet = motion.Puppet(stage, spec.get("scale", 1), film["hands"], upright=film.get("upright", ()), nock=film.get("nock"))
+        puppet = motion.Puppet(stage, spec.get("scale", 1), film["hands"], upright=film.get("upright", ()), nock=film.get("nock"), follow=film.get("follow"))
         stage.light()
         stage.camera(width=FILM_BOX / UNITS)
         frames = []
@@ -114,29 +114,29 @@ def build_film(key, preview, only=None):
             for pose in [pose for poses in clips.values() for pose in poses]:
                 puppet.pose(spec.get("yaw", 27), pose)
                 path = Path(tmp) / "frame.png"
-                stage.render(path, FILM_CELL)
+                stage.render(path, cell)
                 frame = Image.open(path).convert("RGBA").copy()
                 box = frame.getchannel("A").getbbox()
-                if box and (box[0] == 0 or box[1] == 0 or box[2] == FILM_CELL or box[3] == FILM_CELL):
+                if box and (box[0] == 0 or box[1] == 0 or box[2] == cell or box[3] == cell):
                     print(f"  {key} {star}: picture {len(frames)} touches the edge {box}")
                 frames.append(frame)
         if preview:
-            table = Image.new("RGBA", (FILM_CELL * 9, FILM_CELL * len(clips)), "#4a7a50")
+            table = Image.new("RGBA", (cell * 9, cell * len(clips)), "#4a7a50")
             i = 0
             for row, poses in enumerate(clips.values()):
                 for column in range(len(poses)):
-                    table.alpha_composite(frames[i], (column * FILM_CELL, row * FILM_CELL))
+                    table.alpha_composite(frames[i], (column * cell, row * cell))
                     i += 1
             table.save(Path(preview) / f"{key}_film.png")
             return
-        sheet, looks[star] = pack(frames, 1024)
+        sheet, looks[star] = pack(frames, 1024 if cell == FILM_CELL else 1536)
         sheet.save(FILMS / f"{key}_{star}.webp", "WEBP", quality=78, alpha_quality=85, method=6)
         print(f"{key} {star} film {sheet.size}")
     starts, start = {}, 0
     for name, poses in clips.items():
         starts[name] = [start, len(poses)]
         start += len(poses)
-    (FILMS / f"{key}.json").write_text(json.dumps({"box": FILM_BOX, "cell": FILM_CELL, "clips": starts, "frames": looks}) + "\n")
+    (FILMS / f"{key}.json").write_text(json.dumps({"box": FILM_BOX, "cell": cell, "clips": starts, "frames": looks}) + "\n")
 
 
 def main():

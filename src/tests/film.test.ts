@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { filmFrame, type FilmClips, type FilmState } from '../core/film';
 import { BAKED_FILMS, filmUrl } from '../game/art/films';
-import { RIG_CONFIG, UNITS } from '../data';
+import { BOSS_PARTS_CONFIG, RIG_CONFIG, UNITS } from '../data';
 
 const clips: FilmClips = { idle: [0, 4], walk: [4, 8], windup: [12, 3], strike: [15, 6], ultimate: [21, 7], hurt: [28, 2], fall: [30, 5], cheer: [35, 5] };
 const still: FilmState = { timeSec: 0, walk: 0, stepPhase: 0, action: null, hurt: null };
@@ -62,7 +62,9 @@ describe('films rendered in Blender', () => {
     }
   });
 
-  it('exist for the first heroes', () => {
-    expect(Object.keys(BAKED_FILMS)).toEqual(expect.arrayContaining(['unit_iron_vanguard', 'unit_forest_ranger', 'unit_void_acolyte']));
+  it('exist for every hero, boss and commander', () => {
+    const bosses = Object.keys(BOSS_PARTS_CONFIG.parts).map((id) => `enemy_${id}`);
+    const heroes = UNITS.map(({ visual }) => visual.textureKey);
+    expect(Object.keys(BAKED_FILMS)).toEqual(expect.arrayContaining([...heroes, ...bosses, 'commander', 'commander_grove', 'commander_frost', 'commander_bard', 'commander_shadow']));
   });
 });

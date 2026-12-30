@@ -1,98 +1,98 @@
 {
   "iron_vanguard": [
-    {"id": "bastion", "modifiers": {"hpPct": 30}, "effects": {"guardPct": 15, "openingShieldPct": 20}},
-    {"id": "retort", "modifiers": {"atkPct": 40}, "effects": {"thornsPct": 40, "lifestealPct": 5}}
+    {"id": "bastion", "color": "#7dd3fc", "modifiers": {"hpPct": 30}, "effects": {"guardPct": 15, "openingShieldPct": 20}},
+    {"id": "retort", "color": "#fb7185", "modifiers": {"atkPct": 40}, "effects": {"thornsPct": 40, "lifestealPct": 5}}
   ],
   "bark_guardian": [
-    {"id": "ancient", "modifiers": {"hpPct": 25, "hpRegenPctPerSec": 1.5}, "effects": {"castHealPct": 8}},
-    {"id": "uprooted", "modifiers": {"atkPct": 40}, "effects": {"splashPct": 40}, "mastery": {"aftershock": {"delaySec": 0.3, "powerPct": 60, "radius": 130, "stunSec": 0.8, "aroundCaster": true}}}
+    {"id": "ancient", "color": "#86efac", "modifiers": {"hpPct": 25, "hpRegenPctPerSec": 1.5}, "effects": {"castHealPct": 8}},
+    {"id": "uprooted", "color": "#fb923c", "modifiers": {"atkPct": 40}, "effects": {"splashPct": 40}, "mastery": {"aftershock": {"delaySec": 0.3, "powerPct": 60, "radius": 130, "stunSec": 0.8, "aroundCaster": true}}}
   ],
   "forest_ranger": [
-    {"id": "eagle_eye", "modifiers": {"critChancePct": 20, "critDamagePct": 50}, "effects": {"giantHitPct": 2.5}},
-    {"id": "leaf_storm", "modifiers": {"attackSpeedPct": 30}, "effects": {"chainPct": 40}}
+    {"id": "eagle_eye", "color": "#fde047", "modifiers": {"critChancePct": 20, "critDamagePct": 50}, "effects": {"giantHitPct": 2.5}},
+    {"id": "leaf_storm", "color": "#4ade80", "modifiers": {"attackSpeedPct": 30}, "effects": {"chainPct": 40}}
   ],
   "void_acolyte": [
-    {"id": "abyss_reader", "modifiers": {"skillPowerPct": 40}, "effects": {"openingManaPct": 50}},
-    {"id": "soul_thief", "modifiers": {"hpPct": 25}, "effects": {"lifestealPct": 22, "manaPerHit": 5}}
+    {"id": "abyss_reader", "color": "#c084fc", "modifiers": {"skillPowerPct": 40}, "effects": {"openingManaPct": 50}},
+    {"id": "soul_thief", "color": "#fb7185", "modifiers": {"hpPct": 25}, "effects": {"lifestealPct": 22, "manaPerHit": 5}}
   ],
   "steel_gunner": [
-    {"id": "siege_gun", "modifiers": {"atkPct": 25}, "effects": {"giantHitPct": 2}},
-    {"id": "gun_wall", "modifiers": {"hpPct": 35, "damageReductionPct": 10}, "effects": {"guardPct": 10}}
+    {"id": "siege_gun", "color": "#fb923c", "modifiers": {"atkPct": 25}, "effects": {"giantHitPct": 2}},
+    {"id": "gun_wall", "color": "#7dd3fc", "modifiers": {"hpPct": 35, "damageReductionPct": 10}, "effects": {"guardPct": 10}}
   ],
   "thorn_weaver": [
-    {"id": "poison_garden", "modifiers": {"skillPowerPct": 20}, "mastery": {"field": {"sec": 8, "tickSec": 0.5, "powerPct": 28, "radius": 155}}},
-    {"id": "blood_briar", "modifiers": {"attackSpeedPct": 25}, "effects": {"lifestealPct": 18, "splashPct": 25}}
+    {"id": "poison_garden", "color": "#a3e635", "modifiers": {"skillPowerPct": 20}, "mastery": {"field": {"sec": 8, "tickSec": 0.5, "powerPct": 28, "radius": 155}}},
+    {"id": "blood_briar", "color": "#fb7185", "modifiers": {"attackSpeedPct": 25}, "effects": {"lifestealPct": 18, "splashPct": 25}}
   ],
   "moss_colossus": [
-    {"id": "green_mountain", "modifiers": {"hpPct": 30}, "effects": {"guardPct": 10, "castHealPct": 6}},
-    {"id": "earthshaker", "modifiers": {"skillPowerPct": 20}, "mastery": {"aftershock": {"delaySec": 0.2, "powerPct": 100, "radius": 230, "stunSec": 1.6, "aroundCaster": true}}}
+    {"id": "green_mountain", "color": "#86efac", "modifiers": {"hpPct": 30}, "effects": {"guardPct": 10, "castHealPct": 6}},
+    {"id": "earthshaker", "color": "#f59e0b", "modifiers": {"skillPowerPct": 20}, "mastery": {"aftershock": {"delaySec": 0.2, "powerPct": 100, "radius": 230, "stunSec": 1.6, "aroundCaster": true}}}
   ],
   "void_archon": [
-    {"id": "fallen_star", "modifiers": {"manaRegenPct": 20}, "mastery": {"field": {"sec": 4, "tickSec": 0.3, "powerPct": 14, "radius": 215, "pull": 0.26}}},
-    {"id": "split_ray", "modifiers": {"atkPct": 20}, "effects": {"chainPct": 30}, "mastery": {"beam": {"width": 60, "powerPct": 70}}}
+    {"id": "fallen_star", "color": "#a78bfa", "modifiers": {"manaRegenPct": 20}, "mastery": {"field": {"sec": 4, "tickSec": 0.3, "powerPct": 14, "radius": 215, "pull": 0.26}}},
+    {"id": "split_ray", "color": "#fde047", "modifiers": {"atkPct": 20}, "effects": {"chainPct": 30}, "mastery": {"beam": {"width": 60, "powerPct": 70}}}
   ],
   "frost_fox": [
-    {"id": "deep_frost", "modifiers": {"hpPct": 45}, "effects": {"freezeChancePct": 16, "dodgePct": 18}},
-    {"id": "blood_scent", "modifiers": {"atkPct": 20}, "effects": {"lifestealPct": 16, "executePct": 10}}
+    {"id": "deep_frost", "color": "#7dd3fc", "modifiers": {"hpPct": 45}, "effects": {"freezeChancePct": 16, "dodgePct": 18}},
+    {"id": "blood_scent", "color": "#fb7185", "modifiers": {"atkPct": 20}, "effects": {"lifestealPct": 16, "executePct": 10}}
   ],
   "mush_shaman": [
-    {"id": "great_mother", "modifiers": {"manaRegenPct": 20, "hpPct": 15}, "mastery": {"giantHelper": {"powerPct": 235, "sizePct": 190}}},
-    {"id": "healing_cap", "modifiers": {"hpPct": 25}, "effects": {"castHealPct": 11, "openingManaPct": 50}}
+    {"id": "great_mother", "color": "#f472b6", "modifiers": {"manaRegenPct": 20, "hpPct": 15}, "mastery": {"giantHelper": {"powerPct": 235, "sizePct": 190}}},
+    {"id": "healing_cap", "color": "#6ee7b7", "modifiers": {"hpPct": 25}, "effects": {"castHealPct": 11, "openingManaPct": 50}}
   ],
   "shadow_stalker": [
-    {"id": "phantom", "modifiers": {"attackSpeedPct": 15}, "effects": {"dodgePct": 28, "revivePct": 30}},
-    {"id": "headsman", "modifiers": {"critDamagePct": 50}, "effects": {"executePct": 14}}
+    {"id": "phantom", "color": "#67e8f9", "modifiers": {"attackSpeedPct": 15}, "effects": {"dodgePct": 28, "revivePct": 30}},
+    {"id": "headsman", "color": "#f87171", "modifiers": {"critDamagePct": 50}, "effects": {"executePct": 14}}
   ],
   "rune_tinker": [
-    {"id": "tower_master", "modifiers": {"manaRegenPct": 35, "skillPowerPct": 20}, "effects": {"openingManaPct": 70}},
-    {"id": "wall_builder", "modifiers": {"hpPct": 20}, "effects": {"guardPct": 8}, "mastery": {"squadShieldPct": 24}}
+    {"id": "tower_master", "color": "#fbbf24", "modifiers": {"manaRegenPct": 35, "skillPowerPct": 20}, "effects": {"openingManaPct": 70}},
+    {"id": "wall_builder", "color": "#60a5fa", "modifiers": {"hpPct": 20}, "effects": {"guardPct": 8}, "mastery": {"squadShieldPct": 24}}
   ],
   "frost_oracle": [
-    {"id": "long_winter", "modifiers": {"manaRegenPct": 20}, "effects": {"freezeChancePct": 10}, "mastery": {"change": {"durationSec": 3}}},
-    {"id": "ice_blades", "modifiers": {"skillPowerPct": 30}, "mastery": {"aftershock": {"delaySec": 0.7, "powerPct": 50, "radius": 900, "onlyFrozen": true}}}
+    {"id": "long_winter", "color": "#bae6fd", "modifiers": {"manaRegenPct": 20}, "effects": {"freezeChancePct": 10}, "mastery": {"change": {"durationSec": 3}}},
+    {"id": "ice_blades", "color": "#6366f1", "modifiers": {"skillPowerPct": 30}, "mastery": {"aftershock": {"delaySec": 0.7, "powerPct": 50, "radius": 900, "onlyFrozen": true}}}
   ],
   "ice_bear": [
-    {"id": "glacier_hide", "modifiers": {"hpPct": 40}, "effects": {"thornsPct": 40, "freezeChancePct": 12}},
-    {"id": "avalanche", "modifiers": {"atkPct": 25}, "mastery": {"aftershock": {"delaySec": 0.9, "powerPct": 150, "radius": 200, "onlyFrozen": true}}}
+    {"id": "glacier_hide", "color": "#5eead4", "modifiers": {"hpPct": 40}, "effects": {"thornsPct": 40, "freezeChancePct": 12}},
+    {"id": "avalanche", "color": "#6366f1", "modifiers": {"atkPct": 25}, "mastery": {"aftershock": {"delaySec": 0.9, "powerPct": 150, "radius": 200, "onlyFrozen": true}}}
   ],
   "thorn_panther": [
-    {"id": "venom_claws", "modifiers": {"atkPct": 15}, "mastery": {"change": {"bleedPct": 240}}},
-    {"id": "jungle_king", "modifiers": {"attackSpeedPct": 25}, "effects": {"dodgePct": 18}, "mastery": {"huntMax": 8}}
+    {"id": "venom_claws", "color": "#a3e635", "modifiers": {"atkPct": 15}, "mastery": {"change": {"bleedPct": 240}}},
+    {"id": "jungle_king", "color": "#fb923c", "modifiers": {"attackSpeedPct": 25}, "effects": {"dodgePct": 18}, "mastery": {"huntMax": 8}}
   ],
   "crystal_archer": [
-    {"id": "ice_string", "modifiers": {"attackSpeedPct": 15}, "effects": {"freezeChancePct": 12}, "mastery": {"change": {"hitFreezeSec": 2.4}}},
-    {"id": "prism", "modifiers": {"atkPct": 20}, "effects": {"chainPct": 50}}
+    {"id": "ice_string", "color": "#67e8f9", "modifiers": {"attackSpeedPct": 15}, "effects": {"freezeChancePct": 12}, "mastery": {"change": {"hitFreezeSec": 2.4}}},
+    {"id": "prism", "color": "#f472b6", "modifiers": {"atkPct": 20}, "effects": {"chainPct": 50}}
   ],
   "steel_duelist": [
-    {"id": "sword_saint", "modifiers": {"critChancePct": 20}, "effects": {"executePct": 12}},
-    {"id": "royal_guard", "modifiers": {"hpPct": 35}, "effects": {"openingShieldPct": 25, "lifestealPct": 10}}
+    {"id": "sword_saint", "color": "#fde047", "modifiers": {"critChancePct": 20}, "effects": {"executePct": 12}},
+    {"id": "royal_guard", "color": "#60a5fa", "modifiers": {"hpPct": 35}, "effects": {"openingShieldPct": 25, "lifestealPct": 10}}
   ],
   "storm_titan": [
-    {"id": "thunder_shield", "modifiers": {"hpPct": 20}, "effects": {"guardPct": 12}, "mastery": {"squadShieldPct": 24}},
-    {"id": "thunder_hammer", "modifiers": {"atkPct": 30}, "effects": {"chainPct": 55}}
+    {"id": "thunder_shield", "color": "#60a5fa", "modifiers": {"hpPct": 20}, "effects": {"guardPct": 12}, "mastery": {"squadShieldPct": 24}},
+    {"id": "thunder_hammer", "color": "#fde047", "modifiers": {"atkPct": 30}, "effects": {"chainPct": 55}}
   ],
   "night_queen": [
-    {"id": "shade_court", "modifiers": {"manaRegenPct": 25}, "effects": {"openingManaPct": 15}, "mastery": {"change": {"count": 4}}},
-    {"id": "red_moon", "modifiers": {"atkPct": 20}, "effects": {"lifestealPct": 14}, "mastery": {"field": {"sec": 5, "tickSec": 0.4, "powerPct": 80, "radius": 190, "pull": 0.16}}}
+    {"id": "shade_court", "color": "#a78bfa", "modifiers": {"manaRegenPct": 25}, "effects": {"openingManaPct": 15}, "mastery": {"change": {"count": 4}}},
+    {"id": "red_moon", "color": "#f87171", "modifiers": {"atkPct": 20}, "effects": {"lifestealPct": 14}, "mastery": {"field": {"sec": 5, "tickSec": 0.4, "powerPct": 80, "radius": 190, "pull": 0.16}}}
   ],
   "elder_stag": [
-    {"id": "spring_crown", "modifiers": {"hpPct": 20}, "effects": {"castHealPct": 8}, "mastery": {"reviveAllyPct": 100}},
-    {"id": "winter_crown", "modifiers": {"skillPowerPct": 25}, "mastery": {"change": {"radius": 250, "durationSec": 2.6}}}
+    {"id": "spring_crown", "color": "#86efac", "modifiers": {"hpPct": 20}, "effects": {"castHealPct": 8}, "mastery": {"reviveAllyPct": 100}},
+    {"id": "winter_crown", "color": "#60a5fa", "modifiers": {"skillPowerPct": 25}, "mastery": {"change": {"radius": 250, "durationSec": 2.6}}}
   ],
   "magma_turtle": [
-    { "id": "crater", "modifiers": { "hpPct": 30 }, "effects": { "thornsPct": 35 } },
-    { "id": "eruption", "modifiers": { "atkPct": 35 }, "effects": { "splashPct": 35 }, "mastery": { "change": { "radius": 150, "ignitePct": 240 } } }
+    { "id": "crater", "color": "#facc15", "modifiers": { "hpPct": 30 }, "effects": { "thornsPct": 35 } },
+    { "id": "eruption", "color": "#ef4444", "modifiers": { "atkPct": 35 }, "effects": { "splashPct": 35 }, "mastery": { "change": { "radius": 150, "ignitePct": 240 } } }
   ],
   "flame_dancer": [
-    { "id": "wildfire", "modifiers": { "atkPct": 15 }, "mastery": { "change": { "ignitePct": 420 } } },
-    { "id": "ember_veil", "modifiers": { "attackSpeedPct": 25 }, "effects": { "dodgePct": 20 } }
+    { "id": "wildfire", "color": "#fb923c", "modifiers": { "atkPct": 15 }, "mastery": { "change": { "ignitePct": 420 } } },
+    { "id": "ember_veil", "color": "#e879f9", "modifiers": { "attackSpeedPct": 25 }, "effects": { "dodgePct": 20 } }
   ],
   "forge_smith": [
-    { "id": "great_forge", "modifiers": { "manaRegenPct": 30 }, "mastery": { "change": { "count": 4 } } },
-    { "id": "molten_mail", "modifiers": { "hpPct": 35, "damageReductionPct": 10 }, "effects": { "guardPct": 12 } }
+    { "id": "great_forge", "color": "#fbbf24", "modifiers": { "manaRegenPct": 30 }, "mastery": { "change": { "count": 4 } } },
+    { "id": "molten_mail", "color": "#ef4444", "modifiers": { "hpPct": 35, "damageReductionPct": 10 }, "effects": { "guardPct": 12 } }
   ],
   "phoenix": [
-    { "id": "rebirth", "modifiers": { "hpPct": 20 }, "effects": { "revivePct": 60 } },
-    { "id": "solar_flare", "modifiers": { "skillPowerPct": 25 }, "mastery": { "change": { "radius": 230, "ignitePct": 420 } } }
+    { "id": "rebirth", "color": "#6ee7b7", "modifiers": { "hpPct": 20 }, "effects": { "revivePct": 60 } },
+    { "id": "solar_flare", "color": "#fb923c", "modifiers": { "skillPowerPct": 25 }, "mastery": { "change": { "radius": 230, "ignitePct": 420 } } }
   ]
 }

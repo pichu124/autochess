@@ -25,6 +25,10 @@ export function EvolutionWays({ unitId, onPick }: { unitId: string; onPick?: (wa
             onClick={() => onPick?.(way.id)}
             className={`flex flex-col gap-1.5 rounded-xl border p-2.5 text-left transition ${tone.frame}`}
           >
+            <span className="relative mx-auto grid h-20 w-20 place-items-center">
+              <span className="absolute inset-0 rounded-full" style={{ background: `radial-gradient(circle, ${way.color} 0%, transparent 70%)` }} />
+              <UnitPortrait unit={UNIT_MAP[unitId]!} star={3} className="relative h-16 w-16" />
+            </span>
             <span className={`text-sm font-extrabold leading-tight ${tone.name}`}>{wayName(unitId, way.id)}</span>
             {describeWay(unitId, way).map((line) => (
               <span key={line} className="flex gap-1.5 text-[11px] leading-snug text-slate-100">
@@ -53,7 +57,6 @@ export function EvolutionModal(): React.ReactElement | null {
         className="w-full max-w-[360px] space-y-3 rounded-2xl border border-amber-300/60 bg-[#121a2d] p-4 shadow-2xl"
       >
         <div className="text-center">
-          <UnitPortrait unit={unit} star={3} className="mx-auto h-28 w-28" />
           <h2 id="evolution-title" className="text-lg font-extrabold tracking-tight text-amber-200">
             {t('evolution.title')}
           </h2>

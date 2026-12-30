@@ -394,7 +394,7 @@ export class AutoChessCombatSystem {
   }
 
   private leapBehind(unit: AutoUnit, target: Enemy, sec: number): void {
-    const color = hexColor(unit.definition.visual.accentColor);
+    const color = hexColor(unit.color);
     const gap = ASSASSIN_CONFIG.landGap + (target.isBoss ? target.archetype.radius * 0.5 : 0);
     const spot = landBehind(target, gap, { width: this.mapWidth, height: this.mapHeight });
     this.vfx.puff(unit.x, unit.y, 60, color, 320);
@@ -660,7 +660,7 @@ export class AutoChessCombatSystem {
     unit.playAttack();
     unit.gainMana(computeManaGainOnAttack(unit.effectiveStats.manaRegenPct) + unit.gear.manaPerHit);
 
-    const color = hexColor(unit.definition.visual.accentColor);
+    const color = hexColor(unit.color);
     if (unit.effectiveStats.range > MELEE_RANGE) {
       if (weapon.shot) sfx(weapon.shot, unit.x);
       this.projectiles.push(
@@ -938,7 +938,7 @@ export class AutoChessCombatSystem {
       isFoe: false,
       nameKey: unit.definition.nameKey,
       textureKey: unit.definition.visual.textureKey,
-      color: unit.definition.visual.accentColor,
+      color: unit.color,
       star: unit.instance.star,
       size: REPLAY_UNIT_SIZE,
     }));
@@ -965,7 +965,7 @@ export class AutoChessCombatSystem {
     }
     if (unit.isHelper) {
       if (effects.helperBlastPct > 0) {
-        this.callbacks.onBlast(unit.x, unit.y, FX.helperBlastRadius, (unit.maxHp * effects.helperBlastPct) / 100, hexColor(unit.definition.visual.accentColor));
+        this.callbacks.onBlast(unit.x, unit.y, FX.helperBlastRadius, (unit.maxHp * effects.helperBlastPct) / 100, hexColor(unit.color));
       }
       this.dismissHelpers((helper) => helper === unit);
       return;
@@ -1231,7 +1231,7 @@ export class AutoChessCombatSystem {
     const strikes = ult.count ?? 1;
     const pickPrey = ult.prey === 'strongest' ? strongestTargets : weakestTargets;
     const struck = new Set<Enemy>();
-    const color = hexColor(unit.definition.visual.accentColor);
+    const color = hexColor(unit.color);
     unit.busySec = strikes * STRIKE_GAP_SEC + 0.1;
     const hunts = Math.max(strikes, mastery?.huntMax ?? 0);
     const strike = (i: number) => {
@@ -1354,7 +1354,7 @@ export class AutoChessCombatSystem {
   private dismissHelpers(which: (unit: AutoUnit) => boolean): void {
     this.helpers = this.helpers.filter(({ unit }) => {
       if (!which(unit)) return true;
-      this.vfx.puff(unit.x, unit.y, 54, hexColor(unit.definition.visual.accentColor), 360);
+      this.vfx.puff(unit.x, unit.y, 54, hexColor(unit.color), 360);
       unit.alive = false;
       unit.destroy();
       return false;

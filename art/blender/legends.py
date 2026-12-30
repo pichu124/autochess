@@ -194,15 +194,19 @@ def crystal_archer(s, star=1):
         s.tube([(-0.3, 0, 1.22), (-0.62, -0.16, 1.14), (-0.3, -0.56, 1.2)], [0.13, 0.12, 0.1], suit)
         # The arrow lies across, on its way to the bow.
         a, d = Vector((-0.3, -0.62, 1.22)), Vector((1, -0.16, 0.02)).normalized()
+        before = len(s.parts["armB"]["objects"])
         s.limb(a, a + d * 1.0, 0.025, 0.025, trim, line=0.03)
         _crystal(s, a + d * 0.98, d, 0.3, 0.08, ice, line=0.04)
+        for piece in s.parts["armB"]["objects"][before:]:
+            piece["prop"] = "arrow"
         s.ball(a, 0.115, deep)
     with s.part("armF", (0.3, 0, 1.22)):
         s.tube([(0.3, 0, 1.22), (0.58, -0.28, 1.2), (0.82, -0.56, 1.22)], [0.13, 0.12, 0.11], suit)
         x, y, z = 0.86, -0.62, 1.22
         for k in (-1, 1):
             s.tube([(x, y, z), (x + 0.12, y, z + k * 0.34), (x + 0.02, y, z + k * 0.68), (x - 0.2, y, z + k * 0.98)], [0.08, 0.1, 0.08, 0.012], ice, seg=6, smooth=False, line=0.045)
-            s.limb((x - 0.18, y, z + k * 0.94), (x - 0.24, y, z), 0.012, 0.012, hair, line=0.012)
+            string = s.limb((x - 0.18, y, z + k * 0.94), (-0.24, y, z), 0.012, 0.012, hair, line=0.012)
+            string["prop"] = "string"
             s.lathe([(0.09, 0), (0.12, 0.03), (0.09, 0.1)], trim, (x + 0.08, y, z + k * 0.28 - 0.05), line=0.035)
             if star > 1:
                 _crystal(s, (x + 0.12, y, z + k * 0.44), (1, 0, k * 0.8), 0.28, 0.06, ice, line=0.035)

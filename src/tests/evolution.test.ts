@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { armyFrom, decodeArmy, encodeArmy, rosterOf } from '../core/army';
-import { chooseEvolution, evolutionOf, nextToEvolve, unitEffects, unitModifiers } from '../core/evolution';
+import { chooseEvolution, evolutionOf, nextToEvolve, unitColor, unitEffects, unitModifiers } from '../core/evolution';
 import { masteryOf, ultimateFor } from '../core/mastery';
 import type { StarLevel, UnitInstance } from '../core/types';
 import { ARMY_LISTS, EVOLUTIONS, GEAR_MAP, UNITS, UNIT_MAP, vi } from '../data';
@@ -31,6 +31,24 @@ describe('evolution data', () => {
         expect(`evolution.${id}.${way.id}.ult` in vi, way.id).toBe(way.mastery !== undefined);
       }
     }
+  });
+});
+
+describe('the look of a way', () => {
+  const rgb = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+
+  it('tells the two ways of a unit apart by colour', () => {
+    for (const [id, ways] of Object.entries(EVOLUTIONS)) {
+      const [one, two] = ways!.map(({ color }) => rgb(color));
+      expect(Math.hypot(...one!.map((c, i) => c - two![i]!)), id).toBeGreaterThan(110);
+    }
+  });
+
+  it('colours the unit only once it has chosen', () => {
+    const own = UNIT_MAP['iron_vanguard']!.visual.accentColor;
+    expect(unitColor(unit('iron_vanguard', 2), own, EVOLUTIONS)).toBe(own);
+    expect(unitColor(unit('iron_vanguard', 3), own, EVOLUTIONS)).toBe(own);
+    expect(unitColor(unit('iron_vanguard', 3, 'retort'), own, EVOLUTIONS)).toBe(EVOLUTIONS['iron_vanguard']![1]!.color);
   });
 });
 

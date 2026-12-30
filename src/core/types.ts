@@ -308,6 +308,8 @@ export interface UnitInstance {
 /** One of the two ways a unit can go at 3 stars. */
 export interface UnitEvolution {
   id: string;
+  /** Of its aura and its skills. */
+  color: string;
   modifiers: StatModifier;
   effects?: Partial<GearEffects>;
   /** What its 3-star ultimate does differently. */

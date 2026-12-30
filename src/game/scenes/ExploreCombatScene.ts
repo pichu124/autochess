@@ -47,7 +47,7 @@ import { huntArchetype, huntFor, huntOf } from '../../core/hunt';
 import { homeOf, villageEffects } from '../../core/village';
 import { placeTactics } from '../../core/tactics';
 import { NO_RUN_EFFECTS, collectRunEffects } from '../../core/runEffects';
-import { chooseEvolution, evolutionOf, nextToEvolve, unitEffects, unitModifiers } from '../../core/evolution';
+import { chooseEvolution, evolutionOf, nextToEvolve, unitColor, unitEffects, unitModifiers } from '../../core/evolution';
 import { equipGear, reclaimLostGear, rollFragment, unequipGear } from '../../core/gear';
 import { islandAt, secretIsland } from '../../core/islands';
 import { elementMult, pctMult, rollWeather } from '../../core/weather';
@@ -946,7 +946,10 @@ export class ExploreCombatScene extends Phaser.Scene {
         synergyDefs: SYNERGIES,
         equipmentModifiers: [CHALLENGE_CONFIG.fairMeta, ...unitModifiers(unit, GEAR_MAP, EVOLUTIONS)],
       });
-      const archetype = foeArchetype(unit, def, stats, STAR_SCALING[`${unit.star}`].skillMult, ARMY_CONFIG);
+      const archetype = {
+        ...foeArchetype(unit, def, stats, STAR_SCALING[`${unit.star}`].skillMult, ARMY_CONFIG),
+        color: unitColor(unit, def.visual.accentColor, EVOLUTIONS),
+      };
       const cell = { col: unit.gridCol!, row: unit.gridRow! };
       const at = computeGridSlotPosition(x, y, 'enemy', cell.col, cell.row);
       const enemy = new Enemy(this, archetype, at.x, at.y, { stat: ladder ? guardStat(ladder.points, LADDER_CONFIG) : 1, reward: 0, attackSpeedPct: 0, cooldownPct: 0 }, i * 1.4, false);

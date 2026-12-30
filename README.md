@@ -35,7 +35,7 @@ Bật một lần: Settings > Pages > Build and deployment > Source: **GitHub Ac
 - **Chơi tiếp:** tắt game giữa chừng, mở lại vẫn chơi tiếp được. Thua nhiều lần liền ở một màn thì được tiếp sức.
 - **Khoe kết quả:** cuối lượt có nút tạo ảnh đội hình để gửi bạn bè.
 - **Cài như ứng dụng:** trang web cài được lên màn hình chính và chơi được khi mất mạng.
-- **24 tướng từ 1 đến 4 vàng, 27 loại quái và trùm.** Hệ Lửa đốt cháy kẻ địch và lan lửa sang con đứng cạnh. Tướng 3★ có tuyệt chiêu riêng và được chọn một trong hai hướng tiến hóa. Trong bảng Đội Hình có nút tự xếp.
+- **24 tướng từ 1 đến 4 vàng, 27 loại quái và trùm.** Hệ Lửa đốt cháy kẻ địch và lan lửa sang con đứng cạnh. Tướng 3★ có tuyệt chiêu riêng và được chọn một trong hai hướng tiến hóa. Mỗi hướng có màu hào quang và màu chiêu riêng. Trong bảng Đội Hình có nút tự xếp.
 - **Quái biến dị:** vài trại có quái mang một đặc điểm lạ, khó hơn nhưng thưởng nhiều hơn.
 - **Thời tiết và ngày đêm:** mỗi lượt một kiểu trời, đổi sức mạnh của từng loại chiêu. Chạm biểu tượng ở đầu màn hình để xem.
 - **Trang bị ghép trong lượt:** hạ trại nhặt mảnh, ghép hai mảnh thành trang bị rồi đeo cho từng quân ở bảng Đội Hình.
@@ -49,7 +49,7 @@ Bật một lần: Settings > Pages > Build and deployment > Source: **GitHub Ac
 - **Phản đòn:** vòng vàng quanh Chỉ huy khép lại là chiêu của trùm sắp giáng; chạm màn hình (hoặc phím cách) lúc vòng hóa trắng thì chiêu bị phá và trùm choáng. Chạm sớm thì phải chờ một nhịp; phản đòn trúng thì nghỉ 9 giây mới đỡ được chiêu tiếp theo. Số liệu ở `src/data/parry.json`.
 - **Cú đánh có lực:** đòn chí mạng khựng lại một nhịp, quái bị hất văng và vỡ theo chất liệu đá, băng, gỗ, slime. Số liệu ở `src/data/impact.json`; tắt Rung thì cũng tắt khựng hình.
 - **Giọng nhân vật:** 24 tướng và 14 trùm cất tiếng khi được mua, tung chiêu, gục hoặc gầm lên. Giọng do máy tổng hợp từ `src/data/voices.json`, không có tệp âm thanh nào; tắt riêng được trong Cài đặt.
-- **Hoạt ảnh dựng từ Blender:** ba tướng đầu tiên (Thiết Vệ, Cung Thủ Rừng, Tu Sĩ Hư Không) đi, đánh, tung chiêu và ngã bằng khung hình thật (`art/blender/motion.py`, `src/game/art/baked/films`).
+- **Hoạt ảnh dựng từ Blender:** mọi tướng, trùm và Chỉ huy đứng thở, đi, lấy đà, ra đòn, tung chiêu, trúng đòn, ngã và ăn mừng bằng khung hình thật (`art/blender/motion.py`, `src/game/art/baked/films`). Quái nhỏ vẫn cử động bằng khớp.
 - **Thẻ thăng cấp:** ngoài thẻ cộng chỉ số còn có thẻ đổi cách đánh, ví dụ xác quái nổ dây chuyền.
 - **Trùm:** mất máu thì nổi giận, gọi quái, lao thẳng hoặc bắn đạn vòng tròn. Rồng Tinh Thể ở màn 3 đổi chiêu hai lần và phun dung nham.
 - **Đường riêng của từng Chỉ huy:** mỗi người có hai nhánh, mở dần theo cấp, đổi cách dùng chiêu và đội.

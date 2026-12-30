@@ -12,6 +12,11 @@ export function evolutionOf(unit: UnitInstance, evolutions: Evolutions): UnitEvo
   return unit.star === EVOLVING_STAR ? wayOf(unit, unit.evolution, evolutions) : null;
 }
 
+/** The colour of a unit's skills: its own until it takes a way. */
+export function unitColor(unit: UnitInstance, own: string, evolutions: Evolutions): string {
+  return evolutionOf(unit, evolutions)?.color ?? own;
+}
+
 /** The first unit that has yet to choose its way. */
 export function nextToEvolve(roster: readonly UnitInstance[], evolutions: Evolutions): UnitInstance | null {
   return roster.find((unit) => unit.star === EVOLVING_STAR && evolutions[unit.definitionId] && !evolutionOf(unit, evolutions)) ?? null;

@@ -1,9 +1,10 @@
 import Phaser from 'phaser';
 import { computeManaGainOnHit } from '../../core/combat';
+import { evolutionOf, unitColor } from '../../core/evolution';
 import { NO_GEAR_EFFECTS } from '../../core/gear';
 import { type Facing, turnToward } from '../../core/facing';
 import type { UnitOrder, RelicRules, GearEffects, StarLevel, UnitDefinition, UnitEffectiveStats, UnitEvolution, UnitInstance } from '../../core/types';
-import { RIG_CONFIG, VFX_CONFIG, t } from '../../data';
+import { EVOLUTIONS, RIG_CONFIG, VFX_CONFIG, t } from '../../data';
 import { EventBus } from '../EventBus';
 import { TEXT_RESOLUTION } from '../renderScale';
 import { look } from '../look';
@@ -140,6 +141,11 @@ export class AutoUnit {
 
   get x(): number {
     return this.container.x;
+  }
+
+  /** Of its skills, and of its aura once it has taken a way. */
+  get color(): string {
+    return unitColor(this.instance, this.definition.visual.accentColor, EVOLUTIONS);
   }
 
   /** Where this one walks beside the Commander. */
@@ -496,9 +502,10 @@ export class AutoUnit {
   private updateStarLook(): void {
     const { star } = this.instance;
     const size = this.helperSize ?? getStarSpriteSize(star);
-    const color = Phaser.Display.Color.HexStringToColor(getStarColor(star)).color;
-    this.starGlow.setVisible(star > 1).setTint(color).setAlpha(star === 3 ? 0.42 : 0.26).setDisplaySize(size * 1.7, size * 1.7);
-    this.starCircle.setVisible(star === 3).setTint(color).setDisplaySize(size * 1.15, size * 1.15);
+    const way = evolutionOf(this.instance, EVOLUTIONS);
+    const color = Phaser.Display.Color.HexStringToColor(way?.color ?? getStarColor(star)).color;
+    this.starGlow.setVisible(star > 1).setTint(color).setAlpha(way ? 0.7 : star === 3 ? 0.42 : 0.26).setDisplaySize(size * 1.7, size * 1.7);
+    this.starCircle.setVisible(star === 3).setTint(color).setAlpha(way ? 0.85 : 0.5).setDisplaySize(size * 1.15, size * 1.15);
   }
 
   private spawnFloatingText(text: string, color: string, sizePx: number): void {
