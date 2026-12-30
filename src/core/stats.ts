@@ -19,7 +19,12 @@ export type StatEvent =
   | { kind: 'fight'; place: string; camps: number; isBoss: boolean }
   | { kind: 'end'; place: string; camps: number; victory: boolean }
   | { kind: 'answer'; place: string; answer: string }
-  | { kind: 'step'; step: TutorialSignal | 'skipped' };
+  | { kind: 'step'; step: TutorialSignal | 'skipped' | 'shown' | 'touched' | 'left' };
+
+/** Whether this is somebody playing: neither a test machine nor the computer the game is made on. */
+export function countsHere({ host, isAutomated, isApp }: { host: string; isAutomated: boolean; isApp: boolean }): boolean {
+  return !isAutomated && (isApp || !/^(localhost|127\.|10\.|192\.168\.|$)/.test(host));
+}
 
 export function startCounter(): StatNotes {
   return { counts: {}, open: null, steps: [] };

@@ -7,6 +7,7 @@ import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 import { isEarlyFilm, isFilm } from './src/core/pictures';
 import PICTURE_CONFIG from './src/data/pictures.json';
+import { t } from './src/data/i18n';
 import { needs } from './src/data/update.json';
 
 const PWA_DIR = new URL('./src/pwa/', import.meta.url);
@@ -38,6 +39,23 @@ function installable(): Plugin {
         .replace('__FILES__', () => files)
         .replace('__LATER__', () => JSON.stringify([...films]));
       this.emitFile({ type: 'asset', fileName: 'sw.js', source: worker });
+    },
+  };
+}
+
+/** Puts the words into the cover of the page, and fetches the engine together with the rest instead of after it. */
+function cover(): Plugin {
+  return {
+    name: 'cover',
+    transformIndexHtml: {
+      order: 'post',
+      handler(html, { bundle }) {
+        const engine = Object.values(bundle ?? {}).find((file) => file.type === 'chunk' && file.name === 'PhaserConfig');
+        return {
+          html: html.replace(/%(game\.[a-z]+)%/g, (_, key: string) => t(key)),
+          tags: engine ? [{ tag: 'link', attrs: { rel: 'modulepreload', crossorigin: true, href: `./${engine.fileName}` }, injectTo: 'head' }] : [],
+        };
+      },
     },
   };
 }
@@ -76,7 +94,7 @@ function updatable(): Plugin {
 export default defineConfig({
   define: { __BUILD__: build },
   base: './',
-  plugins: [react(), tailwindcss(), installable(), updatable()],
+  plugins: [react(), tailwindcss(), cover(), installable(), updatable()],
   server: {
     port: 5173,
     host: true,

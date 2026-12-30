@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { addCount, noteRun, noteVisit, startCounter, statPlace, type StatNotes } from '../core/stats';
+import { addCount, countsHere, noteRun, noteVisit, startCounter, statPlace, type StatNotes } from '../core/stats';
 import type { StorageLike } from '../core/types';
 import { createStatSender } from '../ui/cloud/stats';
 
@@ -14,6 +14,24 @@ describe('where a run takes place', () => {
     expect(statPlace({ stageId: 'stage_2', quick: true })).toBe('quick');
     expect(statPlace({ stageId: 'tower' })).toBe('tower');
     expect(statPlace({ stageId: 'stage_2', challenge: {} as never })).toBe('challenge');
+  });
+});
+
+describe('who is counted', () => {
+  it('leaves out machines that try the game and pages opened on the maker\'s own computer', () => {
+    expect(countsHere({ host: 'pichu124.github.io', isAutomated: false, isApp: false })).toBe(true);
+    expect(countsHere({ host: 'pichu124.github.io', isAutomated: true, isApp: false })).toBe(false);
+    for (const host of ['localhost', '127.0.0.1', '192.168.1.8', '10.0.0.4', '']) expect(countsHere({ host, isAutomated: false, isApp: false })).toBe(false);
+  });
+
+  it('counts the app, which calls itself localhost', () => {
+    expect(countsHere({ host: 'localhost', isAutomated: false, isApp: true })).toBe(true);
+  });
+
+  it('says how far a newcomer got before the first step', () => {
+    const notes = (['shown', 'touched', 'left'] as const).reduce((next, step) => noteRun(next, { kind: 'step', step }), startCounter());
+    for (const key of Object.keys(notes.counts)) expect(key).toMatch(KEY);
+    expect(Object.keys(notes.counts)).toEqual(['step.first.shown', 'step.first.touched', 'step.first.left']);
   });
 });
 

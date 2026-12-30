@@ -20,7 +20,15 @@ export function TutorialHint(): React.ReactElement | null {
   }, [lesson]);
   if (!step || !lesson) return null;
 
+  const hasKeys = window.matchMedia('(pointer: fine)').matches;
   return (
+    <>
+    {lesson === 'moved' && !hasKeys && (
+      <svg id="tutorial-hand" viewBox="0 0 48 48" aria-hidden="true" className="lesson-hand pointer-events-none fixed bottom-[24%] left-1/2 z-20 h-16 w-16">
+        <circle cx="20" cy="10" r="9" fill="none" stroke="#fde68a" strokeWidth="2.5" />
+        <path d="M17 10a3 3 0 0 1 6 0v13l2-1a3 3 0 0 1 4 1l1 1a3 3 0 0 1 4 1l1 1c3 0 5 2 5 5v4c0 6-4 10-10 10h-3c-4 0-7-2-9-5l-7-10c-2-3 1-6 4-4l2 2z" fill="#fff" stroke="#0f172a" strokeWidth="2" strokeLinejoin="round" />
+      </svg>
+    )}
     <div
       id="tutorial-hint"
       role="status"
@@ -42,7 +50,8 @@ export function TutorialHint(): React.ReactElement | null {
           {t('tutorial.skip')}
         </button>
       </div>
-      <p className="mt-1 text-xs leading-relaxed text-slate-100">{t(step.textKey)}</p>
+      <p className="mt-1 text-xs leading-relaxed text-slate-100">{t(lesson === 'moved' && hasKeys ? 'tutorial.movedKeys' : step.textKey)}</p>
     </div>
+    </>
   );
 }

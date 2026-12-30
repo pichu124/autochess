@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { firstRoster, firstStage, isNewcomer } from '../core/firstRun';
+import { firstRoster, firstStage, isNewcomer, nudge } from '../core/firstRun';
 import { createDefaultSaveState } from '../core/saveManager';
 import { buyShopUnit, createInitialShop } from '../core/shop';
 import { ENEMY_MAP, FIRST_RUN_CONFIG, PROGRESSION_CONFIG, SHOP_CONFIG, STAGES, UNITS, UNIT_MAP } from '../data';
@@ -52,5 +52,15 @@ describe('the first run', () => {
       ({ shop, roster, gold } = bought);
     }
     expect(roster.some(({ star }) => star === 3)).toBe(true);
+  });
+});
+
+describe('a newcomer who does nothing', () => {
+  it('is walked towards the first foes after a while, until they take over', () => {
+    const { idleSec } = FIRST_RUN_CONFIG.nudge;
+    const still = { x: 0, y: 0 };
+    expect(nudge(still, idleSec - 0.1, FIRST_RUN_CONFIG)).toEqual(still);
+    expect(nudge(still, idleSec, FIRST_RUN_CONFIG).y).toBeLessThan(0);
+    expect(nudge({ x: 1, y: 0 }, idleSec, FIRST_RUN_CONFIG)).toEqual({ x: 1, y: 0 });
   });
 });

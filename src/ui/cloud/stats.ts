@@ -1,4 +1,5 @@
-import { noteRun, noteVisit, startCounter, statPlace, type StatEvent, type StatNotes } from '../../core/stats';
+import { Capacitor } from '@capacitor/core';
+import { countsHere, noteRun, noteVisit, startCounter, statPlace, type StatEvent, type StatNotes } from '../../core/stats';
 import { getDefaultBrowserStorage } from '../../core/saveManager';
 import type { StorageLike } from '../../core/types';
 import { CLOUD_CONFIG } from '../../data';
@@ -60,6 +61,7 @@ export function createStatSender(send: (counts: Record<string, number>) => Promi
 /** Listens to the game. Only the built game counts, so trying things out changes no numbers. */
 export function bindStats(): () => void {
   if (!isCloudReady || !CLOUD_CONFIG.counts || !import.meta.env.PROD) return () => {};
+  if (!countsHere({ host: window.location.hostname, isAutomated: navigator.webdriver, isApp: Capacitor.isNativePlatform() })) return () => {};
   const sender = createStatSender((counts) => cloudApi.count(counts), getDefaultBrowserStorage(), () => useGameStore.getState().saveState.settings.count);
   const place = () => {
     const { runState } = useGameStore.getState();
@@ -69,6 +71,16 @@ export function bindStats(): () => void {
     const at = place();
     if (at) sender.note({ ...event, ...at });
   };
+  // What a newcomer does before the first step.
+  let isTouched = false;
+  let isShown = false;
+  const isNew = () => useGameStore.getState().runState?.first === true;
+  const onTouch = () => {
+    if (isShown && isNew()) sender.note({ kind: 'step', step: 'touched' });
+    isTouched = isTouched || isShown;
+  };
+  window.addEventListener('pointerdown', onTouch, true);
+  window.addEventListener('keydown', onTouch, true);
   const offs = [
     EventBus.on('ask:answered', ({ answer }) => {
       const at = place();
@@ -76,7 +88,11 @@ export function bindStats(): () => void {
       sender.note({ kind: 'answer', place: at.place, answer });
       void sender.flush();
     }),
-    EventBus.on('game:ready', () => note({ kind: 'ready' })),
+    EventBus.on('game:ready', () => {
+      isShown = true;
+      if (isNew()) sender.note({ kind: 'step', step: 'shown' });
+      note({ kind: 'ready' });
+    }),
     EventBus.on('combat:started', ({ isBoss }) => note({ kind: 'fight', isBoss })),
     EventBus.on('run:ended', ({ victory }) => {
       note({ kind: 'end', victory });
@@ -84,19 +100,24 @@ export function bindStats(): () => void {
     }),
     useGameStore.subscribe(({ tutorialSeen, runState, saveState }, before) => {
       if (!runState?.first) return;
-      if (tutorialSeen !== before.tutorialSeen) for (const step of tutorialSeen) sender.note({ kind: 'step', step });
+      if (tutorialSeen !== before.tutorialSeen) for (const step of tutorialSeen) if (step !== 'moved' || isTouched) sender.note({ kind: 'step', step });
       if (saveState.tutorialDone && !before.saveState.tutorialDone && tutorialSeen.length < 5) sender.note({ kind: 'step', step: 'skipped' });
     }),
   ];
+  const { saveState } = useGameStore.getState();
+  const isFirstVisit = saveState.totalRunsCompleted === 0 && !saveState.tutorialDone;
   const onHide = () => {
-    if (document.visibilityState === 'hidden') void sender.flush();
+    if (document.visibilityState !== 'hidden') return;
+    if (!isShown && isFirstVisit) sender.note({ kind: 'step', step: 'left' });
+    void sender.flush();
   };
   document.addEventListener('visibilitychange', onHide);
-  const { saveState } = useGameStore.getState();
-  sender.visit(saveState.totalRunsCompleted === 0 && !saveState.tutorialDone);
+  sender.visit(isFirstVisit);
   void sender.flush();
   return () => {
     for (const off of offs) off();
+    window.removeEventListener('pointerdown', onTouch, true);
+    window.removeEventListener('keydown', onTouch, true);
     document.removeEventListener('visibilitychange', onHide);
   };
 }

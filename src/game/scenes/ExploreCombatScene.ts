@@ -38,7 +38,7 @@ import {
   challengeStage,
   starterUnits,
 } from '../../core/challenge';
-import { firstRoster, firstStage, isNewcomer } from '../../core/firstRun';
+import { firstRoster, firstStage, isNewcomer, nudge } from '../../core/firstRun';
 import { outfitOf } from '../../core/outfits';
 import { commanderOf } from '../../core/commanders';
 import { openSteps } from '../../core/paths';
@@ -470,6 +470,8 @@ export class ExploreCombatScene extends Phaser.Scene {
   /** The player is the boss. */
   private villain: VillainRun | null = null;
   private forge: ForgeRun | null = null;
+  /** How long a newcomer has not moved. */
+  private idleSec = 0;
   private villainMoves: Array<VillainMove & { leftSec: number }> = [];
   private villainTickIn = 0;
   private aiSkillIn = 0;
@@ -603,6 +605,7 @@ export class ExploreCombatScene extends Phaser.Scene {
     this.coop = data.coop ?? null;
     this.villain = data.villain ?? null;
     this.forge = data.forge ?? null;
+    this.idleSec = 0;
     const played = this.resume?.runState.challenge;
     this.challenge = played
       ? played.duel
@@ -1181,8 +1184,12 @@ export class ExploreCombatScene extends Phaser.Scene {
   }
 
   /** What moves the Commander: the player's thumb, or a mind of its own while the player is the boss. */
-  private commanderStick(): { x: number; y: number } {
+  private commanderStick(dtSec: number): { x: number; y: number } {
     const stick = this.joystick.getDirection();
+    if (this.first && this.runState.clearedCampIds.length === 0 && !this.combat.isActive) {
+      this.idleSec = stick.x === 0 && stick.y === 0 ? this.idleSec + dtSec : 0;
+      return nudge(stick, this.idleSec, FIRST_RUN_CONFIG);
+    }
     if (!this.villain || !this.bossZone) return stick;
     this.combat.steerBoss(stick);
     const standing = this.squad.filter(({ alive }) => alive);
@@ -2782,7 +2789,7 @@ export class ExploreCombatScene extends Phaser.Scene {
     if (this.runState.challenge) this.runState.challenge.seconds += dtSec;
 
     // Commander stays manually controllable even during combat (dodge AoE, scoop loot, cast skills)
-    const inputDir = this.commanderStick();
+    const inputDir = this.commanderStick(dtSec);
     if (this.villain) this.updateVillain(dtSec);
     this.coopView?.update(dtSec);
     const onIce = this.terrain.at(this.commander) === 'ice' || this.ground?.isIce(this.commander) === true;

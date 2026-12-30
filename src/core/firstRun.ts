@@ -23,6 +23,11 @@ export function firstStage(base: StageDefinition, { mapWidth, mapHeight, spawn, 
   };
 }
 
+/** Walks somebody who has not touched the game for a while to the first foes. */
+export function nudge(stick: { x: number; y: number }, idleSec: number, { nudge }: FirstRunConfig): { x: number; y: number } {
+  return stick.x === 0 && stick.y === 0 && idleSec >= nudge.idleSec ? { x: 0, y: -nudge.pace } : stick;
+}
+
 /** The squad a newcomer finds waiting: two of a kind, a purchase away from three stars. */
 export function firstRoster({ roster }: FirstRunConfig, slots: number): UnitInstance[] {
   const squad = roster.map(({ unitId, star }, i): UnitInstance => ({ instanceId: `starter_${i + 1}`, definitionId: unitId, star, deployed: false }));

@@ -1,9 +1,17 @@
 import type Phaser from 'phaser';
 import React, { useEffect, useRef, useState } from 'react';
 import { t } from '../../data';
+import { EventBus } from '../../game/EventBus';
 import { useGameStore } from '../store/useGameStore';
 
 type LoadState = 'loading' | 'ready' | 'failed';
+
+/** The page shows a cover of its own until there is something to see. */
+function liftCover(): void {
+  const cover = document.getElementById('splash');
+  cover?.classList.add('gone');
+  window.setTimeout(() => cover?.remove(), 400);
+}
 
 export function PhaserGameHost(): React.ReactElement {
   const containerRef = useRef<HTMLDivElement | null>(null);
@@ -15,6 +23,7 @@ export function PhaserGameHost(): React.ReactElement {
 
     let game: Phaser.Game | null = null;
     let disposed = false;
+    const offReady = EventBus.on('game:ready', liftCover);
 
     // Phaser is by far the largest dependency, so it loads after the first paint.
     import('../../game/PhaserConfig')
@@ -26,11 +35,14 @@ export function PhaserGameHost(): React.ReactElement {
       })
       .catch((error: unknown) => {
         console.error('Failed to load the game', error);
-        if (!disposed) setLoadState('failed');
+        if (disposed) return;
+        setLoadState('failed');
+        liftCover();
       });
 
     return () => {
       disposed = true;
+      offReady();
       game?.destroy(true);
     };
   }, []);

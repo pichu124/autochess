@@ -1,6 +1,7 @@
 {
   "mapWidth": 900,
   "mapHeight": 1480,
+  "nudge": { "idleSec": 7, "pace": 0.6 },
   "spawn": { "x": 450, "y": 1300 },
   "camps": [
     { "x": 450, "y": 1000, "aggroRadius": 190, "enemies": [{ "archetypeId": "mist_slime", "count": 3 }] },

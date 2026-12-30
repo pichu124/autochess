@@ -1981,6 +1981,8 @@ export interface FirstRunConfig {
   boss: { archetypeId: string; x: number; y: number };
   bossStatMult: number;
   roster: Array<{ unitId: string; star: StarLevel }>;
+  /** After this long without a touch the Commander sets off alone, at this part of full speed. */
+  nudge: { idleSec: number; pace: number };
   /** All the shop offers, so the first purchases make a hero grow. */
   shopUnits: string[];
   startingGold: number;
