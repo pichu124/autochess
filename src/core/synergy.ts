@@ -67,6 +67,7 @@ export function calculateSynergies(
   for (const unit of deployedUnits) {
     if (unit.deployed) {
       uniqueDefIds.add(unit.definitionId);
+      if (unit.fused) uniqueDefIds.add(unit.fused);
     }
   }
 

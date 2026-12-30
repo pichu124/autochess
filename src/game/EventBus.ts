@@ -76,6 +76,7 @@ export interface GameEvents {
   'pick:selected': { unitId: string | null };
   'shop:tradeRequested': { unitId: string };
   /** A unit reached 3 stars and has two ways to go. */
+  'fusion:requested': { keepId: string; giveId: string };
   'evolution:opened': { unit: UnitInstance };
   'evolution:selected': { unitId: string; wayId: string };
   'villain:castRequested': { kind: VillainMoveKind };

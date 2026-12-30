@@ -179,6 +179,7 @@ export function resolveStarUpMerges(
         ...survivor,
         star: toStar,
         deployed: survivor.deployed || second.deployed || third.deployed,
+        ...(group.some(({ fused }) => fused) && { fused: [survivor, second, third].find(({ fused }) => fused)?.fused }),
         gridCol: survivor.gridCol ?? second.gridCol ?? third.gridCol,
         gridRow: survivor.gridRow ?? second.gridRow ?? third.gridRow,
       };

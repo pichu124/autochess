@@ -55,7 +55,7 @@ import { buildSummon, jumpTargets, landBehind, pickLeapTarget, strongestTargets,
 import { touchElement } from '../../core/reactions';
 import { ParryWatch } from '../../core/parry';
 import { standOrder } from '../../core/orders';
-import { ARMY_CONFIG, ASSASSIN_CONFIG, BOSS_PARTS_CONFIG, BURN_CONFIG, COMMANDER_BASE_STATS, CONTROL_CONFIG, DUO_CONFIG, MIRROR_CONFIG, NEMESIS_CONFIG, ORDERS_CONFIG, PARRY_CONFIG, REACTION_CONFIG, REPLAY_CONFIG, FORMATION_CONFIG, GEAR_CONFIG, RELIC_CONFIG, SHOP_CONFIG, PROGRESSION_CONFIG, SKILL_MAP, STAR_SCALING, SOUND_MAP, SUMMON_MAP, VFX_CONFIG, VILLAIN_CONFIG, t } from '../../data';
+import { ARMY_CONFIG, ASSASSIN_CONFIG, BOSS_PARTS_CONFIG, BURN_CONFIG, COMMANDER_BASE_STATS, CONTROL_CONFIG, UNION_CONFIG, UNIT_MAP, DUO_CONFIG, MIRROR_CONFIG, NEMESIS_CONFIG, ORDERS_CONFIG, PARRY_CONFIG, REACTION_CONFIG, REPLAY_CONFIG, FORMATION_CONFIG, GEAR_CONFIG, RELIC_CONFIG, SHOP_CONFIG, PROGRESSION_CONFIG, SKILL_MAP, STAR_SCALING, SOUND_MAP, SUMMON_MAP, VFX_CONFIG, VILLAIN_CONFIG, t } from '../../data';
 import { EventBus } from '../EventBus';
 import { say, sfx, ultimateSound, weaponOf } from '../sfx';
 import { AutoUnit } from '../entities/AutoUnit';
@@ -1128,6 +1128,12 @@ export class AutoChessCombatSystem {
           if (unit.alive && target) this.castUnitUltimate(unit, target, commander, true, awakening.secondCastPct / 100);
         });
       }
+      if (unit.instance.fused) {
+        this.later(UNION_CONFIG.delaySec, () => {
+          const target = primaryTarget.alive ? primaryTarget : this.getAliveEnemies()[0];
+          if (unit.alive && target) this.castFused(unit, target, commander);
+        });
+      }
       if (Math.random() * 100 < this.callbacks.getRelicRules().echoPct) {
         this.scheduled.push({
           delaySec: RELIC_CONFIG.echoDelaySec,
@@ -1173,6 +1179,21 @@ export class AutoChessCombatSystem {
       });
     }
     if (!isEcho) this.joinIn(unit, primaryTarget, basePower);
+  }
+
+  /** The skill of the hero this one became one with. */
+  private castFused(unit: AutoUnit, target: Enemy, commander: Commander): void {
+    const partner = UNIT_MAP[unit.instance.fused!];
+    if (!partner) return;
+    const { from, ult } = borrowUltimate(partner, unit.instance.star, null, this.lastCast);
+    const { atk, skillPowerPct } = unit.effectiveStats;
+    const power = atk * ult.powerMultiplier * STAR_SCALING[`${unit.instance.star}`].skillMult * (1 + skillPowerPct / 100) * (UNION_CONFIG.castPct / 100) * goldPowerMult(ult, this.callbacks.goldHeld()) * (this.weather ? elementMult(this.weather, ult.element) : 1);
+    if (ult.commanderHastenSec) this.callbacks.hastenCommander((ult.commanderHastenSec * UNION_CONFIG.castPct) / 100);
+    unit.showUltimateCallout(t(ult.nameKey));
+    this.recorder.said(this.fightSec, unit.instance.instanceId, t(ult.nameKey));
+    const voice = ultimateSound(from.id);
+    if (voice) sfx(voice, unit.x);
+    this.landUltimate(unit, target, commander, ult, power, VFX_CONFIG.ultimates[from.id], null);
   }
 
   /** The skill from the end of a tale comes in place of a blow, every so often. */

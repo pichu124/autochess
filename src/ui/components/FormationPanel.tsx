@@ -12,6 +12,7 @@ import { marksOf } from '../marks';
 import { useGameStore } from '../store/useGameStore';
 import { describeWay, gearName, wayName } from '../gearText';
 import { GearIcon, GearTray } from './GearTray';
+import { FusionBox } from './FusionBox';
 import { PlanPicker } from './PlanPicker';
 import { SpriteArt } from './SpriteArt';
 
@@ -197,6 +198,7 @@ export function FormationPanel(): React.ReactElement | null {
                     <>
                       <span className={ghost === unit ? 'opacity-30' : ''}>{face(unit, 'h-14 w-14')}</span>
                       <span className="text-[10px] leading-none text-amber-300">{marksOf(unit)}</span>
+                      {unit.fused && <SpriteArt artKey={UNIT_MAP[unit.fused]!.visual.textureKey} color={UNIT_MAP[unit.fused]!.visual.primaryColor} className="pointer-events-none absolute bottom-1 right-1 h-7 w-7 rounded-full bg-fuchsia-500/40" />}
                       <span className="absolute right-1 top-1">{worn(unit)}</span>
                       {offer(unit)}
                       {covered(unit) && (
@@ -211,6 +213,8 @@ export function FormationPanel(): React.ReactElement | null {
             })}
           </div>
         </div>
+
+        {pickedUnit && !isArena && <FusionBox unit={pickedUnit} />}
 
         {!isArena && <PlanPicker plan={plan} />}
 

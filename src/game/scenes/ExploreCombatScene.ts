@@ -55,6 +55,7 @@ import { huntArchetype, huntFor, huntOf } from '../../core/hunt';
 import { homeOf, villageEffects } from '../../core/village';
 import { placeTactics } from '../../core/tactics';
 import { NO_RUN_EFFECTS, collectRunEffects } from '../../core/runEffects';
+import { fuse, fusionMates, fusionModifiers } from '../../core/fusion';
 import { chooseEvolution, evolutionOf, nextToEvolve, unitColor, unitEffects, unitModifiers } from '../../core/evolution';
 import { equipGear, reclaimLostGear, rollFragment, unequipGear, addEffects, NO_GEAR_EFFECTS } from '../../core/gear';
 import { takeFeast } from '../../core/market';
@@ -168,6 +169,7 @@ import type {
 import { arriveFollowUps, canAffordChoice, resolveEventChoice } from '../../core/worldEvents';
 import {
   PET_CONFIG,
+  UNION_CONFIG,
   CUP_CONFIG,
   CHALLENGE_CONFIG,
   COMMANDERS,
@@ -538,6 +540,7 @@ export class ExploreCombatScene extends Phaser.Scene {
   /** Relic choices still owed to the player. */
   private pendingRelics = 0;
   private phoenixUsed = false;
+  private fusionHinted = false;
 
   private runEnded = false;
   private isDraftPaused = false;
@@ -672,6 +675,7 @@ export class ExploreCombatScene extends Phaser.Scene {
     this.relicRules = NO_RELIC_RULES;
     this.pendingRelics = 0;
     this.phoenixUsed = false;
+    this.fusionHinted = false;
     this.runEnded = false;
     this.isDraftPaused = false;
     this.isMenuPaused = false;
@@ -924,6 +928,7 @@ export class ExploreCombatScene extends Phaser.Scene {
       EventBus.on('draft:selected', ({ option }) => {
         this.handleDraftSelected(option);
       }),
+      EventBus.on('fusion:requested', ({ keepId, giveId }) => this.fuseUnits(keepId, giveId)),
       EventBus.on('evolution:selected', ({ unitId, wayId }) => this.handleEvolutionSelected(unitId, wayId)),
       EventBus.on('pick:selected', ({ unitId }) => this.handlePick(unitId)),
       EventBus.on('shop:tradeRequested', ({ unitId }) => this.handleTrade(unitId)),
@@ -1470,6 +1475,7 @@ export class ExploreCombatScene extends Phaser.Scene {
           ...this.getMetaModifiers(inst.instanceId),
           this.isFair ? {} : bondModifiers(this.saveState.bonds[def.id] ?? 0, BOND_CONFIG),
           ...unitModifiers(inst, GEAR_MAP, EVOLUTIONS),
+          fusionModifiers(inst, UNION_CONFIG),
           awakeModifiers(inst, UNIT_MAP, SHOP_CONFIG.awakening),
         ],
         runBuffModifiers: this.runState.squadBuffs,
@@ -1537,7 +1543,7 @@ export class ExploreCombatScene extends Phaser.Scene {
     const unit = this.squad.find(({ instance }) => instance.instanceId === resultInstanceId);
     const { x, y } = unit ?? this.commander;
     if (!isAwake) return this.vfx.ring(x, y, 40, 0xfde68a, 420);
-    sfx('legendary');
+    sfx('dropLegendary');
     say(definitionId, 'cast', x);
     this.vfx.ring(x, y, 150, 0xfde68a, 900);
     this.vfx.helperArrive(x, y, hexColor(def.visual.accentColor));
@@ -1614,6 +1620,7 @@ export class ExploreCombatScene extends Phaser.Scene {
         tone: 'loot',
       });
     }
+    if (res.merges.length > 0) this.hintFusion();
 
     if (res.merges.length === 0 && res.purchasedUnit) {
       const def = UNIT_MAP[res.purchasedUnit.definitionId];
@@ -1783,7 +1790,17 @@ export class ExploreCombatScene extends Phaser.Scene {
     if (this.openEvolution()) return;
   }
 
+  /** Two heroes of two stars are together for the first time in this run. */
+  private hintFusion(): void {
+    const { roster, hasFused } = this.runState;
+    if (hasFused || this.fusionHinted || this.isDuelGround || this.saveState.highestStageCleared < UNION_CONFIG.unlockStage) return;
+    if (!roster.some(({ instanceId }) => fusionMates(roster, instanceId, UNION_CONFIG).length > 0)) return;
+    this.fusionHinted = true;
+    EventBus.emit('world:toast', { text: t('fusion.ready'), tone: 'loot' });
+  }
+
   private announceMerges(merges: readonly MergeEvent[]): void {
+    if (merges.length > 0) this.hintFusion();
     for (const event of merges) {
       if (event.awakening) this.announceAwakening(event);
       else EventBus.emit('shop:merged', { event });
@@ -1807,6 +1824,24 @@ export class ExploreCombatScene extends Phaser.Scene {
     this.syncSquadVisuals();
     this.emitRunState();
     this.openNextDraft();
+  }
+
+  /** Two heroes become one, once per run and never in the middle of a fight. */
+  private fuseUnits(keepId: string, giveId: string): void {
+    const { roster, gearBag, hasFused, maxSquadSlots } = this.runState;
+    if (hasFused || this.isDuelGround || this.runEnded || this.combat.isActive || this.saveState.highestStageCleared < UNION_CONFIG.unlockStage) return;
+    const done = fuse(roster, keepId, giveId, GEAR_CONFIG.slotsPerUnit, UNION_CONFIG);
+    if (!done) return;
+    const [keep, give] = [keepId, giveId].map((id) => UNIT_MAP[roster.find(({ instanceId }) => instanceId === id)!.definitionId]!);
+    this.runState = { ...this.runState, roster: autoDeployUpToLimit(done.roster, maxSquadSlots), gearBag: [...gearBag, ...done.spareGear], hasFused: true };
+    this.syncSquadVisuals();
+    this.emitRunState();
+    EventBus.emit('world:toast', { text: t('fusion.done', { keep: t(keep!.nameKey), give: t(give!.nameKey) }), tone: 'loot' });
+    sfx('dropLegendary');
+    say(keep!.id, 'cast');
+    const { x, y } = this.squad.find(({ instance }) => instance.instanceId === keepId) ?? this.commander;
+    this.vfx.ring(x, y, 150, hexColor(give!.visual.accentColor), 900);
+    this.vfx.helperArrive(x, y, hexColor(keep!.visual.accentColor));
   }
 
   /** A unit that has just reached 3 stars chooses its way before anything else happens. */

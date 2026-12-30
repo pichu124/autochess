@@ -326,6 +326,19 @@ export interface UnitInstance {
   late?: number;
   /** The way it chose at 3 stars. */
   evolution?: string;
+  /** The hero it became one with: it has their skill and families too. */
+  fused?: string;
+}
+
+export interface UnionConfig {
+  unlockStage: number;
+  /** Stars that both heroes need. */
+  star: number;
+  /** How long after its own skill the other one comes, and how strong. */
+  delaySec: number;
+  castPct: number;
+  sizeMult: number;
+  modifiers: StatModifier;
 }
 
 /** One of the two ways a unit can go at 3 stars. */
@@ -1736,6 +1749,8 @@ export interface RunState {
   wary?: Record<string, number>;
   /** The foe that changed sides, and how many camps in a row nobody did. */
   tamed?: string;
+  /** Two heroes became one; that works once per run. */
+  hasFused?: boolean;
   tameMisses?: number;
   /** The answers so far, the latest at the end. */
   given?: HabitId[];

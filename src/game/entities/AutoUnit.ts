@@ -21,7 +21,7 @@ export function getStarSpriteSize(star: StarLevel): number {
 
 const starText = (unit: UnitInstance): string => {
   const marks = starMarks(unit, UNIT_MAP, SHOP_CONFIG.awakening);
-  return unit.evolution ? `◆${marks}◆` : marks;
+  return `${unit.evolution ? `◆${marks}◆` : marks}${unit.fused ? ' +' : ''}`;
 };
 
 const WINGS_KEY = 'fx_wings';
@@ -571,8 +571,9 @@ export class AutoUnit {
     const color = Phaser.Display.Color.HexStringToColor(way?.color ?? getStarColor(star)).color;
     this.starGlow.setVisible(star > 1).setTint(color).setAlpha(way ? 0.7 : star === 3 ? 0.42 : 0.26).setDisplaySize(size * 1.7, size * 1.7);
     this.starCircle.setVisible(star === 3).setTint(color).setAlpha(way ? 0.85 : 0.5).setDisplaySize(size * 1.15, size * 1.15);
-    this.wings.setVisible(this.isAwake).setTint(color).setDisplaySize(size * 1.75, size * 1.1);
-    if (!this.isAwake || this.scene.tweens.isTweening(this.wings)) return;
+    const partner = this.instance.fused && UNIT_MAP[this.instance.fused];
+    this.wings.setVisible(this.isAwake || Boolean(partner)).setTint(partner ? Phaser.Display.Color.HexStringToColor(partner.visual.accentColor).color : color).setDisplaySize(size * 1.75, size * 1.1);
+    if (!this.wings.visible || this.scene.tweens.isTweening(this.wings)) return;
     this.scene.tweens.add({ targets: this.wings, scaleX: this.wings.scaleX * 0.84, scaleY: this.wings.scaleY * 1.06, duration: 900, yoyo: true, repeat: -1, ease: 'Sine.inOut' });
   }
 

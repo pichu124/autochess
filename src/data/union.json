@@ -1,0 +1,8 @@
+{
+  "unlockStage": 1,
+  "star": 2,
+  "delaySec": 0.8,
+  "castPct": 80,
+  "sizeMult": 1.12,
+  "modifiers": { "hpPct": 60, "atkPct": 35 }
+}
