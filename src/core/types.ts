@@ -1199,6 +1199,83 @@ export interface WindConfig {
   driftPx: number;
 }
 
+export interface SnowBank {
+  x: number;
+  y: number;
+  /** Where it ends up. */
+  to: { x: number; y: number };
+  /** At 1 it comes loose. */
+  load: number;
+  state: 'still' | 'loose' | 'gone';
+  /** Seconds until it slides, or is there again. */
+  left: number;
+}
+
+export interface SnowConfig {
+  sideX: number;
+  upY: number;
+  width: number;
+  /** Blows this near shake it. */
+  reach: number;
+  warnSec: number;
+  slideSec: number;
+  againSec: number;
+  settlePerSec: number;
+  /** `push` is for every second the Commander leans on it. */
+  load: { push: number; element: number; heavy: number };
+  foePct: number;
+  bossPct: number;
+  unitPct: number;
+  commanderPct: number;
+  stunSec: number;
+  pushPx: number;
+}
+
+export type WindWeight = 'light' | 'heavy' | 'boss';
+
+export interface SeaCurrent {
+  x: number;
+  y: number;
+  angle: number;
+}
+
+export interface CurrentsConfig {
+  length: number;
+  width: number;
+  /** How far from the middle of a camp, from and to. */
+  away: [number, number];
+  pxPerSec: number;
+  heavyShare: number;
+  bossShare: number;
+}
+
+export interface NatureConfig {
+  snow: SnowConfig;
+  wind: {
+    pxPerSec: Record<WindWeight, number>;
+    commanderPx: number;
+    edgePx: number;
+    /** What slipping off the edge costs. */
+    foePct: number;
+    unitPct: number;
+    backPx: number;
+    stunSec: number;
+  };
+  currents: CurrentsConfig;
+  bubbles: {
+    everySec: number;
+    most: number;
+    lifeSec: number;
+    radius: number;
+    risePxPerSec: number;
+    within: number;
+    healPct: number;
+    hastenSec: number;
+    unitMana: number;
+    trapSec: number;
+  };
+}
+
 /** A stretch of sea bed that can only be walked while the tide is out. */
 export interface TideFlat {
   x: number;

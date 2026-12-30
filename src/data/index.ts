@@ -24,6 +24,7 @@ import villageJson from './village.json';
 import huntJson from './hunt.json';
 import momentsJson from './moments.json';
 import packJson from './pack.json';
+import natureJson from './nature.json';
 import villainJson from './villain.json';
 import bestiaryJson from './bestiary.json';
 import comfortJson from './comfort.json';
@@ -138,6 +139,7 @@ import type {
   HuntConfig,
   MomentsConfig,
   PackConfig,
+  NatureConfig,
   VillainConfig,
   PathConfig,
   ComfortConfig,
@@ -181,6 +183,7 @@ export const PATH_CONFIG = pathsJson as PathConfig;
 export const HUNT_CONFIG = huntJson as HuntConfig;
 export const MOMENTS_CONFIG = momentsJson as MomentsConfig;
 export const PACK_CONFIG = packJson as PackConfig;
+export const NATURE_CONFIG = natureJson as unknown as NatureConfig;
 export const VILLAIN_CONFIG = villainJson as VillainConfig;
 /** Address and public key of the server; empty while there is none. */
 /** `boards` names those the server knows; `counts` says whether it takes the nameless totals. */

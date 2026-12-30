@@ -42,6 +42,7 @@ import { commanderOf } from '../../core/commanders';
 import { openSteps } from '../../core/paths';
 import { twistSkill, twistsFor } from '../../core/skillTwists';
 import { guardStat } from '../../core/ladder';
+import { placeCurrents } from '../../core/nature';
 import { dodgeStep, villainArchetype, villainMoves } from '../../core/villain';
 import { huntArchetype, huntFor, huntOf } from '../../core/hunt';
 import { homeOf, villageEffects } from '../../core/village';
@@ -209,6 +210,7 @@ import {
   WEATHER_CONFIG,
   MUTATION_MAP,
   HUNT_CONFIG,
+  NATURE_CONFIG,
   VILLAIN_CONFIG,
   HUNT_STAGE,
   VILLAGE_CONFIG,
@@ -247,6 +249,7 @@ import { AutoChessCombatSystem, type SiegeFight } from '../systems/AutoChessComb
 import { SiegeDirector } from '../systems/SiegeDirector';
 import { FogOfWarSystem } from '../systems/FogOfWarSystem';
 import { OrderSystem } from '../systems/OrderSystem';
+import { NatureSystem } from '../systems/NatureSystem';
 import { VirtualJoystick } from '../systems/VirtualJoystick';
 
 /** How far up the road a wave of a siege appears, and the space between two of its enemies. */
@@ -486,6 +489,7 @@ export class ExploreCombatScene extends Phaser.Scene {
   private runner: RunnerSystem | null = null;
   private signs!: DiegeticSystem;
   private ground: GroundSystem | null = null;
+  private nature: NatureSystem | null = null;
   /** The breeze of this run, which carries fire along. */
   private breeze = { x: 0, y: 0 };
   private runnerCame = false;
@@ -711,7 +715,10 @@ export class ExploreCombatScene extends Phaser.Scene {
         for (const { id } of this.skills) this.skillCooldowns[id] = Math.max(0, (this.skillCooldowns[id] ?? 0) - seconds);
         this.vfx.rise(this.commander.x, this.commander.y, 22, [0x7df3ff, 0xfff3c4], 8);
       },
-      onElement: (element, x, y) => this.ground?.touch(element, x, y, 30),
+      onElement: (element, x, y) => {
+        this.ground?.touch(element, x, y, 30);
+        this.nature?.touch(x, y);
+      },
       addLavaPool: (x, y, radius, seconds) => this.terrain.addPool(x, y, radius, seconds),
       damageTakenMult: () => damageTakenMult(this.relicRules, this.runState.gold, RELIC_CONFIG),
       getGust: () => this.gust,
@@ -730,6 +737,7 @@ export class ExploreCombatScene extends Phaser.Scene {
     this.combat.weather = this.weather;
     this.combat.isUnderSea = this.stage.tide !== undefined;
     this.ground = this.layGround();
+    this.nature = this.wakeNature();
     this.weatherView = new WeatherSystem(this, this.weather);
 
     this.spells = new CommanderSpells({
@@ -2431,6 +2439,7 @@ export class ExploreCombatScene extends Phaser.Scene {
     this.ground?.update(dtSec);
     this.signs.update(dtSec, this.combat.isActive);
     this.updateSky(dtSec);
+    this.nature?.update(dtSec);
     this.updateTide(dtSec);
     this.updateLava(dtSec);
     this.pet?.update(dtSec, this.combat.isActive);
@@ -3171,6 +3180,39 @@ export class ExploreCombatScene extends Phaser.Scene {
   }
 
   /** Dry grass and ponds; the same seed gives the same ground. */
+  /** Snow, wind and water that act on the fight, where the stage has them. */
+  private wakeNature(): NatureSystem | null {
+    const { siege, wind, tide, boss, islands } = this.stage;
+    if (this.runState.tower || this.isDuelGround || !(siege || (wind && islands) || tide)) return null;
+    return new NatureSystem(
+      {
+        scene: this,
+        vfx: this.vfx,
+        commander: () => this.commander,
+        fighters: () => this.combat.fighters,
+        foes: () => this.combat.getAliveEnemies(),
+        isFighting: () => this.combat.isActive,
+        middle: () => this.combat.middle,
+        scorch: (unit, damage) => this.combat.scorch(unit, damage),
+        hurt: (enemy, damage) => void this.strikeByCommander(enemy, damage, false),
+        hasten: (seconds) => {
+          for (const { id } of this.skills) this.skillCooldowns[id] = Math.max(0, (this.skillCooldowns[id] ?? 0) - seconds);
+        },
+        ground: (point) => {
+          const firm = this.sky ? this.sky.ground(point) : point;
+          return { x: Phaser.Math.Clamp(firm.x, 24, this.stage.mapWidth - 24), y: Phaser.Math.Clamp(firm.y, 24, this.stage.mapHeight - 24) };
+        },
+        gust: () => this.gust,
+      },
+      {
+        ...(siege && { snowAbove: { x: boss.x, y: boss.y } }),
+        hasWind: Boolean(wind && islands),
+        currents: tide ? placeCurrents(this.stage, NATURE_CONFIG.currents, createSeededRng(this.layoutSeed ^ 0x5ea)) : [],
+        hasBubbles: Boolean(tide),
+      },
+    );
+  }
+
   private layGround(): GroundSystem | null {
     if (this.runState.tower || this.isDuelGround || this.stage.siege) return null;
     const rng = createSeededRng(this.layoutSeed ^ 0x67726e64);
