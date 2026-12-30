@@ -131,6 +131,7 @@ import type {
   CampDefinition,
   CampEnemySpawn,
   FightReportRow,
+  RunBeat,
   HabitId,
   ChallengeRule,
   ChestDefinition,
@@ -1548,6 +1549,7 @@ export class ExploreCombatScene extends Phaser.Scene {
     EventBus.emit('world:toast', { text: t(isAwake ? 'awake.done' : 'awake.fed', { name: t(def.nameKey), fed, needed }), tone: 'loot' });
     const unit = this.squad.find(({ instance }) => instance.instanceId === resultInstanceId);
     const { x, y } = unit ?? this.commander;
+    if (isAwake) this.note({ kind: 'awake', unitId: definitionId });
     if (!isAwake) return this.vfx.ring(x, y, 40, 0xfde68a, 420);
     sfx('dropLegendary');
     say(definitionId, 'cast', x);
@@ -1616,6 +1618,7 @@ export class ExploreCombatScene extends Phaser.Scene {
         continue;
       }
       mergedStars.set(evt.resultInstanceId, evt.toStar);
+      this.note({ kind: 'star', unitId: evt.definitionId, star: evt.toStar });
       EventBus.emit('shop:merged', { event: evt });
       const def = UNIT_MAP[evt.definitionId];
       EventBus.emit('world:toast', {
@@ -1809,7 +1812,10 @@ export class ExploreCombatScene extends Phaser.Scene {
     if (merges.length > 0) this.hintFusion();
     for (const event of merges) {
       if (event.awakening) this.announceAwakening(event);
-      else EventBus.emit('shop:merged', { event });
+      else {
+        this.note({ kind: 'star', unitId: event.definitionId, star: event.toStar });
+        EventBus.emit('shop:merged', { event });
+      }
     }
   }
 
@@ -1825,6 +1831,7 @@ export class ExploreCombatScene extends Phaser.Scene {
       shop: { ...shop, rerollCost: shop.rerollCost + rerollExtra },
       maxSquadSlots: maxSquadSlots + extraSlots,
     };
+    this.note({ kind: 'relic', relicId });
     EventBus.emit('world:toast', { text: t('relic.pickedToast', { name: t(relic.nameKey) }), tone: 'loot' });
     sfx('rareDrop');
     this.syncSquadVisuals();
@@ -1840,6 +1847,7 @@ export class ExploreCombatScene extends Phaser.Scene {
     if (!done) return;
     const [keep, give] = [keepId, giveId].map((id) => UNIT_MAP[roster.find(({ instanceId }) => instanceId === id)!.definitionId]!);
     this.runState = { ...this.runState, roster: autoDeployUpToLimit(done.roster, maxSquadSlots), gearBag: [...gearBag, ...done.spareGear], hasFused: true };
+    this.note({ kind: 'fused', unitId: keep!.id, otherId: give!.id });
     this.syncSquadVisuals();
     this.emitRunState();
     EventBus.emit('world:toast', { text: t('fusion.done', { keep: t(keep!.nameKey), give: t(give!.nameKey) }), tone: 'loot' });
@@ -2128,15 +2136,28 @@ export class ExploreCombatScene extends Phaser.Scene {
     this.emitRunState();
   }
 
-  /** Keeps an eye on what the bet is about. */
+  private note(beat: RunBeat): void {
+    this.runState = { ...this.runState, diary: [...(this.runState.diary ?? []), beat] };
+  }
+
+  /** Keeps an eye on what the bet is about, and on how close the fight gets. */
   private watchWager(): void {
     const { wager } = this.runState;
-    if (!wager || !this.combat.isActive) return;
+    if (!this.combat.isActive) return;
     this.lowestHpPct = Math.min(this.lowestHpPct, (this.commander.hp / this.commander.maxHp) * 100);
+    if (!wager) return;
     const left = Math.max(0, Math.ceil((wager.seconds ?? 0) - this.fightSec));
     if (wager.kind !== 'fast' || left === this.wagerLeft) return;
     this.wagerLeft = left;
     EventBus.emit('wager:updated', { left });
+  }
+
+  private noteFight({ enemies }: CampDefinition, fallen: number): void {
+    const best = [...this.lastRows].filter(({ definitionId }) => UNIT_MAP[definitionId]).sort((a, b) => b.dealt - a.dealt)[0];
+    const hardest = [...enemies].sort((a, b) => (ENEMY_MAP[b.archetypeId]?.hp ?? 0) - (ENEMY_MAP[a.archetypeId]?.hp ?? 0))[0];
+    const heroId = best?.definitionId ?? this.runState.roster[0]?.definitionId;
+    if (!heroId || !hardest) return;
+    this.note({ kind: 'fight', camp: this.runState.clearedCampIds.length, lowPct: Math.round(this.lowestHpPct), fallen, heroId, foeId: hardest.archetypeId });
   }
 
   private payWager(campId: string, fallen: number): void {
@@ -2147,6 +2168,7 @@ export class ExploreCombatScene extends Phaser.Scene {
     this.runState = { ...this.runState, wager: undefined, gold: gold + paid.gold };
     EventBus.emit('world:toast', { text: t(paid.won ? 'wager.won' : 'wager.lost', { gold: paid.won ? wagerPrize(wager, WAGER_CONFIG) : wager.stake }), tone: paid.won ? 'loot' : 'warning' });
     sfx(paid.won ? 'chest' : 'curse');
+    if (paid.won) this.note({ kind: 'wager', gold: wagerPrize(wager, WAGER_CONFIG) });
   }
 
   /** A group of enemies at the far end of the field, side by side. */
@@ -3066,6 +3088,7 @@ export class ExploreCombatScene extends Phaser.Scene {
     this.lowestHpPct = 100;
     this.skillsInFight = 0;
     this.wagerLeft = -1;
+    if (!this.runState.diary) this.note({ kind: 'start', unitIds: this.squad.map(({ definition }) => definition.id) });
     EventBus.emit('wager:updated', null);
     this.stepOutOfMirrors(camp);
     this.fog.lightArea(camp.def.x, camp.def.y, ARENA_LIGHT_RADIUS);
@@ -3414,6 +3437,7 @@ export class ExploreCombatScene extends Phaser.Scene {
       const gems = nemesisGems(level, NEMESIS_CONFIG);
       EventBus.emit('world:toast', { text: t('nemesis.slain', { name: nemesisName(enemy.nemesis), gems }), tone: 'loot' });
       EventBus.emit('nemesis:slain', undefined);
+      this.note({ kind: 'avenged', foeId: enemy.archetype.id });
       this.dropItem(this.rollItem(NEMESIS_CONFIG.loot), enemy.x, enemy.y);
       this.playStarBurst(enemy.x, enemy.y, 0xfbbf24, 24);
     }
@@ -3782,6 +3806,7 @@ export class ExploreCombatScene extends Phaser.Scene {
         shop: { ...this.runState.shop, rerolls: 0 },
       };
 
+      this.noteFight(def, fallen);
       this.payInterest();
       this.payWager(campId, fallen);
       if (this.canSave) this.settleAccounts(nobodyFell ? 0 : 1);
@@ -3832,6 +3857,7 @@ export class ExploreCombatScene extends Phaser.Scene {
     const old = ENEMY_MAP[this.runState.tamed ?? ''];
     const name = t(ENEMY_MAP[archetypeId]!.nameKey);
     this.runState = { ...this.runState, tamed: archetypeId };
+    this.note({ kind: 'tamed', foeId: archetypeId });
     sfx('rareDrop');
     this.vfx.rise(this.commander.x, this.commander.y, 40, [0x86efac, 0xbbf7d0], 12);
     EventBus.emit('world:toast', { text: old ? t('tame.swap', { name, old: t(old.nameKey) }) : t('tame.done', { name }), tone: 'loot' });

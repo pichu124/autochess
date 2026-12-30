@@ -1,3 +1,4 @@
+import { hasComic } from '../../core/comic';
 import { duelRecord } from '../../core/duel';
 import { BeatBar } from './BeatBar';
 import { inviteToDuel, inviteToMap, inviteToMatch } from '../duelInvite';
@@ -75,7 +76,7 @@ export function HUD(): React.ReactElement {
   const activeEventId = useGameStore((s) => s.activeEventId);
   const bossIntro = useGameStore((s) => s.bossIntro);
   const siege = useGameStore((s) => s.siege);
-  const [sharing, setSharing] = useState(false);
+  const [sharing, setSharing] = useState<'card' | 'comic' | null>(null);
   const shopOpen = useGameStore((s) => s.shopOpen);
   const setShopOpen = useGameStore((s) => s.setShopOpen);
   const setFormationOpen = useGameStore((s) => s.setFormationOpen);
@@ -745,10 +746,20 @@ export function HUD(): React.ReactElement {
                 {t('army.send')}
               </button>
             )}
+            {!match && !tower && hasComic(runState?.diary) && (
+              <button
+                type="button"
+                id="btn-run-comic"
+                onClick={() => setSharing('comic')}
+                className="w-full rounded-xl border border-yellow-300/60 bg-yellow-400/15 py-2 text-sm font-bold text-yellow-100 transition hover:bg-yellow-400/25"
+              >
+                {t('comic.open')}
+              </button>
+            )}
             {!match && (<button
               type="button"
               id="btn-run-share"
-              onClick={() => setSharing(true)}
+              onClick={() => setSharing('card')}
               className="w-full rounded-xl border border-sky-400/50 bg-sky-500/15 py-2 text-sm font-bold text-sky-100 transition hover:bg-sky-500/25"
             >
               {t('share.open')}
@@ -775,7 +786,7 @@ export function HUD(): React.ReactElement {
           </div>
         </div>
       )}
-      {runEnded && sharing && <ShareModal onClose={() => setSharing(false)} />}
+      {runEnded && sharing && <ShareModal kind={sharing} onClose={() => setSharing(null)} />}
     </div>
   );
 }

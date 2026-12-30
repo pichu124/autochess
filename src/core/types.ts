@@ -1749,6 +1749,8 @@ export interface RunState {
   wary?: Record<string, number>;
   /** The foe that changed sides, and how many camps in a row nobody did. */
   tamed?: string;
+  /** What happened so far, for the comic at the end. */
+  diary?: RunBeat[];
   /** The bet on the next fight. */
   wager?: Wager | undefined;
   /** Two heroes became one; that works once per run. */
@@ -3664,6 +3666,37 @@ export interface AnswerConfig {
   wary: { fromShare: number; starPct: number; awakePct: number; restPct: number; base: number; perTier: number; most: number; tellFrom: number };
   /** `from` is the share from which on it is a habit. */
   habits: Record<HabitId, { from: number; foe: string }>;
+}
+
+/** Something worth telling about a run. */
+export type RunBeat =
+  | { kind: 'start'; unitIds: string[] }
+  | { kind: 'fight'; camp: number; lowPct: number; fallen: number; heroId: string; foeId: string }
+  | { kind: 'star'; unitId: string; star: StarLevel }
+  | { kind: 'awake'; unitId: string }
+  | { kind: 'fused'; unitId: string; otherId: string }
+  | { kind: 'tamed' | 'avenged'; foeId: string }
+  | { kind: 'wager'; gold: number }
+  | { kind: 'relic'; relicId: string };
+
+export type TurnKind = 'star2' | 'star3' | 'awake' | 'fused' | 'tamed' | 'avenged' | 'wager' | 'relic';
+
+export interface ComicConfig {
+  /** Somebody who never had less health than this had an easy run. */
+  calmFromPct: number;
+  /** How much closer every fallen hero makes a fight. */
+  fallenPct: number;
+  /** Which event makes the better turning point. */
+  weights: Record<TurnKind, number>;
+}
+
+export interface ComicPanel {
+  scene: 'start' | 'danger' | 'turn' | 'end';
+  textKey: string;
+  vars: Record<string, number>;
+  heroes: string[];
+  foe?: string;
+  relicId?: string;
 }
 
 export type WagerKind = 'fast' | 'nobody' | 'unhurt' | 'handsOff';

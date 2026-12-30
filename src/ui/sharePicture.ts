@@ -16,7 +16,7 @@ const PER_ROW = 5;
 const MAX_RELICS = 9;
 const FRAME: Record<StarLevel, string> = { 1: '#64748b', 2: '#38bdf8', 3: '#fbbf24' };
 
-async function load(url: string | null): Promise<HTMLImageElement | null> {
+export async function load(url: string | null): Promise<HTMLImageElement | null> {
   if (!url) return null;
   try {
     const image = new Image();
@@ -28,7 +28,7 @@ async function load(url: string | null): Promise<HTMLImageElement | null> {
   }
 }
 
-const art = async (key: string, star: StarLevel = 1): Promise<HTMLImageElement | null> =>
+export const art = async (key: string, star: StarLevel = 1): Promise<HTMLImageElement | null> =>
   (await load(bakedPortraitUrl(key, star) ?? bakedUrl(key))) ?? load(artDataUrl(key, 256, 256, star));
 
 /** Headline and what it is about. */

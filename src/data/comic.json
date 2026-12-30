@@ -1,0 +1,5 @@
+{
+  "calmFromPct": 80,
+  "fallenPct": 15,
+  "weights": { "star2": 1, "relic": 2, "wager": 3, "tamed": 5, "star3": 7, "awake": 8, "avenged": 9, "fused": 10 }
+}

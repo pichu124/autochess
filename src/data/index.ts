@@ -10,6 +10,7 @@ import cloudJson from './cloud.json';
 import talesJson from './tales.json';
 import askJson from './ask.json';
 import coopJson from './coop.json';
+import comicJson from './comic.json';
 import wagerJson from './wager.json';
 import unionJson from './union.json';
 import cupJson from './cup.json';
@@ -83,7 +84,7 @@ import storyJson from './story.json';
 import towerJson from './tower.json';
 import vfxJson from './vfx.json';
 import { encodeArmy } from '../core/army';
-import type { UnionConfig, WagerConfig, CupConfig, CupContent, TameConfig, NemesisConfig, AskConfig, CoopConfig, TaleConfig, EconomyConfig, RouteConfig, PictureConfig,
+import type { ComicConfig, UnionConfig, WagerConfig, CupConfig, CupContent, TameConfig, NemesisConfig, AskConfig, CoopConfig, TaleConfig, EconomyConfig, RouteConfig, PictureConfig,
   AdviceConfig,
   ArmyConfig,
   JourneyConfig,
@@ -375,6 +376,7 @@ export const WORLD_EVENT_MAP: Record<string, WorldEventDefinition> = Object.from
 
 export const RARITY_LIST: Rarity[] = [...RARITY_ORDER];
 
+export const COMIC_CONFIG = comicJson as ComicConfig;
 export const WAGER_CONFIG = wagerJson as WagerConfig;
 export const UNION_CONFIG = unionJson as UnionConfig;
 export const CUP_CONFIG = cupJson as CupConfig;
