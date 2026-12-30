@@ -1,10 +1,22 @@
 import { describe, expect, it } from 'vitest';
 import { applyStageCompletion } from '../core/progression';
 import { createDefaultSaveState, migrateSaveState } from '../core/saveManager';
-import { getHighestSelectableTier, getIdleStageIndex, getTierModifiers, rageSteps } from '../core/tiers';
+import { getHighestSelectableTier, getIdleStageIndex, campTierMult, getTierModifiers, rageSteps } from '../core/tiers';
 import { IDLE_CONFIG, PROGRESSION_CONFIG, STAGES, TIER_CONFIG, vi } from '../data';
 
 const LAST = STAGES.length;
+
+describe('the way through a stage on a high tier', () => {
+  it('starts gently, while the squad is young, and reaches full strength at the last camp', () => {
+    const full = getTierModifiers(9, TIER_CONFIG).enemyStatMult;
+    const steps = [0, 1, 2, 3, 4, 5, 6].map((index) => campTierMult(9, index, 7, TIER_CONFIG));
+    expect(steps.at(-1)).toBeCloseTo(full);
+    expect(steps[0]).toBeCloseTo(1 + ((full - 1) * TIER_CONFIG.firstCampPct) / 100);
+    for (let i = 1; i < steps.length; i += 1) expect(steps[i]!).toBeGreaterThan(steps[i - 1]!);
+    expect(campTierMult(0, 0, 7, TIER_CONFIG)).toBe(1);
+    expect(campTierMult(9, 0, 1, TIER_CONFIG)).toBeCloseTo(full);
+  });
+});
 
 describe('a boss who loses patience', () => {
   const affix = TIER_CONFIG.affixes.find(({ bossRage }) => bossRage)!;

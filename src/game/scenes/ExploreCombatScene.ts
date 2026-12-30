@@ -103,7 +103,7 @@ import {
   computeUnitEffectiveStats,
   mergeStatModifiers,
 } from '../../core/synergy';
-import { getTierModifiers } from '../../core/tiers';
+import { campTierMult, getTierModifiers } from '../../core/tiers';
 import { arrangeByPlan } from '../../core/plans';
 import { quickStage } from '../../core/quickRun';
 import { decodeMap, mapSeed, mapStage } from '../../core/workshop';
@@ -1969,10 +1969,10 @@ export class ExploreCombatScene extends Phaser.Scene {
   }
 
   /** `strength` is how much stronger than usual for the stage; the tower scales by floor alone. */
-  private enemyScaling(strength: number): EnemyScaling {
+  private enemyScaling(strength: number, tierMult = this.tierMods.enemyStatMult): EnemyScaling {
     const floor = this.towerFloor;
     return {
-      stat: floor ? floor.statScale : this.stage.enemyStatScale * strength * this.tierMods.enemyStatMult * (1 + (this.rule?.enemyStatPct ?? 0) / 100),
+      stat: floor ? floor.statScale : this.stage.enemyStatScale * strength * tierMult * (1 + (this.rule?.enemyStatPct ?? 0) / 100),
       reward: floor ? 1 + (floor.floor * TOWER_CONFIG.runRewardPctPerFloor) / 100 : this.stage.enemyStatScale,
       attackSpeedPct: this.tierMods.enemyAttackSpeedPct + (floor?.attackSpeedPct ?? 0) + (this.rule?.enemyAttackSpeedPct ?? 0),
       cooldownPct: this.tierMods.bossCooldownPct,
@@ -2043,7 +2043,7 @@ export class ExploreCombatScene extends Phaser.Scene {
 
   private campScaling(index: number): EnemyScaling {
     const heat = this.canAnswer ? heatStat(this.runState.heat, ANSWER_CONFIG.heat) : 1;
-    const plain = this.enemyScaling(campStrength(index, this.stage.camps.length, this.stage.campRamp));
+    const plain = this.enemyScaling(campStrength(index, this.stage.camps.length, this.stage.campRamp), campTierMult(this.tier, index, this.stage.camps.length, TIER_CONFIG));
     const { statPct, goldPct } = ROUTE_CONFIG.hard;
     const isHard = this.isHardCamp(index);
     const scaling = { ...plain, stat: plain.stat * heat * (isHard ? pctMult(statPct) : 1), reward: Math.max(1, plain.reward) * heat * (isHard ? pctMult(goldPct) : 1) };

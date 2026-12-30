@@ -540,7 +540,7 @@ export const vi = {
   'tier.up': 'Tăng độ khó',
   'tier.down': 'Giảm độ khó',
   'tier.nextHint': 'Vượt màn cuối ở Bậc {tier} để mở bậc tiếp theo.',
-  'tier.enemy': 'Quái +{pct}% chỉ số',
+  'tier.enemy': 'Trùm và trại cuối +{pct}% chỉ số, trại đầu nhẹ hơn',
   'tier.reward': 'Thưởng +{pct}%',
   'tier.affix.frenzy': 'Quái đánh nhanh hơn 15%',
   'tier.affix.restless_boss': 'Trùm ra chiêu thường xuyên hơn',

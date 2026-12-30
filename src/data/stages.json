@@ -2140,6 +2140,7 @@
   "tierConfig": {
     "maxTier": 10,
     "enemyStatPctPerTier": 22,
+    "firstCampPct": 35,
     "rewardPctPerTier": 30,
     "lootStagePerTier": 0.5,
     "affixes": [

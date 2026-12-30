@@ -18,6 +18,13 @@ export function getTierModifiers(tier: number, config: TierConfig): TierModifier
   };
 }
 
+/** The part of a tier the camp at this place shows: the first ones hold back, since the squad has only just met. */
+export function campTierMult(tier: number, index: number, camps: number, { enemyStatPctPerTier, firstCampPct }: TierConfig): number {
+  const way = camps > 1 ? index / (camps - 1) : 1;
+  const share = (firstCampPct + (100 - firstCampPct) * way) / 100;
+  return 1 + (tier * enemyStatPctPerTier * share) / 100;
+}
+
 /** How often a boss has lost its patience after this many seconds. */
 export function rageSteps(sec: number, rage: BossRage | undefined): number {
   return !rage || sec < rage.fromSec ? 0 : 1 + Math.floor((sec - rage.fromSec) / rage.everySec);

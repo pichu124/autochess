@@ -1533,6 +1533,8 @@ export interface TierAffix {
 export interface TierConfig {
   maxTier: number;
   enemyStatPctPerTier: number;
+  /** How much of that the first camp shows; it grows to all of it at the last one. */
+  firstCampPct: number;
   rewardPctPerTier: number;
   lootStagePerTier: number;
   affixes: TierAffix[];
