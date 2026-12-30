@@ -4,6 +4,7 @@ import {
   ENEMY_ARCHETYPES,
   GEAR_CONFIG,
   ITEM_TEMPLATES,
+  ITEM_RARITIES,
   RARITY_LIST,
   SCENERY_CONFIG, SEASON_CONFIG,
   PET_CONFIG,
@@ -166,16 +167,7 @@ const beamEntries: AssetManifestEntry[] = RARITY_LIST.map((rarity) => ({
   category: 'beam',
   width: 32,
   height: 96,
-  fallbackColor:
-    rarity === 'common'
-      ? '#e2e8f0'
-      : rarity === 'uncommon'
-        ? '#4ade80'
-        : rarity === 'rare'
-          ? '#38bdf8'
-          : rarity === 'epic'
-            ? '#c084fc'
-            : '#fb923c',
+  fallbackColor: ITEM_RARITIES[rarity].color,
 }));
 
 const skillIconEntries: AssetManifestEntry[] = ACTIVE_SKILLS.map((skill) => ({

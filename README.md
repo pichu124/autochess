@@ -32,6 +32,7 @@ Bật một lần: Settings > Pages > Build and deployment > Source: **GitHub Ac
 - **Sự kiện theo mùa:** Tết, Trung Thu (theo âm lịch Việt Nam) và Giáng Sinh tự bật theo ngày trên máy: cảnh và làng được trang trí, có 3 nhiệm vụ riêng, làm đủ thì được một màu áo giữ mãi.
 - **Thống kê:** 20 lượt gần nhất, tướng dùng nhiều nhất, tỷ lệ thắng theo Chỉ huy, xem trong Sổ Tay.
 - **Hai loại tiền:** vàng chỉ dùng trong lượt để mua tướng; ngọc giữ mãi, dùng cường hóa trang bị và xây Làng. Thắng lượt thì vàng còn lại đổi thành ngọc.
+- **Rơi đồ có bậc và bảo hiểm:** sáu bậc, đồ càng hiếm cột sáng càng cao, từ Sử Thi trở lên soi xuyên sương mù. Cổ Vật chỉ rơi từ màn 5, mỗi món có một hiệu ứng riêng; Chỉ Huy đeo thì cả đội nhận một phần. Càng lâu không ra Huyền Thoại hoặc Cổ Vật thì tỉ lệ càng tăng, tới mốc thì chắc chắn có. Tỉ lệ và bộ đếm hiện ở Sổ Tay. Số liệu ở `src/data/loot.json` và `src/data/items.json`.
 - **Thành tựu:** nhận ngọc và mở màu áo cho Chỉ huy.
 - **Chơi tiếp:** tắt game giữa chừng, mở lại vẫn chơi tiếp được. Thua nhiều lần liền ở một màn thì được tiếp sức.
 - **Khoe kết quả:** cuối lượt có nút tạo ảnh đội hình để gửi bạn bè.

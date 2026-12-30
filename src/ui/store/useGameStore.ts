@@ -15,13 +15,13 @@ import {
   findFusionTriplet,
   fuseItems,
   releaseOrphanedEquipment,
-  rollLootDrop,
   transferEquipmentOnMerge,
   unequipItem,
 } from '../../core/equipment';
 import { choosePet, patPet, petLevel, walkPet } from '../../core/pets';
 import { build, houseLevel, withVillage } from '../../core/village';
 import { huntArmies, huntFor, huntOf, recordHunt, triesLeft } from '../../core/hunt';
+import { rollLoot } from '../../core/loot';
 import { calculateIdleRewards, claimIdleRewards } from '../../core/idle';
 import { applyStageCompletion, isStageUnlocked, upgradePassiveTalent } from '../../core/progression';
 import type { PerfReport } from '../../core/perf';
@@ -79,7 +79,7 @@ import {
   IDLE_CONFIG,
   ITEM_RARITIES,
   ITEM_TEMPLATE_MAP,
-  ITEM_TEMPLATES,
+  LOOT_RULES,
   PASSIVE_TALENTS,
   PROGRESSION_CONFIG,
   QUEST_CONFIG,
@@ -590,28 +590,22 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
     if (!claimed) return;
     const { commander } = saveState;
     const bonus = claimed.completedAll
-      ? rollLootDrop(
-          getIdleStageIndex(saveState, IDLE_CONFIG),
-          ITEM_TEMPLATES,
-          ITEM_RARITIES,
-          nextQuestItemId,
-          Math.random,
-          QUEST_CONFIG.allDoneMinRarity,
-        )
+      ? rollLoot(saveState.luck, getIdleStageIndex(saveState, IDLE_CONFIG), LOOT_RULES, nextQuestItemId, Math.random, QUEST_CONFIG.allDoneMinRarity)
       : null;
     commitSave({
       ...saveState,
       daily: claimed.daily,
       commander: { ...commander, gold: commander.gold + claimed.gold },
-      inventory: bonus ? [...saveState.inventory, bonus] : saveState.inventory,
+      inventory: bonus ? [...saveState.inventory, bonus.item] : saveState.inventory,
+      luck: bonus?.luck ?? saveState.luck,
     });
     EventBus.emit('sfx:play', { id: bonus ? 'rareDrop' : 'coin' });
     if (bonus) {
-      const template = ITEM_TEMPLATE_MAP[bonus.templateId];
+      const template = ITEM_TEMPLATE_MAP[bonus.item.templateId];
       pushToast(
         t('quest.allDone', {
-          rarity: t(ITEM_RARITIES[bonus.rarity].nameKey),
-          name: template ? t(template.nameKey) : bonus.templateId,
+          rarity: t(ITEM_RARITIES[bonus.item.rarity].nameKey),
+          name: template ? t(template.nameKey) : bonus.item.templateId,
         }),
         'loot',
       );
@@ -800,8 +794,7 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
       Date.now(),
       getIdleStageIndex(saveState, IDLE_CONFIG),
       withVillage(saveState, VILLAGE_CONFIG, ENHANCE_CONFIG, IDLE_CONFIG).idle,
-      ITEM_TEMPLATES,
-      ITEM_RARITIES,
+      { rules: LOOT_RULES, luck: saveState.luck },
       nextIdleItemId,
     );
     set({ idlePreview: preview.eligible ? preview : null });
@@ -1076,6 +1069,10 @@ export function bindGameEvents(): () => void {
       commitSave({ ...saveState, formation });
       teach('arranged');
     }),
+    EventBus.on('loot:luck', ({ luck }) => {
+      const { saveState, commitSave } = useGameStore.getState();
+      commitSave({ ...saveState, luck });
+    }),
     EventBus.on('foe:defeated', ({ archetypeId }) => {
       const foe = ENEMY_MAP[archetypeId];
       if (!foe) return;
@@ -1103,10 +1100,13 @@ export function bindGameEvents(): () => void {
       }
       if (summary.hunt) {
         const { damage, ...place } = summary.hunt;
-        const { gold, marks, items, saveState } = recordHunt(ended.saveState, place, damage, HUNT_CONFIG, (minRarity) =>
-          rollLootDrop(getIdleStageIndex(ended.saveState, IDLE_CONFIG), ITEM_TEMPLATES, ITEM_RARITIES, nextIdleItemId, Math.random, minRarity),
-        );
-        ended.commitSave(saveState);
+        let { luck } = ended.saveState;
+        const { gold, marks, items, saveState } = recordHunt(ended.saveState, place, damage, HUNT_CONFIG, (minRarity) => {
+          const drop = rollLoot(luck, getIdleStageIndex(ended.saveState, IDLE_CONFIG), LOOT_RULES, nextIdleItemId, Math.random, minRarity);
+          luck = drop.luck;
+          return drop.item;
+        });
+        ended.commitSave({ ...saveState, luck });
         useGameStore.setState({ runEnded: { ...summary, gold, hunt: { ...summary.hunt, marks, items } } });
         return;
       }

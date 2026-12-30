@@ -9,8 +9,9 @@ import {
   RARITY_ORDER,
 } from '../../core/equipment';
 import type { EquipmentSlot, ItemInstance } from '../../core/types';
-import { ENHANCE_CONFIG, IDLE_CONFIG, VILLAGE_CONFIG, ITEM_RARITIES, ITEM_TEMPLATE_MAP, UNIT_MAP, t } from '../../data';
+import { ENHANCE_CONFIG, IDLE_CONFIG, LOOT_CONFIG, VILLAGE_CONFIG, ITEM_RARITIES, ITEM_TEMPLATE_MAP, UNIT_MAP, t } from '../../data';
 import { formatStatBadges } from '../formatStats';
+import { describeEffects } from '../gearText';
 import { useGameStore } from '../store/useGameStore';
 
 const SLOTS: readonly EquipmentSlot[] = ['weapon', 'armor', 'accessory'];
@@ -211,6 +212,12 @@ function SelectedItemActions(props: SelectedItemActionsProps): React.ReactElemen
           {itemLabel(item)} · {t(ITEM_RARITIES[item.rarity].nameKey)}
         </p>
         <p className="mt-0.5 text-[11px] text-slate-200">{badges.join(', ')}</p>
+        {item.rarity === 'ancient' && (
+          <div id="ancient-effect" className="mt-1 text-[11px] font-semibold text-rose-200">
+            {describeEffects(template?.ancient ?? {}).map((line) => <p key={line}>{line}</p>)}
+            <p className="text-[10px] font-normal text-slate-400">{t('loot.commanderShare', { pct: LOOT_CONFIG.commanderSharePct })}</p>
+          </div>
+        )}
       </div>
       <div className="grid grid-cols-2 gap-1.5">
         {item.equippedBy === targetId ? (

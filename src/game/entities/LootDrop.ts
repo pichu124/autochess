@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import type { ItemInstance } from '../../core/types';
-import { GEAR_MAP, ITEM_TEMPLATE_MAP } from '../../data';
+import { GEAR_MAP, ITEM_RARITIES, ITEM_TEMPLATE_MAP, LOOT_CONFIG } from '../../data';
 
 export type LootDropKind = 'gold' | 'exp' | 'item' | 'gear';
 
@@ -31,12 +31,17 @@ export class LootDrop {
     this.gearId = config.gearId;
 
     const children: Phaser.GameObjects.GameObject[] = [];
+    let depth = 28;
 
     if (config.kind === 'item' && config.item) {
-      this.beam = scene.add
-        .image(0, -40, `beam_${config.item.rarity}`)
-        .setDisplaySize(28, 86)
-        .setAlpha(0.75);
+      const { rarity } = config.item;
+      const { beam: [width, height], glow, fromAfar } = LOOT_CONFIG.looks[rarity];
+      depth = fromAfar ? 61 : depth;
+      if (glow > 0) {
+        const tint = Phaser.Display.Color.HexStringToColor(ITEM_RARITIES[rarity].color).color;
+        children.push(scene.add.image(0, 0, 'fx_glow').setDisplaySize(glow, glow * 0.6).setTint(tint).setAlpha(0.6).setBlendMode(Phaser.BlendModes.ADD));
+      }
+      this.beam = scene.add.image(0, 4, `beam_${rarity}`).setOrigin(0.5, 1).setDisplaySize(width, height).setAlpha(0.75);
       children.push(this.beam);
 
       const tpl = ITEM_TEMPLATE_MAP[config.item.templateId];
@@ -56,7 +61,7 @@ export class LootDrop {
       children.push(this.icon);
     }
 
-    this.container = scene.add.container(config.x, config.y, children).setDepth(28);
+    this.container = scene.add.container(config.x, config.y, children).setDepth(depth);
 
     // Scatter pop animation on spawn
     const angle = Math.random() * Math.PI * 2;

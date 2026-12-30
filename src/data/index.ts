@@ -1,3 +1,5 @@
+import { RARITY_ORDER } from '../core/equipment';
+import type { LootRules } from '../core/loot';
 import { voiceRecipe } from '../core/voices';
 import achievementsJson from './achievements.json';
 import challengeJson from './challenge.json';
@@ -9,6 +11,7 @@ import petsJson from './pets.json';
 import parryJson from './parry.json';
 import reactionsJson from './reactions.json';
 import ladderJson from './ladder.json';
+import lootJson from './loot.json';
 import ordersJson from './orders.json';
 import bossPartsJson from './bossParts.json';
 import voicesJson from './voices.json';
@@ -108,6 +111,7 @@ import type {
   VoiceConfig,
   BossPartsConfig,
   LadderConfig,
+  LootConfig,
   OrdersConfig,
   BoardId,
   WorkshopConfig,
@@ -228,6 +232,8 @@ export const PASSIVE_TALENTS: PassiveTalentDefinition[] = SKILLS_CONFIG.passiveT
 
 export const ITEM_TEMPLATES: ItemTemplate[] = ITEMS_CONFIG.templates;
 export const ITEM_RARITIES = ITEMS_CONFIG.rarities;
+export const LOOT_CONFIG = lootJson as unknown as LootConfig;
+export const LOOT_RULES: LootRules = { templates: ITEM_TEMPLATES, rarities: ITEM_RARITIES, pity: LOOT_CONFIG.pity };
 export const ENHANCE_CONFIG = ITEMS_CONFIG.enhanceConfig;
 export const FUSION_CONFIG = ITEMS_CONFIG.fusionConfig;
 
@@ -309,7 +315,7 @@ export const WORLD_EVENT_MAP: Record<string, WorldEventDefinition> = Object.from
   WORLD_EVENTS.map((event) => [event.id, event]),
 );
 
-export const RARITY_LIST: Rarity[] = ['common', 'uncommon', 'rare', 'epic', 'legendary'];
+export const RARITY_LIST: Rarity[] = [...RARITY_ORDER];
 
 export { vi, t } from './i18n';
 export type { I18nKey } from './i18n';

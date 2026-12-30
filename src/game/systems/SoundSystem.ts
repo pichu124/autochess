@@ -1,9 +1,8 @@
-import { RARITY_ORDER } from '../../core/equipment';
 import { makeRoom, renderSound } from '../../core/synth';
 import { createSeededRng } from '../../core/rng';
-import { FEEL_CONFIG, MUSIC_CONFIG, SOUND_MAP, SOUNDS, type SoundId, WEATHER_CONFIG } from '../../data';
+import { MUSIC_CONFIG, SOUND_MAP, SOUNDS, type SoundId, WEATHER_CONFIG } from '../../data';
 import { trackFor } from '../../core/music';
-import type { GameSettings, MusicMood, Rarity } from '../../core/types';
+import type { GameSettings, MusicMood } from '../../core/types';
 import { EventBus } from '../EventBus';
 import { AmbienceSystem } from './AmbienceSystem';
 import { MusicSystem } from './MusicSystem';
@@ -233,10 +232,6 @@ export class SoundSystem {
     mix.roomLevel.gain.setValueAtTime(def.mix, audio.currentTime);
     mix.room = room;
   }
-}
-
-export function isRareDrop(rarity: Rarity): boolean {
-  return RARITY_ORDER.indexOf(rarity) >= RARITY_ORDER.indexOf(FEEL_CONFIG.rareDropMinRarity);
 }
 
 const WEATHER_SOUNDS = Object.fromEntries(WEATHER_CONFIG.kinds.flatMap(({ id, sound }) => (sound ? [[id, sound]] : [])));

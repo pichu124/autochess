@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { advanceSecret, recordSecret, secretSpot } from '../core/secrets';
-import { rollLootDrop } from '../core/equipment';
+import { NO_LUCK, rollLoot } from '../core/loot';
 import { createDefaultSaveState, migrateSaveState } from '../core/saveManager';
 import { createSeededRng } from '../core/rng';
 import type { SecretDefinition, SecretProgress } from '../core/types';
-import { ENEMY_MAP, ITEM_RARITIES, ITEM_TEMPLATE_MAP, ITEM_TEMPLATES, STAGES, t } from '../data';
+import { ENEMY_MAP, LOOT_RULES, ITEM_TEMPLATE_MAP, STAGES, t } from '../data';
 import { bakedUrl } from '../game/art/baked';
 
 const def: SecretDefinition = { metric: 'flawlessCamps', goal: 4, bossId: 'b', itemId: 'i', goldReward: 1, expReward: 1, aggroRadius: 100 };
@@ -64,7 +64,7 @@ describe('secret data', () => {
   it('keeps the prizes out of ordinary loot', () => {
     const rng = createSeededRng(3);
     for (let i = 0; i < 400; i += 1) {
-      const { templateId } = rollLootDrop(3, ITEM_TEMPLATES, ITEM_RARITIES, () => 'x', rng);
+      const { templateId } = rollLoot(NO_LUCK, 3, LOOT_RULES, () => 'x', rng).item;
       expect(ITEM_TEMPLATE_MAP[templateId]!.secret).toBeUndefined();
     }
   });

@@ -119,12 +119,13 @@ export function gearModifiers(unit: UnitInstance, gear: GearLookup): StatModifie
 }
 
 export function gearEffects(unit: UnitInstance, gear: GearLookup): GearEffects {
-  const total = { ...NO_GEAR_EFFECTS };
-  for (const piece of wornBy(unit, gear)) {
-    const effects = piece.effects ?? {};
-    for (const key of Object.keys(effects) as Array<keyof GearEffects>) total[key] += effects[key] ?? 0;
-  }
-  return total;
+  return wornBy(unit, gear).reduce((total, { effects = {} }) => addEffects(total, effects), NO_GEAR_EFFECTS);
+}
+
+export function addEffects(total: GearEffects, extra: Partial<GearEffects>, share = 1): GearEffects {
+  const sum = { ...total };
+  for (const key of Object.keys(extra) as Array<keyof GearEffects>) sum[key] += (extra[key] ?? 0) * share;
+  return sum;
 }
 
 export function rollFragment(config: GearConfig, rng: () => number = Math.random): string {

@@ -1,5 +1,6 @@
 import { knownScenes } from './story';
 import { RARITY_ORDER } from './equipment';
+import { NO_LUCK } from './loot';
 import { recordItems } from './collection';
 import { VETERAN_FIGHTS, splitFeatures } from './features';
 import { isValidCell } from './formation';
@@ -8,7 +9,7 @@ import type {
   MatchRecord,
   PetState,
   JourneyCarry,
-  HuntProgress, JourneyProgress, ChallengeState, CollectionState, DuelRecord, GridCell, ItemInstance, Rarity, RunKind, RunRecord, SaveAdapter, SaveState, StarLevel, StorageLike } from './types';
+  HuntProgress, JourneyProgress, ChallengeState, CollectionState, DuelRecord, GridCell, ItemInstance, LuckState, Rarity, RunKind, RunRecord, SaveAdapter, SaveState, StarLevel, StorageLike } from './types';
 
 export const SAVE_SCHEMA_VERSION = 2;
 export const DEFAULT_SAVE_STORAGE_KEY = 'autochess_explorer_save_v1';
@@ -67,6 +68,7 @@ export function createDefaultSaveState(nowTimestamp: number = Date.now()): SaveS
     pet: { chosen: null, love: {}, pattedOn: '' },
     hunt: sanitizeHunt(null),
     ladder: { paidWeek: '' },
+    luck: { ...NO_LUCK },
     storySeen: [],
     armies: [],
     plans: [],
@@ -167,6 +169,11 @@ function sanitizeInventory(raw: unknown): ItemInstance[] {
     });
   }
   return items;
+}
+
+function sanitizeLuck(raw: unknown): LuckState {
+  const { legendary = 0, ancient = 0 } = sanitizeNumberMap(raw, NO_LUCK);
+  return { legendary, ancient };
 }
 
 function sanitizeCollection(raw: unknown): CollectionState {
@@ -351,6 +358,7 @@ export function migrateSaveState(raw: unknown, nowTimestamp: number = Date.now()
     village: sanitizeNumberMap(raw['village'], {}),
     pet: sanitizePet(raw['pet']),
     hunt: sanitizeHunt(raw['hunt']),
+    luck: sanitizeLuck(raw['luck']),
     ladder: { paidWeek: isRecord(raw['ladder']) && typeof raw['ladder']['paidWeek'] === 'string' ? raw['ladder']['paidWeek'] : '' },
     storySeen:
       raw['storySeen'] === undefined

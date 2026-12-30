@@ -83,7 +83,7 @@ describe('data integrity & architectural rules', () => {
     }
   });
 
-  it('defines 12 base equipment templates (4 weapon, 4 armor, 4 accessory) and 5 rarities', () => {
+  it('defines 12 base equipment templates (4 weapon, 4 armor, 4 accessory) and 6 rarities', () => {
     const common = ITEM_TEMPLATES.filter((t) => !t.secret);
     expect(common).toHaveLength(12);
     expect(common.filter((t) => t.slot === 'weapon')).toHaveLength(4);
@@ -93,7 +93,7 @@ describe('data integrity & architectural rules', () => {
       assertHasI18nKey(tpl.nameKey);
     }
 
-    expect(RARITY_LIST).toHaveLength(5);
+    expect(RARITY_LIST).toHaveLength(6);
     for (const rarity of RARITY_LIST) {
       assertHasI18nKey(ITEM_RARITIES[rarity].nameKey);
     }

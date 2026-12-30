@@ -3,7 +3,9 @@ export type ClassId = 'do_don' | 'xa_thu' | 'phap_su' | 'sat_thu' | 'trieu_hoi';
 export type SynergyId = OriginId | ClassId;
 export type SynergyKind = 'origin' | 'class';
 
-export type Rarity = 'common' | 'uncommon' | 'rare' | 'epic' | 'legendary';
+export type Rarity = 'common' | 'uncommon' | 'rare' | 'epic' | 'legendary' | 'ancient';
+/** Rarities that bad luck brings closer. */
+export type PityRarity = 'legendary' | 'ancient';
 export type EquipmentSlot = 'weapon' | 'armor' | 'accessory';
 export type StarLevel = 1 | 2 | 3;
 
@@ -663,6 +665,30 @@ export interface ItemTemplate {
   iconKey: string;
   /** Only a hidden boss gives it. */
   secret?: boolean;
+  /** What it does on top of its stats once ancient. */
+  ancient?: Partial<GearEffects>;
+}
+
+/** Items since the last one this good. */
+export type LuckState = Record<PityRarity, number>;
+
+export interface LootLook {
+  /** Width and height of the pillar of light. */
+  beam: [number, number];
+  glow: number;
+  sparks: number;
+  sound: string;
+  shake: ShakeStrength | null;
+  /** Shines through the fog. */
+  fromAfar: boolean;
+}
+
+export interface LootConfig {
+  /** From `softFrom` misses the chance grows; item number `sureAt` is always one. */
+  pity: Record<PityRarity, { softFrom: number; sureAt: number }>;
+  /** Share of an ancient effect the squad gets when the Commander wears the piece. */
+  commanderSharePct: number;
+  looks: Record<Rarity, LootLook>;
 }
 
 export interface ItemInstance {
@@ -680,6 +706,8 @@ export interface RarityConfigEntry {
   statMultiplier: number;
   dropWeightBase: number;
   dropWeightStageScale: number;
+  /** First stage that can give it. */
+  dropMinStage?: number;
 }
 
 export interface EnhanceConfig {
@@ -2163,7 +2191,6 @@ export interface FeelConfig {
   /** Longer steps are simulated in pieces. */
   maxStepSec: number;
   shake: Record<ShakeStrength, { ms: number; intensity: number; vibrateMs: number }>;
-  rareDropMinRarity: Rarity;
 }
 
 export type UltimateStyle =
@@ -2422,6 +2449,7 @@ export interface SaveState {
   hunt: HuntProgress;
   /** The week whose start already paid for the one before. */
   ladder: { paidWeek: string };
+  luck: LuckState;
   /** Scenes of the story already told. */
   storySeen: string[];
   /** Codes of the squads of past runs, the newest first. */
@@ -2443,6 +2471,8 @@ export interface IdleRewardPreview {
   commanderExp: number;
   lootChests: number;
   bonusItems: ItemInstance[];
+  /** What is left once these are taken. */
+  luck: LuckState;
 }
 
 export interface StorageLike {

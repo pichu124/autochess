@@ -15,6 +15,7 @@ export const RARITY_ORDER: readonly Rarity[] = [
   'rare',
   'epic',
   'legendary',
+  'ancient',
 ];
 
 /** `equippedBy` value for the Commander; every other value is a unit instanceId of the current run. */
@@ -37,10 +38,10 @@ export function createUniqueIdGenerator(
   };
 }
 
+/** What three copies become. Ancient pieces are only found. */
 export function getNextRarity(rarity: Rarity): Rarity | null {
-  const idx = RARITY_ORDER.indexOf(rarity);
-  if (idx < 0 || idx >= RARITY_ORDER.length - 1) return null;
-  return RARITY_ORDER[idx + 1] ?? null;
+  const next = RARITY_ORDER[RARITY_ORDER.indexOf(rarity) + 1];
+  return next && next !== 'ancient' ? next : null;
 }
 
 export function computeItemStats(
@@ -339,51 +340,4 @@ export function releaseOrphanedEquipment(
   const isOrphan = (item: ItemInstance) => item.equippedBy !== null && !valid.has(item.equippedBy);
   if (!inventory.some(isOrphan)) return inventory;
   return inventory.map((item) => (isOrphan(item) ? { ...item, equippedBy: null } : item));
-}
-
-export function rollRarity(
-  stageIndex: number,
-  rarities: Readonly<Record<Rarity, RarityConfigEntry>>,
-  rng: () => number = Math.random,
-  minRarity: Rarity = 'common',
-): Rarity {
-  const minIndex = RARITY_ORDER.indexOf(minRarity);
-  const effectiveStage = Math.max(0, stageIndex - 1);
-  const candidates = RARITY_ORDER.slice(Math.max(0, minIndex)).map((rarity) => {
-    const entry = rarities[rarity];
-    const weight = Math.max(1, entry.dropWeightBase + entry.dropWeightStageScale * effectiveStage);
-    return { rarity, weight };
-  });
-
-  const totalWeight = candidates.reduce((sum, entry) => sum + entry.weight, 0);
-  let cursor = rng() * totalWeight;
-  for (const entry of candidates) {
-    cursor -= entry.weight;
-    if (cursor < 0) return entry.rarity;
-  }
-  return candidates[candidates.length - 1]?.rarity ?? minRarity;
-}
-
-export function rollLootDrop(
-  stageIndex: number,
-  templates: readonly ItemTemplate[],
-  rarities: Readonly<Record<Rarity, RarityConfigEntry>>,
-  idGenerator: () => string,
-  rng: () => number = Math.random,
-  minRarity: Rarity = 'common',
-): ItemInstance {
-  const pool = templates.filter(({ secret }) => !secret);
-  const tplIndex = Math.min(pool.length - 1, Math.floor(rng() * pool.length));
-  const chosenTemplate = pool[Math.max(0, tplIndex)];
-  if (!chosenTemplate) {
-    throw new Error('Cannot roll loot drop with empty item templates');
-  }
-
-  return {
-    instanceId: idGenerator(),
-    templateId: chosenTemplate.id,
-    rarity: rollRarity(stageIndex, rarities, rng, minRarity),
-    enhanceLevel: 0,
-    equippedBy: null,
-  };
 }

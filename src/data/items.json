@@ -5,84 +5,96 @@
       "nameKey": "item.iron_blade.name",
       "slot": "weapon",
       "baseStats": { "flatAtk": 14, "critChancePct": 3 },
-      "iconKey": "item_iron_blade"
+      "iconKey": "item_iron_blade",
+      "ancient": { "executePct": 12 }
     },
     {
       "id": "hunter_bow",
       "nameKey": "item.hunter_bow.name",
       "slot": "weapon",
       "baseStats": { "flatAtk": 11, "attackSpeedPct": 10 },
-      "iconKey": "item_hunter_bow"
+      "iconKey": "item_hunter_bow",
+      "ancient": { "splashPct": 35 }
     },
     {
       "id": "void_staff",
       "nameKey": "item.void_staff.name",
       "slot": "weapon",
       "baseStats": { "flatAtk": 10, "skillPowerPct": 16, "manaRegenPct": 8 },
-      "iconKey": "item_void_staff"
+      "iconKey": "item_void_staff",
+      "ancient": { "chainPct": 70 }
     },
     {
       "id": "war_hammer",
       "nameKey": "item.war_hammer.name",
       "slot": "weapon",
       "baseStats": { "flatAtk": 18, "flatHp": 45 },
-      "iconKey": "item_war_hammer"
+      "iconKey": "item_war_hammer",
+      "ancient": { "giantHitPct": 2.5 }
     },
     {
       "id": "steel_plate",
       "nameKey": "item.steel_plate.name",
       "slot": "armor",
       "baseStats": { "flatHp": 120, "flatDef": 12 },
-      "iconKey": "item_steel_plate"
+      "iconKey": "item_steel_plate",
+      "ancient": { "openingShieldPct": 30 }
     },
     {
       "id": "moss_cloak",
       "nameKey": "item.moss_cloak.name",
       "slot": "armor",
       "baseStats": { "flatHp": 110, "hpRegenPctPerSec": 1.2 },
-      "iconKey": "item_moss_cloak"
+      "iconKey": "item_moss_cloak",
+      "ancient": { "castHealPct": 10 }
     },
     {
       "id": "void_mantle",
       "nameKey": "item.void_mantle.name",
       "slot": "armor",
       "baseStats": { "flatHp": 95, "flatDef": 8, "damageReductionPct": 5 },
-      "iconKey": "item_void_mantle"
+      "iconKey": "item_void_mantle",
+      "ancient": { "dodgePct": 18 }
     },
     {
       "id": "guardian_mail",
       "nameKey": "item.guardian_mail.name",
       "slot": "armor",
       "baseStats": { "flatHp": 150, "flatDef": 10 },
-      "iconKey": "item_guardian_mail"
+      "iconKey": "item_guardian_mail",
+      "ancient": { "guardPct": 12 }
     },
     {
       "id": "swift_ring",
       "nameKey": "item.swift_ring.name",
       "slot": "accessory",
       "baseStats": { "attackSpeedPct": 12, "critChancePct": 5 },
-      "iconKey": "item_swift_ring"
+      "iconKey": "item_swift_ring",
+      "ancient": { "openingHastePct": 50 }
     },
     {
       "id": "mana_amulet",
       "nameKey": "item.mana_amulet.name",
       "slot": "accessory",
       "baseStats": { "manaRegenPct": 18, "skillPowerPct": 10 },
-      "iconKey": "item_mana_amulet"
+      "iconKey": "item_mana_amulet",
+      "ancient": { "openingManaPct": 50 }
     },
     {
       "id": "amber_charm",
       "nameKey": "item.amber_charm.name",
       "slot": "accessory",
       "baseStats": { "flatHp": 75, "hpRegenPctPerSec": 1.0, "flatDef": 4 },
-      "iconKey": "item_amber_charm"
+      "iconKey": "item_amber_charm",
+      "ancient": { "revivePct": 40 }
     },
     {
       "id": "rift_emblem",
       "nameKey": "item.rift_emblem.name",
       "slot": "accessory",
       "baseStats": { "atkPct": 8, "critDamagePct": 18 },
-      "iconKey": "item_rift_emblem"
+      "iconKey": "item_rift_emblem",
+      "ancient": { "lifestealPct": 20 }
     },
     {
       "id": "spore_crown",
@@ -188,7 +200,16 @@
       "color": "#fb923c",
       "statMultiplier": 3.2,
       "dropWeightBase": 1,
-      "dropWeightStageScale": 1
+      "dropWeightStageScale": 0.35
+    },
+    "ancient": {
+      "id": "ancient",
+      "nameKey": "rarity.ancient",
+      "color": "#ff4d6d",
+      "statMultiplier": 3.8,
+      "dropWeightBase": 0.1,
+      "dropWeightStageScale": 0.05,
+      "dropMinStage": 5
     }
   },
   "enhanceConfig": {

@@ -5,6 +5,5 @@
     "heavy": { "ms": 280, "intensity": 0.009, "vibrateMs": 60 }
   },
   "fightSpeed": 2,
-  "maxStepSec": 0.034,
-  "rareDropMinRarity": "rare"
+  "maxStepSec": 0.034
 }

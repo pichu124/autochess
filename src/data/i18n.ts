@@ -130,6 +130,13 @@ export const vi = {
   'rarity.rare': 'Hiếm',
   'rarity.epic': 'Sử Thi',
   'rarity.legendary': 'Huyền Thoại',
+  'rarity.ancient': 'Cổ Vật',
+  'loot.title': 'Vận may rơi đồ',
+  'loot.stage': 'Tỉ lệ mỗi món ở màn {stage}',
+  'loot.until': 'Chắc chắn có trong {n} món nữa',
+  'loot.rising': 'Vận may đang tăng',
+  'loot.ancientFrom': 'Rơi từ màn {stage}',
+  'loot.commanderShare': 'Chỉ Huy đeo: cả đội nhận {pct}% hiệu ứng',
 
   // Equipment templates
   'item.iron_blade.name': 'Kiếm Sắt',

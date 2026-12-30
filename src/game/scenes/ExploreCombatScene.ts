@@ -5,7 +5,6 @@ import {
   COMMANDER_TARGET_ID,
   createUniqueIdGenerator,
   getEquipmentModifiers,
-  rollLootDrop,
 } from '../../core/equipment';
 import {
   addRunExp,
@@ -48,7 +47,8 @@ import { homeOf, villageEffects } from '../../core/village';
 import { placeTactics } from '../../core/tactics';
 import { NO_RUN_EFFECTS, collectRunEffects } from '../../core/runEffects';
 import { chooseEvolution, evolutionOf, nextToEvolve, unitColor, unitEffects, unitModifiers } from '../../core/evolution';
-import { equipGear, reclaimLostGear, rollFragment, unequipGear } from '../../core/gear';
+import { equipGear, reclaimLostGear, rollFragment, unequipGear, addEffects, NO_GEAR_EFFECTS } from '../../core/gear';
+import { ancientEffects, rollLoot } from '../../core/loot';
 import { islandAt, secretIsland } from '../../core/islands';
 import { elementMult, pctMult, rollWeather } from '../../core/weather';
 import { PetSystem } from '../systems/PetSystem';
@@ -164,7 +164,8 @@ import {
   COMFORT_CONFIG,
   RELIC_MAP,
   ITEM_TEMPLATE_MAP,
-  ITEM_TEMPLATES,
+  LOOT_CONFIG,
+  LOOT_RULES,
   PASSIVE_TALENTS,
   OUTFITS,
   PROGRESSION_CONFIG,
@@ -222,7 +223,6 @@ import { LootDrop } from '../entities/LootDrop';
 import { CommanderSpells } from '../systems/CommanderSpells';
 import { VfxSystem, hexColor } from '../systems/VfxSystem';
 import { AoETelegraphSystem } from '../systems/AoETelegraphSystem';
-import { isRareDrop } from '../systems/SoundSystem';
 import { AutoChessCombatSystem, type SiegeFight } from '../systems/AutoChessCombatSystem';
 import { SiegeDirector } from '../systems/SiegeDirector';
 import { FogOfWarSystem } from '../systems/FogOfWarSystem';
@@ -1276,7 +1276,8 @@ export class ExploreCombatScene extends Phaser.Scene {
     }
 
     for (const unit of nextSquad) {
-      unit.gear = unitEffects(unit.instance, GEAR_MAP, EVOLUTIONS);
+      const worn = this.isFair ? NO_GEAR_EFFECTS : ancientEffects(this.saveState.inventory, unit.instance.instanceId, ITEM_TEMPLATE_MAP, LOOT_CONFIG);
+      unit.gear = addEffects(unitEffects(unit.instance, GEAR_MAP, EVOLUTIONS), worn);
       unit.way = evolutionOf(unit.instance, EVOLUTIONS);
     }
 
@@ -1837,14 +1838,7 @@ export class ExploreCombatScene extends Phaser.Scene {
       this.bossZone.defeated = true;
       this.bossZone.dangerRing.setVisible(false);
       this.dropItem(
-        rollLootDrop(
-          this.lootStage,
-          ITEM_TEMPLATES,
-          ITEM_RARITIES,
-          this.nextItemId,
-          Math.random,
-          TOWER_CONFIG.itemMinRarityOnBoss,
-        ),
+        this.rollItem(TOWER_CONFIG.itemMinRarityOnBoss),
         boss.x,
         boss.y,
       );
@@ -1904,7 +1898,7 @@ export class ExploreCombatScene extends Phaser.Scene {
     if (id === 'draft') this.pendingDraftLevels += 1;
     if (id === 'item') {
       this.dropItem(
-        rollLootDrop(this.lootStage, ITEM_TEMPLATES, ITEM_RARITIES, this.nextItemId, Math.random, prize.minRarity),
+        this.rollItem(prize.minRarity),
         x,
         y,
       );
@@ -2072,14 +2066,7 @@ export class ExploreCombatScene extends Phaser.Scene {
       for (const unit of this.squad) unit.heal((unit.maxHp * reward.healPct) / 100);
     }
     if (reward.itemMinRarity) {
-      const item = rollLootDrop(
-        this.lootStage,
-        ITEM_TEMPLATES,
-        ITEM_RARITIES,
-        this.nextItemId,
-        Math.random,
-        reward.itemMinRarity,
-      );
+      const item = this.rollItem(reward.itemMinRarity);
       this.dropItem(item, event.point.x, event.point.y);
     }
     if (reward.fragments) this.dropFragments(reward.fragments, event.point.x, event.point.y);
@@ -2732,26 +2719,36 @@ export class ExploreCombatScene extends Phaser.Scene {
     });
   }
 
-  private dropItem(item: ItemInstance, x: number, y: number): void {
-    this.lootDrops.push(new LootDrop(this, { kind: 'item', x, y, item }));
-    if (isRareDrop(item.rarity)) this.playRareDropVfx(item.rarity, x, y);
+  private rollItem(min?: Rarity): ItemInstance {
+    const { item, luck } = rollLoot(this.saveState.luck, this.lootStage, LOOT_RULES, this.nextItemId, Math.random, min);
+    this.saveState = { ...this.saveState, luck };
+    EventBus.emit('loot:luck', { luck });
+    return item;
   }
 
-  private playRareDropVfx(rarity: Rarity, x: number, y: number): void {
+  private dropItem(item: ItemInstance, x: number, y: number): void {
+    this.lootDrops.push(new LootDrop(this, { kind: 'item', x, y, item }));
+    this.playDropVfx(item.rarity, x, y);
+  }
+
+  private playDropVfx(rarity: Rarity, x: number, y: number): void {
+    const { beam: [width, height], sparks, sound, shake, fromAfar } = LOOT_CONFIG.looks[rarity];
+    sfx(sound, x);
+    if (sparks === 0) return;
     const color = Phaser.Display.Color.HexStringToColor(ITEM_RARITIES[rarity].color).color;
-    const beam = this.add.rectangle(x, y, 26, 420, color, 0.55).setOrigin(0.5, 1).setDepth(27);
-    beam.setBlendMode(Phaser.BlendModes.ADD).setScale(0.2, 1);
+    this.playStarBurst(x, y, color, sparks);
+    if (!shake) return;
+    const beam = this.add.image(x, y, `beam_${rarity}`).setOrigin(0.5, 1).setDepth(fromAfar ? 61 : 27);
+    beam.setBlendMode(Phaser.BlendModes.ADD).setDisplaySize(width * 0.4, height * 1.6);
     this.tweens.add({
       targets: beam,
-      scaleX: 1.6,
+      displayWidth: width * 2.4,
       alpha: 0,
-      duration: 1100,
+      duration: 800 + height * 2,
       ease: 'Cubic.easeOut',
       onComplete: () => beam.destroy(),
     });
-    this.playStarBurst(x, y, color, 22);
-    sfx('rareDrop');
-    EventBus.emit('fx:shake', { strength: 'light' });
+    EventBus.emit('fx:shake', { strength: shake });
   }
 
   private playStarBurst(x: number, y: number, color: number, count: number): void {
@@ -2834,7 +2831,7 @@ export class ExploreCombatScene extends Phaser.Scene {
     const { dropMinRarity } = enemy.archetype;
     if (dropMinRarity) {
       this.dropItem(
-        rollLootDrop(this.lootStage, ITEM_TEMPLATES, ITEM_RARITIES, this.nextItemId, Math.random, dropMinRarity),
+        this.rollItem(dropMinRarity),
         enemy.x,
         enemy.y,
       );
@@ -3050,7 +3047,7 @@ export class ExploreCombatScene extends Phaser.Scene {
 
       // A map anyone can make has nothing to take home.
       if (!this.workshop) {
-        const guaranteedItem = rollLootDrop(this.lootStage, ITEM_TEMPLATES, ITEM_RARITIES, this.nextItemId, Math.random, bossDef.guaranteedRarityMin);
+        const guaranteedItem = this.rollItem(bossDef.guaranteedRarityMin);
         this.dropItem(guaranteedItem, this.bossZone.x, this.bossZone.y);
         EventBus.emit('loot:pickedUp', { gold: 0, exp: 0, item: guaranteedItem });
       }
@@ -3112,12 +3109,7 @@ export class ExploreCombatScene extends Phaser.Scene {
         EventBus.emit('world:toast', { text: t('mutation.drop'), tone: 'loot' });
       }
       if (Math.random() <= def.lootChance) {
-        const dropItem = rollLootDrop(
-          this.lootStage,
-          ITEM_TEMPLATES,
-          ITEM_RARITIES,
-          this.nextItemId,
-        );
+        const dropItem = this.rollItem();
         this.dropItem(dropItem, def.x, def.y);
       }
 
@@ -3445,12 +3437,7 @@ export class ExploreCombatScene extends Phaser.Scene {
 
       let rolledItem;
       if (chest.def.guaranteedItem) {
-        rolledItem = rollLootDrop(
-          this.lootStage,
-          ITEM_TEMPLATES,
-          ITEM_RARITIES,
-          this.nextItemId,
-        );
+        rolledItem = this.rollItem();
         this.dropItem(rolledItem, chest.def.x, chest.def.y);
       }
 

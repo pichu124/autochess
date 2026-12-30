@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { calculateIdleRewards, claimIdleRewards } from '../core/idle';
 import { createDefaultSaveState } from '../core/saveManager';
-import { IDLE_CONFIG, ITEM_RARITIES, ITEM_TEMPLATES, PROGRESSION_CONFIG } from '../data';
+import { IDLE_CONFIG, LOOT_RULES, PROGRESSION_CONFIG } from '../data';
+import { NO_LUCK } from '../core/loot';
+
+const LOOT = { rules: LOOT_RULES, luck: NO_LUCK };
 
 function makeIdGen(): () => string {
   let i = 0;
@@ -20,8 +23,7 @@ describe('offline idle rewards', () => {
       start + 45_000,
       1,
       IDLE_CONFIG,
-      ITEM_TEMPLATES,
-      ITEM_RARITIES,
+      LOOT,
       makeIdGen(),
       () => 0.1,
     );
@@ -33,8 +35,7 @@ describe('offline idle rewards', () => {
       start - 10 * 60_000,
       2,
       IDLE_CONFIG,
-      ITEM_TEMPLATES,
-      ITEM_RARITIES,
+      LOOT,
       makeIdGen(),
       () => 0.1,
     );
@@ -48,8 +49,7 @@ describe('offline idle rewards', () => {
       start + 60 * 60_000,
       1,
       IDLE_CONFIG,
-      ITEM_TEMPLATES,
-      ITEM_RARITIES,
+      LOOT,
       makeIdGen(),
       () => 0.1,
     );
@@ -64,8 +64,7 @@ describe('offline idle rewards', () => {
       start + 60 * 60_000,
       2,
       IDLE_CONFIG,
-      ITEM_TEMPLATES,
-      ITEM_RARITIES,
+      LOOT,
       makeIdGen(),
       () => 0.1,
     );
@@ -77,8 +76,7 @@ describe('offline idle rewards', () => {
       start + 24 * 60 * 60_000,
       2,
       IDLE_CONFIG,
-      ITEM_TEMPLATES,
-      ITEM_RARITIES,
+      LOOT,
       makeIdGen(),
       () => 0.2,
     );
@@ -94,8 +92,7 @@ describe('offline idle rewards', () => {
       now,
       2,
       IDLE_CONFIG,
-      ITEM_TEMPLATES,
-      ITEM_RARITIES,
+      LOOT,
       makeIdGen(),
       () => 0.2,
     );

@@ -7,11 +7,10 @@ import {
   fuseItems,
   getEnhanceCost,
   getEquippedItemsForTarget,
-  rollLootDrop,
   unequipItem,
 } from '../core/equipment';
 import type { ItemInstance } from '../core/types';
-import { ENHANCE_CONFIG, ITEM_RARITIES, ITEM_TEMPLATE_MAP, ITEM_TEMPLATES } from '../data';
+import { ENHANCE_CONFIG, ITEM_RARITIES, ITEM_TEMPLATE_MAP } from '../data';
 
 function makeIdGen(prefix = 'item'): () => string {
   let n = 0;
@@ -141,12 +140,5 @@ describe('equipment enhance, fusion, and equip logic', () => {
     expect(getEquippedItemsForTarget(afterUnequip, 'commander').map((i) => i.instanceId)).toEqual([
       'a1',
     ]);
-  });
-
-  it('rolls valid loot drops honoring minimum rarity', () => {
-    const drop = rollLootDrop(2, ITEM_TEMPLATES, ITEM_RARITIES, makeIdGen('drop'), () => 0, 'rare');
-    expect(drop.instanceId).toBe('drop_1');
-    expect(drop.rarity).toBe('rare');
-    expect(ITEM_TEMPLATE_MAP[drop.templateId]).toBeDefined();
   });
 });

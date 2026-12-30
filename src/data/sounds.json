@@ -1156,6 +1156,79 @@
         {"kind": "grains", "material": "glass", "count": 10, "span": 0.4, "hz": [1800, 4200], "sec": 0.2, "gain": 0.16, "delay": 0.32}
       ]
     },
+    "dropCommon": {
+      "throttleMs": 120,
+      "level": -29,
+      "room": 0.15,
+      "parts": [
+        {"kind": "body", "material": "bell", "hz": 880, "sec": 0.35, "gain": 0.4, "delay": 0, "bright": 0.3}
+      ]
+    },
+    "dropUncommon": {
+      "throttleMs": 120,
+      "level": -25,
+      "room": 0.22,
+      "parts": [
+        {"kind": "body", "material": "bell", "hz": 880, "sec": 0.6, "gain": 0.4, "delay": 0.0, "bright": 0.4},
+        {"kind": "body", "material": "bell", "hz": 1175, "sec": 0.6, "gain": 0.4, "delay": 0.08, "bright": 0.4}
+      ]
+    },
+    "dropEpic": {
+      "throttleMs": 300,
+      "level": -18,
+      "room": 0.42,
+      "duck": {"share": 0.45, "sec": 1.2},
+      "parts": [
+        {"kind": "body", "material": "bell", "hz": 587, "sec": 1.5, "gain": 0.5, "delay": 0.0, "bright": 0.5},
+        {"kind": "body", "material": "bell", "hz": 740, "sec": 1.5, "gain": 0.5, "delay": 0.1, "bright": 0.5},
+        {"kind": "body", "material": "bell", "hz": 880, "sec": 1.5, "gain": 0.5, "delay": 0.2, "bright": 0.5},
+        {"kind": "body", "material": "bell", "hz": 1175, "sec": 1.5, "gain": 0.5, "delay": 0.3, "bright": 0.5},
+        {"kind": "body", "material": "bell", "hz": 1480, "sec": 1.5, "gain": 0.5, "delay": 0.4, "bright": 0.5},
+        {"kind": "tone", "wave": "triangle", "from": 587, "to": 587, "sec": 1.4, "gain": 0.16, "delay": 0.4, "attack": 0.1, "detune": 8},
+        {"kind": "tone", "wave": "triangle", "from": 880, "to": 880, "sec": 1.4, "gain": 0.16, "delay": 0.4, "attack": 0.1, "detune": 8},
+        {"kind": "tone", "wave": "sine", "from": 160, "to": 70, "sec": 0.4, "gain": 0.8, "fall": 0.6},
+        {"kind": "grains", "material": "bell", "count": 20, "span": 1, "hz": [2000, 4600], "sec": 0.3, "gain": 0.14, "delay": 0.4}
+      ]
+    },
+    "dropLegendary": {
+      "throttleMs": 400,
+      "level": -16,
+      "room": 0.5,
+      "duck": {"share": 0.6, "sec": 1.8},
+      "parts": [
+        {"kind": "tone", "wave": "sine", "from": 140, "to": 45, "sec": 0.9, "gain": 1.2, "fall": 0.6},
+        {"kind": "body", "material": "bell", "hz": 523, "sec": 1.8, "gain": 0.5, "delay": 0.0, "bright": 0.6},
+        {"kind": "body", "material": "bell", "hz": 659, "sec": 1.8, "gain": 0.5, "delay": 0.12, "bright": 0.6},
+        {"kind": "body", "material": "bell", "hz": 784, "sec": 1.8, "gain": 0.5, "delay": 0.24, "bright": 0.6},
+        {"kind": "body", "material": "bell", "hz": 1047, "sec": 1.8, "gain": 0.5, "delay": 0.36, "bright": 0.6},
+        {"kind": "body", "material": "bell", "hz": 1319, "sec": 1.8, "gain": 0.5, "delay": 0.48, "bright": 0.6},
+        {"kind": "body", "material": "bell", "hz": 1568, "sec": 1.8, "gain": 0.5, "delay": 0.6, "bright": 0.6},
+        {"kind": "tone", "wave": "triangle", "from": 523, "to": 523, "sec": 1.8, "gain": 0.16, "delay": 0.6, "attack": 0.1, "detune": 8},
+        {"kind": "tone", "wave": "triangle", "from": 784, "to": 784, "sec": 1.8, "gain": 0.16, "delay": 0.6, "attack": 0.1, "detune": 8},
+        {"kind": "tone", "wave": "triangle", "from": 1047, "to": 1047, "sec": 1.8, "gain": 0.16, "delay": 0.6, "attack": 0.1, "detune": 8},
+        {"kind": "grains", "material": "bell", "count": 30, "span": 1.4, "hz": [2000, 4600], "sec": 0.3, "gain": 0.14, "delay": 0.5}
+      ]
+    },
+    "dropAncient": {
+      "throttleMs": 600,
+      "level": -14.5,
+      "room": 0.6,
+      "duck": {"share": 0.75, "sec": 2.6},
+      "parts": [
+        {"kind": "tone", "wave": "sine", "from": 110, "to": 32, "sec": 1.5, "gain": 1.4, "fall": 0.6},
+        {"kind": "body", "material": "bell", "hz": 294, "sec": 1.7, "gain": 0.6, "delay": 0.0, "bright": 0.35},
+        {"kind": "body", "material": "bell", "hz": 440, "sec": 1.7, "gain": 0.6, "delay": 0.2, "bright": 0.35},
+        {"kind": "body", "material": "bell", "hz": 587, "sec": 1.7, "gain": 0.6, "delay": 0.4, "bright": 0.35},
+        {"kind": "body", "material": "bell", "hz": 880, "sec": 1.5, "gain": 0.5, "delay": 0.7, "bright": 0.6},
+        {"kind": "body", "material": "bell", "hz": 1175, "sec": 1.5, "gain": 0.5, "delay": 0.81, "bright": 0.6},
+        {"kind": "body", "material": "bell", "hz": 1480, "sec": 1.5, "gain": 0.5, "delay": 0.92, "bright": 0.6},
+        {"kind": "body", "material": "bell", "hz": 1760, "sec": 1.5, "gain": 0.5, "delay": 1.03, "bright": 0.6},
+        {"kind": "tone", "wave": "triangle", "from": 294, "to": 294, "sec": 1.7, "gain": 0.16, "delay": 0.7, "attack": 0.1, "detune": 8},
+        {"kind": "tone", "wave": "triangle", "from": 440, "to": 440, "sec": 1.7, "gain": 0.16, "delay": 0.7, "attack": 0.1, "detune": 8},
+        {"kind": "tone", "wave": "triangle", "from": 740, "to": 740, "sec": 1.7, "gain": 0.16, "delay": 0.8, "attack": 0.1, "detune": 8},
+        {"kind": "grains", "material": "bell", "count": 44, "span": 1.3, "hz": [2000, 4600], "sec": 0.3, "gain": 0.14, "delay": 0.8}
+      ]
+    },
     "rareDrop": {
       "throttleMs": 300,
       "level": -19,

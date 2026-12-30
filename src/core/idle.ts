@@ -1,13 +1,11 @@
-import { rollLootDrop } from './equipment';
+import { rollLoot, type LootRules } from './loot';
 import { addCommanderExp } from './progression';
 import type {
   IdleConfig,
   IdleRewardPreview,
   ItemInstance,
-  ItemTemplate,
+  LuckState,
   ProgressionConfig,
-  Rarity,
-  RarityConfigEntry,
   SaveState,
 } from './types';
 
@@ -16,8 +14,7 @@ export function calculateIdleRewards(
   nowTimestamp: number,
   highestStageCleared: number,
   idleConfig: IdleConfig,
-  itemTemplates: readonly ItemTemplate[],
-  rarities: Readonly<Record<Rarity, RarityConfigEntry>>,
+  loot: { rules: LootRules; luck: LuckState },
   idGenerator: () => string,
   rng: () => number = Math.random,
 ): IdleRewardPreview {
@@ -35,6 +32,7 @@ export function calculateIdleRewards(
       commanderExp: 0,
       lootChests: 0,
       bonusItems: [],
+      luck: loot.luck,
     };
   }
 
@@ -55,10 +53,11 @@ export function calculateIdleRewards(
   );
 
   const bonusItems: ItemInstance[] = [];
-  if (itemTemplates.length > 0) {
-    for (let i = 0; i < lootChests; i += 1) {
-      bonusItems.push(rollLootDrop(effectiveStage, itemTemplates, rarities, idGenerator, rng));
-    }
+  let { luck } = loot;
+  for (let i = 0; i < lootChests; i += 1) {
+    const drop = rollLoot(luck, effectiveStage, loot.rules, idGenerator, rng);
+    bonusItems.push(drop.item);
+    luck = drop.luck;
   }
 
   return {
@@ -70,6 +69,7 @@ export function calculateIdleRewards(
     commanderExp,
     lootChests,
     bonusItems,
+    luck,
   };
 }
 
@@ -104,5 +104,6 @@ export function claimIdleRewards(
       talentPoints: saveState.commander.talentPoints + expResult.levelsGained,
     },
     inventory: [...saveState.inventory, ...rewards.bonusItems],
+    luck: rewards.luck,
   };
 }

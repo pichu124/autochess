@@ -1,4 +1,4 @@
-import { gearEffects, gearModifiers } from './gear';
+import { addEffects, gearEffects, gearModifiers } from './gear';
 import type { CraftedGear, Evolutions, GearDefinition, GearEffects, StatModifier, UnitEvolution, UnitInstance } from './types';
 
 type GearLookup = Readonly<Record<string, GearDefinition | CraftedGear | undefined>>;
@@ -36,8 +36,5 @@ export function unitModifiers(unit: UnitInstance, gear: GearLookup, evolutions: 
 }
 
 export function unitEffects(unit: UnitInstance, gear: GearLookup, evolutions: Evolutions): GearEffects {
-  const total = gearEffects(unit, gear);
-  const extra = evolutionOf(unit, evolutions)?.effects ?? {};
-  for (const key of Object.keys(extra) as Array<keyof GearEffects>) total[key] += extra[key] ?? 0;
-  return total;
+  return addEffects(gearEffects(unit, gear), evolutionOf(unit, evolutions)?.effects ?? {});
 }

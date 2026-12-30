@@ -1,0 +1,15 @@
+{
+  "pity": {
+    "legendary": { "softFrom": 30, "sureAt": 70 },
+    "ancient": { "softFrom": 90, "sureAt": 220 }
+  },
+  "commanderSharePct": 25,
+  "looks": {
+    "common": { "beam": [20, 56], "glow": 0, "sparks": 0, "sound": "dropCommon", "shake": null, "fromAfar": false },
+    "uncommon": { "beam": [24, 88], "glow": 44, "sparks": 6, "sound": "dropUncommon", "shake": null, "fromAfar": false },
+    "rare": { "beam": [30, 150], "glow": 60, "sparks": 16, "sound": "rareDrop", "shake": "light", "fromAfar": false },
+    "epic": { "beam": [38, 250], "glow": 80, "sparks": 26, "sound": "dropEpic", "shake": "light", "fromAfar": true },
+    "legendary": { "beam": [50, 400], "glow": 110, "sparks": 40, "sound": "dropLegendary", "shake": "medium", "fromAfar": true },
+    "ancient": { "beam": [66, 600], "glow": 150, "sparks": 64, "sound": "dropAncient", "shake": "heavy", "fromAfar": true }
+  }
+}

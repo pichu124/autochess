@@ -1,5 +1,6 @@
 import type {
   BeatVerdict,
+  LuckState,
   Duel,
   SquadMatch,
   HuntPlace,
@@ -51,6 +52,8 @@ export interface GameEvents {
   'shop:sellRequested': { unitId: string };
   'formation:moveRequested': { unitId: string; cell: GridCell };
   /** The player arranged the squad; one cell per kind of unit. */
+  /** An item was rolled. */
+  'loot:luck': { luck: LuckState };
   'formation:changed': { formation: Record<string, GridCell> };
   'gear:equipRequested': { unitId: string; gearId: string };
   'gear:unequipRequested': { unitId: string; gearId: string };

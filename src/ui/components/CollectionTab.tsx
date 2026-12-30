@@ -6,6 +6,7 @@ import type { StarLevel } from '../../core/types';
 import { BestiaryPanel } from './BestiaryPanel';
 import { BondPanel, UnitPortrait } from './BondPanel';
 import { DuoList } from './DuoList';
+import { LuckCard } from './LuckCard';
 import { ReactionList } from './ReactionList';
 import { EvolutionWays } from './EvolutionModal';
 import { StatsPanel } from './StatsPanel';
@@ -128,6 +129,7 @@ function Collection(): React.ReactElement {
       <DuoList />
       <ReactionList />
 
+      <LuckCard />
       <h3 className="pt-1 text-sm font-bold text-slate-50">
         {t('collection.items', { seen: seenItems, total: ITEM_TEMPLATES.length })}
       </h3>

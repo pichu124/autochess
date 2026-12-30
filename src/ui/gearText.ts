@@ -23,13 +23,19 @@ function describeNumbers(piece: Pick<UnitEvolution, 'modifiers' | 'effects'>): {
     (Object.entries(values) as Array<[string, number]>).filter(([, value]) => value !== 0);
   return {
     stats: filled<StatModifier>(piece.modifiers).map(([key, val]) => t(`panel.inventory.stat.${key}`, { val })),
-    effects: filled<Partial<GearEffects>>(piece.effects ?? {}).map(([key, v]) =>
-      t(`gear.fx.${key}`, {
-        v,
-        sec: GEAR_CONFIG.openingHasteSec,
-        every: GEAR_CONFIG.chainEvery,
-        targets: GEAR_CONFIG.chainTargets,
-      }),
-    ),
+    effects: describeEffects(piece.effects ?? {}),
   };
+}
+
+export function describeEffects(effects: Partial<GearEffects>): string[] {
+  return Object.entries(effects).flatMap(([key, v]) =>
+    v
+      ? t(`gear.fx.${key}`, {
+          v,
+          sec: GEAR_CONFIG.openingHasteSec,
+          every: GEAR_CONFIG.chainEvery,
+          targets: GEAR_CONFIG.chainTargets,
+        })
+      : [],
+  );
 }
