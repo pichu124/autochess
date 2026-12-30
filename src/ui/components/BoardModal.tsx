@@ -5,10 +5,11 @@ import { boardEntry } from '../../core/boards';
 import { getDayKey } from '../../core/quests';
 import { useCloudStore } from '../cloud/cloudStore';
 import { useGameStore } from '../store/useGameStore';
+import { NameForm } from './NameForm';
 
 const MEDALS = ['bg-amber-300 text-amber-950', 'bg-slate-300 text-slate-900', 'bg-orange-400 text-orange-950'];
 
-function Row({ rank, name, score, isMe }: CloudRow): React.ReactElement {
+export function Row({ rank, name, score, isMe }: CloudRow): React.ReactElement {
   return (
     <li className={`flex items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-sm ${isMe ? 'bg-cyan-400/25 font-bold text-cyan-50' : 'bg-[#0f172a] text-slate-100'}`}>
       <span className={`flex h-6 min-w-6 shrink-0 items-center justify-center rounded-full px-1 text-xs font-bold tabular-nums ${MEDALS[rank - 1] ?? 'text-slate-300'}`}>{rank}</span>
@@ -21,20 +22,12 @@ function Row({ rank, name, score, isMe }: CloudRow): React.ReactElement {
 /** Everyone's best scores: today's challenge, the tower, and this week's boss. */
 export function BoardModal({ first, onClose }: { first: BoardId; onClose: () => void }): React.ReactElement {
   const { name, board: held, boardFailed } = useCloudStore();
-  const { loadBoard, setName } = useCloudStore.getState();
+  const { loadBoard } = useCloudStore.getState();
   const [id, setId] = useState(first);
   const best = useGameStore((s) => boardEntry(id, s.saveState, getDayKey(Date.now())).score);
-  const [typed, setTyped] = useState(name ?? '');
   const [editing, setEditing] = useState(name === null);
   const board = held?.id === id ? held : null;
   useEffect(() => void loadBoard(id), [loadBoard, id, best]);
-
-  const join = (event: React.FormEvent) => {
-    event.preventDefault();
-    if (!setName(typed)) return;
-    setEditing(false);
-    void loadBoard(id);
-  };
 
   return (
     <div className="pointer-events-auto fixed inset-0 z-[75] flex items-center justify-center bg-black/80 p-3">
@@ -75,15 +68,14 @@ export function BoardModal({ first, onClose }: { first: BoardId; onClose: () => 
           )}
         </ol>
         {editing ? (
-          <form onSubmit={join} className="space-y-1.5">
-            <label className="block text-xs text-slate-300" htmlFor="board-name">{t('board.nameHint')}</label>
-            <div className="flex gap-2">
-              <input id="board-name" value={typed} maxLength={16} autoComplete="off" onChange={(event) => setTyped(event.target.value)} className="min-w-0 flex-1 rounded-lg border border-[#334155] bg-[#0b101d] px-2.5 py-2 text-sm text-slate-100" />
-              <button type="submit" id="btn-board-join" disabled={typed.trim().length < 2} className="shrink-0 rounded-lg bg-cyan-400 px-3 text-sm font-bold text-slate-950 disabled:bg-[#1e293b] disabled:text-slate-400">
-                {t('board.join')}
-              </button>
-            </div>
-          </form>
+          <NameForm
+            hint="board.nameHint"
+            button="board.join"
+            onNamed={() => {
+              setEditing(false);
+              void loadBoard(id);
+            }}
+          />
         ) : (
           <p className="flex items-center justify-between gap-2 text-xs text-slate-300">
             <span className="min-w-0 truncate">{t(best > 0 ? 'board.as' : `board.noScore.${id}`, { name: name ?? '' })}</span>

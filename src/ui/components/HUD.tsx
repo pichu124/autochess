@@ -44,7 +44,16 @@ import { ShareModal } from './ShareModal';
 import { SiegePanel } from './SiegePanel';
 import { TowerDoors } from './TowerDoors';
 import { ReportChip } from './FightReport';
+import { ShareMapButton } from './ShareMapButton';
+import { useLadderStore, type LadderState } from '../cloud/ladderStore';
 import { SpriteArt } from './SpriteArt';
+
+/** A ranked win is only worth something once the server has it. */
+function ladderWords(victory: boolean, result: LadderState['result']): string {
+  if (!victory) return t('ladder.lost');
+  if (result === 'unsent') return t('ladder.unsent');
+  return result ? t('ladder.won', result) : t('ladder.counting');
+}
 
 export function HUD(): React.ReactElement {
   const runState = useGameStore((s) => s.runState);
@@ -99,6 +108,8 @@ export function HUD(): React.ReactElement {
   const latestArmy = saveState.armies[0];
   const tower = runState?.tower;
   const match = runState?.match;
+  const ladderResult = useLadderStore((s) => s.result);
+  const openMode = useGameStore((s) => s.openMode);
   const hunt = runState?.hunt;
   const campNumber = stage.camps.findIndex((camp) => camp.id === combatStatus.campId) + 1;
   const isSecret = Boolean(stage.secret) && combatStatus.campId === `${stage.id}_secret`;
@@ -564,7 +575,9 @@ export function HUD(): React.ReactElement {
               {journey && runEnded.victory
                 ? t(journey.leg + 1 < JOURNEY_CONFIG.legs.length ? 'journey.legWon' : 'journey.won', { leg: journey.leg + 1, total: JOURNEY_CONFIG.legs.length })
                 : match
-                ? t(runEnded.victory ? 'army.won' : 'army.lost')
+                ? match.ladder
+                  ? ladderWords(runEnded.victory, ladderResult)
+                  : t(runEnded.victory ? 'army.won' : 'army.lost')
                 : runEnded.challenge && challenge?.duel
                 ? duelTarget > 0
                   ? t(runEnded.challenge.score > duelTarget ? 'duel.won' : runEnded.challenge.score === duelTarget ? 'duel.tied' : 'duel.lost', {
@@ -661,7 +674,17 @@ export function HUD(): React.ReactElement {
             )}
             {!runEnded.victory && !tower && !match && <LossAdvice />}
             {!runEnded.victory && <ReplayButton />}
-            {!((journey || first) && runEnded.victory) && <button
+            {match?.ladder && (
+              <button
+                type="button"
+                id="btn-run-ladder"
+                onClick={() => openMode('friends')}
+                className="w-full rounded-xl bg-amber-400 py-2 text-sm font-bold text-slate-950 transition hover:bg-amber-300"
+              >
+                {t('ladder.goOn')}
+              </button>
+            )}
+            {!match?.ladder && !((journey || first) && runEnded.victory) && <button
               type="button"
               id="btn-run-retry"
               onClick={restartRun}
@@ -683,6 +706,7 @@ export function HUD(): React.ReactElement {
                 {t('workshop.send')}
               </button>
             )}
+            {workshop && runEnded.victory && <ShareMapButton code={workshop} />}
             {latestArmy && !match && !first && (
               <button
                 type="button"

@@ -9,9 +9,10 @@ import { getDayKey } from '../../core/quests';
 import { isStageUnlocked } from '../../core/progression';
 import { getHighestSelectableTier, getTierModifiers } from '../../core/tiers';
 import { resolveModifiers, resolveStacks } from '../../core/resolve';
-import { CHALLENGE_CONFIG, FEATURES, ENEMY_MAP, MODE_GROUPS, PROGRESSION_CONFIG, STAGE_MAP, STAGES, TIER_CONFIG, TOWER_CONFIG, TOWER_STAGE, t } from '../../data';
+import { CHALLENGE_CONFIG, CLOUD_CONFIG, FEATURES, ENEMY_MAP, MODE_GROUPS, PROGRESSION_CONFIG, STAGE_MAP, STAGES, TIER_CONFIG, TOWER_CONFIG, TOWER_STAGE, t } from '../../data';
 import { ArmyCard } from './ArmyCard';
 import { HuntCard } from './HuntCard';
+import { LadderCard } from './LadderCard';
 import { JourneyCard } from './JourneyCard';
 import { DuelCard } from './DuelCard';
 import { CommanderPicker } from './CommanderPicker';
@@ -240,6 +241,7 @@ export function StageTab(): React.ReactElement {
       )}
       {group === 'friends' && (
         <>
+          {CLOUD_CONFIG.ladder && <LadderCard />}
           <DuelCard />
           <ArmyCard />
           <WorkshopCard />

@@ -1,0 +1,116 @@
+{
+  "triesPerDay": 10,
+  "offered": 3,
+  "startPoints": 1000,
+  "guard": { "from": 700, "pctPer100": 12 },
+  "leagues": [
+    {"id": "wood", "from": 0, "gold": 150, "color": "#a1887f"},
+    {"id": "bronze", "from": 900, "gold": 300, "color": "#d08a4e"},
+    {"id": "silver", "from": 1050, "gold": 550, "color": "#cbd5e1"},
+    {"id": "gold", "from": 1200, "gold": 900, "color": "#fbbf24"},
+    {"id": "crystal", "from": 1350, "gold": 1400, "color": "#67e8f9"},
+    {"id": "legend", "from": 1500, "gold": 2200, "color": "#f0abfc"}
+  ],
+  "house": [
+    {
+      "id": "recruits",
+      "points": 700,
+      "army": [
+        {"id": "iron_vanguard", "star": 1, "col": 1, "row": 0, "gear": []},
+        {"id": "forest_ranger", "star": 1, "col": 1, "row": 2, "gear": []},
+        {"id": "void_acolyte", "star": 1, "col": 2, "row": 2, "gear": []}
+      ]
+    },
+    {
+      "id": "forest",
+      "points": 800,
+      "army": [
+        {"id": "bark_guardian", "star": 2, "col": 1, "row": 0, "gear": []},
+        {"id": "thorn_weaver", "star": 1, "col": 2, "row": 1, "gear": []},
+        {"id": "forest_ranger", "star": 2, "col": 1, "row": 2, "gear": []},
+        {"id": "mush_shaman", "star": 1, "col": 2, "row": 2, "gear": []}
+      ]
+    },
+    {
+      "id": "miners",
+      "points": 900,
+      "army": [
+        {"id": "iron_vanguard", "star": 2, "col": 1, "row": 0, "gear": []},
+        {"id": "rune_tinker", "star": 2, "col": 2, "row": 0, "gear": []},
+        {"id": "steel_gunner", "star": 2, "col": 1, "row": 1, "gear": []},
+        {"id": "void_acolyte", "star": 2, "col": 2, "row": 2, "gear": []}
+      ]
+    },
+    {
+      "id": "hunters",
+      "points": 1000,
+      "army": [
+        {"id": "magma_turtle", "star": 2, "col": 1, "row": 0, "gear": []},
+        {"id": "thorn_panther", "star": 2, "col": 0, "row": 1, "gear": []},
+        {"id": "forest_ranger", "star": 2, "col": 1, "row": 2, "gear": ["spread_bow"]},
+        {"id": "crystal_archer", "star": 2, "col": 2, "row": 2, "gear": []},
+        {"id": "thorn_weaver", "star": 2, "col": 0, "row": 2, "gear": []}
+      ]
+    },
+    {
+      "id": "mages",
+      "points": 1100,
+      "army": [
+        {"id": "moss_colossus", "star": 2, "col": 1, "row": 0, "gear": ["plate"]},
+        {"id": "iron_vanguard", "star": 2, "col": 2, "row": 0, "gear": []},
+        {"id": "void_archon", "star": 2, "col": 1, "row": 2, "gear": ["archmage_staff"]},
+        {"id": "frost_oracle", "star": 2, "col": 2, "row": 2, "gear": []},
+        {"id": "void_acolyte", "star": 3, "col": 0, "row": 2, "gear": []}
+      ]
+    },
+    {
+      "id": "shadows",
+      "points": 1200,
+      "army": [
+        {"id": "ice_bear", "star": 2, "col": 1, "row": 0, "gear": ["bastion_shield"]},
+        {"id": "shadow_stalker", "star": 3, "col": 0, "row": 1, "gear": ["great_sword"]},
+        {"id": "steel_duelist", "star": 2, "col": 2, "row": 1, "gear": ["blood_axe"]},
+        {"id": "thorn_panther", "star": 2, "col": 3, "row": 1, "gear": []},
+        {"id": "mush_shaman", "star": 3, "col": 1, "row": 2, "gear": []},
+        {"id": "frost_fox", "star": 2, "col": 3, "row": 2, "gear": []}
+      ]
+    },
+    {
+      "id": "fire",
+      "points": 1300,
+      "army": [
+        {"id": "storm_titan", "star": 2, "col": 1, "row": 0, "gear": ["thorn_mail"]},
+        {"id": "magma_turtle", "star": 3, "col": 2, "row": 0, "gear": ["bastion_shield"]},
+        {"id": "flame_dancer", "star": 3, "col": 0, "row": 1, "gear": ["great_sword"]},
+        {"id": "forge_smith", "star": 2, "col": 3, "row": 1, "gear": []},
+        {"id": "phoenix", "star": 2, "col": 1, "row": 2, "gear": ["archmage_staff"]},
+        {"id": "steel_gunner", "star": 3, "col": 2, "row": 2, "gear": ["spread_bow"]}
+      ]
+    },
+    {
+      "id": "night",
+      "points": 1400,
+      "army": [
+        {"id": "storm_titan", "star": 2, "col": 1, "row": 0, "gear": ["thorn_mail", "undying_heart"]},
+        {"id": "ice_bear", "star": 3, "col": 2, "row": 0, "gear": ["bastion_shield"]},
+        {"id": "steel_duelist", "star": 3, "col": 0, "row": 1, "gear": ["great_sword", "blood_axe"]},
+        {"id": "night_queen", "star": 2, "col": 1, "row": 2, "gear": ["archmage_staff"]},
+        {"id": "elder_stag", "star": 2, "col": 2, "row": 2, "gear": ["holy_grail"]},
+        {"id": "crystal_archer", "star": 3, "col": 0, "row": 2, "gear": ["thunder_crossbow"]}
+      ]
+    },
+    {
+      "id": "legends",
+      "points": 1550,
+      "army": [
+        {"id": "storm_titan", "star": 3, "col": 1, "row": 0, "gear": ["thorn_mail", "undying_heart"]},
+        {"id": "ice_bear", "star": 3, "col": 2, "row": 0, "gear": ["bastion_shield", "thorn_mail"]},
+        {"id": "steel_duelist", "star": 3, "col": 0, "row": 1, "gear": ["great_sword", "blood_axe"]},
+        {"id": "night_queen", "star": 3, "col": 1, "row": 2, "gear": ["archmage_staff"]},
+        {"id": "phoenix", "star": 3, "col": 2, "row": 2, "gear": ["archmage_staff", "spell_blade"]},
+        {"id": "crystal_archer", "star": 3, "col": 0, "row": 2, "gear": ["thunder_crossbow", "spread_bow"]},
+        {"id": "elder_stag", "star": 3, "col": 3, "row": 2, "gear": ["holy_grail"]}
+      ]
+    }
+  ]
+}

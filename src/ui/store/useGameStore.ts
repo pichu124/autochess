@@ -119,7 +119,7 @@ import {
 import { EventBus, type GameEvents } from '../../game/EventBus';
 
 export type MobileDrawerTab = 'none' | 'synergy' | 'inventory';
-export type ModeId = 'challenge' | 'hunt' | 'journey';
+export type ModeId = 'challenge' | 'hunt' | 'journey' | 'friends';
 export type HubTab = 'equipment' | 'talents' | 'stages' | 'quests' | 'collection';
 
 export interface ToastMessage {
@@ -699,7 +699,8 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
   startStage: (stageId, tier = get().runState?.tier ?? 0) => {
     const { saveState, runState, startMatch } = get();
     if (stageId === ARENA_STAGE.id) {
-      if (runState?.match) startMatch(runState.match);
+      // Again is for practice: a ranked fight only counts once.
+      if (runState?.match) startMatch({ mine: runState.match.mine, foe: runState.match.foe });
       return;
     }
     if (stageId === TOWER_STAGE.id) {
@@ -1097,7 +1098,7 @@ export function bindGameEvents(): () => void {
       useGameStore.setState({ runEnded: summary, shopOpen: false, draftOptions: null, relicOptions: null, evolving: null });
       const ended = useGameStore.getState();
       if (summary.match) {
-        ended.commitSave(recordMatch(ended.saveState, summary.match.foe, summary.victory, ARMY_CONFIG));
+        if (!summary.match.ladder) ended.commitSave(recordMatch(ended.saveState, summary.match.foe, summary.victory, ARMY_CONFIG));
         return;
       }
       if (summary.hunt) {

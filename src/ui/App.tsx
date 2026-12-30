@@ -27,6 +27,7 @@ import { openDuelLink } from './duelInvite';
 import { bindNativeApp } from './nativeApp';
 import { bindUpdate } from './update';
 import { bindCloud } from './cloud/cloudStore';
+import { bindOnline } from './cloud/bindOnline';
 import { bindStats } from './cloud/stats';
 import { bindGameEvents, useGameStore } from './store/useGameStore';
 
@@ -39,6 +40,7 @@ export function App(): React.ReactElement {
   useEffect(() => {
     const unbindGame = bindGameEvents();
     const unbindCloud = bindCloud();
+    const unbindOnline = bindOnline();
     const unbindStats = bindStats();
     const unbindUpdate = bindUpdate();
     openDuelLink();
@@ -52,6 +54,7 @@ export function App(): React.ReactElement {
       unbindUpdate();
       unbindStats();
       unbindCloud();
+      unbindOnline();
       unbindGame();
     };
   }, []);

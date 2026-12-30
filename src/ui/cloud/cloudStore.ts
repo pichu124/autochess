@@ -30,6 +30,8 @@ export interface CloudState extends CloudPlace {
   found: (CloudSave & { code: string; progress: SaveState }) | null;
   board: (CloudBoard & { id: BoardId }) | null;
   boardFailed: boolean;
+  /** The code of this player, made up when there is none yet. */
+  ownCode: () => string;
   turnOn: () => Promise<void>;
   /** Also wipes what the server holds. */
   turnOff: () => Promise<void>;
@@ -116,6 +118,8 @@ export function createCloudStore(api: CloudApi, storage: StorageLike | null): Us
       found: null,
       board: null,
       boardFailed: false,
+
+      ownCode,
 
       turnOn: async () => {
         ownCode();

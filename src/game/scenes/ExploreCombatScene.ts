@@ -42,6 +42,7 @@ import { outfitOf } from '../../core/outfits';
 import { commanderOf } from '../../core/commanders';
 import { openSteps } from '../../core/paths';
 import { twistSkill, twistsFor } from '../../core/skillTwists';
+import { guardStat } from '../../core/ladder';
 import { huntArchetype, huntFor, huntOf } from '../../core/hunt';
 import { homeOf, villageEffects } from '../../core/village';
 import { placeTactics } from '../../core/tactics';
@@ -178,6 +179,7 @@ import {
   ARENA_STAGE,
   JOURNEY_CONFIG,
   ARMY_CONFIG,
+  LADDER_CONFIG,
   BESTIARY_CONFIG,
   PATH_CONFIG,
   TACTICS_CONFIG,
@@ -930,7 +932,7 @@ export class ExploreCombatScene extends Phaser.Scene {
     this.huntedHp = this.bossZone.enemy.hp;
   }
 
-  private spawnFoes({ foe }: SquadMatch): void {
+  private spawnFoes({ foe, ladder }: SquadMatch): void {
     const roster = rosterOf(decodeArmy(foe, ARMY_LISTS) ?? [], 'foe');
     const synergies = calculateSynergies(roster, UNIT_MAP, SYNERGIES, 0);
     const { x, y, aggroRadius } = this.stage.boss;
@@ -947,7 +949,7 @@ export class ExploreCombatScene extends Phaser.Scene {
       const archetype = foeArchetype(unit, def, stats, STAR_SCALING[`${unit.star}`].skillMult, ARMY_CONFIG);
       const cell = { col: unit.gridCol!, row: unit.gridRow! };
       const at = computeGridSlotPosition(x, y, 'enemy', cell.col, cell.row);
-      const enemy = new Enemy(this, archetype, at.x, at.y, { stat: 1, reward: 0, attackSpeedPct: 0, cooldownPct: 0 }, i * 1.4, false);
+      const enemy = new Enemy(this, archetype, at.x, at.y, { stat: ladder ? guardStat(ladder.points, LADDER_CONFIG) : 1, reward: 0, attackSpeedPct: 0, cooldownPct: 0 }, i * 1.4, false);
       enemy.cell = cell;
       return enemy;
     });

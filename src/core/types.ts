@@ -2417,6 +2417,8 @@ export interface SaveState {
   village: Record<string, number>;
   pet: PetState;
   hunt: HuntProgress;
+  /** The week whose start already paid for the one before. */
+  ladder: { paidWeek: string };
   /** Scenes of the story already told. */
   storySeen: string[];
   /** Codes of the squads of past runs, the newest first. */
@@ -2609,6 +2611,75 @@ export interface ArmyUnit {
 export interface SquadMatch {
   mine: string;
   foe: string;
+  /** Set for a ranked fight: the week it counts for and the points of the other squad. */
+  ladder?: { week: string; points: number };
+}
+
+/** A squad of the ranked table to fight. */
+export interface LadderFoe {
+  id: string;
+  name: string;
+  army: string;
+  points: number;
+}
+
+export interface League {
+  id: string;
+  /** Points it begins with. */
+  from: number;
+  /** Paid once the week is over. */
+  gold: number;
+  color: string;
+}
+
+export interface LadderConfig {
+  triesPerDay: number;
+  /** How many squads there are to choose from. */
+  offered: number;
+  startPoints: number;
+  /** Squads fight without their Commander, so they are stronger the more points they hold. */
+  guard: { from: number; pctPer100: number };
+  leagues: League[];
+  /** Squads of the game, for as long as there are few players. */
+  house: Array<{ id: string; points: number; army: ArmyUnit[] }>;
+}
+
+/** The ranked table of a week, as one player sees it. */
+export interface LadderView extends CloudBoard {
+  /** The player's own place, once they joined. */
+  me: { army: string; wins: number; losses: number; held: number; fallen: number; triesToday: number } | null;
+  foes: LadderFoe[];
+  lastPoints: number | null;
+}
+
+export interface LadderApi {
+  joinLadder(code: string, week: string, name: string, army: string): Promise<void>;
+  ladder(code: string, week: string): Promise<LadderView>;
+  /** Counts as lost until it is won. */
+  startLadder(code: string, week: string, foeId: string): Promise<{ points: number }>;
+  winLadder(code: string, week: string): Promise<{ points: number; gained: number }>;
+}
+
+export type MapSort = 'new' | 'top' | 'mine';
+
+/** A map on the list of all players. */
+export interface SharedMap {
+  map: string;
+  /** Who made it. */
+  name: string;
+  plays: number;
+  wins: number;
+  likes: number;
+  isMine: boolean;
+  isLiked: boolean;
+}
+
+export interface MapApi {
+  /** False when the map is there already. */
+  shareMap(code: string, map: string, name: string): Promise<boolean>;
+  maps(code: string, sort: MapSort, page: number): Promise<{ rows: SharedMap[]; total: number }>;
+  noteMap(code: string, map: string, kind: 'play' | 'win' | 'like' | 'report'): Promise<void>;
+  removeMap(code: string, map: string): Promise<void>;
 }
 
 export interface MatchRecord {

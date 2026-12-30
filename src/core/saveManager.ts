@@ -66,6 +66,7 @@ export function createDefaultSaveState(nowTimestamp: number = Date.now()): SaveS
     village: {},
     pet: { chosen: null, love: {}, pattedOn: '' },
     hunt: sanitizeHunt(null),
+    ladder: { paidWeek: '' },
     storySeen: [],
     armies: [],
     plans: [],
@@ -350,6 +351,7 @@ export function migrateSaveState(raw: unknown, nowTimestamp: number = Date.now()
     village: sanitizeNumberMap(raw['village'], {}),
     pet: sanitizePet(raw['pet']),
     hunt: sanitizeHunt(raw['hunt']),
+    ladder: { paidWeek: isRecord(raw['ladder']) && typeof raw['ladder']['paidWeek'] === 'string' ? raw['ladder']['paidWeek'] : '' },
     storySeen:
       raw['storySeen'] === undefined
         ? knownScenes(Math.floor(toFiniteNonNegative(raw['highestStageCleared'], 0)))

@@ -8,6 +8,7 @@ import updateJson from './update.json';
 import petsJson from './pets.json';
 import parryJson from './parry.json';
 import reactionsJson from './reactions.json';
+import ladderJson from './ladder.json';
 import ordersJson from './orders.json';
 import bossPartsJson from './bossParts.json';
 import voicesJson from './voices.json';
@@ -106,6 +107,7 @@ import type {
   VillageConfig,
   VoiceConfig,
   BossPartsConfig,
+  LadderConfig,
   OrdersConfig,
   BoardId,
   WorkshopConfig,
@@ -159,7 +161,7 @@ export const PATH_CONFIG = pathsJson as PathConfig;
 export const HUNT_CONFIG = huntJson as HuntConfig;
 /** Address and public key of the server; empty while there is none. */
 /** `boards` names those the server knows; `counts` says whether it takes the nameless totals. */
-export const CLOUD_CONFIG = cloudJson as { url: string; key: string; boards: BoardId[]; counts: boolean };
+export const CLOUD_CONFIG = cloudJson as { url: string; key: string; boards: BoardId[]; counts: boolean; ladder: boolean; maps: boolean };
 /** Where the Android app looks for new builds, and the oldest app build this code can run in. */
 export const UPDATE_CONFIG: { url: string; needs: number } = updateJson;
 export const PET_CONFIG = petsJson as PetConfig;
@@ -191,6 +193,7 @@ export const SCENERY_CONFIG = { ...sceneryJson, arena: sceneryJson.tower } as un
 const { sounds: recipes, ...soundMap } = soundsJson;
 export const PARRY_CONFIG: ParryConfig = parryJson;
 export const REACTION_CONFIG = reactionsJson as ReactionConfig;
+export const LADDER_CONFIG = ladderJson as LadderConfig;
 export const ORDERS_CONFIG: OrdersConfig = ordersJson;
 /** What can be broken off a boss, by the id of its archetype. */
 export const BOSS_PARTS_CONFIG = bossPartsJson as BossPartsConfig;
