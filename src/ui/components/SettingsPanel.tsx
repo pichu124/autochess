@@ -11,7 +11,7 @@ type Key = keyof GameSettings;
 const GROUPS: ReadonlyArray<{ id: string; keys: readonly Key[] }> = [
   { id: 'sound', keys: ['sound', 'voices', 'music', 'shake'] },
   { id: 'comfort', keys: ['large', 'clear', 'calm', 'lefty', 'numbers'] },
-  { id: 'device', keys: ['saver', 'sharp'] },
+  { id: 'device', keys: ['saver', 'sharp', 'clips'] },
   { id: 'privacy', keys: ['count'] },
 ];
 

@@ -1,3 +1,4 @@
+import { audioOut } from './audioOut';
 import { STEPS_PER_BAR, barNotes } from '../../core/music';
 import type { DrumSound, MusicNote, MusicTone, MusicTrack } from '../../core/types';
 import { MUSIC_CONFIG } from '../../data';
@@ -180,7 +181,7 @@ export class MusicSystem {
       limiter.ratio.setValueAtTime(6, 0);
       this.stepBack = audio.createGain();
       limiter.connect(this.stepBack);
-      this.stepBack.connect(audio.destination);
+      this.stepBack.connect(audioOut(audio));
       this.master = limiter;
       this.masterOf = audio;
       this.noise = null;

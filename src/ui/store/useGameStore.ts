@@ -234,6 +234,8 @@ interface GameStoreState {
   /** Name of the boss being introduced. */
   bossIntro: string | null;
   recentMerge: MergeEvent | null;
+  /** The best moment of the run on video. */
+  clip: GameEvents['clip:ready'] | null;
   /** Only while the player is the boss. */
   villainStatus: GameEvents['villain:status'] | null;
   skillCooldowns: Record<string, { remainingSec: number; totalSec: number }>;
@@ -410,6 +412,7 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
   weatherOpen: false,
   bossIntro: null,
   recentMerge: null,
+  clip: null,
   villainStatus: null,
   skillCooldowns: {},
   toasts: [],
@@ -1117,6 +1120,12 @@ export function bindGameEvents(): () => void {
     }),
     EventBus.on('skill:buffUpdated', (activeBuffs) => {
       useGameStore.setState({ activeBuffs });
+    }),
+    EventBus.on('clip:ready', (clip) => {
+      useGameStore.setState({ clip });
+    }),
+    EventBus.on('game:resetStage', () => {
+      useGameStore.setState({ clip: null });
     }),
     EventBus.on('villain:status', (villainStatus) => {
       useGameStore.setState({ villainStatus });

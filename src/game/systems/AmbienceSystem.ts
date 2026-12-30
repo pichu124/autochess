@@ -1,3 +1,4 @@
+import { audioOut } from './audioOut';
 import type { PlaceAmbience } from '../../core/types';
 import { AMBIENCE_CONFIG } from '../../data';
 import { makeNoise, playLayer } from './soundLayers';
@@ -99,7 +100,7 @@ export class AmbienceSystem {
     const out = audio.createGain();
     out.gain.setValueAtTime(0, now);
     out.gain.setTargetAtTime(this.level, now, AMBIENCE_CONFIG.fadeSec / 3);
-    out.connect(audio.destination);
+    out.connect(audioOut(audio));
 
     const bed = audio.createGain();
     bed.gain.setValueAtTime(place.bed.gain * CALM_SHARE, now);

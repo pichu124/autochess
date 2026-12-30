@@ -2,6 +2,7 @@ import React from 'react';
 import { huntOf, triesLeft } from '../../core/hunt';
 import { getDayKey } from '../../core/quests';
 import { HUNT_CONFIG, ITEM_RARITIES, ITEM_TEMPLATE_MAP, t } from '../../data';
+import { ClipButton } from './ClipButton';
 import { useGameStore } from '../store/useGameStore';
 import { HuntBar } from './HuntCard';
 
@@ -46,6 +47,7 @@ export function HuntResult(): React.ReactElement | null {
               {t('hunt.again', { count: tries })}
             </button>
           )}
+          <ClipButton />
           <button type="button" id="btn-run-report" onClick={() => setReportOpen(true)} className={`${button} border-[#334155] bg-[#162038] text-slate-100 hover:bg-[#1e2c4d]`}>
             {t('report.open')}
           </button>

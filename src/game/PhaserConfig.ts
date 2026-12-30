@@ -4,6 +4,7 @@ import { GAME_HEIGHT, GAME_WIDTH, chooseRenderScale } from './renderScale';
 import { LIMITABLE } from './framePace';
 import { BootScene } from './scenes/BootScene';
 import { ExploreCombatScene } from './scenes/ExploreCombatScene';
+import { MomentRecorder } from './systems/MomentRecorder';
 import { PerfMeter } from './systems/PerfMeter';
 
 export function createPhaserGame(parent: HTMLElement, sharp: boolean, resume: RunSnapshot | null = null): Phaser.Game {
@@ -36,6 +37,10 @@ export function createPhaserGame(parent: HTMLElement, sharp: boolean, resume: Ru
   // The balance lab (tools/balance) steps the game by hand.
   if (import.meta.env.DEV) Object.assign(window, { __g: game });
   const meter = new PerfMeter(game);
-  game.events.once(Phaser.Core.Events.DESTROY, () => meter.destroy());
+  const moments = new MomentRecorder(game);
+  game.events.once(Phaser.Core.Events.DESTROY, () => {
+    meter.destroy();
+    moments.destroy();
+  });
   return game;
 }

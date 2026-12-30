@@ -1,3 +1,4 @@
+import { audioOut } from './audioOut';
 import { makeRoom, renderSound } from '../../core/synth';
 import { createSeededRng } from '../../core/rng';
 import { MUSIC_CONFIG, SOUND_MAP, SOUNDS, type SoundId, WEATHER_CONFIG } from '../../data';
@@ -207,7 +208,7 @@ export class SoundSystem {
     const master = audio.createGain();
     master.gain.setValueAtTime(SOUND_MAP.gain, 0);
     limiter.connect(master);
-    master.connect(audio.destination);
+    master.connect(audioOut(audio));
     const send = audio.createGain();
     const roomLevel = audio.createGain();
     roomLevel.connect(limiter);

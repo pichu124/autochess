@@ -2107,6 +2107,8 @@ export interface GameSettings {
   saver: boolean;
   /** Adds nameless numbers about won and lost runs to the totals. */
   count: boolean;
+  /** Films fights and keeps the best moment of a run. */
+  clips: boolean;
 }
 
 /** What the game is doing, which decides how often it must be drawn. */
@@ -3033,6 +3035,37 @@ export interface HuntConfig {
 }
 
 /** A fight against the boss of the week with a finished squad. */
+export type MomentKind = 'boss' | 'villain' | 'parry' | 'part' | 'duo' | 'master' | 'reaction' | 'kill';
+
+/** Something worth showing to friends. */
+export interface Moment {
+  kind: MomentKind;
+  name?: string;
+}
+
+export interface MomentsConfig {
+  /** Of the video, in pixels; the height follows the screen. */
+  width: number;
+  fps: number;
+  bitsPerSecond: number;
+  /** A device that draws fewer pictures a second than this stops filming. */
+  minFps: number;
+  /** Nothing seen for this long starts the clip anew. */
+  quietSec: number;
+  clipSec: number;
+  maxSec: number;
+  /** The longest clip of the end of a fight, which begins once the boss has so little health left. */
+  holdSec: number;
+  nearEndPct: number;
+  /** Goes on this long after a moment. */
+  tailSec: number;
+  chainSec: number;
+  chainBonus: number;
+  points: Record<MomentKind, number>;
+  /** Kinds of video, the most widely understood first. */
+  types: string[];
+}
+
 export type VillainMoveKind = 'slam' | Exclude<BossAbility['kind'], 'sweep' | 'chase' | 'refuge'>;
 
 /** A move of a boss the player has in hand. */

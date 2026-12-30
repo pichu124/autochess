@@ -2,6 +2,7 @@ import React from 'react';
 import { ENEMY_MAP, VILLAIN_CONFIG, t } from '../../data';
 import { EventBus } from '../../game/EventBus';
 import { useGameStore } from '../store/useGameStore';
+import { ClipButton } from './ClipButton';
 import { SpriteArt } from './SpriteArt';
 
 /** The moves of the boss the player is, in place of the Commander's skills. */
@@ -58,6 +59,7 @@ export function VillainResult(): React.ReactElement | null {
         <button type="button" id="btn-villain-again" onClick={restartRun} className="min-h-[44px] w-full rounded-xl bg-rose-500 text-sm font-bold text-white hover:bg-rose-400">
           {t('villain.again')}
         </button>
+        <ClipButton />
         <button type="button" id="btn-villain-other" onClick={() => openMode('friends')} className="min-h-[44px] w-full rounded-xl border border-[#4b2435] text-sm font-bold text-slate-100 hover:bg-white/5">
           {t('villain.other')}
         </button>

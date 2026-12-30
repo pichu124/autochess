@@ -1,18 +1,19 @@
 import { Capacitor } from '@capacitor/core';
 
-const FILE_NAME = 'co-tu-dong.png';
+/** Named after what it is, so other apps know how to open it. */
+const fileName = ({ type }: Blob): string => `co-tu-dong.${type.startsWith('video/') ? (type.includes('mp4') ? 'mp4' : 'webm') : 'png'}`;
 
 const toBase64 = (blob: Blob): Promise<string> =>
   new Promise((resolve, reject) => {
     const reader = new FileReader();
-    reader.onload = () => resolve(String(reader.result).split(',')[1] ?? '');
+    reader.onload = () => resolve(String(reader.result).split(';base64,')[1] ?? '');
     reader.onerror = () => reject(reader.error);
     reader.readAsDataURL(blob);
   });
 
-const asFile = (blob: Blob): File => new File([blob], FILE_NAME, { type: blob.type });
+const asFile = (blob: Blob): File => new File([blob], fileName(blob), { type: blob.type.split(';')[0] });
 
-/** Whether this device can hand a picture to another app. */
+/** Whether this device can hand a picture or a video to another app. */
 export function canSend(blob: Blob): boolean {
   return Capacitor.isNativePlatform() || (typeof navigator.canShare === 'function' && navigator.canShare({ files: [asFile(blob)] }));
 }
@@ -22,7 +23,7 @@ export async function sendPicture(blob: Blob, text: string): Promise<boolean> {
   try {
     if (Capacitor.isNativePlatform()) {
       const [{ Share }, { Directory, Filesystem }] = await Promise.all([import('@capacitor/share'), import('@capacitor/filesystem')]);
-      const { uri } = await Filesystem.writeFile({ path: FILE_NAME, data: await toBase64(blob), directory: Directory.Cache });
+      const { uri } = await Filesystem.writeFile({ path: fileName(blob), data: await toBase64(blob), directory: Directory.Cache });
       await Share.share({ text, files: [uri] });
     } else {
       await navigator.share({ files: [asFile(blob)], text });
@@ -34,9 +35,9 @@ export async function sendPicture(blob: Blob, text: string): Promise<boolean> {
   }
 }
 
-export function savePicture(url: string): void {
+export function savePicture(url: string, blob: Blob): void {
   const link = document.createElement('a');
   link.href = url;
-  link.download = FILE_NAME;
+  link.download = fileName(blob);
   link.click();
 }

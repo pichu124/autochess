@@ -5,6 +5,7 @@ import type {
   SquadMatch,
   HuntPlace,
   HuntRun,
+  Moment,
   VillainMoveKind,
   VillainRun,
   JourneyCarry,
@@ -111,6 +112,9 @@ export interface GameEvents {
   'secret:beaten': { stageId: string };
   /** Puts the squad where a plan wants it. */
   'formation:arrange': { code: string };
+  'moment:seen': Moment;
+  /** The best clip of the run so far. */
+  'clip:ready': { blob: Blob; text: string };
   'duo:cast': { duoId: string };
   'reaction:made': { id: string };
   'stage:completed': { stageId: string; tier: number; goldEarned: number; expEarned: number };

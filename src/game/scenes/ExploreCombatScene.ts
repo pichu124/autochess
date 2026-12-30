@@ -3270,6 +3270,7 @@ export class ExploreCombatScene extends Phaser.Scene {
       if (!victory && this.bossZone) {
         say(this.villain.bossId, 'roar', this.bossZone.enemy.x);
         this.bossZone.enemy.playRoar();
+        EventBus.emit('moment:seen', { kind: 'villain', name: this.bossZone.name });
       } else this.cheer();
       this.startFinale({ victory: !victory, stageId: this.stage.id, tier: 0, villain: this.villain, gold: 0, commanderExp: 0, campsCleared: 0, totalCamps: 0 });
       return;

@@ -42,6 +42,7 @@ import { LavaChip } from './LavaChip';
 import { TideChip } from './TideChip';
 import { WeatherChip, WeatherNote } from './WeatherChip';
 import { RelicIcon } from './RelicModal';
+import { ClipButton } from './ClipButton';
 import { ShareModal } from './ShareModal';
 import { SiegePanel } from './SiegePanel';
 import { TowerDoors } from './TowerDoors';
@@ -741,6 +742,7 @@ export function HUD(): React.ReactElement {
             >
               {t('share.open')}
             </button>)}
+            <ClipButton />
             {hasReport && (
               <button
                 type="button"

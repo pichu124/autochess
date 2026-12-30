@@ -22,6 +22,7 @@ import bossPartsJson from './bossParts.json';
 import voicesJson from './voices.json';
 import villageJson from './village.json';
 import huntJson from './hunt.json';
+import momentsJson from './moments.json';
 import villainJson from './villain.json';
 import bestiaryJson from './bestiary.json';
 import comfortJson from './comfort.json';
@@ -134,6 +135,7 @@ import type {
   BurnConfig,
   WeatherConfig,
   HuntConfig,
+  MomentsConfig,
   VillainConfig,
   PathConfig,
   ComfortConfig,
@@ -175,6 +177,7 @@ export const RIG_CONFIG = rigsJson as unknown as RigConfig;
 export const GEAR_CONFIG = gearJson as unknown as GearConfig;
 export const PATH_CONFIG = pathsJson as PathConfig;
 export const HUNT_CONFIG = huntJson as HuntConfig;
+export const MOMENTS_CONFIG = momentsJson as MomentsConfig;
 export const VILLAIN_CONFIG = villainJson as VillainConfig;
 /** Address and public key of the server; empty while there is none. */
 /** `boards` names those the server knows; `counts` says whether it takes the nameless totals. */

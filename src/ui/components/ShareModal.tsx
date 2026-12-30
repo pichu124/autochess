@@ -63,7 +63,7 @@ export function ShareModal({ onClose }: { onClose: () => void }): React.ReactEle
               <button
                 type="button"
                 id="btn-share-save"
-                onClick={() => savePicture(picture.url)}
+                onClick={() => savePicture(picture.url, picture.blob)}
                 className={`${BUTTON} border border-[#334155] bg-[#162038] text-slate-100 hover:bg-[#1e2c4d]`}
               >
                 {t('share.save')}

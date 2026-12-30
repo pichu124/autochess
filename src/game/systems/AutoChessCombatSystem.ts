@@ -259,6 +259,7 @@ export class AutoChessCombatSystem {
     foe.applyStun(answer.stunSec);
     this.vfx.parry({ x, y }, foe, foe.archetype.radius);
     this.vfx.callout(foe.x, foe.y - foe.archetype.radius - 26, t('parry.done'), '#fde68a');
+    EventBus.emit('moment:seen', { kind: 'parry' });
     sfx('parry', foe.x);
     this.callbacks.onHeavyBlow('mighty');
     EventBus.emit('fx:shake', { strength: 'medium' });
@@ -881,6 +882,7 @@ export class AutoChessCombatSystem {
     boss.drawParts();
     boss.applyStun(BOSS_PARTS_CONFIG.stunSec);
     boss.goldReward += Math.round((boss.archetype.goldReward * BOSS_PARTS_CONFIG.goldPct) / 100);
+    EventBus.emit('moment:seen', { kind: 'part', name: t(boss.archetype.nameKey) });
     boss.callOut(t('part.broken', { name: t(`part.${boss.archetype.id}.${part.id}`).toUpperCase() }), '#fde047');
     this.vfx.crossCut(x, y, 0xfacc15);
     this.vfx.ring(x, y, 90, 0xfde047, 420);
@@ -1108,7 +1110,10 @@ export class AutoChessCombatSystem {
     const look = VFX_CONFIG.ultimates[from.id];
     if (from !== unit.definition) this.vfx.mirror(unit.x, unit.y, VFX_CONFIG.ultimates[unit.definition.id]!);
     const cast = { caster: unit, target: { x: primaryTarget.x, y: primaryTarget.y }, power: basePower, look };
-    if (mastery) this.masters.prepare(mastery, cast);
+    if (mastery) {
+      this.masters.prepare(mastery, cast);
+      EventBus.emit('moment:seen', { kind: 'master', name: t(unit.definition.nameKey) });
+    }
     this.landUltimate(unit, primaryTarget, commander, ult, basePower, look, mastery);
     if (mastery) this.masters.follow(mastery, cast);
     if (REACTION_CONFIG.thornUnits.includes(from.id)) {
