@@ -1729,6 +1729,7 @@ export interface RunState {
   /** Two squads against each other, as codes. */
   match?: SquadMatch;
   hunt?: HuntRun;
+  coop?: CoopRun;
   villain?: VillainRun;
   journey?: JourneyPlace;
   /** A short run on a small map. */
@@ -3252,6 +3253,32 @@ export interface VillainRun {
 export interface HuntRun extends HuntPlace {
   bossId: string;
   army: ArmyUnit[];
+}
+
+/** Two phones against one boss. */
+export interface CoopRun {
+  /** The boss walks as it does on the phone of the host. */
+  side: 'host' | 'guest';
+  bossId: string;
+  hp: number;
+  /** Stages the host has cleared, which make the boss hit harder. */
+  stages: number;
+  army: ArmyUnit[];
+  mate: { commander: string; army: ArmyUnit[] };
+}
+
+export interface CoopConfig {
+  unlockStage: number;
+  unitsEach: number;
+  fightSec: number;
+  pulseMs: number;
+  helloMs: number;
+  goneAfterMs: number;
+  /** How far each side starts from the middle. */
+  apart: number;
+  hpPerStar: Record<StarLevel, number>;
+  hpBase: number;
+  bosses: string[];
 }
 
 export interface TacticsConfig {

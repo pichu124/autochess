@@ -1,0 +1,12 @@
+{
+  "unlockStage": 2,
+  "unitsEach": 4,
+  "fightSec": 90,
+  "pulseMs": 250,
+  "helloMs": 1500,
+  "goneAfterMs": 5000,
+  "apart": 55,
+  "hpPerStar": { "1": 3000, "2": 6500, "3": 14000 },
+  "hpBase": 12000,
+  "bosses": ["boss_mist_treant", "boss_ruin_warden", "boss_mushroom_king", "boss_crystal_dragon", "boss_frost_giant", "boss_storm_lord"]
+}

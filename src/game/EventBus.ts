@@ -1,4 +1,5 @@
-import type { PickOffer, RouteStop,
+import type { CoopMate, CoopPulse } from '../core/coop';
+import type { CoopRun, PickOffer, RouteStop,
   BeatVerdict,
   LuckState,
   Duel,
@@ -79,6 +80,8 @@ export interface GameEvents {
   'evolution:selected': { unitId: string; wayId: string };
   'villain:castRequested': { kind: VillainMoveKind };
   /** What the player needs to see while being the boss. */
+  'coop:pulse': CoopPulse;
+  'coop:heard': { mate: CoopMate };
   'villain:status': { moves: Array<{ kind: VillainMoveKind; leftSec: number; totalSec: number }>; squadAlive: number; squadTotal: number; commanderPct: number };
   'skill:castRequested': { skillId: string };
   'skill:cooldownUpdated': { skillId: string; remainingSec: number; totalSec: number };
@@ -137,7 +140,7 @@ export interface GameEvents {
   'world:chestOpened': { chestId: string; gold: number; exp: number; item?: ItemInstance };
   'world:shrineUsed': { shrineId: string; healAmount: number };
   'world:toast': { text: string; tone: 'info' | 'loot' | 'heal' | 'warning' };
-  'game:resetStage': { stageId: string; tier: number; challenge?: DailyChallenge; match?: SquadMatch; journey?: JourneyPlace; hunt?: HuntRun; villain?: VillainRun; quick?: boolean; workshop?: string; route?: RouteStop[] };
+  'game:resetStage': { stageId: string; tier: number; challenge?: DailyChallenge; match?: SquadMatch; journey?: JourneyPlace; hunt?: HuntRun; coop?: CoopRun; villain?: VillainRun; quick?: boolean; workshop?: string; route?: RouteStop[] };
   'combat:status': {
     active: boolean;
     campId: string | null;
@@ -170,6 +173,7 @@ export interface GameEvents {
     challenge?: { dayKey: string; score: number; isRecord?: boolean; duel?: Duel };
     match?: SquadMatch;
     /** The game adds what the damage earned. */
+    coop?: { damage: number };
     hunt?: HuntPlace & { damage: number; marks?: number; items?: ItemInstance[] };
     villain?: VillainRun & { gems?: number };
     /** `carry` is what goes on to the next place; null after a defeat. */

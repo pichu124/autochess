@@ -1,8 +1,10 @@
+import { homeOf } from '../../core/village';
 import type Phaser from 'phaser';
 import { foesOf } from '../../core/pictures';
 import { dye } from '../../core/outfits';
 import type { BoneName, ClothColor, OutfitDefinition, StageDefinition, StarLevel } from '../../core/types';
-import { ANSWER_CONFIG, SCENERY_CONFIG, SEASON_CONFIG, TERRAIN_CONFIG, VFX_CONFIG } from '../../data';
+import { ANSWER_CONFIG, SCENERY_CONFIG,
+  VILLAGE_CONFIG, SEASON_CONFIG, TERRAIN_CONFIG, VFX_CONFIG } from '../../data';
 import { artDataUrl, rigLayers, rigSheetSvg, rigSheetUrl } from '../art';
 import { BAKED_RIGS, bakedSheetUrl, bakedUrl } from '../art/baked';
 import { ASSET_MANIFEST, type AssetManifestEntry } from './assetManifest';
@@ -125,9 +127,10 @@ function stageArt(stage: StageDefinition): string[] {
   return [...groundsOf(stage.id), ...foesOf(stage, ANSWER_CONFIG).map((id) => rigTextureKey(`enemy_${id}`, 1))];
 }
 
-/** Null when a stage can be shown at once, otherwise when it can. */
-export function stageArtReady(scene: Phaser.Scene, stage: StageDefinition): Promise<unknown> | null {
-  const missing = stageArt(stage).flatMap((key) => wantArt(scene, key) ?? []);
+/** Null when a stage can be shown at once, otherwise when it can. A boss met alone brings the look of its home. */
+export function stageArtReady(scene: Phaser.Scene, stage: StageDefinition, bossId?: string): Promise<unknown> | null {
+  const guest = bossId ? [...groundsOf(homeOf(bossId, VILLAGE_CONFIG)), rigTextureKey(`enemy_${bossId}`, 1)] : [];
+  const missing = [...stageArt(stage), ...guest].flatMap((key) => wantArt(scene, key) ?? []);
   return missing.length > 0 ? Promise.all(missing) : null;
 }
 

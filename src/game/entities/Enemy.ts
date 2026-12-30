@@ -434,6 +434,13 @@ export class Enemy {
     this.rig.strike();
   }
 
+  /** Wounds from elsewhere, without a blow. */
+  setHp(hp: number): void {
+    if (hp === this.hp) return;
+    this.hp = hp;
+    this.updateHpBar();
+  }
+
   mend(amount: number): void {
     if (!this.alive) return;
     const healed = Math.min(this.maxHp - this.hp, Math.round(amount));

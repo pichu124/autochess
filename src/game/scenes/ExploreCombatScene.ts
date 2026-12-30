@@ -43,6 +43,7 @@ import { openSteps } from '../../core/paths';
 import { twistSkill, twistsFor } from '../../core/skillTwists';
 import { guardStat } from '../../core/ladder';
 import { placeCurrents } from '../../core/nature';
+import { CoopSystem } from '../systems/CoopSystem';
 import { offeredEvents } from '../../core/worldEvents';
 import { rollPick, savingsOf, streakAfter, streakGold, tradeUnit } from '../../core/economy';
 import { answerTo, campsToAnswer, habitsOf, heatAfter, heatStat, withAnswer } from '../../core/answers';
@@ -102,6 +103,7 @@ import { decodeMap, mapSeed, mapStage } from '../../core/workshop';
 import { buildTowerFloor, prizeGold, rollDoor, slotsAfterFloor, towerFloorReward } from '../../core/tower';
 import type {
   RouteStop,
+  CoopRun,
   EquipmentSlot,
   MergeEvent,
   MutationDefinition,
@@ -218,6 +220,7 @@ import {
   ANSWER_CONFIG,
   ECONOMY_CONFIG,
   ROUTE_CONFIG,
+  COOP_CONFIG,
   HUNT_CONFIG,
   NATURE_CONFIG,
   VILLAIN_CONFIG,
@@ -346,6 +349,7 @@ interface SceneInitData {
   match?: SquadMatch;
   journey?: JourneyPlace;
   hunt?: HuntRun;
+  coop?: CoopRun;
   villain?: VillainRun;
   quick?: boolean;
   workshop?: string;
@@ -440,6 +444,8 @@ export class ExploreCombatScene extends Phaser.Scene {
   /** Set while two squads fight each other. */
   private match: SquadMatch | null = null;
   private hunt: HuntRun | null = null;
+  private coop: CoopRun | null = null;
+  private coopView: CoopSystem | null = null;
   /** The player is the boss. */
   private villain: VillainRun | null = null;
   private villainMoves: Array<VillainMove & { leftSec: number }> = [];
@@ -567,6 +573,7 @@ export class ExploreCombatScene extends Phaser.Scene {
     this.route = data.route ?? null;
     this.match = data.match ?? null;
     this.hunt = data.hunt ?? null;
+    this.coop = data.coop ?? null;
     this.villain = data.villain ?? null;
     const played = this.resume?.runState.challenge;
     this.challenge = played
@@ -575,7 +582,7 @@ export class ExploreCombatScene extends Phaser.Scene {
         : challengeFor(played.dayKey, CHALLENGE_CONFIG)
       : (data.challenge ?? null);
     this.journey = (this.resume ? this.resume.runState.journey : data.journey) ?? null;
-    const isPlainStart = requestedId === 'stage_1' && ![data.challenge, data.match, data.journey, data.hunt, data.villain, data.quick, data.workshop].some(Boolean);
+    const isPlainStart = requestedId === 'stage_1' && ![data.challenge, data.match, data.journey, data.hunt, data.coop, data.villain, data.quick, data.workshop].some(Boolean);
     this.first = this.resume ? this.resume.runState.first === true : isPlainStart && isNewcomer(this.saveState);
     this.quick = this.first || (this.resume ? this.resume.runState.quick : data.quick) === true;
     const code = (this.resume ? this.resume.runState.workshop : data.workshop) ?? null;
@@ -624,6 +631,7 @@ export class ExploreCombatScene extends Phaser.Scene {
   create(): void {
     this.camps = [];
     this.bossZone = null;
+    this.coopView = null;
     this.secretZone = null;
     this.stillSec = 0;
     this.siege = null;
@@ -677,7 +685,7 @@ export class ExploreCombatScene extends Phaser.Scene {
 
     this.applyZoom();
     this.scale.on(Phaser.Scale.Events.RESIZE, this.applyZoom, this);
-    const look = SCENERY_CONFIG[(this.hunt ?? this.villain) ? homeOf((this.hunt ?? this.villain)!.bossId, VILLAGE_CONFIG) : this.stage.id];
+    const look = SCENERY_CONFIG[(this.hunt ?? this.coop ?? this.villain) ? homeOf((this.hunt ?? this.coop ?? this.villain)!.bossId, VILLAGE_CONFIG) : this.stage.id];
     this.sky = this.stage.islands && look?.sky ? new SkySystem(this, this.stage, look.sky, this.resume?.runState.closedIslands ?? []) : null;
     this.gust = 0;
     this.tide = this.stage.tide ? new TideSystem(this, this.stage.tide) : null;
@@ -777,7 +785,7 @@ export class ExploreCombatScene extends Phaser.Scene {
 
     // Entities
     const clothes = dressCharacter(this, this.leader.textureKey, this.leader.cloth, outfitOf(this.saveState, this.leader.id, OUTFITS));
-    this.commander = new Commander(this, this.stage.spawnPoint.x, this.stage.spawnPoint.y, this.computeCommanderStats(), clothes);
+    this.commander = new Commander(this, this.stage.spawnPoint.x + (this.coop ? COOP_CONFIG.apart * (this.coop.side === 'host' ? -1 : 1) : 0), this.stage.spawnPoint.y, this.computeCommanderStats(), clothes);
     this.signs = new DiegeticSystem({
       scene: this,
       commander: this.commander,
@@ -807,6 +815,7 @@ export class ExploreCombatScene extends Phaser.Scene {
     this.spawnWorldEvents();
     if (this.match) this.spawnFoes(this.match);
     else if (this.hunt) this.spawnHunted(this.hunt);
+    else if (this.coop) this.spawnShared(this.coop);
     else if (this.villain) this.spawnVillain(this.villain);
     else if (!this.runState.tower && !this.siege) this.spawnBossZone(this.stage.boss.archetypeId);
 
@@ -843,10 +852,10 @@ export class ExploreCombatScene extends Phaser.Scene {
 
     // EventBus bindings
     this.unsubscribers.push(
-      EventBus.on('game:resetStage', ({ stageId, tier, challenge, match, journey, hunt, villain, quick, workshop, route }) => {
-        const restart = () => this.scene.restart({ stageId, tier, challenge, match, journey, hunt, villain, quick, workshop, route });
+      EventBus.on('game:resetStage', ({ stageId, tier, challenge, match, journey, hunt, coop, villain, quick, workshop, route }) => {
+        const restart = () => this.scene.restart({ stageId, tier, challenge, match, journey, hunt, coop, villain, quick, workshop, route });
         const stage = STAGE_MAP[stageId];
-        const coming = stage ? stageArtReady(this, stage) : null;
+        const coming = stage ? stageArtReady(this, stage, (hunt ?? coop ?? villain)?.bossId) : null;
         const turn = (this.resets += 1);
         if (!coming) return void restart();
         // Its pictures are still on their way; only the last wish counts.
@@ -960,7 +969,7 @@ export class ExploreCombatScene extends Phaser.Scene {
     const isTower = this.stage.id === TOWER_STAGE.id;
     const leader = commanderOf(this.saveState.commanderId, COMMANDERS);
     // Ranked runs start the same for everyone.
-    const feast = this.isFair || isTower || this.first || this.hunt || this.villain || this.journey ? undefined : takeFeast(this.saveState, MARKET_CONFIG)?.feast;
+    const feast = this.isFair || isTower || this.first || this.hunt || this.coop || this.villain || this.journey ? undefined : takeFeast(this.saveState, MARKET_CONFIG)?.feast;
     this.feastEaten = feast?.id ?? null;
     const luckyEvents = Phaser.Utils.Array.Shuffle(offeredEvents(WORLD_EVENTS));
     this.runState = {
@@ -1025,15 +1034,15 @@ export class ExploreCombatScene extends Phaser.Scene {
   /** A match is fought with a finished squad and nothing to buy. */
   private matchState(): Partial<RunState> {
     const code = this.match?.mine ?? this.villain?.army;
-    const army = code ? decodeArmy(code, ARMY_LISTS) : this.hunt?.army;
+    const army = code ? decodeArmy(code, ARMY_LISTS) : (this.hunt ?? this.coop)?.army;
     if (!army) return {};
     const roster = rosterOf(army, 'mine');
-    return { ...(this.match && { match: this.match }), ...(this.hunt && { hunt: this.hunt }), ...(this.villain && { villain: this.villain }), roster, maxSquadSlots: roster.length, gold: 0 };
+    return { ...(this.match && { match: this.match }), ...(this.hunt && { hunt: this.hunt }), ...(this.coop && { coop: this.coop }), ...(this.villain && { villain: this.villain }), roster, maxSquadSlots: roster.length, gold: 0 };
   }
 
   /** One fight with a finished squad: no shop, no way to explore, nothing to go back to. */
   private get isDuelGround(): boolean {
-    return this.match !== null || this.hunt !== null || this.villain !== null;
+    return this.match !== null || this.hunt !== null || this.coop !== null || this.villain !== null;
   }
 
   /** The boss of the week, with the wounds of the fights before. */
@@ -1046,6 +1055,24 @@ export class ExploreCombatScene extends Phaser.Scene {
     this.bossZone = this.createBossZone(id, archetype, { x, y, aggroRadius }, 0xa855f7);
     this.bossZone.enemy.hp = Math.max(1, maxHp - dealt);
     this.huntedHp = this.bossZone.enemy.hp;
+  }
+
+  /** The boss two players fight at once, as strong for both as the host asks for. */
+  private spawnShared(run: CoopRun): void {
+    const { bossId, hp, stages } = run;
+    const moves = HUNT_CONFIG.bosses.find(({ id }) => id === bossId) ?? { id: bossId, moves: [] };
+    const { id, x, y, aggroRadius } = this.stage.boss;
+    this.bossZone = this.createBossZone(id, huntArchetype(ENEMY_MAP[bossId]!, moves, stages, 0, HUNT_CONFIG, hp), { x, y, aggroRadius }, 0x38bdf8);
+    this.coopView = new CoopSystem(this, run, {
+      commander: this.commander,
+      squad: () => this.squad,
+      boss: () => this.bossZone?.enemy ?? null,
+      isFighting: () => this.combat.isActive,
+      finishBoss: () => {
+        const boss = this.bossZone!.enemy;
+        if (boss.takeDamage(boss.hp)) this.handleEnemyKilled(boss);
+      },
+    });
   }
 
   /** The boss the player is, as strong as the squad that comes for it asks for. */
@@ -2559,7 +2586,7 @@ export class ExploreCombatScene extends Phaser.Scene {
     if (interval === 0) this.easeSlowDevice(this.game.loop.rawDelta);
 
     if (!this.finale) {
-      const isFast = this.saveState.settings.fast && this.combat.isActive && !this.bossIntro;
+      const isFast = this.saveState.settings.fast && !this.coop && this.combat.isActive && !this.bossIntro;
       const stop = this.saveState.settings.shake ? this.hitStop.scale(performance.now()) : 1;
       this.setTimeScale((isFast ? FEEL_CONFIG.fightSpeed : 1) * stop * this.orders.scale);
     }
@@ -2592,6 +2619,7 @@ export class ExploreCombatScene extends Phaser.Scene {
     // Commander stays manually controllable even during combat (dodge AoE, scoop loot, cast skills)
     const inputDir = this.commanderStick();
     if (this.villain) this.updateVillain(dtSec);
+    this.coopView?.update(dtSec);
     const onIce = this.terrain.at(this.commander) === 'ice' || this.ground?.isIce(this.commander) === true;
     this.commander.update(dtSec, inputDir, this.stage.mapWidth, this.stage.mapHeight, onIce);
     this.trample(dtSec);
@@ -3069,6 +3097,7 @@ export class ExploreCombatScene extends Phaser.Scene {
       squad: this.squad,
       enemies: [zone.enemy],
       ...(this.hunt && { limitSec: HUNT_CONFIG.fightSec }),
+      ...(this.coop && { limitSec: COOP_CONFIG.fightSec }),
       ...(this.villain && { limitSec: VILLAIN_CONFIG.fightSec }),
       ...(this.siege && zone === this.bossZone && { siege: { gate: this.siege.gate, groupGapSec: 0, groups: [] } }),
     });
@@ -3461,6 +3490,13 @@ export class ExploreCombatScene extends Phaser.Scene {
 
   private handleCombatEnded(campId: string, victory: boolean, isBoss: boolean): void {
     this.terrain.clearPools();
+    if (this.coopView) {
+      this.coopView.shareWounds();
+      this.coopView.tell(true);
+      if (this.commander.alive) this.cheer();
+      this.startFinale({ victory, stageId: this.stage.id, tier: 0, coop: { damage: this.coopView.dealt }, gold: 0, commanderExp: 0, campsCleared: 0, totalCamps: 0 });
+      return;
+    }
     if (this.hunt) {
       const { weekKey, dayKey } = this.hunt;
       const damage = this.huntedHp - (victory ? 0 : this.bossZone!.enemy.hp);
@@ -4244,6 +4280,7 @@ export class ExploreCombatScene extends Phaser.Scene {
     for (const unsub of this.unsubscribers) {
       unsub();
     }
+    this.coopView?.destroy();
     this.unsubscribers = [];
 
     this.vortexRing?.destroy();

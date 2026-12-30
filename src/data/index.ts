@@ -6,6 +6,7 @@ import challengeJson from './challenge.json';
 import pathsJson from './paths.json';
 import tacticsJson from './tactics.json';
 import cloudJson from './cloud.json';
+import coopJson from './coop.json';
 import routeJson from './route.json';
 import economyJson from './economy.json';
 import picturesJson from './pictures.json';
@@ -74,7 +75,7 @@ import storyJson from './story.json';
 import towerJson from './tower.json';
 import vfxJson from './vfx.json';
 import { encodeArmy } from '../core/army';
-import type { EconomyConfig, RouteConfig, PictureConfig,
+import type { CoopConfig, EconomyConfig, RouteConfig, PictureConfig,
   AdviceConfig,
   ArmyConfig,
   JourneyConfig,
@@ -196,8 +197,9 @@ export const ANSWER_CONFIG = answersJson as AnswerConfig;
 export const VILLAIN_CONFIG = villainJson as VillainConfig;
 /** Address and public key of the server; empty while there is none. */
 /** `boards` names those the server knows; `counts` says whether it takes the nameless totals. */
-export const CLOUD_CONFIG = cloudJson as { url: string; key: string; boards: BoardId[]; counts: boolean; ladder: boolean; maps: boolean; packs: boolean };
+export const CLOUD_CONFIG = cloudJson as { url: string; key: string; boards: BoardId[]; counts: boolean; ladder: boolean; maps: boolean; packs: boolean; coop: boolean };
 /** Where the Android app looks for new builds, and the oldest app build this code can run in. */
+export const COOP_CONFIG: CoopConfig = coopJson;
 export const ROUTE_CONFIG: RouteConfig = routeJson;
 export const ECONOMY_CONFIG: EconomyConfig = economyJson;
 export const PICTURE_CONFIG: PictureConfig = picturesJson;

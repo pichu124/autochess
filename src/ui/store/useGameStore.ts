@@ -61,6 +61,7 @@ import type {
   DraftOption,
   PickOffer,
   RouteMap,
+  CoopRun,
   GameSettings,
   IdleRewardPreview,
   ItemInstance,
@@ -327,6 +328,7 @@ interface GameStoreState {
   /** Fights the boss of the week with one of the player's last squads. */
   startHunt: (army?: ArmyUnit[]) => void;
   startVillain: (run: VillainRun) => void;
+  startCoop: (run: CoopRun) => void;
   /** Shows the squad of a friend. */
   offerArmy: (code: string) => void;
   armyOffer: string | null;
@@ -761,6 +763,7 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
     else if (runState?.quick) get().startQuick();
     else if (runState?.workshop) get().startMap(runState.workshop);
     else if (runState?.villain) get().startVillain(runState.villain);
+    else if (runState?.coop) get().openMode('friends');
     else if (runState?.hunt) get().startHunt(runState.hunt.army);
     else startStage(runState?.stageId ?? 'stage_1');
   },
@@ -895,6 +898,11 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
     if (!beatenBosses(get().saveState, STAGES).includes(villain.bossId)) return;
     set({ hubTab: null, selectedItemId: null, runEnded: null, resumeOffer: null, villainStatus: null });
     EventBus.emit('game:resetStage', { stageId: VILLAIN_STAGE.id, tier: 0, villain });
+  },
+
+  startCoop: (coop) => {
+    set({ hubTab: null, selectedItemId: null, runEnded: null, resumeOffer: null });
+    EventBus.emit('game:resetStage', { stageId: HUNT_STAGE.id, tier: 0, coop });
   },
 
   startHunt: (army = huntArmies(get().saveState.armies, HUNT_CONFIG, ARMY_LISTS)[0]!) => {
@@ -1262,6 +1270,7 @@ export function bindGameEvents(): () => void {
         if (!summary.match.ladder) ended.commitSave(recordMatch(ended.saveState, summary.match.foe, summary.victory, ARMY_CONFIG));
         return;
       }
+      if (summary.coop) return;
       if (summary.villain) {
         const { gems, saveState } = recordVillain(ended.saveState, summary.villain.bossId, summary.victory, VILLAIN_CONFIG);
         ended.commitSave(saveState);

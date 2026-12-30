@@ -11,6 +11,7 @@ import { getHighestSelectableTier, getTierModifiers } from '../../core/tiers';
 import { resolveModifiers, resolveStacks } from '../../core/resolve';
 import { CHALLENGE_CONFIG, CLOUD_CONFIG, FEATURES, HUNT_CONFIG, ENEMY_MAP, MODE_GROUPS, PROGRESSION_CONFIG, STAGE_MAP, STAGES, TIER_CONFIG, TOWER_CONFIG, TOWER_STAGE, t } from '../../data';
 import { ArmyCard } from './ArmyCard';
+import { CoopCard } from './CoopCard';
 import { HuntCard } from './HuntCard';
 import { PackCard } from './PackCard';
 import { VillainCard } from './VillainCard';
@@ -243,6 +244,7 @@ export function StageTab(): React.ReactElement {
       )}
       {group === 'friends' && (
         <>
+          <CoopCard />
           {CLOUD_CONFIG.packs && saveState.highestStageCleared >= HUNT_CONFIG.unlockStage && <PackCard />}
           {CLOUD_CONFIG.ladder && <LadderCard />}
           <VillainCard />
