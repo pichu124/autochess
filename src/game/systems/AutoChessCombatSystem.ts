@@ -42,6 +42,7 @@ import type {
   UltimateLook,
   UltimateMastery,
   UnitDefinition,
+  UnitEffectiveStats,
   VillainMove,
   UnitUltimateConfig,
   EnemyArchetype,
@@ -1463,6 +1464,13 @@ export class AutoChessCombatSystem {
     if (!this.commander || !base) return;
     const risen = pickRisen(fallen, count + this.callbacks.getEffects().extraSummons).map((enemy) => risenFrom(base, enemy));
     this.placeEach(risen, COMMANDER_ROW, this.helperRow, { ...COMMANDER_BASE_STATS, powerPct: power - 100 });
+  }
+
+  /** The foe that changed sides fights along, and is there again in the next fight even if it falls. */
+  joinTamed({ definition, stats }: { definition: UnitDefinition; stats: UnitEffectiveStats }, size: number): void {
+    const { x, y } = this.helperRow;
+    const instance = { instanceId: `helper_${this.nextHelperId++}`, definitionId: definition.id, star: 1 as const, deployed: true };
+    this.helpers.push({ unit: new AutoUnit(this.scene, instance, definition, stats, x, y, 0, 0, size), ownerId: COMMANDER_ROW });
   }
 
   /** Helpers of the Commander stand with the squad, not with the Commander, who may be far behind. */

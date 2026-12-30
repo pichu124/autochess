@@ -1734,6 +1734,9 @@ export interface RunState {
   heat?: number;
   /** How much less each hero hurts foes who know them, and how much more they hurt back, in percent. */
   wary?: Record<string, number>;
+  /** The foe that changed sides, and how many camps in a row nobody did. */
+  tamed?: string;
+  tameMisses?: number;
   /** The answers so far, the latest at the end. */
   given?: HabitId[];
   secret?: SecretProgress;
@@ -3325,6 +3328,22 @@ export interface CoopRun {
   stages: number;
   army: ArmyUnit[];
   mate: { commander: string; army: ArmyUnit[] };
+}
+
+export type TameSkillId = 'shield' | 'healer' | 'jailer' | 'leaper' | 'plague' | 'melee' | 'ranged' | 'tank';
+
+export interface TameConfig {
+  chancePct: number;
+  /** Somebody stays for sure after this many camps where nobody did. */
+  sureAfter: number;
+  holdSec: number;
+  reach: number;
+  size: number;
+  statPct: number;
+  perCampPct: number;
+  mana: number;
+  startingMana: number;
+  skills: Record<TameSkillId, Pick<UnitUltimateConfig, 'effect' | 'powerMultiplier' | 'radius' | 'durationSec' | 'count'>>;
 }
 
 export interface Nemesis {

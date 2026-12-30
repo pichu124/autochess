@@ -14,6 +14,7 @@ import {
 } from '../../core/progression';
 import { arrangeFormation, placeUnit } from '../../core/formation';
 import { resolveModifiers, resolveStacks } from '../../core/resolve';
+import { meetTame, tamedUnit } from '../../core/tame';
 import { isNemesisFoe, nemesisCamp, nemesisGems, nemesisStat } from '../../core/nemesis';
 import { rollMutation } from '../../core/mutation';
 import { createSeededRng } from '../../core/rng';
@@ -68,6 +69,7 @@ import { ancientEffects, rollLoot } from '../../core/loot';
 import { interestOf } from '../../core/ruleBreakers';
 import { islandAt, secretIsland } from '../../core/islands';
 import { elementMult, pctMult, rollWeather } from '../../core/weather';
+import { TameSystem } from '../systems/TameSystem';
 import { PetSystem } from '../systems/PetSystem';
 import { petTalent } from '../../core/pets';
 import { LavaSystem } from '../systems/LavaSystem';
@@ -224,6 +226,7 @@ import {
   ROUTE_CONFIG,
   COOP_CONFIG,
   NEMESIS_CONFIG,
+  TAME_CONFIG,
   nemesisName,
   TALE_CONFIG,
   HUNT_CONFIG,
@@ -541,6 +544,7 @@ export class ExploreCombatScene extends Phaser.Scene {
   private sceneReady = false;
   private pendingDraftLevels = 0;
   private nextUnitSeq = 1;
+  private tamer: TameSystem | null = null;
   private readonly nextItemId = createUniqueIdGenerator('item');
   private telemetryTimer = 0;
   private cooldownEmitTimer = 0;
@@ -817,6 +821,10 @@ export class ExploreCombatScene extends Phaser.Scene {
           light: (x, y) => this.fog.lightArea(x, y, PET_CONFIG.digRadius * 0.6),
         })
       : null;
+    this.tamer = this.canAnswer
+      ? new TameSystem(this, () => this.commander, (id) => this.tame(id))
+      : null;
+    if (this.runState.tamed) this.tamer?.follow(this.runState.tamed);
     this.commander.guard = (damage) => this.pet?.guard(damage) ?? damage;
     if (carry) this.commander.setHpPct(carry.hpPct);
     this.syncSquadVisuals();
@@ -2674,6 +2682,7 @@ export class ExploreCombatScene extends Phaser.Scene {
     this.updateTide(dtSec);
     this.updateLava(dtSec);
     this.pet?.update(dtSec, this.combat.isActive);
+    this.tamer?.update(dtSec, this.combat.isActive);
 
     // Tick skill cooldowns & active buffs
     this.updateSkillsAndBuffs(dtSec);
@@ -3000,6 +3009,7 @@ export class ExploreCombatScene extends Phaser.Scene {
       enemies: camp.enemies,
       siege,
     });
+    this.bringTamed();
   }
 
   private applyZoom(): void {
@@ -3149,6 +3159,7 @@ export class ExploreCombatScene extends Phaser.Scene {
       ...(this.villain && { limitSec: VILLAIN_CONFIG.fightSec }),
       ...(this.siege && zone === this.bossZone && { siege: { gate: this.siege.gate, groupGapSec: 0, groups: [] } }),
     });
+    this.bringTamed();
   }
 
   private rollItem(min?: Rarity, slot?: EquipmentSlot): ItemInstance {
@@ -3715,6 +3726,7 @@ export class ExploreCombatScene extends Phaser.Scene {
       this.noteSecret('flawlessCamps', nobodyFell ? (this.runState.secret?.count ?? 0) + 1 : 0);
       if (def.risky) this.noteSecret('riskyCamps', (this.runState.secret?.count ?? 0) + 1);
       this.passStops(def);
+      if (camp) this.offerTame(camp);
       this.bringFollowUps();
       this.siege?.waveWon();
       if (this.siege) this.tactics?.restock();
@@ -3722,6 +3734,31 @@ export class ExploreCombatScene extends Phaser.Scene {
       if (!this.siege) EventBus.emit('world:toast', { text: t('combat.victoryCamp'), tone: 'heal' });
       this.emitRunState();
     }
+  }
+
+  /** Now and then somebody from the camp would rather change sides. */
+  private offerTame({ def, enemies }: CampRuntime): void {
+    if (!this.tamer) return;
+    const { archetypeId, misses } = meetTame(enemies.flatMap(({ archetype }) => ENEMY_MAP[archetype.id] ?? []), this.runState.tamed, this.runState.tameMisses ?? 0, Math.random, TAME_CONFIG);
+    this.runState = { ...this.runState, tameMisses: misses };
+    if (!archetypeId) return;
+    this.tamer.offer(archetypeId, def.x, def.y);
+    EventBus.emit('world:toast', { text: t('tame.stays', { name: t(ENEMY_MAP[archetypeId]!.nameKey) }), tone: 'loot' });
+  }
+
+  private tame(archetypeId: string): void {
+    const old = ENEMY_MAP[this.runState.tamed ?? ''];
+    const name = t(ENEMY_MAP[archetypeId]!.nameKey);
+    this.runState = { ...this.runState, tamed: archetypeId };
+    sfx('rareDrop');
+    this.vfx.rise(this.commander.x, this.commander.y, 40, [0x86efac, 0xbbf7d0], 12);
+    EventBus.emit('world:toast', { text: old ? t('tame.swap', { name, old: t(old.nameKey) }) : t('tame.done', { name }), tone: 'loot' });
+    this.emitRunState();
+  }
+
+  private bringTamed(): void {
+    const foe = this.tamer && ENEMY_MAP[this.runState.tamed ?? ''];
+    if (foe) this.combat.joinTamed(tamedUnit(foe, this.stage.enemyStatScale, this.runState.clearedCampIds.length, TAME_CONFIG), TAME_CONFIG.size);
   }
 
   /** Saving, streaks, trades and the free pick belong to runs over a map, once the player knows the shop. */
