@@ -11,6 +11,7 @@ import talesJson from './tales.json';
 import askJson from './ask.json';
 import coopJson from './coop.json';
 import gesturesJson from './gestures.json';
+import tempersJson from './tempers.json';
 import campfireJson from './campfire.json';
 import puzzleJson from './puzzles.json';
 import forgeJson from './forge.json';
@@ -88,7 +89,7 @@ import storyJson from './story.json';
 import towerJson from './tower.json';
 import vfxJson from './vfx.json';
 import { encodeArmy } from '../core/army';
-import type { CampfireConfig, GestureConfig, PuzzleConfig, ForgeConfig, ComicConfig, UnionConfig, WagerConfig, CupConfig, CupContent, TameConfig, NemesisConfig, AskConfig, CoopConfig, TaleConfig, EconomyConfig, RouteConfig, PictureConfig,
+import type { TemperConfig, CampfireConfig, GestureConfig, PuzzleConfig, ForgeConfig, ComicConfig, UnionConfig, WagerConfig, CupConfig, CupContent, TameConfig, NemesisConfig, AskConfig, CoopConfig, TaleConfig, EconomyConfig, RouteConfig, PictureConfig,
   AdviceConfig,
   ArmyConfig,
   JourneyConfig,
@@ -382,6 +383,7 @@ export const WORLD_EVENT_MAP: Record<string, WorldEventDefinition> = Object.from
 export const RARITY_LIST: Rarity[] = [...RARITY_ORDER];
 
 export const GESTURE_CONFIG = gesturesJson as unknown as GestureConfig;
+export const TEMPER_CONFIG = tempersJson as TemperConfig;
 export const CAMPFIRE_CONFIG: CampfireConfig = campfireJson;
 export const PUZZLE_CONFIG: PuzzleConfig = puzzleJson;
 export const FORGE_CONFIG: ForgeConfig = {

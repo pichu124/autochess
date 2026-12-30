@@ -11,6 +11,7 @@
   { "id": "challenge", "fights": 9, "stage": 1 },
   { "id": "draw", "fights": 11, "stage": 0 },
   { "id": "tower", "fights": 12, "stage": 1 },
+  { "id": "temper", "fights": 13, "stage": 1 },
   { "id": "puzzle", "fights": 14, "stage": 1 },
   { "id": "friends", "fights": 15, "stage": 1 },
   { "id": "hunt", "fights": 0, "stage": 2 },

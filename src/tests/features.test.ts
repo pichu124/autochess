@@ -46,7 +46,7 @@ describe('features open little by little', () => {
 
   it('opens the ways to play one after another, not all at once', () => {
     const after = (fights: number, stage: number) => openFeatures(save(fights, stage), FEATURES);
-    const steps = [5, 7, 9, 11, 12, 14, 15].map((fights) => after(fights, 1).length);
+    const steps = [5, 7, 9, 11, 12, 13, 14, 15].map((fights) => after(fights, 1).length);
     for (let i = 1; i < steps.length; i += 1) expect(steps[i]! - steps[i - 1]!).toBeLessThanOrEqual(1);
     expect(after(5, 1)).toContain('quick');
     expect(after(5, 1)).not.toContain('tower');

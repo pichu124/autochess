@@ -21,6 +21,13 @@ export class FightTally {
     if (row) row[deed] += amount;
   }
 
+  /** Who of the squad did the most damage so far; null before the first blow. */
+  best(): string | null {
+    let top: FightReportRow | null = null;
+    for (const row of this.rows.values()) if (row.id !== COMMANDER_ROW && row.dealt > (top?.dealt ?? 0)) top = row;
+    return top?.id ?? null;
+  }
+
   report(meta: Omit<FightReport, 'rows'>): FightReport {
     const rows = [...this.rows.values()]
       .map((row) => ({

@@ -328,6 +328,8 @@ export interface UnitInstance {
   evolution?: string;
   /** The hero it became one with: it has their skill and families too. */
   fused?: string;
+  /** Its nature, which two of the same hero need not share. */
+  temper?: string;
 }
 
 export interface UnionConfig {
@@ -3551,7 +3553,7 @@ export interface ArmyConfig {
   volleyTargets: number;
 }
 
-export type FeatureId = 'synergy' | 'gear' | 'savings' | 'route' | 'relics' | 'hub' | 'goals' | 'village' | 'draw' | 'quick' | 'challenge' | 'puzzle' | 'tower' | 'friends' | 'hunt' | 'journey';
+export type FeatureId = 'synergy' | 'gear' | 'savings' | 'route' | 'relics' | 'hub' | 'goals' | 'village' | 'draw' | 'temper' | 'quick' | 'challenge' | 'puzzle' | 'tower' | 'friends' | 'hunt' | 'journey';
 
 export type ModeGroupId = 'adventure' | 'daily' | 'friends';
 
@@ -3711,6 +3713,42 @@ export interface ComicPanel {
   heroes: string[];
   foe?: string;
   relicId?: string;
+}
+
+/** Everything that has to be true for a temper to show. */
+export interface TemperWhen {
+  hpBelowPct?: number;
+  foesNear?: number;
+  /** Whether it did the most damage of the squad so far. */
+  isBest?: boolean;
+  untilSec?: number;
+  hasCompany?: boolean;
+}
+
+export interface Mood {
+  dealtPct?: number;
+  takenPct?: number;
+  hastePct?: number;
+  killHealPct?: number;
+  stepsBack?: boolean;
+}
+
+/** What a hero sees around itself in a fight. */
+export interface Situation {
+  hpPct: number;
+  foesNear: number;
+  alliesNear: number;
+  isBest: boolean;
+  sec: number;
+}
+
+export interface TemperConfig {
+  /** How far it looks around. */
+  near: number;
+  lookEverySec: number;
+  stepBackSec: number;
+  stepBackGapSec: number;
+  tempers: Array<{ id: string; when: TemperWhen; mood: Mood }>;
 }
 
 export interface Point {

@@ -1,0 +1,16 @@
+{
+  "near": 105,
+  "lookEverySec": 0.25,
+  "stepBackSec": 0.8,
+  "stepBackGapSec": 5,
+  "tempers": [
+    { "id": "bold", "when": { "hpBelowPct": 45 }, "mood": { "dealtPct": 40 } },
+    { "id": "timid", "when": { "foesNear": 3 }, "mood": { "stepsBack": true, "takenPct": -30 } },
+    { "id": "jealous", "when": { "isBest": false }, "mood": { "dealtPct": 12 } },
+    { "id": "proud", "when": { "isBest": true }, "mood": { "dealtPct": 18 } },
+    { "id": "hasty", "when": { "untilSec": 8 }, "mood": { "hastePct": 35 } },
+    { "id": "loner", "when": { "hasCompany": false }, "mood": { "dealtPct": 25 } },
+    { "id": "loyal", "when": { "hasCompany": true }, "mood": { "takenPct": -14 } },
+    { "id": "glutton", "when": {}, "mood": { "killHealPct": 14 } }
+  ]
+}

@@ -4,7 +4,7 @@ import { computeManaGainOnHit } from '../../core/combat';
 import { evolutionOf, unitColor } from '../../core/evolution';
 import { NO_GEAR_EFFECTS } from '../../core/gear';
 import { type Facing, turnToward } from '../../core/facing';
-import type { UnitOrder, RelicRules, GearEffects, StarLevel, UnitDefinition, UnitEffectiveStats, UnitEvolution, UnitInstance } from '../../core/types';
+import type { Mood, UnitOrder, RelicRules, GearEffects, StarLevel, UnitDefinition, UnitEffectiveStats, UnitEvolution, UnitInstance } from '../../core/types';
 import { EVOLUTIONS, RIG_CONFIG, SHOP_CONFIG, UNIT_MAP, VFX_CONFIG, t } from '../../data';
 import { EventBus } from '../EventBus';
 import { TEXT_RESOLUTION } from '../renderScale';
@@ -90,6 +90,10 @@ export class AutoUnit {
   busySec = 0;
   gear: GearEffects = NO_GEAR_EFFECTS;
   way: UnitEvolution | null = null;
+  /** What its temper does at this moment. */
+  mood: Mood | null = null;
+  /** When a timid one may step back again; below zero while it does. */
+  backIn = 0;
   order: UnitOrder<Enemy> | null = null;
   /** Who holds it in chains, and for how long yet. */
   chain: { by: Enemy; leftSec: number } | null = null;

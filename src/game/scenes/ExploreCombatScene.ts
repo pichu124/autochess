@@ -57,6 +57,7 @@ import { homeOf, villageEffects } from '../../core/village';
 import { placeTactics } from '../../core/tactics';
 import { NO_RUN_EFFECTS, collectRunEffects } from '../../core/runEffects';
 import { slowFor } from '../../core/orders';
+import { giveTempers } from '../../core/temper';
 import { campfireAt, campfireModifiers, sitDown } from '../../core/campfire';
 import { fuse, fusionMates, fusionModifiers } from '../../core/fusion';
 import { chooseEvolution, evolutionOf, nextToEvolve, unitColor, unitEffects, unitModifiers } from '../../core/evolution';
@@ -249,6 +250,7 @@ import {
   DUO_CONFIG,
   CAMPFIRE_CONFIG,
   GESTURE_CONFIG,
+  TEMPER_CONFIG,
   ORDERS_CONFIG,
   HUNT_STAGE,
   VILLAGE_CONFIG,
@@ -1104,6 +1106,11 @@ export class ExploreCombatScene extends Phaser.Scene {
     return this.match !== null || this.hunt !== null || this.coop !== null || this.villain !== null || this.forge !== null;
   }
 
+  /** Squads that have to be equal have no nature of their own. */
+  private get hasTempers(): boolean {
+    return !this.isFair && !this.isDuelGround && !this.first && isFeatureOpen('temper', this.saveState, FEATURES);
+  }
+
   /** Everything was decided by who stands where. */
   private get isPuzzle(): boolean {
     return this.match?.puzzle !== undefined;
@@ -1485,7 +1492,7 @@ export class ExploreCombatScene extends Phaser.Scene {
   private syncSquadVisuals(mergedStars?: ReadonlyMap<string, StarLevel>): void {
     this.runState = {
       ...this.runState,
-      roster: arrangeFormation(this.runState.roster, UNIT_MAP, this.saveState.formation),
+      roster: arrangeFormation(this.hasTempers ? giveTempers(this.runState.roster, TEMPER_CONFIG, Math.random) : this.runState.roster, UNIT_MAP, this.saveState.formation),
     };
     const deployed = this.runState.roster.filter((u) => u.deployed);
     const onField = deployed.map(({ definitionId }) => definitionId);
@@ -4559,6 +4566,7 @@ export class ExploreCombatScene extends Phaser.Scene {
   }
 
   private emitRunState(): void {
+    if (this.hasTempers) this.runState = { ...this.runState, roster: [...giveTempers(this.runState.roster, TEMPER_CONFIG, Math.random)] };
     this.checkpointIn = 0;
     const synergies = this.computeSynergies();
     EventBus.emit('run:stateChanged', { runState: this.runState, synergies });

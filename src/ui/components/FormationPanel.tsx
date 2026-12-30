@@ -197,10 +197,11 @@ export function FormationPanel(): React.ReactElement | null {
                   )}
                   {unit && (
                     <>
-                      <span className={ghost === unit ? 'opacity-30' : ''}>{face(unit, 'h-14 w-14')}</span>
+                      <span className={ghost === unit ? 'opacity-30' : ''}>{face(unit, unit.temper ? 'h-12 w-12' : 'h-14 w-14')}</span>
                       <span className="text-[10px] leading-none text-amber-300">{marksOf(unit)}</span>
                       {unit.fused && <SpriteArt artKey={UNIT_MAP[unit.fused]!.visual.textureKey} color={UNIT_MAP[unit.fused]!.visual.primaryColor} className="pointer-events-none absolute bottom-1 right-1 h-7 w-7 rounded-full bg-fuchsia-500/40" />}
                       <span className="absolute right-1 top-1">{worn(unit)}</span>
+                      {unit.temper && <span className="mt-0.5 whitespace-nowrap text-[9px] font-semibold leading-none text-lime-200">{t(`temper.${unit.temper}.name`)}</span>}
                       {offer(unit)}
                       {covered(unit) && (
                         <span className="absolute left-1 top-1 rounded bg-sky-500/80 px-1 text-[9px] font-bold text-white">
@@ -214,6 +215,12 @@ export function FormationPanel(): React.ReactElement | null {
             })}
           </div>
         </div>
+
+        {pickedUnit?.temper && (
+          <p id="picked-temper" className="rounded-lg bg-lime-500/15 px-2.5 py-1.5 text-[11px] text-lime-50">
+            <b>{t('temper.is', { name: nameOf(pickedUnit), temper: t(`temper.${pickedUnit.temper}.name`) })}</b> {t(`temper.${pickedUnit.temper}.what`)}
+          </p>
+        )}
 
         {pickedUnit && !isArena && <FusionBox unit={pickedUnit} />}
 

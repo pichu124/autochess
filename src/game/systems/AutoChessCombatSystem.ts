@@ -55,7 +55,8 @@ import { buildSummon, jumpTargets, landBehind, pickLeapTarget, strongestTargets,
 import { touchElement } from '../../core/reactions';
 import { ParryWatch } from '../../core/parry';
 import { standOrder } from '../../core/orders';
-import { ARMY_CONFIG, ASSASSIN_CONFIG, BOSS_PARTS_CONFIG, BURN_CONFIG, COMMANDER_BASE_STATS, CONTROL_CONFIG, UNION_CONFIG, UNIT_MAP, DUO_CONFIG, MIRROR_CONFIG, NEMESIS_CONFIG, ORDERS_CONFIG, PARRY_CONFIG, REACTION_CONFIG, REPLAY_CONFIG, FORMATION_CONFIG, GEAR_CONFIG, RELIC_CONFIG, SHOP_CONFIG, PROGRESSION_CONFIG, SKILL_MAP, STAR_SCALING, SOUND_MAP, SUMMON_MAP, VFX_CONFIG, VILLAIN_CONFIG, t } from '../../data';
+import { moodOf } from '../../core/temper';
+import { ARMY_CONFIG, TEMPER_CONFIG, ASSASSIN_CONFIG, BOSS_PARTS_CONFIG, BURN_CONFIG, COMMANDER_BASE_STATS, CONTROL_CONFIG, UNION_CONFIG, UNIT_MAP, DUO_CONFIG, MIRROR_CONFIG, NEMESIS_CONFIG, ORDERS_CONFIG, PARRY_CONFIG, REACTION_CONFIG, REPLAY_CONFIG, FORMATION_CONFIG, GEAR_CONFIG, RELIC_CONFIG, SHOP_CONFIG, PROGRESSION_CONFIG, SKILL_MAP, STAR_SCALING, SOUND_MAP, SUMMON_MAP, VFX_CONFIG, VILLAIN_CONFIG, t } from '../../data';
 import { EventBus } from '../EventBus';
 import { say, sfx, ultimateSound, weaponOf } from '../sfx';
 import { AutoUnit } from '../entities/AutoUnit';
@@ -192,6 +193,9 @@ export class AutoChessCombatSystem {
   private readonly masters: MasterUltimates;
   /** When each pair may join forces again, in seconds of the fight. */
   private duoReadyAt: Record<string, number> = {};
+  /** Whose temper was already called out in this fight. */
+  private readonly temperShown = new Set<string>();
+  private lookIn = 0;
   private secondAt = new Map<string, number>();
   /** Set while the player is the boss: where the stick points, and the move asked for. */
   private villain: { dir: { x: number; y: number }; angle: number; next: VillainMove | null } | null = null;
@@ -378,7 +382,13 @@ export class AutoChessCombatSystem {
     this.foeIds.clear();
     this.commander = params.commander;
     this.commanderHurtBefore = params.commander.damageTaken;
-    for (const unit of params.squad) this.enlist(unit);
+    for (const unit of params.squad) {
+      this.enlist(unit);
+      unit.mood = null;
+      unit.backIn = 0;
+    }
+    this.temperShown.clear();
+    this.lookIn = 0;
     this.secondWindUsed.clear();
     this.revived.clear();
     this.fires.clear();
@@ -521,6 +531,8 @@ export class AutoChessCombatSystem {
     this.parry.tick(dtSec);
     this.drawParry();
 
+    this.lookAround(dtSec);
+
     // Squad AI
     const bleed = this.callbacks.getRelicRules().bleedPctPerSec;
     const hasteMult = 1 + Math.max(0, squadHastePct) / 100;
@@ -538,6 +550,15 @@ export class AutoChessCombatSystem {
       unit.order = standOrder(unit.order, dtSec);
       const target = unit.order?.kind === 'attack' ? unit.order.foe : this.findNearestEnemy(unit.x, unit.y);
       if (!target) continue;
+
+      if (unit.mood?.stepsBack && !unit.order) {
+        unit.backIn -= dtSec;
+        if (unit.backIn <= -TEMPER_CONFIG.stepBackSec) unit.backIn = TEMPER_CONFIG.stepBackGapSec;
+        if (unit.backIn <= 0) {
+          this.stepBack(unit, dtSec);
+          continue;
+        }
+      }
 
       if (unit.order?.kind === 'back') {
         // Behind the Commander: only shoots what comes within reach.
@@ -557,7 +578,7 @@ export class AutoChessCombatSystem {
       unit.attackTimer -= dtSec;
       if (unit.attackTimer <= 0) {
         const openingHaste = this.fightSec < GEAR_CONFIG.openingHasteSec ? unit.gear.openingHastePct / 100 : 0;
-        const atkSpeed = Math.max(0.25, unit.effectiveStats.attackSpeed * (hasteMult + openingHaste));
+        const atkSpeed = Math.max(0.25, unit.effectiveStats.attackSpeed * (hasteMult + openingHaste + (unit.mood?.hastePct ?? 0) / 100));
         unit.attackTimer = 1 / atkSpeed;
 
         if (unit.mana >= unit.maxMana) {
@@ -862,6 +883,7 @@ export class AutoChessCombatSystem {
     let dealt =
       damage *
       (1 + this.callbacks.songDamagePct() / 100) *
+      (1 + (by.mood?.dealtPct ?? 0) / 100) *
       (1 - this.callbacks.waryPct(by.definition.id) / 100) *
       (enemy.nemesis?.scar === by.definition.id ? 1 + NEMESIS_CONFIG.scarPct / 100 : 1) *
       damageDealtMult(this.callbacks.getRelicRules(), {
@@ -896,7 +918,10 @@ export class AutoChessCombatSystem {
       this.blame = { nameKey: enemy.archetype.nameKey, move: 'thorns' };
       this.wound(by, back);
     }
-    if (killed) this.callbacks.onEnemyKilled(enemy);
+    if (killed) {
+      if (by.mood?.killHealPct && by.alive) this.credit(by, 'healed', by.heal((by.maxHp * by.mood.killHealPct) / 100));
+      this.callbacks.onEnemyKilled(enemy);
+    }
     return killed;
   }
 
@@ -981,6 +1006,35 @@ export class AutoChessCombatSystem {
     }
   }
 
+  /** Every hero looks at what goes on around it, and its temper follows. */
+  private lookAround(dtSec: number): void {
+    this.lookIn -= dtSec;
+    if (this.lookIn > 0) return;
+    this.lookIn = TEMPER_CONFIG.lookEverySec;
+    const best = this.tally.best();
+    const foes = this.getAliveEnemies();
+    const near = (unit: AutoUnit, others: ReadonlyArray<{ x: number; y: number }>) => others.filter(({ x, y }) => Math.hypot(x - unit.x, y - unit.y) <= TEMPER_CONFIG.near).length;
+    for (const unit of this.squad) {
+      const { temper, instanceId } = unit.instance;
+      if (!temper || !unit.alive) continue;
+      const friends = this.squad.filter((ally) => ally !== unit && ally.alive);
+      unit.mood = moodOf(temper, { hpPct: (100 * unit.hp) / Math.max(1, unit.maxHp), foesNear: near(unit, foes), alliesNear: near(unit, friends), isBest: best === instanceId, sec: this.fightSec }, TEMPER_CONFIG);
+      // Nobody has done anything yet when a fight begins, so nothing is worth a word.
+      if (!unit.mood || unit.mood.killHealPct || this.temperShown.has(instanceId) || best === null) continue;
+      this.temperShown.add(instanceId);
+      unit.callOut(t(`temper.${temper}.cry`));
+    }
+  }
+
+  private stepBack(unit: AutoUnit, dtSec: number): void {
+    const foes = this.getAliveEnemies().filter(({ x, y }) => Math.hypot(x - unit.x, y - unit.y) <= TEMPER_CONFIG.near);
+    if (foes.length === 0) return;
+    const middle = { x: foes.reduce((sum, { x }) => sum + x, 0) / foes.length, y: foes.reduce((sum, { y }) => sum + y, 0) / foes.length };
+    const away = Math.atan2(unit.y - middle.y, unit.x - middle.x);
+    const spot = { x: unit.x + Math.cos(away) * 60, y: unit.y + Math.sin(away) * 60 };
+    unit.moveToward(Phaser.Math.Clamp(spot.x, 24, this.mapWidth - 24), Phaser.Math.Clamp(spot.y, 24, this.mapHeight - 24), dtSec);
+  }
+
   /** How much the friends standing next to a unit take off a blow. */
   private guardPct(unit: AutoUnit): number {
     const guards = this.fighters.filter(
@@ -997,7 +1051,7 @@ export class AutoChessCombatSystem {
       unit.showDodge();
       return;
     }
-    const left = damage * (1 - this.guardPct(unit) / 100) * this.callbacks.damageTakenMult() * (1 + this.callbacks.waryPct(unit.definition.id) / 100);
+    const left = damage * (1 + (unit.mood?.takenPct ?? 0) / 100) * (1 - this.guardPct(unit) / 100) * this.callbacks.damageTakenMult() * (1 + this.callbacks.waryPct(unit.definition.id) / 100);
     this.wound(unit, left - this.shieldedByCommander(unit, left), isCrit);
   }
 
