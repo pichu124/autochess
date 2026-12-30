@@ -136,6 +136,8 @@ export interface CombatCallbacks {
   onBlast: (x: number, y: number, radius: number, rawDamage: number, color: number) => void;
   /** What a song adds to every blow of the squad. */
   songDamagePct: () => number;
+  /** The Commander is down, but somebody may still help them up. */
+  mayRise: () => boolean;
   bossRage: () => BossRage | undefined;
   /** How much less this hero hurts foes who know them, and how much more they hurt back. */
   waryPct: (definitionId: string) => number;
@@ -655,7 +657,7 @@ export class AutoChessCombatSystem {
     }
 
     // Victory / Defeat checks
-    if (!commander.alive || this.fightSec >= (this.limitSec ?? Infinity)) {
+    if ((!commander.alive && !this.callbacks.mayRise()) || this.fightSec >= (this.limitSec ?? Infinity)) {
       const campId = this.activeCampId;
       const isBoss = this.activeIsBoss;
       this.finishCombat(campId, false, isBoss);

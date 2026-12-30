@@ -22,22 +22,31 @@ export interface CoopState {
   isWrong: boolean;
   run: CoopRun | null;
   mate: CoopMate;
+  /** Gems of this win, null while there is none. */
+  gems: number | null;
   host: (room?: string) => void;
   join: (text: string) => void;
   tell: (pulse: CoopPulse) => void;
   leave: () => void;
+  /** The same two, in the same room. */
+  again: () => void;
 }
 
 const LISTS = { armies: ARMY_LISTS, commanders: COMMANDERS.map(({ id }) => id), bosses: COOP_CONFIG.bosses };
-const QUIET = { status: 'idle', room: null, isWrong: false, run: null, mate: NO_MATE } as const;
+const QUIET = { status: 'idle', room: null, isWrong: false, run: null, mate: NO_MATE, gems: null } as const;
+
+/** How often the end of a fight is repeated. */
+const LAST_WORDS = 20;
 
 export function createCoopStore({ open, me, onStart }: CoopParts): UseBoundStore<StoreApi<CoopState>> {
   let link: CoopLink | null = null;
   let knocking: ReturnType<typeof setInterval> | undefined;
+  let repeating: ReturnType<typeof setInterval> | undefined;
 
   return create<CoopState>((set, get) => {
     const hangUp = () => {
       clearInterval(knocking);
+      clearInterval(repeating);
       link?.close();
       link = null;
     };
@@ -100,7 +109,22 @@ export function createCoopStore({ open, me, onStart }: CoopParts): UseBoundStore
         if (room) enter(room, 'joining');
         else set({ isWrong: true });
       },
-      tell: (pulse) => link?.send(pulse),
+      again: () => {
+        const { room, run } = get();
+        if (room && run) enter(room, run.side === 'host' ? 'waiting' : 'joining');
+      },
+      tell: (pulse) => {
+        link?.send(pulse);
+        if (!pulse.done) return;
+        // The last word counts most, and the line may be down just now.
+        let left = LAST_WORDS;
+        clearInterval(repeating);
+        repeating = setInterval(() => {
+          link?.send(pulse);
+          left -= 1;
+          if (left <= 0) clearInterval(repeating);
+        }, COOP_CONFIG.helloMs);
+      },
       leave: () => {
         if (get().status === 'fighting') link?.send({ kind: 'bye' });
         hangUp();

@@ -42,6 +42,7 @@ export function createDefaultSaveState(nowTimestamp: number = Date.now()): SaveS
     duosFound: [],
     tales: {},
     asked: { at: 0, count: 0 },
+    coop: { dayKey: '', wins: 0 },
     reactionsFound: [],
     outfits: {},
     losses: {},
@@ -138,6 +139,11 @@ function sanitizeMatches(raw: unknown): MatchRecord[] {
 function toFiniteNonNegative(value: unknown, fallback = 0): number {
   if (typeof value !== 'number' || !Number.isFinite(value)) return fallback;
   return Math.max(0, value);
+}
+
+function sanitizeCoop(raw: unknown): SaveState['coop'] {
+  if (!isRecord(raw) || typeof raw['dayKey'] !== 'string') return { dayKey: '', wins: 0 };
+  return { dayKey: raw['dayKey'], wins: Math.floor(toFiniteNonNegative(raw['wins'], 0)) };
 }
 
 function sanitizeAsked(raw: unknown): SaveState['asked'] {
@@ -366,6 +372,7 @@ export function migrateSaveState(raw: unknown, nowTimestamp: number = Date.now()
     duosFound: sanitizeStrings(raw['duosFound']),
     tales: sanitizeTales(raw['tales']),
     asked: sanitizeAsked(raw['asked']),
+    coop: sanitizeCoop(raw['coop']),
     reactionsFound: sanitizeStrings(raw['reactionsFound']),
     outfits: sanitizeTextMap(raw['outfits']),
     losses: sanitizeNumberMap(raw['losses'], {}, 1),

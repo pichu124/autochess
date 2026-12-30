@@ -749,6 +749,7 @@ export class ExploreCombatScene extends Phaser.Scene {
       damageTakenMult: () => damageTakenMult(this.relicRules, this.runState.gold, RELIC_CONFIG),
       getGust: () => this.gust,
       onBlast: (x, y, radius, rawDamage, color) => this.blast(x, y, radius, rawDamage, color),
+      mayRise: () => this.coopView?.mayRise() ?? false,
       bossRage: () => this.tierMods.bossRage,
       waryPct: (id) => this.runState.wary?.[id] ?? 0,
       songDamagePct: () => songBonus(this.song, RHYTHM_CONFIG).damagePct,

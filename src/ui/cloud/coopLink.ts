@@ -6,7 +6,9 @@ export interface CoopLink {
   close: () => void;
 }
 
-const HEARTBEAT_MS = 20_000;
+const HEARTBEAT_MS = 8000;
+/** No answer for this long means the line is dead, whatever the socket says. */
+const ANSWER_MS = 4000;
 const RETRY_MS = 1500;
 const OPEN = 1;
 
@@ -25,6 +27,7 @@ export function openOnlineLink(url: string, key: string, room: string, hear: (ra
   let isClosed = false;
   let ref = 0;
   let retry: ReturnType<typeof setTimeout> | undefined;
+  let unanswered: ReturnType<typeof setTimeout> | undefined;
 
   const push = (to: string, event: string, payload: object) => {
     if (socket?.readyState !== OPEN) return;
@@ -40,6 +43,8 @@ export function openOnlineLink(url: string, key: string, room: string, hear: (ra
     line.onmessage = ({ data }) => {
       try {
         const message = JSON.parse(String(data)) as { topic: string; event: string; ref?: string; payload?: { status?: string; payload?: unknown } };
+        clearTimeout(unanswered);
+        unanswered = undefined;
         if (message.topic !== topic) return;
         if (message.event === 'phx_reply' && message.ref === '1') isJoined = message.payload?.status === 'ok';
         if (message.event === 'broadcast') hear(message.payload?.payload);
@@ -49,12 +54,42 @@ export function openOnlineLink(url: string, key: string, room: string, hear: (ra
     };
     line.onclose = () => {
       isJoined = false;
+      clearTimeout(unanswered);
+      unanswered = undefined;
       if (!isClosed) retry = setTimeout(dial, RETRY_MS);
     };
   };
 
+  /** A phone that changes networks may never hear that its line is gone. */
+  const redial = () => {
+    const line = socket;
+    isJoined = false;
+    unanswered = undefined;
+    if (line) {
+      line.onclose = null;
+      line.onmessage = null;
+      line.close();
+    }
+    dial();
+  };
+  const beat = () => {
+    if (socket?.readyState !== OPEN) return;
+    push('phoenix', 'heartbeat', {});
+    unanswered ??= setTimeout(redial, ANSWER_MS);
+  };
+  const wake = () => {
+    if (socket?.readyState === OPEN) return beat();
+    clearTimeout(retry);
+    redial();
+  };
+  const look = () => {
+    if (document.visibilityState === 'visible') wake();
+  };
+
   dial();
-  const heart = setInterval(() => push('phoenix', 'heartbeat', {}), HEARTBEAT_MS);
+  const heart = setInterval(beat, HEARTBEAT_MS);
+  globalThis.document?.addEventListener('visibilitychange', look);
+  globalThis.window?.addEventListener('online', wake);
   return {
     send: (message) => {
       if (isJoined) push(topic, 'broadcast', { type: 'broadcast', event: 'coop', payload: message });
@@ -63,6 +98,9 @@ export function openOnlineLink(url: string, key: string, room: string, hear: (ra
       isClosed = true;
       clearInterval(heart);
       clearTimeout(retry);
+      clearTimeout(unanswered);
+      globalThis.document?.removeEventListener('visibilitychange', look);
+      globalThis.window?.removeEventListener('online', wake);
       socket?.close();
     },
   };

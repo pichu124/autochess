@@ -2750,6 +2750,8 @@ export interface SaveState {
   collection: CollectionState;
   /** Pairs whose shared move the player has seen. */
   duosFound: string[];
+  /** Wins with a friend on the last day there were any. */
+  coop: { dayKey: string; wins: number };
   /** Runs played when a question was last put, and how many were put so far. */
   asked: { at: number; count: number };
   /** Steps done and what counts towards the next, by hero. */
@@ -3330,6 +3332,18 @@ export interface CoopConfig {
   goneAfterMs: number;
   /** How far each side starts from the middle. */
   apart: number;
+  /** The boss goes from one player to the other this often; it hurts the one it is after more, the other less. */
+  aimSec: number;
+  aimedPct: number;
+  sparedPct: number;
+  /** A fallen Commander can be helped up from this close, this many seconds long, before `bleedSec` is over. */
+  reach: number;
+  helpSec: number;
+  bleedSec: number;
+  upPct: number;
+  mostHelp: number;
+  /** Gems for the first, second... win of a day. */
+  prizes: number[];
   hpPerStar: Record<StarLevel, number>;
   hpBase: number;
   bosses: string[];

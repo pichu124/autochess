@@ -189,6 +189,15 @@ export class Commander {
     return dealt;
   }
 
+  /** Helped up again after a fall. */
+  rise(hpPct: number): void {
+    this.alive = true;
+    this.container.setAlpha(1);
+    this.rig.clearTint();
+    this.rig.play('cheer');
+    this.setHpPct(hpPct);
+  }
+
   /** Takes a blow meant for someone else, down to `floorPct` of health. Returns what was taken. */
   takeFor(damage: number, floorPct: number): number {
     if (!this.alive) return 0;

@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi as mock } from 'vitest';
 import { encodeArmy } from '../core/army';
-import { afterPulse, cleanRoom, coopHp, halfOf, isGone, isJointWin, NO_MATE, newRoom, onSide, readCoopMessage, type CoopMessage, type CoopPulse } from '../core/coop';
+import { afterPulse, aimOf, bossMult, cleanRoom, coopHp, halfOf, isGone, isJointWin, NO_MATE, newRoom, NOT_DOWN, onSide, prizesLeft, readCoopMessage, recordCoopWin, stepDown, whenFalling, type DownState, type CoopMessage, type CoopPulse } from '../core/coop';
+import { createDefaultSaveState, migrateSaveState } from '../core/saveManager';
 import { ARMY_LISTS, COMMANDERS, COOP_CONFIG as C, HUNT_CONFIG } from '../data';
 import { openOnlineLink } from '../ui/cloud/coopLink';
 import type { CoopLink } from '../ui/cloud/coopLink';
@@ -60,6 +61,75 @@ describe('one boss on two phones', () => {
     expect(half).toHaveLength(C.unitsEach);
     expect(half.map(({ id }) => id)).toContain(army[4]!.id);
     expect(coopHp([half, half], C)).toBeGreaterThan(coopHp([half, half.slice(1)], C));
+  });
+});
+
+describe('whom the boss is after', () => {
+  it('goes back and forth between the two, on the clock of the host', () => {
+    const at = (sec: number) => aimOf(sec, { host: true, guest: true }, C);
+    expect(at(0)).toBe('host');
+    expect(at(C.aimSec)).toBe('guest');
+    expect(at(C.aimSec * 2)).toBe('host');
+  });
+
+  it('stays with the only one who stands', () => {
+    for (const sec of [0, C.aimSec]) {
+      expect(aimOf(sec, { host: true, guest: false }, C)).toBe('host');
+      expect(aimOf(sec, { host: false, guest: true }, C)).toBe('guest');
+    }
+  });
+
+  it('hurts that one more and the other less, and is as before with an older game on the other phone', () => {
+    expect(bossMult('host', 'host', C)).toBeGreaterThan(1);
+    expect(bossMult('host', 'guest', C)).toBeLessThan(1);
+    expect(bossMult('host', undefined, C)).toBe(1);
+  });
+
+  it('is told in the news, if they make sense', () => {
+    expect(readCoopMessage(pulse({ aim: 'guest' }), lists)).toEqual(pulse({ aim: 'guest' }));
+    expect(readCoopMessage({ ...pulse(), aim: 'nobody' }, lists)).toEqual(pulse());
+  });
+});
+
+describe('helping a friend up', () => {
+  const fallen = whenFalling(NOT_DOWN, true, C)!;
+
+  it('takes a friend who stands close by for a while', () => {
+    let down: DownState = fallen;
+    down = stepDown(down, C.helpSec * 0.6, true, C);
+    expect(down.leftSec).not.toBeNull();
+    down = stepDown(down, C.helpSec * 0.6, true, C);
+    expect(down).toMatchObject({ leftSec: null, isUp: true, falls: 1 });
+  });
+
+  it('starts over when the friend walks off, and ends when time is up', () => {
+    let down = stepDown(stepDown(fallen, C.helpSec * 0.6, true, C), 0.1, false, C);
+    expect(down.helpedSec).toBe(0);
+    down = stepDown(down, C.bleedSec, false, C);
+    expect(down).toMatchObject({ leftSec: 0, isUp: false });
+  });
+
+  it('works a few times only, and not when nobody is there to help', () => {
+    expect(whenFalling({ ...NOT_DOWN, falls: C.mostHelp }, true, C)).toBeNull();
+    expect(whenFalling(NOT_DOWN, false, C)).toBeNull();
+  });
+});
+
+describe('what a win for two pays', () => {
+  it('is most for the first of the day, then less, then nothing', () => {
+    let save = createDefaultSaveState();
+    const got = Array.from({ length: C.prizes.length + 1 }, () => {
+      const win = recordCoopWin(save, '2027-01-01', C);
+      save = win.saveState;
+      return win.gems;
+    });
+    expect(got).toEqual([...C.prizes, 0]);
+    expect([...C.prizes].sort((a, b) => b - a)).toEqual(C.prizes);
+    expect(save.commander.gold).toBe(createDefaultSaveState().commander.gold + C.prizes.reduce((a, b) => a + b, 0));
+    expect(prizesLeft(save, '2027-01-01', C)).toEqual([]);
+    expect(prizesLeft(save, '2027-01-02', C)).toEqual(C.prizes);
+    expect(migrateSaveState(JSON.parse(JSON.stringify(save))).coop).toEqual(save.coop);
+    expect(migrateSaveState({ ...save, coop: 'x' }).coop).toEqual({ dayKey: '', wins: 0 });
   });
 });
 
@@ -140,6 +210,40 @@ describe('meeting in a room', () => {
     expect(links).toHaveLength(0);
   });
 
+  it('repeats the end of the fight, so it also arrives after a break in the line', () => {
+    const host = phone([]);
+    const guest = phone([]);
+    host.getState().host();
+    guest.getState().join(host.getState().room!);
+    mock.advanceTimersByTime(C.helloMs);
+    const [mine] = links.splice(0, 1);
+    guest.getState().tell(pulse({ dealt: 777, done: true }));
+    expect(host.getState().mate.pulse).toBeNull();
+    links.unshift(mine!);
+    mock.advanceTimersByTime(C.helloMs + 1);
+    expect(host.getState().mate.pulse).toMatchObject({ dealt: 777, done: true });
+    guest.getState().leave();
+    mock.advanceTimersByTime(60_000);
+    expect(mock.getTimerCount()).toBe(0);
+  });
+
+  it('fights again in the same room, whoever is ready first', () => {
+    const [a, b]: [CoopStart[], CoopStart[]] = [[], []];
+    const host = phone(a);
+    const guest = phone(b);
+    host.getState().host();
+    const room = host.getState().room!;
+    guest.getState().join(room);
+    mock.advanceTimersByTime(C.helloMs);
+    guest.getState().again();
+    mock.advanceTimersByTime(C.helloMs * 2);
+    expect(b).toHaveLength(1);
+    host.getState().again();
+    mock.advanceTimersByTime(C.helloMs * 2);
+    expect([a.length, b.length]).toEqual([2, 2]);
+    expect(host.getState()).toMatchObject({ room, status: 'fighting' });
+  });
+
   it('refuses a room name with a mistake', () => {
     const guest = phone([]);
     guest.getState().join('nope');
@@ -198,13 +302,27 @@ describe('the line over the server', () => {
     first.onmessage!({ data: JSON.stringify({ topic, event: 'broadcast', payload: { type: 'broadcast', event: 'coop', payload: { kind: 'bye' } } }) });
     first.onmessage!({ data: 'junk' });
     expect(heard).toEqual([{ kind: 'bye' }]);
-    mock.advanceTimersByTime(25_000);
-    expect(first.sent.at(-1)).toMatchObject({ topic: 'phoenix', event: 'heartbeat' });
+    for (let i = 0; i < 4; i += 1) {
+      mock.advanceTimersByTime(8000);
+      const beat = first.sent.at(-1)!;
+      expect(beat).toMatchObject({ topic: 'phoenix', event: 'heartbeat' });
+      first.onmessage!({ data: JSON.stringify({ topic: 'phoenix', event: 'phx_reply', ref: beat['ref'], payload: { status: 'ok' } }) });
+      mock.advanceTimersByTime(100);
+    }
+    expect(FakeSocket.made).toBe(1);
     first.close();
     mock.advanceTimersByTime(2000);
     expect(FakeSocket.made).toBe(2);
     link.close();
     mock.advanceTimersByTime(60_000);
     expect(FakeSocket.made).toBe(2);
+  });
+
+  it('calls again when the line is dead without saying so', () => {
+    const link = openOnlineLink('https://x.example', 'key', '0Y1J8J', () => {});
+    FakeSocket.last.open();
+    mock.advanceTimersByTime(13_000);
+    expect(FakeSocket.made).toBe(2);
+    link.close();
   });
 });

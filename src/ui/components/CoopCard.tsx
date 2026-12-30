@@ -1,7 +1,8 @@
-import React, { useState } from 'react';
-import { halfOf, isJointWin } from '../../core/coop';
+import React, { useEffect, useState } from 'react';
+import { halfOf, isGone, isJointWin, prizesLeft } from '../../core/coop';
 import { ARMY_LISTS, COOP_CONFIG, ENEMY_MAP, HUNT_CONFIG, t } from '../../data';
 import { huntArmies } from '../../core/hunt';
+import { getDayKey } from '../../core/quests';
 import { hasCoop, useCoopStore } from '../cloud/coopStore';
 import { useGameStore } from '../store/useGameStore';
 import { Faces } from './ArmyCard';
@@ -16,14 +17,16 @@ export function CoopCard(): React.ReactElement | null {
   const { status, room, isWrong, host, join, leave } = useCoopStore();
   const [text, setText] = useState('');
   if (!hasCoop || saveState.highestStageCleared < COOP_CONFIG.unlockStage) return null;
+  const prizes = prizesLeft(saveState, getDayKey(Date.now()), COOP_CONFIG);
   const army = halfOf(huntArmies(saveState.armies, HUNT_CONFIG, ARMY_LISTS)[0]!, COOP_CONFIG);
 
   return (
     <div id="coop-card" className="space-y-2 rounded-xl border border-sky-400/60 bg-[#0f2036] p-3">
       <h3 className="text-sm font-bold text-slate-50">
-        {t('coop.title')} <span className="rounded bg-sky-400/20 px-1.5 py-0.5 text-[10px] text-sky-200">{t('coop.trial')}</span>
+        {t('coop.title')}
       </h3>
       <p className="text-[11px] leading-relaxed text-slate-300">{t('coop.hint', { units: COOP_CONFIG.unitsEach, sec: COOP_CONFIG.fightSec })}</p>
+      <p id="coop-prizes" className="text-[11px] font-semibold text-amber-200">{prizes.length > 0 ? t('coop.prizes', { gems: prizes.join(', ') }) : t('coop.prize.none')}</p>
       <Faces army={army} />
       {status === 'waiting' || status === 'joining' ? (
         <>
@@ -63,12 +66,19 @@ export function CoopCard(): React.ReactElement | null {
 export function CoopResult(): React.ReactElement | null {
   const runEnded = useGameStore((s) => s.runEnded);
   const { openMode, setReportOpen } = useGameStore.getState();
-  const { run, mate, status, leave } = useCoopStore();
+  const { run, mate, status, gems, leave, again } = useCoopStore();
+  const [now, setNow] = useState(Date.now());
+  const isOpen = Boolean(runEnded?.coop);
+  useEffect(() => {
+    if (!isOpen) return undefined;
+    const timer = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(timer);
+  }, [isOpen]);
   if (!runEnded?.coop || !run) return null;
   const mine = Math.round(runEnded.coop.damage);
   const theirs = Math.min(mate.pulse?.dealt ?? 0, Math.max(0, run.hp - mine));
   const won = runEnded.victory || isJointWin(mine, theirs, run.hp);
-  const isOn = !won && status === 'fighting' && mate.pulse?.done === false;
+  const isOn = !won && status === 'fighting' && mate.pulse?.done === false && !isGone(mate, now, { goneAfterMs: COOP_CONFIG.goneAfterMs * 3 });
   const boss = ENEMY_MAP[run.bossId]!;
   const pct = (value: number) => (100 * value) / run.hp;
   const number = (value: number) => Math.round(value).toLocaleString('vi-VN');
@@ -92,11 +102,25 @@ export function CoopResult(): React.ReactElement | null {
             {t('coop.mate')} <b className="block text-lg">{number(theirs)}</b>
           </p>
         </div>
+        {gems !== null && <p id="coop-gems" className="text-sm font-bold text-amber-300">{gems > 0 ? t('coop.prize', { gems }) : t('coop.prize.none')}</p>}
         {status === 'left' && <p className="text-[11px] text-slate-400">{t('coop.left')}</p>}
         <ClipButton />
         <button type="button" onClick={() => setReportOpen(true)} className={`${button} border-[#334155] bg-[#162038] text-slate-100`}>
           {t('report.open')}
         </button>
+        {!isOn && status === 'fighting' && (
+          <button
+            type="button"
+            id="btn-coop-again"
+            onClick={() => {
+              again();
+              openMode('friends');
+            }}
+            className={`${button} border-emerald-300 bg-emerald-500 text-slate-950`}
+          >
+            {t('coop.rematch')}
+          </button>
+        )}
         <button
           type="button"
           id="btn-coop-home"
