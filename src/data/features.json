@@ -9,6 +9,7 @@
   { "id": "route", "fights": 5, "stage": 1 },
   { "id": "village", "fights": 7, "stage": 1 },
   { "id": "challenge", "fights": 9, "stage": 1 },
+  { "id": "draw", "fights": 11, "stage": 0 },
   { "id": "tower", "fights": 12, "stage": 1 },
   { "id": "puzzle", "fights": 14, "stage": 1 },
   { "id": "friends", "fights": 15, "stage": 1 },

@@ -1,5 +1,5 @@
 import type { CoopMate, CoopPulse } from '../core/coop';
-import type { CampfireChoice, ForgeRun, Wager, CoopRun, FelledBy, PickOffer, RouteStop,
+import type { CampfireChoice, DrawnGrade, ForgeRun, Wager, CoopRun, FelledBy, PickOffer, RouteStop,
   BeatVerdict,
   LuckState,
   Duel,
@@ -85,7 +85,9 @@ export interface GameEvents {
   'coop:pulse': CoopPulse;
   'coop:heard': { mate: CoopMate };
   'villain:status': { moves: Array<{ kind: VillainMoveKind; leftSec: number; totalSec: number }>; squadAlive: number; squadTotal: number; commanderPct: number };
-  'skill:castRequested': { skillId: string };
+  /** `drawn` tells how well it was drawn, when it was. */
+  'skill:castRequested': { skillId: string; drawn?: DrawnGrade['id'] };
+  'draw:toggled': { isOpen: boolean };
   'skill:cooldownUpdated': { skillId: string; remainingSec: number; totalSec: number };
   'loot:pickedUp': { gold: number; exp: number; item?: ItemInstance };
   'save:updated': { saveState: SaveState };

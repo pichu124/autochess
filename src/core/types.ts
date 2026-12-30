@@ -3551,7 +3551,7 @@ export interface ArmyConfig {
   volleyTargets: number;
 }
 
-export type FeatureId = 'synergy' | 'gear' | 'savings' | 'route' | 'relics' | 'hub' | 'goals' | 'village' | 'quick' | 'challenge' | 'puzzle' | 'tower' | 'friends' | 'hunt' | 'journey';
+export type FeatureId = 'synergy' | 'gear' | 'savings' | 'route' | 'relics' | 'hub' | 'goals' | 'village' | 'draw' | 'quick' | 'challenge' | 'puzzle' | 'tower' | 'friends' | 'hunt' | 'journey';
 
 export type ModeGroupId = 'adventure' | 'daily' | 'friends';
 

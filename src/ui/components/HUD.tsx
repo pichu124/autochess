@@ -55,6 +55,7 @@ import { TowerDoors } from './TowerDoors';
 import { ReportChip } from './FightReport';
 import { ShareMapButton } from './ShareMapButton';
 import { useLadderStore, type LadderState } from '../cloud/ladderStore';
+import { DrawPad } from './DrawPad';
 import { SpriteArt } from './SpriteArt';
 
 /** A ranked win is only worth something once the server has it. */
@@ -463,6 +464,7 @@ export function HUD(): React.ReactElement {
 
           <div className="hidden lg:block" />
 
+          {isFighting && !isPuzzle && !villain && isOpen('draw') && <DrawPad skills={skills} />}
           {!isFighting && !isPuzzle && (<button
             type="button"
             id="btn-open-formation"

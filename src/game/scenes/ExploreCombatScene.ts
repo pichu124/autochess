@@ -56,6 +56,7 @@ import { huntArchetype, huntFor, huntOf } from '../../core/hunt';
 import { homeOf, villageEffects } from '../../core/village';
 import { placeTactics } from '../../core/tactics';
 import { NO_RUN_EFFECTS, collectRunEffects } from '../../core/runEffects';
+import { slowFor } from '../../core/orders';
 import { campfireAt, campfireModifiers, sitDown } from '../../core/campfire';
 import { fuse, fusionMates, fusionModifiers } from '../../core/fusion';
 import { chooseEvolution, evolutionOf, nextToEvolve, unitColor, unitEffects, unitModifiers } from '../../core/evolution';
@@ -167,6 +168,7 @@ import type {
   UnitInstance,
   SecretMetric,
   CampfireChoice,
+  DrawnGrade,
   WorldEventChoice,
   WorldEventDefinition,
   WorldEventPoint,
@@ -246,6 +248,8 @@ import {
   PUZZLE_CONFIG,
   DUO_CONFIG,
   CAMPFIRE_CONFIG,
+  GESTURE_CONFIG,
+  ORDERS_CONFIG,
   HUNT_STAGE,
   VILLAGE_CONFIG,
   ARMY_LISTS,
@@ -492,6 +496,8 @@ export class ExploreCombatScene extends Phaser.Scene {
   private fog!: FogOfWarSystem;
   private joystick!: VirtualJoystick;
   private orders!: OrderSystem;
+  /** For how long the player has been drawing a skill. */
+  private drawSec: number | null = null;
   private telegraphs!: AoETelegraphSystem;
   private vfx!: VfxSystem;
   private combat!: AutoChessCombatSystem;
@@ -611,6 +617,7 @@ export class ExploreCombatScene extends Phaser.Scene {
     this.villain = data.villain ?? null;
     this.forge = data.forge ?? null;
     this.idleSec = 0;
+    this.drawSec = null;
     const played = this.resume?.runState.challenge;
     this.challenge = played
       ? played.duel
@@ -919,9 +926,10 @@ export class ExploreCombatScene extends Phaser.Scene {
       EventBus.on('siege:repair', () => this.siege?.repair()),
       EventBus.on('tower:enterFloor', ({ hard }) => this.enterTowerFloor(hard === true)),
       EventBus.on('villain:castRequested', ({ kind }) => this.castAsBoss(kind)),
-      EventBus.on('skill:castRequested', ({ skillId }) => {
-        if (!this.villain) this.tryCastSkill(skillId);
+      EventBus.on('skill:castRequested', ({ skillId, drawn }) => {
+        if (!this.villain) this.tryCastSkill(skillId, drawn);
       }),
+      EventBus.on('draw:toggled', ({ isOpen }) => (this.drawSec = isOpen ? 0 : null)),
       EventBus.on('shop:buyRequested', ({ slotIndex }) => {
         this.handleShopBuy(slotIndex);
       }),
@@ -2801,7 +2809,8 @@ export class ExploreCombatScene extends Phaser.Scene {
     if (!this.finale) {
       const isFast = this.saveState.settings.fast && !this.coop && this.combat.isActive && !this.bossIntro;
       const stop = this.saveState.settings.shake ? this.hitStop.scale(performance.now()) : 1;
-      this.setTimeScale((isFast ? FEEL_CONFIG.fightSpeed : 1) * stop * this.orders.scale);
+      this.setTimeScale((isFast ? FEEL_CONFIG.fightSpeed : 1) * stop * Math.min(this.orders.scale, this.drawSec === null ? 1 : slowFor(this.drawSec, ORDERS_CONFIG)));
+      if (this.drawSec !== null) this.drawSec += deltaMs / 1000;
     }
     const realSec = Math.min(0.05, deltaMs / 1000);
     const dtSec = realSec * this.time.timeScale;
@@ -3991,7 +4000,7 @@ export class ExploreCombatScene extends Phaser.Scene {
     return skill.cooldownSec * (1 - this.relicRules.commandHastePct / 100);
   }
 
-  private tryCastSkill(skillId: string): void {
+  private tryCastSkill(skillId: string, drawn?: DrawnGrade['id']): void {
     if (this.isPuzzle || this.runEnded || this.isPaused || this.bossIntro || !this.commander.alive) return;
     const skill = this.skills.find(({ id }) => id === skillId);
     if (!skill) return;
@@ -4018,7 +4027,7 @@ export class ExploreCombatScene extends Phaser.Scene {
     const level = this.runState.skillLevels[skillId] ?? 1;
     const { bloodPowerPct } = this.runEffects;
     const blood = GENTLE_EFFECTS.has(skill.effect) ? 0 : bloodPowerPct * (1 - this.commander.hp / this.commander.maxHp);
-    const power = computeCommanderSkillPower(skill, level, this.computeCommanderStats(), COMMANDER_BASE_STATS) * (1 + blood / 100) * elementMult(this.weather, skill.element) * this.playOnBeat();
+    const power = computeCommanderSkillPower(skill, level, this.computeCommanderStats(), COMMANDER_BASE_STATS) * (1 + blood / 100) * elementMult(this.weather, skill.element) * this.playOnBeat() * this.praiseDrawing(drawn);
     this.skillCooldowns[skillId] = this.cooldownOf(skill);
     this.commander.playCommand();
     this.skillsInFight += 1;
@@ -4035,6 +4044,19 @@ export class ExploreCombatScene extends Phaser.Scene {
   }
 
   /** What the timing of a skill makes of its power. Only a minstrel plays for more. */
+  /** A skill that was drawn well is worth more. */
+  private praiseDrawing(drawn?: DrawnGrade['id']): number {
+    const grade = GESTURE_CONFIG.grades.find(({ id }) => id === drawn);
+    if (!grade) return 1;
+    const color = grade.id === 'great' ? '#f0abfc' : '#e2e8f0';
+    this.floatText(this.commander.x, this.commander.y - 70, t(`draw.${grade.id}`, { pct: grade.powerPct }), color);
+    if (grade.powerPct > 0) {
+      this.vfx.ring(this.commander.x, this.commander.y, 70, hexColor(color), 420);
+      sfx('onBeat');
+    }
+    return 1 + grade.powerPct / 100;
+  }
+
   private playOnBeat(): number {
     if (!this.leader.rhythm) return 1;
     const verdict = this.judgePress();
