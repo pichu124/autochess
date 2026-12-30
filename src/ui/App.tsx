@@ -27,6 +27,7 @@ import { openDuelLink } from './duelInvite';
 import { bindNativeApp } from './nativeApp';
 import { bindUpdate } from './update';
 import { bindCloud } from './cloud/cloudStore';
+import { bindStats } from './cloud/stats';
 import { bindGameEvents, useGameStore } from './store/useGameStore';
 
 export function App(): React.ReactElement {
@@ -38,6 +39,7 @@ export function App(): React.ReactElement {
   useEffect(() => {
     const unbindGame = bindGameEvents();
     const unbindCloud = bindCloud();
+    const unbindStats = bindStats();
     const unbindUpdate = bindUpdate();
     openDuelLink();
     window.addEventListener('hashchange', openDuelLink);
@@ -48,6 +50,7 @@ export function App(): React.ReactElement {
       unbindSound();
       unbindNative();
       unbindUpdate();
+      unbindStats();
       unbindCloud();
       unbindGame();
     };

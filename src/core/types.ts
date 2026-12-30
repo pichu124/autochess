@@ -1893,6 +1893,8 @@ export interface GameSettings {
   lefty: boolean;
   /** Fewer pictures a second and fewer sparks, for the battery. */
   saver: boolean;
+  /** Adds nameless numbers about won and lost runs to the totals. */
+  count: boolean;
 }
 
 /** What the game is doing, which decides how often it must be drawn. */
@@ -2529,6 +2531,11 @@ export interface CloudApi {
   forget(code: string): Promise<void>;
   putScore(code: string, name: string, entry: BoardEntry): Promise<void>;
   board(code: string, place: Omit<BoardEntry, 'score'>): Promise<CloudBoard>;
+}
+
+/** Adds to the public totals; no code goes along, so nobody can tell whose numbers they are. */
+export interface CountApi {
+  count(counts: Record<string, number>): Promise<void>;
 }
 
 export interface SaveAdapter {

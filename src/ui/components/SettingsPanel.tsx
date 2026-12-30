@@ -12,6 +12,7 @@ const GROUPS: ReadonlyArray<{ id: string; keys: readonly Key[] }> = [
   { id: 'sound', keys: ['sound', 'voices', 'music', 'shake'] },
   { id: 'comfort', keys: ['large', 'clear', 'calm', 'lefty'] },
   { id: 'device', keys: ['saver', 'sharp'] },
+  { id: 'privacy', keys: ['count'] },
 ];
 
 /** The pause screen: settings, starting over, and a copy of the progress. */

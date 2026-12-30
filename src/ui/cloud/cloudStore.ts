@@ -203,7 +203,9 @@ export function createCloudStore(api: CloudApi, storage: StorageLike | null): Us
 /** Nothing of this shows up until a server is set in src/data/cloud.json. */
 export const isCloudReady = CLOUD_CONFIG.url !== '';
 
-export const useCloudStore = createCloudStore(createCloudClient(CLOUD_CONFIG.url, CLOUD_CONFIG.key), getDefaultBrowserStorage());
+export const cloudApi = createCloudClient(CLOUD_CONFIG.url, CLOUD_CONFIG.key);
+
+export const useCloudStore = createCloudStore(cloudApi, getDefaultBrowserStorage());
 
 /** Sends changes a little after they happen, and at once when the game is put away. */
 export function bindCloud(): () => void {

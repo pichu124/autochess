@@ -140,6 +140,8 @@ Hai phần này chạy trên một dự án Supabase. Địa chỉ và khóa cô
 
 Người chơi không cần tài khoản: mỗi bản lưu gắn với một mã 16 ký tự do máy tạo ra, máy chủ chỉ giữ dấu vân tay của mã. Điểm do máy người chơi gửi lên, máy chủ chỉ kiểm tra ngày và khoảng điểm hợp lệ, nên không chống được người cố tình gian lận.
 
+Game bản web và app còn góp số đếm chung: bao nhiêu lượt bắt đầu, thắng, thua hay bỏ dở, và ở trại nào. Không kèm tên, mã hay thông tin máy, nên không biết số nào của ai; tắt được ở Cài đặt, mục Riêng tư. Chạy thử trên máy (`npm run dev`) không gửi gì. Xem số: chạy `server/counts.sql` trong SQL Editor của Supabase. Máy chủ chưa có hàm này thì đặt `"counts": false` trong `src/data/cloud.json`.
+
 Có ba bảng: thử thách hôm nay, tầng tháp cao nhất (không bao giờ làm mới) và sát thương săn trùm trong tuần. Mục `boards` trong `src/data/cloud.json` ghi những bảng mà máy chủ đã biết; bảng nào không có trong đó thì không hiện. Bảng `tower` và `hunt` cần bảng dữ liệu `ranks` và hai hàm `autochess_rank_put`, `autochess_ranks` ở cuối `server/autochess.sql`: chạy lại tệp này trước rồi mới thêm `"tower", "hunt"` vào danh sách.
 
 ## Cấu trúc

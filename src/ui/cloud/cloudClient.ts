@@ -1,9 +1,9 @@
-import type { CloudApi } from '../../core/types';
+import type { CloudApi, CountApi } from '../../core/types';
 
 const TIMEOUT_MS = 10_000;
 
 /** Talks to the functions in server/autochess.sql through the web API of the database. */
-export function createCloudClient(url: string, key: string): CloudApi {
+export function createCloudClient(url: string, key: string): CloudApi & CountApi {
   const call = async <T>(name: string, args: Record<string, unknown>): Promise<T> => {
     const response = await fetch(`${url}/rest/v1/rpc/autochess_${name}`, {
       method: 'POST',
@@ -16,6 +16,7 @@ export function createCloudClient(url: string, key: string): CloudApi {
     return (text ? JSON.parse(text) : null) as T;
   };
   return {
+    count: (counts) => call('count', { p_counts: counts }),
     putSave: (code, save, baseRev) => call('save_put', { p_code: code, p_save: save, p_base: baseRev }),
     getSave: (code) => call('save_get', { p_code: code }),
     forget: (code) => call('forget', { p_code: code }),

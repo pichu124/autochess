@@ -53,7 +53,7 @@ export function createDefaultSaveState(nowTimestamp: number = Date.now()): SaveS
     },
     inventory: [],
     totalRunsCompleted: 0,
-    settings: { sound: true, voices: true, music: true, shake: true, sharp: true, fast: false, large: false, clear: false, calm: false, lefty: false, saver: false },
+    settings: { sound: true, voices: true, music: true, shake: true, sharp: true, fast: false, large: false, clear: false, calm: false, lefty: false, saver: false, count: true },
     daily: { dayKey: '', progress: {}, claimed: [] },
     collection: { units: {}, items: {} },
     formation: {},
@@ -329,6 +329,7 @@ export function migrateSaveState(raw: unknown, nowTimestamp: number = Date.now()
       calm: rawSettings['calm'] === true,
       lefty: rawSettings['lefty'] === true,
       saver: rawSettings['saver'] === true,
+      count: rawSettings['count'] !== false,
     },
     daily: {
       dayKey: typeof rawDaily['dayKey'] === 'string' ? rawDaily['dayKey'] : '',

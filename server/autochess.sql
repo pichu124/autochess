@@ -1,7 +1,7 @@
 -- Online saves and the daily board of "Cờ Tự Động". Safe to run again.
 --
 -- The tables live in a schema of their own that the web API does not show. Players reach them only
--- through the seven functions at the end. A save belongs to whoever knows its sync code; the server
+-- through the eight functions at the end. A save belongs to whoever knows its sync code; the server
 -- keeps a fingerprint of the code, never the code itself. No e-mail, no password, no personal data.
 
 create schema if not exists autochess;
@@ -38,6 +38,15 @@ create table if not exists autochess.ranks (
 );
 create index if not exists ranks_board on autochess.ranks (board, period, score desc, updated_at);
 
+-- Totals of all players together: how many runs were begun, won, lost or left, and where. Nothing says whose.
+create table if not exists autochess.counts (
+  day date not null,
+  key text not null check (length(key) <= 48),
+  n bigint not null,
+  primary key (day, key)
+);
+
+alter table autochess.counts enable row level security;
 alter table autochess.ranks enable row level security;
 alter table autochess.saves enable row level security;
 alter table autochess.scores enable row level security;
@@ -54,7 +63,7 @@ end $$;
 -- Bytes on disk, so the game never uses up the project's quota.
 create or replace function autochess.used() returns bigint
 language sql volatile set search_path = '' as $$
-  select pg_total_relation_size('autochess.saves') + pg_total_relation_size('autochess.scores') + pg_total_relation_size('autochess.ranks')
+  select pg_total_relation_size('autochess.saves') + pg_total_relation_size('autochess.scores') + pg_total_relation_size('autochess.ranks') + pg_total_relation_size('autochess.counts')
 $$;
 
 -- `p_base` is the revision the device last saw; null writes over whatever is there.
@@ -179,7 +188,30 @@ language sql stable security definer set search_path = '' as $$
   )
 $$;
 
+-- Numbers that make no sense are left out rather than refused, so the rest still counts.
+create or replace function public.autochess_count(p_counts jsonb) returns void
+language plpgsql security definer set search_path = '' as $$
+declare
+  v_today date := (now() at time zone 'utc')::date;
+begin
+  if p_counts is null or jsonb_typeof(p_counts) <> 'object' or length(p_counts::text) > 4000 then
+    raise exception 'bad counts' using errcode = '22023';
+  end if;
+  if (select count(*) from autochess.counts where day = v_today) >= 1000 or autochess.used() >= 100000000 then
+    raise exception 'busy' using errcode = '53400';
+  end if;
+  insert into autochess.counts as c (day, key, n)
+  select v_today, e.key, (e.value #>> '{}')::numeric::bigint
+  from jsonb_each(p_counts) e
+  where e.key ~ '^(step|start|win|loss|quit)\.(stage_[1-9]|first|quick|tower|challenge|journey|match|hunt|workshop)(\.(boss|camp_[0-9]{1,3}|[a-z]{3,10}))?$'
+    and jsonb_typeof(e.value) = 'number' and (e.value #>> '{}')::numeric between 1 and 200
+  order by e.key
+  on conflict (day, key) do update set n = c.n + excluded.n;
+  delete from autochess.counts where day < v_today - 400;
+end $$;
+
 revoke all on function autochess.owner_of(text) from public;
+revoke all on function public.autochess_count(jsonb) from public;
 revoke all on function public.autochess_rank_put(text, text, date, text, integer) from public;
 revoke all on function public.autochess_ranks(text, text, date) from public;
 revoke all on function autochess.used() from public;
@@ -195,3 +227,4 @@ grant execute on function public.autochess_score_put(text, date, text, integer) 
 grant execute on function public.autochess_board(text, date) to anon;
 grant execute on function public.autochess_rank_put(text, text, date, text, integer) to anon;
 grant execute on function public.autochess_ranks(text, text, date) to anon;
+grant execute on function public.autochess_count(jsonb) to anon;
