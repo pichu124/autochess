@@ -10,6 +10,7 @@ import { CollectionTab } from './CollectionTab';
 import { EquipmentTab } from './EquipmentTab';
 import { QuestTab } from './QuestTab';
 import { StageTab } from './StageTab';
+import { PlayButton } from './PlayButton';
 import { TalentTab } from './TalentTab';
 
 /** Tabs that open later than the camp itself. */
@@ -82,6 +83,8 @@ export function HubModal(): React.ReactElement | null {
           </p>
         </div>
       </div>
+
+      <PlayButton />
 
       <div className="grid gap-1" style={{ gridTemplateColumns: `repeat(${tabs.length}, minmax(0, 1fr))` }}>
         {tabs.map((tab) => (

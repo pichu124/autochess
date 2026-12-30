@@ -9,6 +9,7 @@ import { ENEMY_MAP, MARKET_CONFIG, PET_CONFIG, SEASON_CONFIG, VILLAGE_CONFIG, t 
 import { bakedUrl } from '../../game/art/baked';
 import { hubBadges } from '../hubBadges';
 import { type HubTab, useGameStore } from '../store/useGameStore';
+import { PlayButton } from './PlayButton';
 import { MarketPanel, MarketTabs, type MarketTab } from './MarketPanel';
 import { SpriteArt } from './SpriteArt';
 
@@ -261,6 +262,9 @@ export function VillageScreen(): React.ReactElement | null {
         <button type="button" id="btn-village-close" onClick={close} className="rounded-lg border border-[#334155] bg-[#162038] px-3 py-2 text-xs font-semibold text-slate-200">
           {t('hub.close')}
         </button>
+      </div>
+      <div className="bg-[#0b101d] px-3 pb-2.5">
+        <PlayButton />
       </div>
       <VillageSigns />
       <div className="min-h-0 flex-1 overflow-y-auto">

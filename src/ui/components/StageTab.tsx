@@ -22,6 +22,7 @@ import { DuelCard } from './DuelCard';
 import { CupCard } from './CupCard';
 import { NemesisCard } from './NemesisCard';
 import { CommanderPicker } from './CommanderPicker';
+import { Shelf, type ShelfItem } from './Shelf';
 import { useGameStore } from '../store/useGameStore';
 
 interface TierPickerProps {
@@ -182,7 +183,7 @@ function useGroupPlayed(): ModeGroupId | null {
   const mode = useGameStore((s): FeatureId | null => {
     const run = s.runState;
     if (!run) return null;
-    if (run.match || run.villain || run.workshop || run.challenge?.duel) return 'friends';
+    if (run.match || run.villain || run.forge || run.coop || run.workshop || run.challenge?.duel) return 'friends';
     if (run.challenge) return 'challenge';
     if (run.hunt) return 'hunt';
     return null;
@@ -190,9 +191,30 @@ function useGroupPlayed(): ModeGroupId | null {
   return mode && groupOfMode(mode, MODE_GROUPS);
 }
 
+const shelf = (...rows: Array<[id: string, isShown: boolean, card: React.ReactElement]>): ShelfItem[] => rows.flatMap(([id, isShown, card]) => (isShown ? [{ id, card }] : []));
+
+/** What a friend's link was about. */
+function offerOf({ duelOffer, armyOffer, mapOffer, packOffer, bossOffer }: ReturnType<typeof useGameStore.getState>): string | null {
+  if (duelOffer !== null) return 'duel';
+  if (armyOffer !== null) return 'army';
+  if (mapOffer !== null) return 'workshop';
+  if (packOffer !== null) return 'pack';
+  return bossOffer !== null ? 'forge' : null;
+}
+
+/** The card to unfold among friends: the invitation, or what was played last. */
+function useFriendShown(): string | null {
+  return useGameStore((s) => {
+    const run = s.runState;
+    const played = run?.coop ? 'coop' : run?.match?.ladder ? 'ladder' : run?.match ? 'army' : run?.villain ? 'villain' : run?.forge ? 'forge' : run?.workshop ? 'workshop' : run?.challenge?.duel ? 'duel' : null;
+    return offerOf(s) ?? played;
+  });
+}
+
 /** Every way to play, in three groups: the adventure, what is new each day, and friends. */
 export function StageTab(): React.ReactElement {
-  const invited = useGameStore((s) => s.duelOffer !== null || s.armyOffer !== null || s.mapOffer !== null || s.packOffer !== null || s.bossOffer !== null);
+  const friendShown = useFriendShown();
+  const invited = useGameStore((s) => offerOf(s) !== null);
   const modeShown = useGameStore((s) => s.modeShown);
   const played = useGroupPlayed();
   const [group, setGroup] = useState<ModeGroupId>(invited ? 'friends' : modeShown ? groupOfMode(modeShown, MODE_GROUPS) : (played ?? 'adventure'));
@@ -208,7 +230,6 @@ export function StageTab(): React.ReactElement {
   useEffect(() => {
     if (!modeShown) return;
     setGroup(groupOfMode(modeShown, MODE_GROUPS));
-    document.getElementById(`${modeShown}-card`)?.scrollIntoView();
   }, [modeShown]);
 
   return (
@@ -234,29 +255,26 @@ export function StageTab(): React.ReactElement {
       {group === 'adventure' && (
         <>
           <Campaign />
-          <CupCard />
-          {isOpen('quick') && <QuickCard />}
-          {isOpen('tower') && <TowerCard />}
-          {isOpen('journey') && <JourneyCard />}
+          <Shelf shown={modeShown} items={shelf(['cup', true, <CupCard />], ['quick', isOpen('quick'), <QuickCard />], ['tower', isOpen('tower'), <TowerCard />], ['journey', isOpen('journey'), <JourneyCard />])} />
         </>
       )}
       {group === 'daily' && (
-        <>
-          {isOpen('challenge') && <ChallengeCard />}
-          {isOpen('hunt') && <HuntCard />}
-        </>
+        <Shelf shown={modeShown ?? 'challenge'} items={shelf(['challenge', isOpen('challenge'), <ChallengeCard />], ['hunt', isOpen('hunt'), <HuntCard />])} />
       )}
       {group === 'friends' && (
-        <>
-          <CoopCard />
-          {CLOUD_CONFIG.packs && saveState.highestStageCleared >= HUNT_CONFIG.unlockStage && <PackCard />}
-          {CLOUD_CONFIG.ladder && <LadderCard />}
-          <VillainCard />
-          <ForgeCard />
-          <DuelCard />
-          <ArmyCard />
-          <WorkshopCard />
-        </>
+        <Shelf
+          shown={friendShown}
+          items={shelf(
+            ['coop', true, <CoopCard />],
+            ['pack', CLOUD_CONFIG.packs && saveState.highestStageCleared >= HUNT_CONFIG.unlockStage, <PackCard />],
+            ['ladder', CLOUD_CONFIG.ladder, <LadderCard />],
+            ['villain', true, <VillainCard />],
+            ['forge', true, <ForgeCard />],
+            ['duel', true, <DuelCard />],
+            ['army', true, <ArmyCard />],
+            ['workshop', true, <WorkshopCard />],
+          )}
+        />
       )}
       {next && (nextHome === group || (group === 'adventure' && !groups.includes(nextHome!))) && (
         <p id="mode-next" className="rounded-xl border border-dashed border-[#334155] p-3 text-center text-xs text-slate-300">
