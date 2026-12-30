@@ -891,6 +891,19 @@ export class VfxSystem {
   }
 
   /** Motes of life flying from a healer to its friend. */
+  /** Something thrown in a high curve. */
+  lob(from: Point, to: Point, color: number, sec: number): void {
+    const flask = this.scene.add.image(from.x, from.y - 24, 'fx_glow').setDisplaySize(26, 26).setTint(color).setDepth(AIR_DEPTH);
+    const flight = { t: 0 };
+    this.scene.tweens.add({
+      targets: flight,
+      t: 1,
+      duration: sec * 1000,
+      onUpdate: () => flask.setPosition(from.x + (to.x - from.x) * flight.t, from.y - 24 + (to.y - from.y + 24) * flight.t - Math.sin(flight.t * Math.PI) * 80),
+      onComplete: () => flask.destroy(),
+    });
+  }
+
   mendBeam(from: Point, to: Point, color: number): void {
     this.runeCircle(from.x, from.y + 14, 30, color, 520);
     for (let i = 0; i < 6; i += 1) {

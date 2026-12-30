@@ -1,4 +1,4 @@
-import type { BestiaryConfig, EnemyArchetype, SaveState, StageDefinition } from './types';
+import type { AnswerConfig, BestiaryConfig, EnemyArchetype, SaveState, StageDefinition } from './types';
 
 type Foe = Pick<EnemyArchetype, 'id' | 'role'>;
 
@@ -30,8 +30,10 @@ export function recordFoe(saveState: SaveState, foe: Foe, config: BestiaryConfig
 }
 
 /** The stages where a foe can be met. */
-export function whereabouts(foeId: string, stages: readonly StageDefinition[]): string[] {
-  const lives = ({ camps, boss, secret }: StageDefinition) =>
+export function whereabouts(foeId: string, stages: readonly StageDefinition[], answers?: AnswerConfig): string[] {
+  const isSent = Object.values(answers?.habits ?? {}).some(({ foe }) => foe === foeId);
+  const lives = ({ camps, boss, secret, index }: StageDefinition) =>
+    (isSent && index >= answers!.fromStage) ||
     boss.archetypeId === foeId ||
     secret?.bossId === foeId ||
     camps.some(({ enemies, later }) => [enemies, ...(later ?? [])].some((group) => group.some(({ archetypeId }) => archetypeId === foeId)));

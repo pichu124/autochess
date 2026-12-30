@@ -75,6 +75,9 @@
     "enemy_boss_mirror_queen": { "gait": "hover", "attack": "cast" },
     "enemy_boss_clock_rabbit": { "gait": "walk", "attack": "smash" },
     "enemy_basalt_beetle": { "gait": "walk", "attack": "bash" },
+    "enemy_chain_jailer": { "gait": "walk", "attack": "hammer" },
+    "enemy_night_leaper": { "gait": "walk", "attack": "pounce" },
+    "enemy_plague_doctor": { "gait": "walk", "attack": "cast" },
     "enemy_cinder_bat": { "gait": "hover", "attack": "cast" },
     "enemy_boss_ancient_dragon": { "gait": "walk", "attack": "claws" },
     "enemy_boss_spring_turtle": { "gait": "walk", "attack": "smash" }

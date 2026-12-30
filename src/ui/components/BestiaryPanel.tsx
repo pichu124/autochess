@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { foeDamagePct, foeRank, nextRankAt, whereabouts } from '../../core/bestiary';
 import { dangersOf } from '../../core/scout';
 import type { EnemyArchetype } from '../../core/types';
-import { BESTIARY_CONFIG, ENEMY_ARCHETYPES, SCOUTING_CONFIG, STAGES, SYNERGY_MAP, t } from '../../data';
+import { ANSWER_CONFIG, BESTIARY_CONFIG, ENEMY_ARCHETYPES, SCOUTING_CONFIG, STAGES, SYNERGY_MAP, t } from '../../data';
 import { useGameStore } from '../store/useGameStore';
 import { PartList } from './PartList';
 import { SpriteArt } from './SpriteArt';
@@ -11,7 +11,7 @@ const RANKS = BESTIARY_CONFIG.ranks.crowd.length;
 
 function FoeCard({ foe, kills }: { foe: EnemyArchetype; kills: number }): React.ReactElement {
   const dangers = dangersOf(foe);
-  const places = whereabouts(foe.id, STAGES);
+  const places = whereabouts(foe.id, STAGES, ANSWER_CONFIG);
   const next = nextRankAt(foe, kills, BESTIARY_CONFIG);
   const bonus = foeDamagePct(foe, kills, BESTIARY_CONFIG);
   return (

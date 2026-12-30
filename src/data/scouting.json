@@ -15,6 +15,9 @@
     "summon": ["phap_su"],
     "chase": ["xa_thu"],
     "mimic": ["xa_thu"],
-    "mend": ["do_don"]
+    "mend": ["do_don"],
+    "jailer": ["sat_thu", "do_don"],
+    "leaper": ["do_don", "trieu_hoi"],
+    "plague": ["sat_thu", "xa_thu"]
   }
 }

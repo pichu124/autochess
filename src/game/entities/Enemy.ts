@@ -53,8 +53,8 @@ export class Enemy {
   private readonly patrolPhase: number;
 
   hp: number;
-  readonly maxHp: number;
-  readonly atk: number;
+  maxHp: number;
+  atk: number;
   readonly def: number;
   readonly attackSpeed: number;
   readonly range: number;
@@ -292,6 +292,20 @@ export class Enemy {
       duration: 240,
       ease: 'Cubic.easeOut',
     });
+  }
+
+  /** Comes better prepared than it was at first. */
+  harden(mult: number): void {
+    this.maxHp = Math.round(this.maxHp * mult);
+    this.hp = Math.round(this.hp * mult);
+    this.atk = Math.round(this.atk * mult);
+  }
+
+  /** Over everyone's heads. */
+  leapTo(x: number, y: number, durationSec: number): void {
+    this.faceBy(x - this.container.x);
+    this.scene.tweens.add({ targets: this.container, x, y, duration: durationSec * 1000, ease: 'Sine.easeInOut' });
+    this.scene.tweens.add({ targets: this.rig.offset, y: { from: 0, to: -60 }, duration: durationSec * 500, yoyo: true, ease: 'Sine.easeOut' });
   }
 
   moveToward(tx: number, ty: number, dtSec: number): void {

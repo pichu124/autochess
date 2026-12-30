@@ -1,5 +1,6 @@
 """What to render: characters by texture key, with their parts in drawing order, and still pictures."""
 
+import answers
 import effects
 import embers
 import gods
@@ -305,6 +306,9 @@ CHARACTERS = {
     "enemy_boss_clock_rabbit": {"model": mirror.clock_rabbit, "film": {"attack": "smash", "hands": {"F": (0.92, -0.42, 0.96), "B": (-0.9, -0.36, 1.38)}, "cell": 360}, "yaw": 18, "scale": 0.8, "order": ["tail", "armB", "legB", "legF", "body", "head", "armF"]},
     "enemy_basalt_beetle": {"model": volcano.basalt_beetle, "scale": 0.96, "order": ["legB", "legF", "body", "head"]},
     "enemy_cinder_bat": {"model": volcano.cinder_bat, "scale": 0.9, "order": ["wingB", "wingF", "tail", "body", "head"]},
+    "enemy_chain_jailer": {"model": answers.chain_jailer, "scale": 0.92, "order": ["armB", "legB", "legF", "body", "head", "armF"]},
+    "enemy_night_leaper": {"model": answers.night_leaper, "scale": 1.0, "order": ["tail", "armB", "legB", "legF", "body", "head", "armF"]},
+    "enemy_plague_doctor": {"model": answers.plague_doctor, "scale": 1.0, "order": ["armB", "legB", "legF", "body", "head", "armF"]},
     "enemy_boss_ancient_dragon": {
         "model": volcano.ancient_dragon,
         "film": {"attack": "claws", "hands": {"F": (1.08, -0.54, 0.92), "B": (-1.08, -0.54, 0.92)}, "stride": 24, "cell": 360},

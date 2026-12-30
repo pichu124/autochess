@@ -26,6 +26,7 @@ import momentsJson from './moments.json';
 import packJson from './pack.json';
 import natureJson from './nature.json';
 import reminderJson from './reminder.json';
+import answersJson from './answers.json';
 import villainJson from './villain.json';
 import bestiaryJson from './bestiary.json';
 import comfortJson from './comfort.json';
@@ -142,6 +143,7 @@ import type {
   PackConfig,
   NatureConfig,
   ReminderConfig,
+  AnswerConfig,
   VillainConfig,
   PathConfig,
   ComfortConfig,
@@ -187,6 +189,7 @@ export const MOMENTS_CONFIG = momentsJson as MomentsConfig;
 export const PACK_CONFIG = packJson as PackConfig;
 export const NATURE_CONFIG = natureJson as unknown as NatureConfig;
 export const REMINDER_CONFIG = reminderJson as ReminderConfig;
+export const ANSWER_CONFIG = answersJson as AnswerConfig;
 export const VILLAIN_CONFIG = villainJson as VillainConfig;
 /** Address and public key of the server; empty while there is none. */
 /** `boards` names those the server knows; `counts` says whether it takes the nameless totals. */

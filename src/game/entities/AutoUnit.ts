@@ -91,6 +91,9 @@ export class AutoUnit {
   gear: GearEffects = NO_GEAR_EFFECTS;
   way: UnitEvolution | null = null;
   order: UnitOrder<Enemy> | null = null;
+  /** Who holds it in chains, and for how long yet. */
+  chain: { by: Enemy; leftSec: number } | null = null;
+  private noHealSec = 0;
   /** Basic attacks landed in this fight. */
   hits = 0;
   /** Soaks up damage before health does; only lasts for the fight. */
@@ -100,7 +103,7 @@ export class AutoUnit {
   /** Set for whoever came back from the dead: their colour at rest. */
   private restTint: number | null = null;
   /** A curse can take this away for a fight. */
-  private canHeal = true;
+  private mayHeal = true;
   private facing: Facing = 1;
 
   constructor(
@@ -384,7 +387,18 @@ export class AutoUnit {
     });
   }
 
+  private get canHeal(): boolean {
+    return this.mayHeal && this.noHealSec <= 0;
+  }
+
+  forbidHealing(seconds: number): void {
+    if (!this.alive) return;
+    this.noHealSec = Math.max(this.noHealSec, seconds);
+    this.spawnFloatingText(t('answer.curse'), '#a4f03c', 11);
+  }
+
   tickRegen(dtSec: number): void {
+    this.noHealSec = Math.max(0, this.noHealSec - dtSec);
     if (!this.alive || !this.canHeal || this.effectiveStats.hpRegenPctPerSec <= 0 || this.hp >= this.maxHp) return;
     this.regenAccum += dtSec;
     if (this.regenAccum >= 1) {
@@ -408,7 +422,7 @@ export class AutoUnit {
 
   /** What gear hands out when a fight starts. */
   openFight({ openingManaPct, squadNoHeal }: RelicRules): void {
-    this.canHeal = squadNoHeal <= 0;
+    this.mayHeal = squadNoHeal <= 0;
     this.hits = 0;
     this.shield = Math.max(this.shield, Math.round((this.maxHp * this.gear.openingShieldPct) / 100));
     const manaPct = this.gear.openingManaPct + openingManaPct;
@@ -423,7 +437,9 @@ export class AutoUnit {
   }
 
   closeFight(): void {
-    this.canHeal = true;
+    this.mayHeal = true;
+    this.noHealSec = 0;
+    this.chain = null;
     this.shield = 0;
     this.updateHpBar();
   }

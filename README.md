@@ -45,6 +45,7 @@ Bật một lần: Settings > Pages > Build and deployment > Source: **GitHub Ac
 - **Khoe kết quả:** cuối lượt có nút tạo ảnh đội hình để gửi bạn bè.
 - **Cài như ứng dụng:** trang web cài được lên màn hình chính và chơi được khi mất mạng.
 - **28 tướng từ 1 đến 5 vàng, 27 loại quái và trùm.** Hệ Lửa đốt cháy kẻ địch và lan lửa sang con đứng cạnh. Tướng 3★ có tuyệt chiêu riêng và được chọn một trong hai hướng tiến hóa. Mỗi hướng có màu hào quang và màu chiêu riêng. Trong bảng Đội Hình có nút tự xếp.
+- **Quái học cách bạn đánh (từ màn 3):** thắng một trại xong, hai trại gần nhất đổi quân để khắc chế: đội dựa vào một tướng gặp Cai Ngục Xích, đội toàn bắn xa gặp Linh Miêu Đêm, đội sống nhờ hồi máu gặp Thầy Lang Dịch, đội dồn sát gặp nấm nổ. Trại có dấu `!`, chạm vào để xem. Thắng gần như không mất máu thì quái phía trước mạnh dần, vàng rơi cũng nhiều hơn; đánh vất vả thì hạ lại. Chỉ áp dụng ở các màn chính. Chỉnh ở `src/data/answers.json`.
 - **Quái biến dị:** vài trại có quái mang một đặc điểm lạ, khó hơn nhưng thưởng nhiều hơn.
 - **Thời tiết và ngày đêm:** mỗi lượt một kiểu trời, đổi sức mạnh của từng loại chiêu. Chạm biểu tượng ở đầu màn hình để xem.
 - **Trang bị ghép trong lượt:** hạ trại nhặt mảnh, ghép hai mảnh thành trang bị rồi đeo cho từng quân ở bảng Đội Hình.

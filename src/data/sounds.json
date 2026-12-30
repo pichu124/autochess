@@ -103,6 +103,7 @@
     "boss_moon_jelly": {"shot": "shotMagic", "hit": "hitMagic"},
     "boss_mirror_queen": {"shot": "shotMagic", "hit": "hitMagic"},
     "ember_imp": {"shot": "shotFire", "hit": "hitFire"},
+    "plague_doctor": {"shot": "shotMagic", "hit": "hitMagic"},
     "cinder_bat": {"shot": "shotFire", "hit": "hitFire"},
     "boss_crystal_dragon": {"shot": "shotFire", "hit": "hitFire"},
     "glass_sprite": {"shot": "shotFrost", "hit": "hitFrost"}
@@ -329,6 +330,13 @@
         {"kind": "tone", "wave": "sine", "from": 260, "to": 42, "sec": 0.34, "gain": 1.5, "fall": 0.45},
         {"kind": "body", "material": "blade", "hz": 1480, "sec": 0.5, "gain": 0.32, "bright": 0.85},
         {"kind": "body", "material": "metal", "hz": 620, "sec": 0.28, "gain": 0.25}
+      ]
+    },
+    "chain": {
+      "throttleMs": 150, "level": -20, "takes": 2, "spread": 1, "room": 0.25,
+      "parts": [
+        {"kind": "grains", "material": "metal", "count": 9, "span": 0.3, "hz": [900, 2600], "sec": 0.06, "gain": 0.7, "bright": 0.5},
+        {"kind": "noise", "filter": "low", "from": 900, "to": 180, "sec": 0.12, "gain": 0.7}
       ]
     },
     "block": {

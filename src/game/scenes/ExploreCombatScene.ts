@@ -43,6 +43,7 @@ import { openSteps } from '../../core/paths';
 import { twistSkill, twistsFor } from '../../core/skillTwists';
 import { guardStat } from '../../core/ladder';
 import { placeCurrents } from '../../core/nature';
+import { answerTo, campsToAnswer, habitsOf, heatAfter, heatStat, withAnswer } from '../../core/answers';
 import { dodgeStep, villainArchetype, villainMoves } from '../../core/villain';
 import { huntArchetype, huntFor, huntOf } from '../../core/hunt';
 import { homeOf, villageEffects } from '../../core/village';
@@ -118,6 +119,8 @@ import type {
   BeatVerdict,
   CampDefinition,
   CampEnemySpawn,
+  FightReportRow,
+  HabitId,
   ChallengeRule,
   ChestDefinition,
   CommanderDefinition,
@@ -209,6 +212,7 @@ import {
   MUTATION_CONFIG,
   WEATHER_CONFIG,
   MUTATION_MAP,
+  ANSWER_CONFIG,
   HUNT_CONFIG,
   NATURE_CONFIG,
   VILLAIN_CONFIG,
@@ -493,6 +497,8 @@ export class ExploreCombatScene extends Phaser.Scene {
   /** The breeze of this run, which carries fire along. */
   private breeze = { x: 0, y: 0 };
   private runnerCame = false;
+  /** What everyone did in the last fight. */
+  private lastRows: readonly FightReportRow[] = [];
   private feastEaten: string | null = null;
   private sky: SkySystem | null = null;
   private gust = 0;
@@ -829,6 +835,9 @@ export class ExploreCombatScene extends Phaser.Scene {
     this.unsubscribers.push(
       EventBus.on('game:resetStage', ({ stageId, tier, challenge, match, journey, hunt, villain, quick, workshop }) => {
         this.scene.restart({ stageId, tier, challenge, match, journey, hunt, villain, quick, workshop });
+      }),
+      EventBus.on('combat:report', ({ report }) => {
+        this.lastRows = report.rows;
       }),
       EventBus.on('siege:callWave', () => {
         if (this.isPaused || this.runEnded || this.bossIntro || !this.siege || this.combat.isActive) return;
@@ -1828,14 +1837,16 @@ export class ExploreCombatScene extends Phaser.Scene {
   }
 
   private siegeGroups(def: CampDefinition): CampEnemySpawn[][] {
-    return waveGroups(def, [
+    return waveGroups({ ...def, enemies: [...this.answersOf(def)] }, [
       ...(def.id === this.eliteCampId || this.rule?.allElite ? [{ archetypeId: this.stage.elite.archetypeId, count: 1 }] : []),
       ...(this.rule?.extraEnemies ? [{ archetypeId: def.enemies[0]!.archetypeId, count: this.rule.extraEnemies }] : []),
     ]);
   }
 
   private campScaling(index: number): EnemyScaling {
-    const scaling = this.enemyScaling(campStrength(index, this.stage.camps.length, this.stage.campRamp));
+    const heat = this.canAnswer ? heatStat(this.runState.heat, ANSWER_CONFIG.heat) : 1;
+    const plain = this.enemyScaling(campStrength(index, this.stage.camps.length, this.stage.campRamp));
+    const scaling = { ...plain, stat: plain.stat * heat, reward: Math.max(1, plain.reward) * heat };
     const mutation = this.mutationOf(this.stage.camps[index]?.id);
     return mutation ? { ...scaling, reward: Math.max(1, scaling.reward) * (1 + MUTATION_CONFIG.goldPct / 100), mutation } : scaling;
   }
@@ -1857,7 +1868,7 @@ export class ExploreCombatScene extends Phaser.Scene {
     if (this.runEnded || this.bossIntro || this.isPaused || this.combat.isActive || this.siege || this.towerFloor || this.isDuelGround) return;
     const isTapped = (at: { x: number; y: number; aggroRadius: number }) => Math.hypot(at.x - x, at.y - y) <= at.aggroRadius && this.fog.isExplored(at.x, at.y);
     const camp = this.camps.find(({ cleared, def }) => !cleared && isTapped(def));
-    if (camp) this.openScout(camp.name, [[...camp.enemies, ...this.reflectionsFor(camp.def)]], this.mutationOf(camp.def.id), camp.def.mirror);
+    if (camp) this.openScout(camp.name, [[...camp.enemies, ...this.reflectionsFor(camp.def)]], this.mutationOf(camp.def.id), camp.def.mirror, this.runState.answers?.[camp.def.id]);
     else {
       const boss = [this.secretZone, this.bossZone].find((zone) => zone && !zone.defeated && isTapped(zone));
       if (boss) this.openScout(boss.name, [[boss.enemy]]);
@@ -1879,11 +1890,11 @@ export class ExploreCombatScene extends Phaser.Scene {
         return Array.from({ length: count }, () => ({ archetype, hp: hp * stat, atk: atk * stat, def: armour * stat, attackSpeed }));
       }),
     );
-    this.openScout(def ? t('siege.wave', { wave: index + 1, total: camps.length }) : t('siege.boss'), enemies, this.mutationOf(def?.id));
+    this.openScout(def ? t('siege.wave', { wave: index + 1, total: camps.length }) : t('siege.boss'), enemies, this.mutationOf(def?.id), undefined, def && this.runState.answers?.[def.id]);
   }
 
   /** Groups that come one after the other are only as hard as the hardest of them. */
-  private openScout(title: string, groups: ReadonlyArray<ReadonlyArray<Pick<Enemy, 'archetype' | 'hp' | 'atk' | 'def' | 'attackSpeed'>>>, mutation?: MutationDefinition, mirror?: number): void {
+  private openScout(title: string, groups: ReadonlyArray<ReadonlyArray<Pick<Enemy, 'archetype' | 'hp' | 'atk' | 'def' | 'attackSpeed'>>>, mutation?: MutationDefinition, mirror?: number, habit?: HabitId): void {
     for (const camp of this.camps) camp.label.setText(camp.name);
     const squad = this.squad.map(({ effectiveStats }) => effectiveStats);
     const hardest = [...groups].sort((a, b) => fightPower(b) - fightPower(a))[0]!;
@@ -1895,6 +1906,8 @@ export class ExploreCombatScene extends Phaser.Scene {
         rating: rateFight(hardest.map((foe) => ({ hp: foe.hp * threat, atk: foe.atk * threat, def: foe.def, attackSpeed: foe.attackSpeed })), squad, SCOUTING_CONFIG),
         mutationId: mutation?.id,
         mirror,
+        habit,
+        ...(this.canAnswer && this.runState.heat && { heatPct: this.runState.heat * ANSWER_CONFIG.heat.statPct }),
       },
     });
   }
@@ -1915,6 +1928,43 @@ export class ExploreCombatScene extends Phaser.Scene {
     });
   }
 
+  /** Only on the way through the stages: everywhere else the map is the same for everyone, or has rules of its own. */
+  private get canAnswer(): boolean {
+    return !this.runState.tower && !this.isDuelGround && !this.workshop && !this.first && !this.quick && !this.challenge && !this.journey;
+  }
+
+  /** The foes nearby hear how the fight went, and send for somebody who can deal with it. */
+  private prepareAnswers(from: { x: number; y: number }): void {
+    if (!this.canAnswer) return;
+    const { answers = {}, given = [], clearedCampIds } = this.runState;
+    const gone = this.camps.filter(({ cleared }) => cleared).map(({ def }) => def.id);
+    const taken = this.lastRows.reduce((sum, row) => sum + row.taken, 0);
+    const health = this.squad.reduce((sum, { maxHp }) => sum + maxHp, this.commander.maxHp);
+    if (this.stage.index >= ANSWER_CONFIG.fromStage) {
+      this.runState = { ...this.runState, heat: heatAfter(this.runState.heat ?? 0, (100 * taken) / health, ANSWER_CONFIG.heat) };
+    }
+    const camps = campsToAnswer(this.stage, [...clearedCampIds, ...gone], answers, from, ANSWER_CONFIG);
+    const habit = answerTo(habitsOf(this.lastRows, this.squad.map(({ effectiveStats }) => effectiveStats), ANSWER_CONFIG), given);
+    const isHot = (this.runState.heat ?? 0) > 0;
+    if ((!habit && !isHot) || camps.length === 0) return;
+    if (habit) this.runState = { ...this.runState, answers: { ...answers, ...Object.fromEntries(camps.map((id) => [id, habit])) }, given: [...given, habit] };
+    for (const id of camps) {
+      const at = this.camps.findIndex(({ def, inAggro }) => def.id === id && !inAggro);
+      const camp = this.camps[at];
+      if (!camp) continue;
+      camp.ring.destroy();
+      camp.label.destroy();
+      for (const enemy of camp.enemies) enemy.destroy();
+      this.spawnCamp(camp.def, this.stage.camps.indexOf(camp.def));
+      this.camps.splice(at, 1, this.camps.pop()!);
+    }
+    if (habit) EventBus.emit('world:toast', { text: t(this.siege ? `answer.${habit}` : 'answer.toast'), tone: 'warning' });
+  }
+
+  private answersOf(def: CampDefinition): readonly CampEnemySpawn[] {
+    return withAnswer(def.enemies, this.runState.answers?.[def.id], ANSWER_CONFIG);
+  }
+
   private spawnCamp(def: CampDefinition, index: number): void {
     const hasElite = def.id === this.eliteCampId || this.rule?.allElite === true;
     const ring = this.add.circle(def.x, def.y, def.aggroRadius * pctMult(this.weather.aggroPct), hasElite ? 0xfbbf24 : 0xef4444, 0.05).setDepth(8);
@@ -1926,7 +1976,8 @@ export class ExploreCombatScene extends Phaser.Scene {
       num: index + 1,
       floor: index + 1,
     });
-    const name = mutation ? `${plainName} · ${t(`mutation.${mutation.id}.name`)}` : plainName;
+    const mark = this.runState.answers?.[def.id] ? ' !' : '';
+    const name = (mutation ? `${plainName} · ${t(`mutation.${mutation.id}.name`)}` : plainName) + mark;
     const label = this.add
       .text(def.x, def.y - def.aggroRadius + 18, this.towerFloor ? name : t('scout.hint', { name }), {
         align: 'center',
@@ -1945,7 +1996,8 @@ export class ExploreCombatScene extends Phaser.Scene {
     let spawnIdx = 0;
     const extra = this.rule?.extraEnemies ?? 0;
     const crowd = extra > 0 ? [{ archetypeId: def.enemies[0]!.archetypeId, count: extra }] : [];
-    const groups = hasElite ? [...def.enemies, ...crowd, { archetypeId: this.stage.elite.archetypeId, count: 1 }] : [...def.enemies, ...crowd];
+    const own = this.answersOf(def);
+    const groups = hasElite ? [...own, ...crowd, { archetypeId: this.stage.elite.archetypeId, count: 1 }] : [...own, ...crowd];
     for (const group of groups) {
       const arch = ENEMY_MAP[group.archetypeId];
       if (!arch) continue;
@@ -2892,6 +2944,7 @@ export class ExploreCombatScene extends Phaser.Scene {
   }
 
   private startBossCombat(zone: BossRuntime): void {
+    if (this.canAnswer && zone === this.bossZone) zone.enemy.harden(heatStat(this.runState.heat, ANSWER_CONFIG.heat, ANSWER_CONFIG.heat.bossShare));
     EventBus.emit('world:toast', {
       text: t('combat.startBoss', { name: zone.name }),
       tone: 'warning',
@@ -3428,6 +3481,7 @@ export class ExploreCombatScene extends Phaser.Scene {
       };
 
       this.payInterest();
+      this.prepareAnswers(def);
       if (isFeatureOpen('relics', this.saveState, FEATURES)) this.pendingRelics += 1;
       // A moment to see the camp fall first.
       this.time.delayedCall(700, () => {

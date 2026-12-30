@@ -973,6 +973,12 @@ export interface TerrainConfig {
 export type EnemyBehavior =
   /** Runs in, lights its fuse and blows up. Killing or stunning it first stops the blast. */
   | { kind: 'exploder'; fuseSec: number; radius: number; damageMult: number }
+  /** Puts the strongest hero in chains, until the time is up or it is killed or stunned. */
+  | { kind: 'jailer'; everySec: number; firstSec: number; holdSec: number; range: number }
+  /** Jumps over the front line onto whoever shoots from the back. */
+  | { kind: 'leaper'; everySec: number; firstSec: number; damageMult: number }
+  /** Throws a flask at the weakest hero: nobody near it can be healed for a while. */
+  | { kind: 'plague'; everySec: number; firstSec: number; warnSec: number; holdSec: number; radius: number; damageMult: number }
   /** Mends the friend that needs it most. */
   | { kind: 'healer'; intervalSec: number; healPct: number; range: number }
   /** Aimed blows from the front lose this much. */
@@ -1695,6 +1701,12 @@ export interface RunState {
   openedChestIds: string[];
   resolvedEventIds: string[];
   followUps?: FollowUp[];
+  /** Camps that prepared for the way the player fights. */
+  answers?: Record<string, HabitId>;
+  /** How easily the last camps were won. */
+  heat?: number;
+  /** The answers so far, the latest at the end. */
+  given?: HabitId[];
   secret?: SecretProgress;
   bossDefeated: boolean;
   /** Only while climbing the endless tower. */
@@ -3353,6 +3365,23 @@ export interface ScoutingConfig {
 }
 
 /** What the player learns about a fight before starting it. */
+/** Something about the way a player fights that foes can make use of. */
+export type HabitId = 'carry' | 'ranged' | 'healing' | 'close';
+
+export interface AnswerConfig {
+  fromStage: number;
+  /** How many camps prepare after each won one. */
+  campsAhead: number;
+  leastUnits: number;
+  /**
+   * What wins without a scratch lead to: `easyPct` and `hardPct` are the damage taken, as a share of the squad's health.
+   * Each step makes the foes ahead stronger, and what they drop too.
+   */
+  heat: { easyPct: number; hardPct: number; most: number; statPct: number; bossShare: number };
+  /** `from` is the share from which on it is a habit. */
+  habits: Record<HabitId, { from: number; foe: string }>;
+}
+
 export interface ScoutReport {
   title: string;
   enemies: CampEnemySpawn[];
@@ -3360,6 +3389,10 @@ export interface ScoutReport {
   /** How many of the player's own squad will step out of the mirrors. */
   mirror?: number;
   mutationId?: string;
+  /** How much stronger it became because the player had it easy. */
+  heatPct?: number;
+  /** What this camp has learned about the player. */
+  habit?: HabitId;
 }
 
 /** What the player told one hero to do. */

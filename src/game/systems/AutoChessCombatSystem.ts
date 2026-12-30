@@ -102,6 +102,8 @@ interface EnemyBullet {
 /** Commander body size used for bullets. */
 /** A single blow this big, as a share of the foe's health, is felt. */
 const MIGHTY_SHARE = 0.3;
+const CHAIN_DEPTH = 38;
+const LEAP_SEC = 0.42;
 /** When the thorns of an ultimate have grown. */
 const THORN_SEC = 0.35;
 const BACK_REACHED_PX = 12;
@@ -187,6 +189,7 @@ export class AutoChessCombatSystem {
   private readonly foeIds = new Map<Enemy, string>();
   /** Whose blow is landing now. */
   private blame: ReplayBlame = { move: 'hit' };
+  private chains: Phaser.GameObjects.Graphics | null = null;
   private scheduled: Array<{ delaySec: number; fire: () => void }> = [];
   private mapWidth = 0;
   private mapHeight = 0;
@@ -511,6 +514,7 @@ export class AutoChessCombatSystem {
         unit.busySec -= dtSec;
         continue;
       }
+      if (this.isChained(unit, dtSec)) continue;
 
       unit.order = standOrder(unit.order, dtSec);
       const target = unit.order?.kind === 'attack' ? unit.order.foe : this.findNearestEnemy(unit.x, unit.y);
@@ -544,6 +548,8 @@ export class AutoChessCombatSystem {
         }
       }
     }
+
+    this.drawChains();
 
     // Enemy AI
     for (const enemy of this.enemies) {
@@ -596,6 +602,9 @@ export class AutoChessCombatSystem {
       enemy.watching = { x: targetX, y: targetY };
       const { behavior } = enemy.archetype;
       if (behavior?.kind === 'healer') this.mendFriends(enemy, behavior, dtSec);
+      if (behavior?.kind === 'jailer') this.throwChain(enemy, behavior, dtSec);
+      if (behavior?.kind === 'leaper' && this.leapToBack(enemy, behavior, dtSec)) continue;
+      if (behavior?.kind === 'plague') this.throwFlask(enemy, behavior, dtSec);
       if (behavior?.kind === 'caster' && targetUnit) this.castAsFoe(enemy, targetUnit, behavior, dtSec);
       if (behavior?.kind === 'exploder' && dist <= enemy.range) {
         this.lightFuse(enemy, behavior, commander);
@@ -1559,6 +1568,111 @@ export class AutoChessCombatSystem {
     }
   }
 
+  /** Counts toward the next special move of a foe; the first one comes sooner. */
+  private isMoveDue(foe: Enemy, { firstSec, everySec }: { firstSec: number; everySec: number }, dtSec: number): boolean {
+    if (foe.behaviorTimer === 0) foe.behaviorTimer = everySec - firstSec;
+    foe.behaviorTimer += dtSec;
+    return foe.behaviorTimer >= everySec;
+  }
+
+  private throwChain(jailer: Enemy, behavior: Extract<EnemyBehavior, { kind: 'jailer' }>, dtSec: number): void {
+    if (!this.isMoveDue(jailer, behavior, dtSec) || this.fighters.some(({ chain }) => chain?.by === jailer)) return;
+    const strength = ({ effectiveStats: { atk, attackSpeed } }: AutoUnit) => atk * attackSpeed;
+    const [best] = this.squad
+      .filter((unit) => unit.alive && !unit.chain && unit.busySec <= 0 && Math.hypot(unit.x - jailer.x, unit.y - jailer.y) <= behavior.range)
+      .sort((a, b) => strength(b) - strength(a));
+    if (!best) return;
+    jailer.behaviorTimer = 0.001;
+    jailer.playAttack();
+    best.chain = { by: jailer, leftSec: behavior.holdSec };
+    best.callOut(t('answer.chain'));
+    sfx('chain', best.x);
+    this.vfx.ring(best.x, best.y, 44, 0xffb73d, 320);
+  }
+
+  /** Whether a unit is held fast; a jailer who is down or stunned lets go. */
+  private isChained(unit: AutoUnit, dtSec: number): boolean {
+    const { chain } = unit;
+    if (!chain) return false;
+    chain.leftSec -= dtSec;
+    if (chain.leftSec > 0 && chain.by.alive && chain.by.stunRemainingSec <= 0) return true;
+    unit.chain = null;
+    if (chain.leftSec > 0) unit.callOut(t('answer.free'));
+    sfx('chain', unit.x);
+    this.vfx.burst(unit.x, unit.y, [0xffb73d, 0x8d97a8], 10);
+    return false;
+  }
+
+  private drawChains(): void {
+    const held = this.squad.filter(({ alive, chain }) => alive && chain);
+    if (held.length === 0) {
+      this.chains?.clear();
+      return;
+    }
+    this.chains ??= this.scene.add.graphics().setDepth(CHAIN_DEPTH);
+    this.chains.clear();
+    for (const { x, y, chain } of held) {
+      const { by } = chain!;
+      const links = Math.max(3, Math.round(Math.hypot(by.x - x, by.y - y) / 13));
+      for (let i = 0; i <= links; i += 1) {
+        const share = i / links;
+        const at = { x: x + (by.x - x) * share, y: y + (by.y - y) * share + Math.sin(share * Math.PI) * 14 };
+        this.chains.fillStyle(0x23293a, 1).fillCircle(at.x, at.y, 5.5);
+        this.chains.fillStyle(i % 2 ? 0xffb73d : 0xb8c0d0, 1).fillCircle(at.x, at.y, 3.6);
+      }
+      this.chains.lineStyle(4, 0x23293a, 1).strokeEllipse(x, y + 8, 46, 20);
+      this.chains.lineStyle(2, 0xffb73d, 1).strokeEllipse(x, y + 8, 46, 20);
+    }
+  }
+
+  private leapToBack(leaper: Enemy, behavior: Extract<EnemyBehavior, { kind: 'leaper' }>, dtSec: number): boolean {
+    if (!this.isMoveDue(leaper, behavior, dtSec)) return false;
+    const [prey] = this.fighters
+      .filter((unit) => unit.alive && unit.effectiveStats.range > MELEE_RANGE)
+      .sort((a, b) => a.hp - b.hp);
+    if (!prey || Math.hypot(prey.x - leaper.x, prey.y - leaper.y) <= leaper.range) return false;
+    leaper.behaviorTimer = 0.001;
+    leaper.dashRemainingSec = LEAP_SEC;
+    this.vfx.burst(leaper.x, leaper.y, [0x1b2250, 0x6fe3ff], 12);
+    leaper.leapTo(prey.x + (prey.x < this.middle.x ? -28 : 28), prey.y + 10, LEAP_SEC);
+    sfx('dodge', leaper.x);
+    this.later(LEAP_SEC, () => {
+      if (!leaper.alive || !prey.alive || !this.activeCampId) return;
+      this.blame = { nameKey: leaper.archetype.nameKey, move: 'skill' };
+      this.vfx.crossCut(prey.x, prey.y, 0x6fe3ff);
+      this.hitUnit(prey, Math.round(leaper.atk * behavior.damageMult));
+    });
+    return true;
+  }
+
+  private throwFlask(doctor: Enemy, behavior: Extract<EnemyBehavior, { kind: 'plague' }>, dtSec: number): void {
+    if (!this.isMoveDue(doctor, behavior, dtSec)) return;
+    const [weakest] = this.fighters.filter((unit) => unit.alive).sort((a, b) => a.hp / a.maxHp - b.hp / b.maxHp);
+    if (!weakest) return;
+    doctor.behaviorTimer = 0.001;
+    doctor.playAttack();
+    const { x, y } = weakest;
+    this.vfx.lob(doctor, { x, y }, 0xa4f03c, behavior.warnSec);
+    this.telegraphs.spawnEnemyTelegraph({
+      x,
+      y,
+      radius: behavior.radius,
+      durationSec: behavior.warnSec,
+      isCancelled: () => !this.activeCampId,
+      onDetonate: () => {
+        if (!this.activeCampId) return;
+        this.blame = { nameKey: doctor.archetype.nameKey, move: 'skill' };
+        this.vfx.sporeBlast(x, y, behavior.radius, 0xa4f03c);
+        sfx('splash', x);
+        for (const unit of this.fighters) {
+          if (!unit.alive || Math.hypot(unit.x - x, unit.y - y) > behavior.radius) continue;
+          unit.forbidHealing(behavior.holdSec);
+          this.hitUnit(unit, Math.round(doctor.atk * behavior.damageMult));
+        }
+      },
+    });
+  }
+
   private mendFriends(healer: Enemy, behavior: Extract<EnemyBehavior, { kind: 'healer' }>, dtSec: number): void {
     healer.behaviorTimer += dtSec;
     if (healer.behaviorTimer < behavior.intervalSec) return;
@@ -2226,6 +2340,8 @@ export class AutoChessCombatSystem {
   private clearVisuals(): void {
     this.gridGraphics?.destroy();
     this.gridGraphics = null;
+    this.chains?.destroy();
+    this.chains = null;
     this.parry.reset();
     this.parryRings?.destroy();
     this.parryRings = null;

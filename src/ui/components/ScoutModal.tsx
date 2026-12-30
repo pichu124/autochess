@@ -23,7 +23,8 @@ export function ScoutModal(): React.ReactElement | null {
     const enemy = ENEMY_MAP[archetypeId];
     return enemy ? [{ enemy, count }] : [];
   });
-  const dangers = [...new Set(enemies.flatMap(({ enemy }) => dangersOf(enemy)))];
+  // Whoever was sent on purpose matters most, and stands at the end.
+  const dangers = [...new Set([...enemies].reverse().flatMap(({ enemy }) => dangersOf(enemy).reverse()))];
   const owned = new Set<ClassId>((roster ?? []).flatMap(({ definitionId }) => UNIT_MAP[definitionId]?.classes ?? []));
   const mutation = scout.mutationId ? MUTATION_MAP[scout.mutationId] : undefined;
   const close = () => useGameStore.setState({ scout: null });
@@ -66,6 +67,13 @@ export function ScoutModal(): React.ReactElement | null {
               <p className="mt-1 text-[11px] font-semibold text-amber-300">{t('mutation.reward')}</p>
             </div>
           )}
+          {scout.habit && (
+            <div id="scout-habit" className="rounded-xl border border-amber-300/60 bg-[#0f172a] px-3 py-2">
+              <p className="text-[13px] font-bold text-amber-200">{t('answer.title')}</p>
+              <p className="mt-0.5 text-[11px] leading-snug text-slate-200">{t(`answer.${scout.habit}`)}</p>
+            </div>
+          )}
+          {scout.heatPct && <p id="scout-heat" className="text-[12px] font-semibold text-amber-300">{t('answer.heat', { pct: scout.heatPct })}</p>}
           {scout.mirror && (
             <p id="scout-mirror" className="rounded-xl border border-cyan-200/60 bg-[#0f172a] px-3 py-2 text-[12px] leading-snug text-cyan-100">
               {t('mirror.copies', { count: scout.mirror })}

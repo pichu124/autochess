@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { foeDamagePct, foeRank, nextRankAt, recordFoe, whereabouts } from '../core/bestiary';
 import { createDefaultSaveState, migrateSaveState } from '../core/saveManager';
-import { BESTIARY_CONFIG, ENEMY_ARCHETYPES, ENEMY_MAP, STAGES, vi } from '../data';
+import { ANSWER_CONFIG, BESTIARY_CONFIG, ENEMY_ARCHETYPES, ENEMY_MAP, STAGES, vi } from '../data';
 import { EventBus } from '../game/EventBus';
 import { bindGameEvents, useGameStore } from '../ui/store/useGameStore';
 
@@ -13,7 +13,7 @@ describe('the book of foes', () => {
     for (const foe of ENEMY_ARCHETYPES) expect(vi).toHaveProperty([`bestiary.${foe.id}`]);
     expect(whereabouts('boss_mist_treant', STAGES)).toEqual(['stage_1']);
     expect(whereabouts('boss_mushroom_king', STAGES)).toEqual(['stage_1']);
-    for (const { id } of ENEMY_ARCHETYPES.filter(({ id }) => id !== 'gold_champion')) expect(whereabouts(id, STAGES).length, id).toBeGreaterThan(0);
+    for (const { id } of ENEMY_ARCHETYPES.filter(({ id }) => id !== 'gold_champion')) expect(whereabouts(id, STAGES, ANSWER_CONFIG).length, id).toBeGreaterThan(0);
   });
 
   it('learns bosses from fewer fights than the crowd', () => {
