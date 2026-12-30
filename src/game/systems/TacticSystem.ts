@@ -44,6 +44,8 @@ export interface TacticHost {
   /** The Commander jumps out of hiding: the fight begins with the enemy off guard. */
   ambush: (campId: string) => void;
   store: (usedIds: string[]) => void;
+  /** Sets the ground on fire. */
+  ignite: (x: number, y: number, radius: number) => void;
 }
 
 /** Powder kegs, hiding places and old towers. */
@@ -145,6 +147,7 @@ export class TacticSystem {
         }
         if (Math.hypot(commander().x - x, commander().y - y) <= KEG.radius) commander().payHp(KEG.commanderPct);
         this.blast(x, y, KEG.radius);
+        this.host.ignite(x, y, KEG.radius * 0.8);
       },
     });
   }

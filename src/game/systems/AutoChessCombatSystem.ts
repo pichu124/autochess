@@ -119,6 +119,8 @@ export interface CombatCallbacks {
   /** Which way a gust blows, 0 for none. */
   getGust: () => number;
   /** Leaves burning ground behind for a while. */
+  /** An element strikes where a foe stands. */
+  onElement: (element: MarkElement, x: number, y: number) => void;
   addLavaPool: (x: number, y: number, radius: number, seconds: number) => void;
   /** Explosion that hurts every enemy in range. */
   onBlast: (x: number, y: number, radius: number, rawDamage: number, color: number) => void;
@@ -697,8 +699,10 @@ export class AutoChessCombatSystem {
   }
 
   /** An element lands on a foe and may react with one that is already there. `by` is null for the Commander. */
-  touch(enemy: Enemy, element: MarkElement, by: AutoUnit | null): void {
+  touch(enemy: Enemy, element: MarkElement, by: AutoUnit | null, reachesGround = true): void {
     if (!enemy.alive || !this.activeCampId) return;
+    if (reachesGround) this.callbacks.onElement(element, enemy.x, enemy.y + 14);
+    if (!enemy.alive) return;
     const { marks, reaction } = touchElement(this.marks.get(enemy), element, this.fightSec, this.isWet, REACTION_CONFIG);
     this.marks.set(enemy, marks);
     if (reaction) this.react(enemy, reaction, by);

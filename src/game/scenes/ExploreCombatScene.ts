@@ -49,6 +49,8 @@ import { NO_RUN_EFFECTS, collectRunEffects } from '../../core/runEffects';
 import { chooseEvolution, evolutionOf, nextToEvolve, unitColor, unitEffects, unitModifiers } from '../../core/evolution';
 import { equipGear, reclaimLostGear, rollFragment, unequipGear, addEffects, NO_GEAR_EFFECTS } from '../../core/gear';
 import { takeFeast } from '../../core/market';
+import { placeGround } from '../../core/ground';
+import { GroundSystem } from '../systems/GroundSystem';
 import { RunnerSystem } from '../systems/RunnerSystem';
 import { brokenOf } from '../../core/bossParts';
 import { bonusPartSlots, chestUpgrades, comesRunner } from '../../core/surprises';
@@ -173,6 +175,7 @@ import {
   LOOT_CONFIG,
   LOOT_RULES,
   SURPRISE_CONFIG,
+  GROUND_CONFIG,
   MARKET_CONFIG,
   PASSIVE_TALENTS,
   OUTFITS,
@@ -466,6 +469,9 @@ export class ExploreCombatScene extends Phaser.Scene {
   /** Only above the clouds. */
   private landmarks: LandmarkSystem | null = null;
   private runner: RunnerSystem | null = null;
+  private ground: GroundSystem | null = null;
+  /** The breeze of this run, which carries fire along. */
+  private breeze = { x: 0, y: 0 };
   private runnerCame = false;
   private feastEaten: string | null = null;
   private sky: SkySystem | null = null;
@@ -683,6 +689,7 @@ export class ExploreCombatScene extends Phaser.Scene {
     this.combat = new AutoChessCombatSystem(this, this.telegraphs, this.vfx, {
       getEffects: () => this.runEffects,
       getRelicRules: () => this.relicRules,
+      onElement: (element, x, y) => this.ground?.touch(element, x, y, 30),
       addLavaPool: (x, y, radius, seconds) => this.terrain.addPool(x, y, radius, seconds),
       damageTakenMult: () => damageTakenMult(this.relicRules, this.runState.gold, RELIC_CONFIG),
       getGust: () => this.gust,
@@ -700,6 +707,7 @@ export class ExploreCombatScene extends Phaser.Scene {
     this.combat.wind = this.stage.wind;
     this.combat.weather = this.weather;
     this.combat.isUnderSea = this.stage.tide !== undefined;
+    this.ground = this.layGround();
     this.weatherView = new WeatherSystem(this, this.weather);
 
     this.spells = new CommanderSpells({
@@ -2289,10 +2297,11 @@ export class ExploreCombatScene extends Phaser.Scene {
 
     // Commander stays manually controllable even during combat (dodge AoE, scoop loot, cast skills)
     const inputDir = this.joystick.getDirection();
-    const onIce = this.terrain.at(this.commander) === 'ice';
+    const onIce = this.terrain.at(this.commander) === 'ice' || this.ground?.isIce(this.commander) === true;
     this.commander.update(dtSec, inputDir, this.stage.mapWidth, this.stage.mapHeight, onIce);
     this.trample(dtSec);
     this.updateTerrain(dtSec);
+    this.ground?.update(dtSec);
     this.updateSky(dtSec);
     this.updateTide(dtSec);
     this.updateLava(dtSec);
@@ -2992,6 +3001,7 @@ export class ExploreCombatScene extends Phaser.Scene {
       isExplored: (x: number, y: number) => this.fog.isExplored(x, y),
       strike: (enemy: Enemy, damage: number) => void this.strikeByCommander(enemy, damage, true),
       ambush: (campId: string) => this.ambush(campId),
+      ignite: (x: number, y: number, radius: number) => this.ground?.touch('fire', x, y, radius),
       store: (usedTactics: string[]) => {
         this.runState = { ...this.runState, usedTactics };
       },
@@ -3024,6 +3034,33 @@ export class ExploreCombatScene extends Phaser.Scene {
       this.vfx.slash(enemy.x, enemy.y, Math.atan2(enemy.y - y, enemy.x - x), 0xfacc15, 58);
       this.strikeByCommander(enemy, computeMitigatedDamage((atk * tramplePct) / 100, enemy.def), false);
     }
+  }
+
+  /** Dry grass and ponds; the same seed gives the same ground. */
+  private layGround(): GroundSystem | null {
+    if (this.runState.tower || this.isDuelGround || this.stage.siege) return null;
+    const rng = createSeededRng(this.layoutSeed ^ 0x67726e64);
+    const angle = rng() * Math.PI * 2;
+    this.breeze = { x: Math.cos(angle) * 0.8, y: Math.sin(angle) * 0.8 };
+    const cells = placeGround(this.stage, this.terrainPatches, GROUND_CONFIG, rng);
+    if (cells.length === 0) return null;
+    return new GroundSystem(
+      {
+        scene: this,
+        vfx: this.vfx,
+        commander: () => this.commander,
+        fighters: () => this.combat.fighters,
+        foes: () => this.combat.getAliveEnemies(),
+        isFighting: () => this.combat.isActive,
+        isRain: () => this.weather.id === 'rain',
+        wind: () => (this.gust === 0 ? this.breeze : { x: this.gust, y: 0 }),
+        scorch: (unit, damage) => this.combat.scorch(unit, damage),
+        hurt: (enemy, damage) => void this.strikeByCommander(enemy, damage, false),
+        mark: (enemy, element) => this.combat.touch(enemy, element, null, false),
+        onLit: (x, y) => this.tactics?.blast(x, y, 24),
+      },
+      cells,
+    );
   }
 
   /** Lava hurts everyone who stands in it; outside a fight it only reaches the Commander, and never kills. */
@@ -3369,6 +3406,7 @@ export class ExploreCombatScene extends Phaser.Scene {
         durationSec: 0.45,
         onDetonate: () => {
           this.tactics?.blast(tx, ty, skill.radius);
+          this.ground?.touch('fire', tx, ty, skill.radius * 0.8);
           if (this.runEffects.meteorBurnPct > 0) {
             this.spawnBurnZone(tx, ty, skill.radius, (power * this.runEffects.meteorBurnPct) / 100);
           }

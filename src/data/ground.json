@@ -1,0 +1,25 @@
+{
+  "cell": 48,
+  "stepSec": 0.2,
+  "fireSec": 4.5,
+  "spreadPerSec": 0.55,
+  "windBoost": 1.4,
+  "rainQuench": 5,
+  "puddleSec": 12,
+  "iceSec": 7,
+  "spawnRoom": 150,
+  "patchFrom": 40,
+  "patchTo": 170,
+  "tickSec": 0.5,
+  "burnPctPerSec": { "commander": 4, "unit": 1.5, "enemy": 4 },
+  "shock": { "commanderPct": 4, "unitPct": 3, "enemyPct": 9, "bossPct": 2.5, "enemyStunSec": 0.8, "againSec": 2.5 },
+  "bossShare": 0.25,
+  "warnEverySec": 6,
+  "stages": {
+    "stage_1": { "grass": { "perFight": 2, "cells": [9, 16] }, "water": { "perFight": 0.6, "cells": [6, 10] } },
+    "stage_2": { "grass": { "perFight": 1.6, "cells": [8, 15] }, "water": { "perFight": 0.4, "cells": [6, 10] } },
+    "stage_3": { "grass": { "perFight": 0.6, "cells": [6, 11] }, "water": { "perFight": 1.2, "cells": [6, 12] } },
+    "stage_7": { "grass": { "perFight": 1.2, "cells": [7, 13] }, "water": { "perFight": 0.8, "cells": [6, 11] } },
+    "stage_8": { "grass": { "perFight": 1.6, "cells": [7, 13] } }
+  }
+}

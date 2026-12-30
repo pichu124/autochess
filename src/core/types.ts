@@ -672,6 +672,42 @@ export interface ItemTemplate {
 /** Items since the last one this good. */
 export type LuckState = Record<PityRarity, number>;
 
+export type GroundKind = 'grass' | 'fire' | 'ash' | 'water' | 'ice';
+
+export interface GroundCell {
+  column: number;
+  row: number;
+  kind: GroundKind;
+}
+
+interface GroundPatches {
+  /** How many at each fight; a fraction is a chance. */
+  perFight: number;
+  cells: [number, number];
+}
+
+export interface GroundConfig {
+  cell: number;
+  stepSec: number;
+  fireSec: number;
+  /** Chance per second that a burning cell lights the next one. */
+  spreadPerSec: number;
+  windBoost: number;
+  rainQuench: number;
+  puddleSec: number;
+  iceSec: number;
+  spawnRoom: number;
+  patchFrom: number;
+  patchTo: number;
+  tickSec: number;
+  burnPctPerSec: { commander: number; unit: number; enemy: number };
+  shock: { commanderPct: number; unitPct: number; enemyPct: number; bossPct: number; enemyStunSec: number; againSec: number };
+  /** What fire does to a boss, compared to others. */
+  bossShare: number;
+  warnEverySec: number;
+  stages: Record<string, { grass?: GroundPatches; water?: GroundPatches }>;
+}
+
 export interface SurpriseConfig {
   /** A chest that is opened may turn into a better one, step by step. */
   chest: { stepSec: number; steps: Array<{ chancePct: number; rarity: Rarity }> };
