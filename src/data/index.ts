@@ -6,6 +6,7 @@ import challengeJson from './challenge.json';
 import pathsJson from './paths.json';
 import tacticsJson from './tactics.json';
 import cloudJson from './cloud.json';
+import routeJson from './route.json';
 import economyJson from './economy.json';
 import picturesJson from './pictures.json';
 import updateJson from './update.json';
@@ -73,7 +74,7 @@ import storyJson from './story.json';
 import towerJson from './tower.json';
 import vfxJson from './vfx.json';
 import { encodeArmy } from '../core/army';
-import type { EconomyConfig, PictureConfig,
+import type { EconomyConfig, RouteConfig, PictureConfig,
   AdviceConfig,
   ArmyConfig,
   JourneyConfig,
@@ -197,6 +198,7 @@ export const VILLAIN_CONFIG = villainJson as VillainConfig;
 /** `boards` names those the server knows; `counts` says whether it takes the nameless totals. */
 export const CLOUD_CONFIG = cloudJson as { url: string; key: string; boards: BoardId[]; counts: boolean; ladder: boolean; maps: boolean; packs: boolean };
 /** Where the Android app looks for new builds, and the oldest app build this code can run in. */
+export const ROUTE_CONFIG: RouteConfig = routeJson;
 export const ECONOMY_CONFIG: EconomyConfig = economyJson;
 export const PICTURE_CONFIG: PictureConfig = picturesJson;
 export const UPDATE_CONFIG: { url: string; needs: number } = updateJson;

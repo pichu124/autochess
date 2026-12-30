@@ -158,7 +158,7 @@ export function ShopDrawer(): React.ReactElement | null {
                   : 'border-[#24324f] bg-[#162038] text-slate-500 cursor-not-allowed'
               }`}
             >
-              {t('shop.rerollCost', { cost: rerollPrice(shop, SHOP_CONFIG) })}
+              {shop.freeRerolls ? t('shop.rerollFree', { count: shop.freeRerolls }) : t('shop.rerollCost', { cost: rerollPrice(shop, SHOP_CONFIG) })}
             </button>
             <button
               type="button"

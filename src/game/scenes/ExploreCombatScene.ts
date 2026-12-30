@@ -43,6 +43,7 @@ import { openSteps } from '../../core/paths';
 import { twistSkill, twistsFor } from '../../core/skillTwists';
 import { guardStat } from '../../core/ladder';
 import { placeCurrents } from '../../core/nature';
+import { offeredEvents } from '../../core/worldEvents';
 import { rollPick, savingsOf, streakAfter, streakGold, tradeUnit } from '../../core/economy';
 import { answerTo, campsToAnswer, habitsOf, heatAfter, heatStat, withAnswer } from '../../core/answers';
 import { dodgeStep, villainArchetype, villainMoves } from '../../core/villain';
@@ -100,6 +101,7 @@ import { quickStage } from '../../core/quickRun';
 import { decodeMap, mapSeed, mapStage } from '../../core/workshop';
 import { buildTowerFloor, prizeGold, rollDoor, slotsAfterFloor, towerFloorReward } from '../../core/tower';
 import type {
+  RouteStop,
   EquipmentSlot,
   MergeEvent,
   MutationDefinition,
@@ -215,6 +217,7 @@ import {
   MUTATION_MAP,
   ANSWER_CONFIG,
   ECONOMY_CONFIG,
+  ROUTE_CONFIG,
   HUNT_CONFIG,
   NATURE_CONFIG,
   VILLAIN_CONFIG,
@@ -346,6 +349,7 @@ interface SceneInitData {
   villain?: VillainRun;
   quick?: boolean;
   workshop?: string;
+  route?: RouteStop[];
   resume?: RunSnapshot | null;
 }
 
@@ -500,6 +504,7 @@ export class ExploreCombatScene extends Phaser.Scene {
   private breeze = { x: 0, y: 0 };
   private runnerCame = false;
   private resets = 0;
+  private route: RouteStop[] | null = null;
   /** What everyone did in the last fight. */
   private lastRows: readonly FightReportRow[] = [];
   private feastEaten: string | null = null;
@@ -559,6 +564,7 @@ export class ExploreCombatScene extends Phaser.Scene {
     this.tier = data.tier ?? 0;
     this.tierMods = getTierModifiers(this.tier, TIER_CONFIG);
     this.resume = data.resume ?? null;
+    this.route = data.route ?? null;
     this.match = data.match ?? null;
     this.hunt = data.hunt ?? null;
     this.villain = data.villain ?? null;
@@ -837,8 +843,8 @@ export class ExploreCombatScene extends Phaser.Scene {
 
     // EventBus bindings
     this.unsubscribers.push(
-      EventBus.on('game:resetStage', ({ stageId, tier, challenge, match, journey, hunt, villain, quick, workshop }) => {
-        const restart = () => this.scene.restart({ stageId, tier, challenge, match, journey, hunt, villain, quick, workshop });
+      EventBus.on('game:resetStage', ({ stageId, tier, challenge, match, journey, hunt, villain, quick, workshop, route }) => {
+        const restart = () => this.scene.restart({ stageId, tier, challenge, match, journey, hunt, villain, quick, workshop, route });
         const stage = STAGE_MAP[stageId];
         const coming = stage ? stageArtReady(this, stage) : null;
         const turn = (this.resets += 1);
@@ -956,6 +962,7 @@ export class ExploreCombatScene extends Phaser.Scene {
     // Ranked runs start the same for everyone.
     const feast = this.isFair || isTower || this.first || this.hunt || this.villain || this.journey ? undefined : takeFeast(this.saveState, MARKET_CONFIG)?.feast;
     this.feastEaten = feast?.id ?? null;
+    const luckyEvents = Phaser.Utils.Array.Shuffle(offeredEvents(WORLD_EVENTS));
     this.runState = {
       stageId: this.stage.id,
       commanderId: leader.id,
@@ -987,6 +994,10 @@ export class ExploreCombatScene extends Phaser.Scene {
       ...(this.first && { first: true }),
       ...(this.workshop && { workshop: this.workshop }),
       ...this.matchState(),
+      ...(this.route && {
+        route: this.route,
+        followUps: this.route.flatMap(({ kind, after }, i) => (kind === 'event' ? [{ id: `route_${i}`, eventId: luckyEvents[i]!.id, dueAtCamps: after }] : [])),
+      }),
       ...(isTower && {
         tower: { floor: 1, bossId: null, fighting: false, bestBefore: this.saveState.towerBest, gold: 0, exp: 0 },
       }),
@@ -1912,9 +1923,42 @@ export class ExploreCombatScene extends Phaser.Scene {
   private campScaling(index: number): EnemyScaling {
     const heat = this.canAnswer ? heatStat(this.runState.heat, ANSWER_CONFIG.heat) : 1;
     const plain = this.enemyScaling(campStrength(index, this.stage.camps.length, this.stage.campRamp));
-    const scaling = { ...plain, stat: plain.stat * heat, reward: Math.max(1, plain.reward) * heat };
+    const { statPct, goldPct } = ROUTE_CONFIG.hard;
+    const isHard = this.isHardCamp(index);
+    const scaling = { ...plain, stat: plain.stat * heat * (isHard ? pctMult(statPct) : 1), reward: Math.max(1, plain.reward) * heat * (isHard ? pctMult(goldPct) : 1) };
     const mutation = this.mutationOf(this.stage.camps[index]?.id);
     return mutation ? { ...scaling, reward: Math.max(1, scaling.reward) * (1 + MUTATION_CONFIG.goldPct / 100), mutation } : scaling;
+  }
+
+  private isHardCamp(index: number): boolean {
+    return this.runState.route?.some(({ kind, after }) => kind === 'hard' && after === index) === true;
+  }
+
+  /** What the player chose to meet on the way, once enough camps are won. Events come by themselves. */
+  private passStops(def: CampDefinition): void {
+    const { hard, shop, rest } = ROUTE_CONFIG;
+    const { x, y } = this.commander;
+    if (this.isHardCamp(this.stage.camps.indexOf(def))) {
+      this.pendingRelics += hard.relics;
+      this.dropFragments(hard.fragments, def.x, def.y);
+      EventBus.emit('world:toast', { text: t('route.hard.won'), tone: 'loot' });
+    }
+    for (const { kind } of this.runState.route?.filter(({ after }) => after === this.runState.clearedCampIds.length) ?? []) {
+      if (kind === 'shop') {
+        const { gold, shop: offers } = this.runState;
+        this.runState = { ...this.runState, gold: gold + shop.gold, shop: { ...offers, freeRerolls: (offers.freeRerolls ?? 0) + shop.freeRerolls } };
+        EventBus.emit('world:toast', { text: t('route.shop.here', { count: shop.freeRerolls, gold: shop.gold }), tone: 'loot' });
+        sfx('coin');
+      }
+      if (kind === 'rest') {
+        this.runState = { ...this.runState, squadBuffs: mergeStatModifiers(this.runState.squadBuffs, rest.squad) };
+        this.syncSquadVisuals();
+        this.commander.heal((this.commander.maxHp * rest.healPct) / 100);
+        for (const unit of this.squad) unit.heal((unit.maxHp * rest.healPct) / 100);
+        this.vfx.rise(x, y, 90, [0xfbbf24, 0xfb923c, 0xfef3c7], 26);
+        EventBus.emit('world:toast', { text: t('route.rest.here', { pct: rest.squad.hpPct ?? 0 }), tone: 'heal' });
+      }
+    }
   }
 
   private mutationOf(campId: string | undefined): MutationDefinition | undefined {
@@ -2042,7 +2086,7 @@ export class ExploreCombatScene extends Phaser.Scene {
       num: index + 1,
       floor: index + 1,
     });
-    const mark = this.runState.answers?.[def.id] ? ' !' : '';
+    const mark = (this.isHardCamp(index) ? ' ★' : '') + (this.runState.answers?.[def.id] ? ' !' : '');
     const name = (mutation ? `${plainName} · ${t(`mutation.${mutation.id}.name`)}` : plainName) + mark;
     const label = this.add
       .text(def.x, def.y - def.aggroRadius + 18, this.towerFloor ? name : t('scout.hint', { name }), {
@@ -3569,6 +3613,7 @@ export class ExploreCombatScene extends Phaser.Scene {
       if (this.fightSec <= (this.stage.secret?.withinSec ?? 0)) this.noteSecret('fastCamps', (this.runState.secret?.count ?? 0) + 1);
       this.noteSecret('flawlessCamps', nobodyFell ? (this.runState.secret?.count ?? 0) + 1 : 0);
       if (def.risky) this.noteSecret('riskyCamps', (this.runState.secret?.count ?? 0) + 1);
+      this.passStops(def);
       this.bringFollowUps();
       this.siege?.waveWon();
       if (this.siege) this.tactics?.restock();

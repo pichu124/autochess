@@ -1673,6 +1673,7 @@ export interface ShopState {
   rerollCost: number;
   /** Since the last won camp. */
   rerolls?: number;
+  freeRerolls?: number;
 }
 
 export interface MergeEvent {
@@ -1697,6 +1698,8 @@ export interface RunState {
   roster: UnitInstance[];
   /** Fragments and gear nobody wears. */
   gearBag: string[];
+  /** The way the player chose before the run. */
+  route?: RouteStop[];
   streak?: Streak;
   /** Heroes that can still be traded in before the next camp. */
   trades?: number;
@@ -3313,7 +3316,7 @@ export interface ArmyConfig {
   volleyTargets: number;
 }
 
-export type FeatureId = 'synergy' | 'gear' | 'savings' | 'relics' | 'hub' | 'goals' | 'village' | 'quick' | 'challenge' | 'tower' | 'friends' | 'hunt' | 'journey';
+export type FeatureId = 'synergy' | 'gear' | 'savings' | 'route' | 'relics' | 'hub' | 'goals' | 'village' | 'quick' | 'challenge' | 'tower' | 'friends' | 'hunt' | 'journey';
 
 export type ModeGroupId = 'adventure' | 'daily' | 'friends';
 
@@ -3398,6 +3401,24 @@ export interface EconomyConfig {
   pick: { afterCamps: number[]; offers: number; levelBonus: number; goldInstead: number };
   /** How often a hero can be traded in, renewed with every won camp. */
   tradesPerCamp: number;
+}
+
+export type RouteKind = 'hard' | 'shop' | 'event' | 'rest';
+export type RouteMap = ReadonlyArray<readonly RouteKind[]>;
+
+export interface RouteStop {
+  kind: RouteKind;
+  /** Comes once so many camps are won; a hard camp is the one that follows on the list. */
+  after: number;
+}
+
+export interface RouteConfig {
+  rungs: number;
+  lanes: number;
+  weights: Record<RouteKind, number>;
+  hard: { statPct: number; goldPct: number; relics: number; fragments: number };
+  shop: { freeRerolls: number; gold: number };
+  rest: { healPct: number; squad: StatModifier };
 }
 
 export interface PictureConfig {

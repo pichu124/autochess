@@ -6,6 +6,7 @@
   { "id": "savings", "fights": 5, "stage": 0 },
   { "id": "goals", "fights": 0, "stage": 1 },
   { "id": "quick", "fights": 0, "stage": 1 },
+  { "id": "route", "fights": 5, "stage": 1 },
   { "id": "village", "fights": 7, "stage": 1 },
   { "id": "challenge", "fights": 9, "stage": 1 },
   { "id": "tower", "fights": 12, "stage": 1 },

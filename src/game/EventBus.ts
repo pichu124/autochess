@@ -1,4 +1,4 @@
-import type { PickOffer,
+import type { PickOffer, RouteStop,
   BeatVerdict,
   LuckState,
   Duel,
@@ -137,7 +137,7 @@ export interface GameEvents {
   'world:chestOpened': { chestId: string; gold: number; exp: number; item?: ItemInstance };
   'world:shrineUsed': { shrineId: string; healAmount: number };
   'world:toast': { text: string; tone: 'info' | 'loot' | 'heal' | 'warning' };
-  'game:resetStage': { stageId: string; tier: number; challenge?: DailyChallenge; match?: SquadMatch; journey?: JourneyPlace; hunt?: HuntRun; villain?: VillainRun; quick?: boolean; workshop?: string };
+  'game:resetStage': { stageId: string; tier: number; challenge?: DailyChallenge; match?: SquadMatch; journey?: JourneyPlace; hunt?: HuntRun; villain?: VillainRun; quick?: boolean; workshop?: string; route?: RouteStop[] };
   'combat:status': {
     active: boolean;
     campId: string | null;

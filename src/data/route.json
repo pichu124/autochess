@@ -1,0 +1,8 @@
+{
+  "rungs": 3,
+  "lanes": 3,
+  "weights": { "hard": 30, "shop": 22, "event": 28, "rest": 20 },
+  "hard": { "statPct": 45, "goldPct": 70, "relics": 1, "fragments": 2 },
+  "shop": { "freeRerolls": 6, "gold": 8 },
+  "rest": { "healPct": 100, "squad": { "hpPct": 5, "atkPct": 5 } }
+}

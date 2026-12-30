@@ -1,3 +1,4 @@
+import { canStep, isWhole, rollRoute, stopsOf } from '../../core/route';
 import { isFeatureOpen } from '../../core/features';
 import { create } from 'zustand';
 import { addStat, claimAchievement, countFeats, newlyDone, winKey } from '../../core/achievements';
@@ -59,6 +60,7 @@ import type {
   FightReplay,
   DraftOption,
   PickOffer,
+  RouteMap,
   GameSettings,
   IdleRewardPreview,
   ItemInstance,
@@ -74,6 +76,7 @@ import type {
   UnitInstance,
 } from '../../core/types';
 import {
+  ROUTE_CONFIG,
   FEATURES,
   MARKET_CONFIG,
   ITEM_TEMPLATES,
@@ -250,6 +253,13 @@ interface GameStoreState {
   tutorialSeen: TutorialSignal[];
   /** Code of a duel the player was invited to. */
   duelOffer: string | null;
+  /** The map shown before a run, with the lanes chosen so far. */
+  routeOffer: { stageId: string; tier: number; map: RouteMap; path: number[] } | null;
+  /** Goes to a lane, on the next rung unless told which. Choosing a rung again forgets those after it. */
+  stepRoute: (lane: number, rung?: number) => void;
+  takeRoute: () => void;
+  skipRoute: () => void;
+  closeRoute: () => void;
   packOffer: string | null;
   /** Skills used in the fight going on, or in the last one. */
   castsInFight: number;
@@ -389,6 +399,7 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
   },
   runEnded: null,
   duelOffer: null,
+  routeOffer: null,
   packOffer: null,
   armyOffer: null,
   mapOffer: null,
@@ -717,6 +728,8 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
     const { saveState, runState, commitSave, startStage } = get();
     commitSave({ ...saveState, tutorialDone: true, fightsWon: VETERAN_FIGHTS });
     if (runState?.first) startStage('stage_1');
+    // Straight into the game; the way is for later runs.
+    get().skipRoute();
   },
 
   takeSavedRun: () => {
@@ -793,9 +806,37 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
     const stage = STAGE_MAP[stageId];
     if (!stage || !isStageUnlocked(stage.index, saveState.highestStageCleared)) return;
     if (tier > getHighestSelectableTier(saveState, STAGES.length, TIER_CONFIG)) return;
+    if (isFeatureOpen('route', saveState, FEATURES)) {
+      set({ routeOffer: { stageId, tier, map: rollRoute(ROUTE_CONFIG, Math.random), path: [] } });
+      return;
+    }
     set({ hubTab: null, selectedItemId: null, runEnded: null, resumeOffer: null });
     EventBus.emit('game:resetStage', { stageId, tier });
   },
+
+  stepRoute: (lane, rung) => {
+    const { routeOffer } = get();
+    if (!routeOffer) return;
+    const path = routeOffer.path.slice(0, rung);
+    if (canStep(path, lane, ROUTE_CONFIG)) set({ routeOffer: { ...routeOffer, path: [...path, lane] } });
+  },
+
+  takeRoute: () => {
+    const { routeOffer } = get();
+    if (!routeOffer || !isWhole(routeOffer.path, ROUTE_CONFIG)) return;
+    const { stageId, tier, map, path } = routeOffer;
+    set({ hubTab: null, selectedItemId: null, runEnded: null, resumeOffer: null, routeOffer: null });
+    EventBus.emit('game:resetStage', { stageId, tier, route: stopsOf(map, path, STAGE_MAP[stageId]!.camps.length) });
+  },
+
+  skipRoute: () => {
+    const { routeOffer } = get();
+    if (!routeOffer) return;
+    set({ hubTab: null, selectedItemId: null, runEnded: null, resumeOffer: null, routeOffer: null });
+    EventBus.emit('game:resetStage', { stageId: routeOffer.stageId, tier: routeOffer.tier });
+  },
+
+  closeRoute: () => set({ routeOffer: null }),
 
   startChallenge: (dayKey = getDayKey(Date.now())) => {
     if (get().saveState.highestStageCleared < CHALLENGE_CONFIG.unlockStage) return;
@@ -987,6 +1028,10 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
       state.skipStory();
       return true;
     }
+    if (state.routeOffer) {
+      state.closeRoute();
+      return true;
+    }
     if (state.resumeOffer) {
       state.closeResumeOffer();
       return true;
@@ -1056,6 +1101,7 @@ export function bindGameEvents(): () => void {
   const teach = (signal: TutorialSignal) => useGameStore.getState().signalTutorial(signal);
 
   const isPaused = (state: GameStoreState) =>
+    state.routeOffer !== null ||
     state.hubTab !== null || state.idlePreview !== null || state.resumeOffer !== null || state.formationOpen || state.reportOpen || state.scout !== null || state.story !== null || state.settingsOpen || state.villageOpen || state.choosingSave || Boolean(state.perf?.report);
   /** Whatever has not been told yet. */
   const tell = (stageId: string, when: 'start' | 'end') => {

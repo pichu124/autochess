@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { COMMANDER_TARGET_ID } from '../core/equipment';
 import { createDefaultSaveState } from '../core/saveManager';
-import type { ItemInstance, RunState, SaveState } from '../core/types';
+import type { RouteStop, ItemInstance, RunState, SaveState } from '../core/types';
 import { getDailyQuests, getDayKey } from '../core/quests';
 import { challengeFor } from '../core/challenge';
 import { CHALLENGE_CONFIG, IDLE_CONFIG, QUEST_CONFIG, STAGES, TOWER_STAGE, TUTORIAL_STEPS, FIRST_RUN_CONFIG } from '../data';
@@ -228,6 +228,44 @@ describe('stage selection', () => {
     useGameStore.getState().startStage('stage_2');
     off();
     expect(started).toEqual(['stage_2']);
+  });
+});
+
+describe('the way before a run', () => {
+  const open = () => {
+    seed({ highestStageCleared: 1, fightsWon: 60 });
+    const started: Array<RouteStop[] | undefined> = [];
+    unbind = EventBus.on('game:resetStage', ({ route }) => started.push(route));
+    useGameStore.getState().startStage('stage_2');
+    return started;
+  };
+
+  it('is chosen first, step by step, and then taken along', () => {
+    const started = open();
+    expect(started).toEqual([]);
+    const { map } = useGameStore.getState().routeOffer!;
+    const { stepRoute, takeRoute } = useGameStore.getState();
+    takeRoute();
+    expect(started).toEqual([]);
+    for (const lane of [0, 2, 1, 1]) stepRoute(lane);
+    expect(useGameStore.getState().routeOffer!.path).toEqual([0, 1, 1]);
+    takeRoute();
+    expect(started[0]!.map(({ kind }) => kind)).toEqual([map[0]![0], map[1]![1], map[2]![1]]);
+    expect(useGameStore.getState().routeOffer).toBeNull();
+  });
+
+  it('can be changed from any rung, skipped, or left', () => {
+    const started = open();
+    const { stepRoute, skipRoute, closeRoute } = useGameStore.getState();
+    for (const lane of [0, 1, 2]) stepRoute(lane);
+    stepRoute(1, 0);
+    expect(useGameStore.getState().routeOffer!.path).toEqual([1]);
+    skipRoute();
+    expect(started).toEqual([undefined]);
+    useGameStore.getState().startStage('stage_2');
+    closeRoute();
+    expect(useGameStore.getState().routeOffer).toBeNull();
+    expect(started).toHaveLength(1);
   });
 });
 

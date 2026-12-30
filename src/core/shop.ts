@@ -80,7 +80,8 @@ export interface RerollShopResult {
 }
 
 /** What the next reroll costs. */
-export function rerollPrice({ rerollCost, rerolls = 0 }: ShopState, { rerollRise: { every, most } }: ShopConfig): number {
+export function rerollPrice({ rerollCost, rerolls = 0, freeRerolls = 0 }: ShopState, { rerollRise: { every, most } }: ShopConfig): number {
+  if (freeRerolls > 0) return 0;
   return rerollCost + Math.min(most, Math.floor(rerolls / every));
 }
 
@@ -105,7 +106,7 @@ export function rerollShop(
     gold: gold - price,
     shop: {
       ...shopState,
-      rerolls: (shopState.rerolls ?? 0) + 1,
+      ...(shopState.freeRerolls ? { freeRerolls: shopState.freeRerolls - 1 } : { rerolls: (shopState.rerolls ?? 0) + 1 }),
       slots: fresh.map((slot, i) => (stays(shopState.slots[i]) ? shopState.slots[i]! : slot)),
     },
   };
