@@ -6,6 +6,9 @@ import { ARMY_LISTS, CHALLENGE_CONFIG, SHOP_CONFIG, SYNERGY_MAP, UNITS, UNIT_MAP
 import { EventBus } from '../../game/EventBus';
 import { awakeningOf, hungryOf } from '../../core/awakening';
 import { marksOf } from '../marks';
+
+/** Units of this cost bend a rule, so their card says which. */
+const RAREST_COST = 5;
 import { useGameStore } from '../store/useGameStore';
 import { SpriteArt } from './SpriteArt';
 import type { ChallengeRule } from '../../core/types';
@@ -180,6 +183,8 @@ export function ShopDrawer(): React.ReactElement | null {
                         ? `border-pink-400 bg-pink-500/15 ${canBuy ? 'hover:bg-pink-500/25' : 'opacity-75'}`
                       : isPlanned
                         ? `border-violet-400 bg-violet-500/15 ${canBuy ? 'hover:bg-violet-500/25' : 'opacity-75'}`
+                      : def?.cost === RAREST_COST
+                        ? `border-orange-400 bg-gradient-to-r from-orange-500/25 to-pink-500/15 ${canBuy ? '' : 'opacity-75'}`
                       : canBuy
                         ? 'border-[#24324f] bg-[#162038] hover:border-sky-400/50 hover:bg-[#1c2947]'
                         : 'border-[#24324f] bg-[#162038]/70 opacity-65 cursor-not-allowed'
@@ -234,6 +239,9 @@ export function ShopDrawer(): React.ReactElement | null {
                           );
                         })}
                       </div>
+                    )}
+                    {!slot.sold && def?.cost === RAREST_COST && (
+                      <p className="mt-1 text-[10px] leading-snug text-orange-200">{t(def.passive?.descriptionKey ?? def.ultimate.descriptionKey)}</p>
                     )}
                   </div>
                 </div>

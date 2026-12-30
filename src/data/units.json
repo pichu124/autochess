@@ -1176,6 +1176,221 @@
         "accentColor": "#ffe066",
         "shape": "circle"
       }
+    },
+    {
+      "id": "time_maiden",
+      "nameKey": "unit.time_maiden.name",
+      "cost": 5,
+      "origins": [
+        "bang_tinh"
+      ],
+      "classes": [
+        "phap_su"
+      ],
+      "baseStats": {
+        "hp": 900,
+        "atk": 104,
+        "def": 28,
+        "attackSpeed": 0.8,
+        "range": 230,
+        "moveSpeed": 130,
+        "maxMana": 130,
+        "startingMana": 45,
+        "critChancePct": 14,
+        "critDamagePct": 165
+      },
+      "ultimate": {
+        "id": "time_stop",
+        "nameKey": "unit.time_maiden.ult.name",
+        "descriptionKey": "unit.time_maiden.ult.desc",
+        "effect": "freeze_nova",
+        "element": "ice",
+        "powerMultiplier": 1.7,
+        "radius": 2000,
+        "durationSec": 2,
+        "commanderHastenSec": 3,
+        "mastery": {
+          "nameKey": "unit.time_maiden.mastery.name",
+          "descriptionKey": "unit.time_maiden.mastery.desc",
+          "change": {
+            "durationSec": 2.8,
+            "commanderHastenSec": 5
+          },
+          "squadShieldPct": 16
+        }
+      },
+      "visual": {
+        "textureKey": "unit_time_maiden",
+        "primaryColor": "#2a6f97",
+        "accentColor": "#7df3ff",
+        "shape": "hex"
+      }
+    },
+    {
+      "id": "fortune_god",
+      "nameKey": "unit.fortune_god.name",
+      "cost": 5,
+      "origins": [
+        "thiet_giap"
+      ],
+      "classes": [
+        "trieu_hoi"
+      ],
+      "baseStats": {
+        "hp": 1050,
+        "atk": 92,
+        "def": 36,
+        "attackSpeed": 0.78,
+        "range": 215,
+        "moveSpeed": 122,
+        "maxMana": 105,
+        "startingMana": 40,
+        "critChancePct": 12,
+        "critDamagePct": 165
+      },
+      "ultimate": {
+        "id": "gold_rain",
+        "nameKey": "unit.fortune_god.ult.name",
+        "descriptionKey": "unit.fortune_god.ult.desc",
+        "effect": "void_burst",
+        "powerMultiplier": 2.2,
+        "radius": 150,
+        "goldPower": {
+          "pctPerGold": 0.8,
+          "maxPct": 120
+        },
+        "mastery": {
+          "nameKey": "unit.fortune_god.mastery.name",
+          "descriptionKey": "unit.fortune_god.mastery.desc",
+          "change": {
+            "radius": 195
+          },
+          "aftershock": {
+            "delaySec": 0.6,
+            "powerPct": 60,
+            "radius": 170,
+            "stunSec": 0.8
+          }
+        }
+      },
+      "passive": {
+        "descriptionKey": "unit.fortune_god.passive",
+        "interest": {
+          "per": 10,
+          "max": 6
+        }
+      },
+      "visual": {
+        "textureKey": "unit_fortune_god",
+        "primaryColor": "#d0202f",
+        "accentColor": "#ffd34d",
+        "shape": "circle"
+      }
+    },
+    {
+      "id": "dragon_king",
+      "nameKey": "unit.dragon_king.name",
+      "cost": 5,
+      "origins": [
+        "rung_sau"
+      ],
+      "classes": [
+        "do_don"
+      ],
+      "baseStats": {
+        "hp": 1560,
+        "atk": 96,
+        "def": 56,
+        "attackSpeed": 0.7,
+        "range": 80,
+        "moveSpeed": 118,
+        "maxMana": 115,
+        "startingMana": 40,
+        "critChancePct": 12,
+        "critDamagePct": 165
+      },
+      "ultimate": {
+        "id": "river_wrath",
+        "nameKey": "unit.dragon_king.ult.name",
+        "descriptionKey": "unit.dragon_king.ult.desc",
+        "effect": "shield_bash",
+        "powerMultiplier": 2.1,
+        "radius": 165,
+        "durationSec": 1.2,
+        "mastery": {
+          "nameKey": "unit.dragon_king.mastery.name",
+          "descriptionKey": "unit.dragon_king.mastery.desc",
+          "change": {
+            "radius": 210,
+            "durationSec": 1.6
+          },
+          "squadShieldPct": 20
+        }
+      },
+      "passive": {
+        "descriptionKey": "unit.dragon_king.passive",
+        "traitCount": 1
+      },
+      "visual": {
+        "textureKey": "unit_dragon_king",
+        "primaryColor": "#1f8f8a",
+        "accentColor": "#54d8f5",
+        "shape": "shield"
+      }
+    },
+    {
+      "id": "echo_thief",
+      "nameKey": "unit.echo_thief.name",
+      "cost": 5,
+      "origins": [
+        "hu_khong"
+      ],
+      "classes": [
+        "sat_thu"
+      ],
+      "baseStats": {
+        "hp": 880,
+        "atk": 118,
+        "def": 26,
+        "attackSpeed": 1.05,
+        "range": 72,
+        "moveSpeed": 165,
+        "maxMana": 90,
+        "startingMana": 40,
+        "critChancePct": 24,
+        "critDamagePct": 185
+      },
+      "ultimate": {
+        "id": "borrowed_face",
+        "nameKey": "unit.echo_thief.ult.name",
+        "descriptionKey": "unit.echo_thief.ult.desc",
+        "effect": "assassinate",
+        "powerMultiplier": 2.4,
+        "radius": 90,
+        "count": 2,
+        "copy": {
+          "powerMult": 1.1
+        },
+        "mastery": {
+          "nameKey": "unit.echo_thief.mastery.name",
+          "descriptionKey": "unit.echo_thief.mastery.desc",
+          "change": {
+            "count": 3
+          },
+          "aftershock": {
+            "delaySec": 0.4,
+            "powerPct": 40,
+            "radius": 120,
+            "stunSec": 0.5
+          }
+        }
+      },
+      "visual": {
+        "textureKey": "unit_echo_thief",
+        "primaryColor": "#3d2a66",
+        "accentColor": "#ff5fd2",
+        "shape": "circle"
+      }
     }
   ],
   "starScaling": {
@@ -1306,7 +1521,7 @@
   },
   "shopConfig": {
     "awakening": {
-      "copiesByCost": { "1": 8, "2": 7, "3": 6, "4": 4 },
+      "copiesByCost": { "1": 8, "2": 7, "3": 6, "4": 4, "5": 3 },
       "modifiers": { "hpPct": 35, "atkPct": 25, "attackSpeedPct": 12 },
       "powerMult": 1.25,
       "secondCastPct": 50,
@@ -1321,51 +1536,11 @@
     "pinnedWeight": 5,
     "maxPinned": 3,
     "tierWeightsByLevel": [
-      {
-        "minLevel": 1,
-        "weights": {
-          "1": 75,
-          "2": 22,
-          "3": 3,
-          "4": 0
-        }
-      },
-      {
-        "minLevel": 3,
-        "weights": {
-          "1": 50,
-          "2": 38,
-          "3": 12,
-          "4": 0
-        }
-      },
-      {
-        "minLevel": 5,
-        "weights": {
-          "1": 30,
-          "2": 41,
-          "3": 26,
-          "4": 3
-        }
-      },
-      {
-        "minLevel": 7,
-        "weights": {
-          "1": 18,
-          "2": 34,
-          "3": 38,
-          "4": 10
-        }
-      },
-      {
-        "minLevel": 9,
-        "weights": {
-          "1": 12,
-          "2": 28,
-          "3": 40,
-          "4": 20
-        }
-      }
+      { "minLevel": 1, "weights": { "1": 75, "2": 22, "3": 3, "4": 0, "5": 0 } },
+      { "minLevel": 3, "weights": { "1": 50, "2": 38, "3": 12, "4": 0, "5": 0 } },
+      { "minLevel": 5, "weights": { "1": 30, "2": 41, "3": 25, "4": 3, "5": 1 } },
+      { "minLevel": 7, "weights": { "1": 18, "2": 33, "3": 37, "4": 9, "5": 3 } },
+      { "minLevel": 9, "weights": { "1": 12, "2": 27, "3": 37, "4": 18, "5": 6 } }
     ]
   },
   "burn": {

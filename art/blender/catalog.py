@@ -2,6 +2,7 @@
 
 import effects
 import embers
+import gods
 import heroes
 import legends
 import lords
@@ -208,6 +209,34 @@ CHARACTERS = {
         "stars": UNIT_STARS,
         "scale": 0.9,
         "order": ["tail", "cloak", "legB", "legF", "body", "head", "armB", "armF"],
+    },
+    "unit_time_maiden": {
+        "model": gods.time_maiden,
+        "film": {"attack": "staff", "hands": {"F": (0.8, -0.44, 1.16), "B": (-0.76, -0.42, 1.3)}, "flies": True, "upright": ("F",), "follow": {"cloak": "head", "orb": "body"}},
+        "stars": UNIT_STARS,
+        "scale": 0.9,
+        "order": ["orb", "cloak", "body", "head", "armB", "armF"],
+    },
+    "unit_fortune_god": {
+        "model": gods.fortune_god,
+        "film": {"attack": "staff", "hands": {"F": (0.84, -0.48, 1.12), "B": (-0.8, -0.44, 1.06)}, "carry": ("F", "B"), "stride": 24, "follow": {"orb": "body"}},
+        "stars": UNIT_STARS,
+        "scale": 0.92,
+        "order": ["orb", "legB", "legF", "body", "armB", "head", "armF"],
+    },
+    "unit_dragon_king": {
+        "model": gods.dragon_king,
+        "film": {"attack": "staff", "hands": {"F": (0.9, -0.48, 1.14), "B": (-0.84, -0.42, 1.04)}, "upright": ("F",), "carry": ("F", "B"), "stride": 28, "follow": {"cloak": "body"}},
+        "stars": UNIT_STARS,
+        "scale": 0.88,
+        "order": ["tail", "cloak", "legB", "legF", "body", "armB", "head", "armF"],
+    },
+    "unit_echo_thief": {
+        "model": gods.echo_thief,
+        "film": {"attack": "twin", "hands": {"F": (0.74, -0.46, 1.18), "B": (-0.74, -0.46, 1.02)}, "follow": {"cloak": "body", "orb": "body"}},
+        "stars": UNIT_STARS,
+        "scale": 0.92,
+        "order": ["orb", "cloak", "legB", "legF", "armB", "body", "head", "armF"],
     },
     "ally_fire_sprite": {"model": embers.fire_sprite, "scale": 0.96, "order": ["armB", "legB", "legF", "body", "armF"]},
     "ally_shade": {"model": legends.shade, "scale": 0.96, "order": ["tail", "armB", "body", "armF"]},

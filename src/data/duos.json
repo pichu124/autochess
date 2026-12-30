@@ -14,6 +14,8 @@
     { "id": "total_eclipse", "units": ["void_archon", "night_queen"], "color": "#7c3aed", "glow": "#fef3c7", "strike": { "pull": { "share": 0.6, "radius": 220, "holdSec": 0.7 }, "aftershock": { "delaySec": 0.5, "powerPct": 95, "radius": 150 } } },
     { "id": "crystal_net", "units": ["rune_tinker", "crystal_archer"], "color": "#67e8f9", "glow": "#ffffff", "strike": { "aftershock": { "delaySec": 0, "powerPct": 45, "radius": 150, "stunSec": 1.2 } } },
     { "id": "thunder_snow", "units": ["frost_oracle", "storm_titan"], "color": "#bae6fd", "glow": "#fde047", "strike": { "aftershock": { "delaySec": 0.1, "powerPct": 80, "radius": 170, "stunSec": 1 } } },
-    { "id": "hot_blade", "units": ["steel_duelist", "forge_smith"], "color": "#f97316", "glow": "#fef9c3", "strike": { "beam": { "width": 56, "powerPct": 90 } } }
+    { "id": "hot_blade", "units": ["steel_duelist", "forge_smith"], "color": "#f97316", "glow": "#fef9c3", "strike": { "beam": { "width": 56, "powerPct": 90 } } },
+    { "id": "time_is_money", "units": ["time_maiden", "fortune_god"], "color": "#fde047", "glow": "#7df3ff", "strike": { "pull": { "share": 0.6, "radius": 200, "holdSec": 0.8 }, "aftershock": { "delaySec": 0.4, "powerPct": 80, "radius": 160 } } },
+    { "id": "two_dragons", "units": ["dragon_king", "echo_thief"], "color": "#38bdf8", "glow": "#ff5fd2", "strike": { "squadShieldPct": 8, "beam": { "width": 70, "powerPct": 85 } } }
   ]
 }

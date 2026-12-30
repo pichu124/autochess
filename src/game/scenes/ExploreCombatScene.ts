@@ -57,6 +57,7 @@ import { brokenOf } from '../../core/bossParts';
 import { bonusPartSlots, chestUpgrades, comesRunner } from '../../core/surprises';
 import { LandmarkSystem, type Place } from '../systems/LandmarkSystem';
 import { ancientEffects, rollLoot } from '../../core/loot';
+import { interestOf } from '../../core/ruleBreakers';
 import { islandAt, secretIsland } from '../../core/islands';
 import { elementMult, pctMult, rollWeather } from '../../core/weather';
 import { PetSystem } from '../systems/PetSystem';
@@ -693,6 +694,11 @@ export class ExploreCombatScene extends Phaser.Scene {
     this.combat = new AutoChessCombatSystem(this, this.telegraphs, this.vfx, {
       getEffects: () => this.runEffects,
       getRelicRules: () => this.relicRules,
+      goldHeld: () => this.runState.gold,
+      hastenCommander: (seconds) => {
+        for (const { id } of this.skills) this.skillCooldowns[id] = Math.max(0, (this.skillCooldowns[id] ?? 0) - seconds);
+        this.vfx.rise(this.commander.x, this.commander.y, 22, [0x7df3ff, 0xfff3c4], 8);
+      },
       onElement: (element, x, y) => this.ground?.touch(element, x, y, 30),
       addLavaPool: (x, y, radius, seconds) => this.terrain.addPool(x, y, radius, seconds),
       damageTakenMult: () => damageTakenMult(this.relicRules, this.runState.gold, RELIC_CONFIG),
@@ -3284,6 +3290,7 @@ export class ExploreCombatScene extends Phaser.Scene {
         clearedCampIds: [...this.runState.clearedCampIds, campId],
       };
 
+      this.payInterest();
       if (isFeatureOpen('relics', this.saveState, FEATURES)) this.pendingRelics += 1;
       // A moment to see the camp fall first.
       this.time.delayedCall(700, () => {
@@ -3312,6 +3319,16 @@ export class ExploreCombatScene extends Phaser.Scene {
       if (!this.siege) EventBus.emit('world:toast', { text: t('combat.victoryCamp'), tone: 'heal' });
       this.emitRunState();
     }
+  }
+
+  /** The Fortune God pays on the gold in hand after every won camp. */
+  private payInterest(): void {
+    const amount = interestOf(this.runState.gold, this.runState.roster, UNIT_MAP);
+    if (amount === 0) return;
+    this.runState = { ...this.runState, gold: this.runState.gold + amount };
+    const payer = this.squad.find(({ definition }) => definition.passive?.interest) ?? this.commander;
+    sfx('coin');
+    this.floatText(payer.x, payer.y - 50, t('gold.interest', { amount }), '#fde047');
   }
 
   /** Opens the locks once enough camps are cleared. Returns whether any lock opened. */

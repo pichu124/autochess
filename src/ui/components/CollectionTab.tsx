@@ -110,6 +110,11 @@ function Collection(): React.ReactElement {
             <span className="font-semibold text-violet-200">{t(openUnit.ultimate.nameKey)}:</span>{' '}
             {t(openUnit.ultimate.descriptionKey)}
           </p>
+          {openUnit.passive && (
+            <p id="unit-passive">
+              <span className="font-semibold text-orange-300">{t('unit.passive')}:</span> {t(openUnit.passive.descriptionKey)}
+            </p>
+          )}
           {openUnit.ultimate.mastery && (
             <p id="unit-mastery">
               <span className="font-semibold text-amber-300">

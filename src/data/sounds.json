@@ -39,6 +39,10 @@
     "flame_dancer": {"hit": "hitFire"},
     "forge_smith": {"hit": "hitBolt"},
     "phoenix": {"shot": "shotFire", "hit": "hitFire"},
+    "time_maiden": {"shot": "shotFrost", "hit": "hitFrost"},
+    "fortune_god": {"shot": "shotMagic", "hit": "coin"},
+    "dragon_king": {"hit": "hitBolt"},
+    "echo_thief": {"hit": "hitClaw"},
     "sprout": {"hit": "hitThorn"},
     "frost_turret": {"shot": "shotFrost", "hit": "hitFrost"},
     "shade": {"hit": "hitClaw"},
@@ -69,7 +73,11 @@
     "magma_turtle": "ultFire",
     "flame_dancer": "ultFire",
     "forge_smith": "ultSummon",
-    "phoenix": "ultFire"
+    "phoenix": "ultFire",
+    "time_maiden": "ultTime",
+    "fortune_god": "ultGold",
+    "dragon_king": "ultTide",
+    "echo_thief": "ultSlash"
   },
   "foes": {
     "*": {"hit": "foeHit"},
@@ -747,6 +755,57 @@
         {"kind": "noise", "filter": "low", "from": 5200, "to": 260, "sec": 0.75, "gain": 1.3, "delay": 0.26, "flutter": {"hz": 31, "depth": 0.45}},
         {"kind": "tone", "wave": "sine", "from": 190, "to": 38, "sec": 0.5, "gain": 1.5, "delay": 0.26, "fall": 0.5},
         {"kind": "grains", "material": "stone", "count": 20, "span": 0.7, "hz": [1200, 4400], "sec": 0.022, "gain": 0.45, "delay": 0.3}
+      ]
+    },
+    "ultTime": {
+      "throttleMs": 160,
+      "level": -19,
+      "drive": 1.5,
+      "takes": 2,
+      "spread": 0.6,
+      "room": 0.4,
+      "duck": {"share": 0.6, "sec": 0.9},
+      "parts": [
+        {"kind": "body", "material": "wood", "hz": 1400, "sec": 0.05, "gain": 0.7},
+        {"kind": "body", "material": "wood", "hz": 1050, "sec": 0.05, "gain": 0.7, "delay": 0.1},
+        {"kind": "body", "material": "wood", "hz": 1400, "sec": 0.05, "gain": 0.8, "delay": 0.18},
+        {"kind": "body", "material": "wood", "hz": 1050, "sec": 0.05, "gain": 0.8, "delay": 0.24},
+        {"kind": "noise", "filter": "band", "from": 600, "to": 5200, "sec": 0.3, "gain": 0.5, "attack": 0.27, "q": 1.6},
+        {"kind": "body", "material": "bell", "hz": 392, "sec": 1.2, "gain": 0.9, "delay": 0.32},
+        {"kind": "tone", "wave": "sine", "from": 196, "to": 49, "sec": 0.7, "gain": 1.2, "delay": 0.32, "fall": 0.6},
+        {"kind": "tone", "wave": "sine", "from": 1568, "to": 784, "sec": 0.9, "gain": 0.16, "delay": 0.34, "vibrato": {"hz": 5, "cents": 40}}
+      ]
+    },
+    "ultGold": {
+      "throttleMs": 160,
+      "level": -19.5,
+      "drive": 1.6,
+      "takes": 2,
+      "spread": 0.7,
+      "room": 0.28,
+      "duck": {"share": 0.45, "sec": 0.6},
+      "parts": [
+        {"kind": "body", "material": "bell", "hz": 784, "sec": 0.7, "gain": 0.5},
+        {"kind": "body", "material": "bell", "hz": 1175, "sec": 0.6, "gain": 0.4, "delay": 0.07},
+        {"kind": "grains", "material": "metal", "count": 34, "span": 0.75, "hz": [1300, 4200], "sec": 0.16, "gain": 0.55, "delay": 0.22},
+        {"kind": "tone", "wave": "sine", "from": 210, "to": 50, "sec": 0.35, "gain": 1.2, "delay": 0.28, "fall": 0.5},
+        {"kind": "noise", "filter": "low", "from": 2400, "to": 250, "sec": 0.4, "gain": 0.7, "delay": 0.28}
+      ]
+    },
+    "ultTide": {
+      "throttleMs": 160,
+      "level": -17.5,
+      "drive": 2.3,
+      "takes": 2,
+      "spread": 0.6,
+      "room": 0.36,
+      "duck": {"share": 0.5, "sec": 0.6},
+      "parts": [
+        {"kind": "noise", "filter": "low", "from": 260, "to": 2200, "sec": 0.32, "gain": 0.9, "attack": 0.28, "flutter": {"hz": 7, "depth": 0.3}},
+        {"kind": "tone", "wave": "saw", "from": 74, "to": 110, "sec": 0.34, "gain": 0.4, "attack": 0.2, "vibrato": {"hz": 9, "cents": 60}},
+        {"kind": "tone", "wave": "sine", "from": 160, "to": 34, "sec": 0.6, "gain": 1.6, "delay": 0.28, "fall": 0.5},
+        {"kind": "noise", "filter": "low", "from": 4200, "to": 240, "sec": 0.8, "gain": 1.2, "delay": 0.28, "flutter": {"hz": 13, "depth": 0.35}},
+        {"kind": "grains", "material": "glass", "count": 18, "span": 0.6, "hz": [700, 2200], "sec": 0.05, "gain": 0.3, "delay": 0.4}
       ]
     },
     "duo": {

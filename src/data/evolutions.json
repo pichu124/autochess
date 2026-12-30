@@ -94,5 +94,21 @@
   "phoenix": [
     { "id": "rebirth", "color": "#6ee7b7", "modifiers": { "hpPct": 20 }, "effects": { "revivePct": 60 } },
     { "id": "solar_flare", "color": "#fb923c", "modifiers": { "skillPowerPct": 25 }, "mastery": { "change": { "radius": 230, "ignitePct": 420 } } }
+  ],
+  "time_maiden": [
+    { "id": "long_pause", "color": "#7dd3fc", "modifiers": { "manaRegenPct": 15 }, "mastery": { "change": { "durationSec": 3.4, "commanderHastenSec": 5 } } },
+    { "id": "quick_hands", "color": "#fde68a", "modifiers": { "attackSpeedPct": 20, "skillPowerPct": 20 }, "mastery": { "change": { "durationSec": 2.8, "commanderHastenSec": 8 } } }
+  ],
+  "fortune_god": [
+    { "id": "full_purse", "color": "#fbbf24", "modifiers": { "skillPowerPct": 30, "manaRegenPct": 12 } },
+    { "id": "iron_abacus", "color": "#94a3b8", "modifiers": { "hpPct": 40, "damageReductionPct": 10 }, "effects": { "guardPct": 10 } }
+  ],
+  "dragon_king": [
+    { "id": "deep_scales", "color": "#a3e635", "modifiers": { "hpPct": 35, "damageReductionPct": 12 } },
+    { "id": "flood", "color": "#38bdf8", "modifiers": { "manaRegenPct": 20 }, "mastery": { "change": { "radius": 270, "durationSec": 2 } } }
+  ],
+  "echo_thief": [
+    { "id": "quick_study", "color": "#ff5fd2", "modifiers": { "manaRegenPct": 30, "hpPct": 15 } },
+    { "id": "cold_blade", "color": "#a9e9ff", "modifiers": { "atkPct": 30, "critDamagePct": 40 } }
   ]
 }

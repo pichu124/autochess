@@ -10,12 +10,12 @@ import type {
   UnitInstance,
 } from './types';
 
-const COSTS: readonly UnitCost[] = ['1', '2', '3', '4'];
+const COSTS: readonly UnitCost[] = ['1', '2', '3', '4', '5'];
 
 function pickTierWeights(playerLevel: number, shopConfig: ShopConfig): Record<UnitCost, number> {
   const sorted = [...shopConfig.tierWeightsByLevel].sort((a, b) => a.minLevel - b.minLevel);
   const reached = sorted.filter(({ minLevel }) => playerLevel >= minLevel).at(-1) ?? sorted[0];
-  return reached?.weights ?? { '1': 100, '2': 0, '3': 0, '4': 0 };
+  return reached?.weights ?? { '1': 100, '2': 0, '3': 0, '4': 0, '5': 0 };
 }
 
 function rollTierCost(weights: Record<UnitCost, number>, rng: () => number): number {

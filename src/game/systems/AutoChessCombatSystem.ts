@@ -24,7 +24,8 @@ import { goesForGate } from '../../core/siege';
 import { findDuo } from '../../core/duos';
 import { mirrorMove } from '../../core/mirror';
 import { FightRecorder } from '../../core/replay';
-import { masteryOf, ultimateFor } from '../../core/mastery';
+import { masteryOf } from '../../core/mastery';
+import { borrowUltimate, goldPowerMult } from '../../core/ruleBreakers';
 import type {
   ElementMarks,
   MarkElement,
@@ -38,6 +39,7 @@ import type {
   RunEffects,
   UltimateLook,
   UltimateMastery,
+  UnitDefinition,
   UnitUltimateConfig,
   EnemyArchetype,
   SummonDefinition,
@@ -136,6 +138,9 @@ export interface CombatCallbacks {
   strikeByCommander: (enemy: Enemy, damage: number) => void;
   commanderPower: () => number;
   onCombatEnded: (campId: string, victory: boolean, isBoss: boolean) => void;
+  /** Gold in hand, and seconds taken off the Commander's cooldowns. */
+  goldHeld: () => number;
+  hastenCommander: (seconds: number) => void;
 }
 
 /** Where the Commander's helpers appear, below the middle of the fight. */
@@ -173,6 +178,8 @@ export class AutoChessCombatSystem {
   private readonly masters: MasterUltimates;
   /** When each pair may join forces again, in seconds of the fight. */
   private duoReadyAt: Record<string, number> = {};
+  /** Whose ultimate a thief would repeat. */
+  private lastCast: UnitDefinition | null = null;
   private recorder = new FightRecorder(REPLAY_CONFIG);
   private readonly foeIds = new Map<Enemy, string>();
   /** Whose blow is landing now. */
@@ -341,6 +348,7 @@ export class AutoChessCombatSystem {
     this.tally = new FightTally();
     this.firstFallSec = undefined;
     this.duoReadyAt = {};
+    this.lastCast = null;
     this.recorder = new FightRecorder(REPLAY_CONFIG);
     this.foeIds.clear();
     this.commander = params.commander;
@@ -1007,8 +1015,8 @@ export class AutoChessCombatSystem {
         });
       }
     }
-    const ult = ultimateFor(unit.definition, unit.instance.star, unit.way);
-    const mastery = masteryOf(unit.definition, unit.instance.star, unit.way);
+    const { from, ult, mastery } = borrowUltimate(unit.definition, unit.instance.star, unit.way, this.lastCast);
+    if (!unit.isHelper && !unit.definition.ultimate.copy) this.lastCast = unit.definition;
     if (unit.gear.castHealPct > 0) {
       for (const ally of this.fighters) {
         this.credit(unit, 'healed', ally.heal((ally.maxHp * unit.gear.castHealPct) / 100));
@@ -1018,19 +1026,21 @@ export class AutoChessCombatSystem {
     const starKey = String(unit.instance.star) as '1' | '2' | '3';
     const starMult = STAR_SCALING[starKey].skillMult;
     const skillPowerMult = 1 + unit.effectiveStats.skillPowerPct / 100;
-    const basePower = unit.effectiveStats.atk * ult.powerMultiplier * starMult * skillPowerMult * share * (unit.isAwake ? awakening.powerMult : 1) * (this.weather ? elementMult(this.weather, ult.element) : 1);
+    const basePower = unit.effectiveStats.atk * ult.powerMultiplier * starMult * skillPowerMult * share * (unit.isAwake ? awakening.powerMult : 1) * goldPowerMult(ult, this.callbacks.goldHeld()) * (this.weather ? elementMult(this.weather, ult.element) : 1);
+    if (ult.commanderHastenSec) this.callbacks.hastenCommander(ult.commanderHastenSec * share);
 
     unit.showUltimateCallout(t(ult.nameKey));
     if (!unit.isHelper) this.recorder.said(this.fightSec, unit.instance.instanceId, t(ult.nameKey));
-    const voice = ultimateSound(unit.definition.id);
+    const voice = ultimateSound(from.id);
     if (voice) sfx(voice, unit.x);
     say(unit.definition.id, 'cast', unit.x);
-    const look = VFX_CONFIG.ultimates[unit.definition.id];
+    const look = VFX_CONFIG.ultimates[from.id];
+    if (from !== unit.definition) this.vfx.mirror(unit.x, unit.y, VFX_CONFIG.ultimates[unit.definition.id]!);
     const cast = { caster: unit, target: { x: primaryTarget.x, y: primaryTarget.y }, power: basePower, look };
     if (mastery) this.masters.prepare(mastery, cast);
     this.landUltimate(unit, primaryTarget, commander, ult, basePower, look, mastery);
     if (mastery) this.masters.follow(mastery, cast);
-    if (REACTION_CONFIG.thornUnits.includes(unit.definition.id)) {
+    if (REACTION_CONFIG.thornUnits.includes(from.id)) {
       const { x, y } = primaryTarget;
       this.later(THORN_SEC, () => {
         for (const enemy of this.getAliveEnemies()) if (Math.hypot(enemy.x - x, enemy.y - y) <= ult.radius) this.touch(enemy, 'thorn', unit);

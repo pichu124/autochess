@@ -786,9 +786,86 @@ export class VfxSystem {
         this.ring(caster.x, caster.y - 24, radius * 0.6, glow, 700);
         this.puff(caster.x, caster.y, radius, color, 520, { alpha: 0.6 });
         break;
+      case 'time_stop':
+        this.stopClock(caster.x, caster.y - 20, color, glow);
+        break;
+      case 'gold_rain':
+        this.rainGold(target.x, target.y, radius, color, glow, look.particles);
+        break;
+      case 'tidal_wave':
+        this.whirl(target.x, target.y, radius * 0.8, color, 420);
+        for (let wave = 0; wave < 4; wave += 1) this.ring(target.x, target.y, radius * (0.4 + wave * 0.22), wave % 2 ? glow : color, 420, wave * 90);
+        this.glow(target.x, target.y, radius * 1.2, color, 520, GROUND_DEPTH);
+        for (let i = 0; i < 8; i += 1) {
+          const angle = (Math.PI * i) / 4;
+          this.puff(target.x + Math.cos(angle) * radius * 0.6, target.y + Math.sin(angle) * radius * 0.45, radius * 0.6, glow, 520, { alpha: 0.7, delay: 60 + i * 25 });
+        }
+        this.burst(target.x, target.y, [color, glow, 0xffffff], look.particles, { speed: 280, lifeMs: 640, gravityY: 420 });
+        break;
+      case 'mirror_blades':
+        this.mirror(caster.x, caster.y, look);
+        break;
       case 'black_hole':
         this.openBlackHole(target.x, target.y, radius, color, glow, look.particles);
         break;
+    }
+  }
+
+  /** A face of glass goes to pieces: what follows belongs to somebody else. */
+  mirror(x: number, y: number, look: SkillLook): void {
+    const colors = [hexColor(look.color), hexColor(look.glow)];
+    this.puff(x, y, 76, colors[0]!, 380);
+    this.ring(x, y - 10, 46, colors[1]!, 360);
+    this.burst(x, y - 10, [...colors, 0xffffff], look.particles, { speed: 210, lifeMs: 480, texture: 'fx_shard' });
+  }
+
+  /** A big clock face whose hands run fast and then stand still, while a wave passes over the field. */
+  private stopClock(x: number, y: number, color: number, glow: number): void {
+    const size = 84;
+    const dial = this.scene.add.graphics().setDepth(AIR_DEPTH + 3);
+    dial.fillStyle(0x0b2036, 0.45).fillCircle(0, 0, size);
+    dial.lineStyle(5, color, 0.95).strokeCircle(0, 0, size);
+    for (let i = 0; i < 12; i += 1) {
+      const a = (Math.PI * i) / 6;
+      const inner = i % 3 === 0 ? 0.74 : 0.86;
+      dial.lineStyle(i % 3 === 0 ? 4 : 2, glow, 1).lineBetween(Math.cos(a) * size * inner, Math.sin(a) * size * inner, Math.cos(a) * size * 0.95, Math.sin(a) * size * 0.95);
+    }
+    const hand = (length: number, width: number) => this.scene.add.graphics().lineStyle(width, 0xffffff, 1).lineBetween(0, 6, 0, -length).setDepth(AIR_DEPTH + 4);
+    const hands = [hand(size * 0.72, 4), hand(size * 0.48, 6)];
+    const all = [dial, ...hands];
+    for (const part of all) part.setPosition(x, y).setScale(0.3).setAlpha(0);
+    this.scene.tweens.add({ targets: all, scale: 1, alpha: 1, duration: 180, ease: 'Back.easeOut' });
+    this.scene.tweens.add({ targets: hands[0], rotation: Math.PI * 4, duration: 460, ease: 'Cubic.easeOut' });
+    this.scene.tweens.add({ targets: hands[1], rotation: Math.PI * 1.5, duration: 460, ease: 'Cubic.easeOut' });
+    this.scene.tweens.add({ targets: all, alpha: 0, scale: 1.25, delay: 900, duration: 320, onComplete: () => all.forEach((part) => part.destroy()) });
+    for (let wave = 0; wave < 3; wave += 1) this.ring(x, y, 170 + wave * 130, wave % 2 ? glow : color, 620, 260 + wave * 90);
+    this.glow(x, y, 260, color, 700, GROUND_DEPTH);
+  }
+
+  private rainGold(x: number, y: number, radius: number, color: number, glow: number, count: number): void {
+    this.runeCircle(x, y, radius, color, 900);
+    this.glow(x, y, radius * 1.2, color, 700, GROUND_DEPTH);
+    this.rise(x, y, radius * 0.8, [color, glow], Math.ceil(count / 2));
+    if (!this.has('loot_gold')) return;
+    for (let i = 0; i < bits(count); i += 1) {
+      const angle = i * 2.4;
+      const reach = radius * Math.sqrt((i + 0.5) / count) * 0.95;
+      const at = { x: x + Math.cos(angle) * reach, y: y + Math.sin(angle) * reach * 0.75 };
+      const coin = this.scene.add.image(at.x - 26, at.y - 230, 'loot_gold').setDisplaySize(24, 24).setDepth(AIR_DEPTH + 2).setAlpha(0);
+      const { scaleX } = coin;
+      this.scene.tweens.add({ targets: coin, alpha: 1, duration: 60, delay: i * 16 });
+      this.scene.tweens.add({ targets: coin, scaleX: { from: scaleX, to: -scaleX }, duration: 130, yoyo: true, repeat: 2, delay: i * 16 });
+      this.scene.tweens.add({
+        targets: coin,
+        ...at,
+        duration: 260,
+        delay: i * 16,
+        ease: 'Quad.easeIn',
+        onComplete: () => {
+          this.burst(at.x, at.y, [color, glow], 3, { speed: 130, lifeMs: 300, scale: 0.6 });
+          this.scene.tweens.add({ targets: coin, y: at.y - 18, alpha: 0, duration: 260, ease: 'Quad.easeOut', onComplete: () => coin.destroy() });
+        },
+      });
     }
   }
 

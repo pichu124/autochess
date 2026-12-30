@@ -108,6 +108,12 @@ export interface UnitUltimateConfig {
   hitFreezeSec?: number;
   /** Health every friend gets back, as a share of their own. */
   squadHealPct?: number;
+  /** Takes this much off the cooldown of every Commander skill. */
+  commanderHastenSec?: number;
+  /** Hits harder with the gold in hand. */
+  goldPower?: { pctPerGold: number; maxPct: number };
+  /** Repeats the last ultimate a friend has cast, this much stronger. Its own is used until then. */
+  copy?: { powerMult: number };
   /** What it becomes at 3 stars. */
   mastery?: UltimateMastery;
 }
@@ -117,7 +123,7 @@ export interface UltimateMastery {
   nameKey: string;
   descriptionKey: string;
   /** Numbers of the ultimate itself that differ. */
-  change?: Partial<Pick<UnitUltimateConfig, 'radius' | 'count' | 'durationSec' | 'maxTargets' | 'bleedPct' | 'hitFreezeSec'>>;
+  change?: Partial<Pick<UnitUltimateConfig, 'radius' | 'count' | 'durationSec' | 'maxTargets' | 'bleedPct' | 'hitFreezeSec' | 'commanderHastenSec'>>;
   /** Shield for the whole squad, as a share of the caster's health. */
   squadShieldPct?: number;
   /** Health with which one fallen friend stands up again. */
@@ -280,7 +286,18 @@ export interface UnitDefinition {
   classes: ClassId[];
   baseStats: UnitBaseStats;
   ultimate: UnitUltimateConfig;
+  /** Works for as long as the unit is on the field of the squad. */
+  passive?: UnitPassive;
   visual: UnitVisualConfig;
+}
+
+/** A rule that a rare unit bends for the whole squad. */
+export interface UnitPassive {
+  descriptionKey: string;
+  /** Every trait the squad has counts this many units more. */
+  traitCount?: number;
+  /** After a won camp: 1 gold for every `per` in hand, up to `max`. */
+  interest?: { per: number; max: number };
 }
 
 /** Column 0..3 from the left, row 0..2 from the front. */
@@ -409,7 +426,7 @@ export interface StarScalingEntry {
 export type StarScalingTable = Record<'1' | '2' | '3', StarScalingEntry>;
 
 /** Gold a unit costs, as the shop's weights are keyed. */
-export type UnitCost = '1' | '2' | '3' | '4';
+export type UnitCost = '1' | '2' | '3' | '4' | '5';
 
 export interface TierWeightEntry {
   minLevel: number;
@@ -2371,7 +2388,11 @@ export type UltimateStyle =
   | 'blizzard'
   | 'glacier'
   | 'storm'
-  | 'eclipse';
+  | 'eclipse'
+  | 'time_stop'
+  | 'gold_rain'
+  | 'tidal_wave'
+  | 'mirror_blades';
 
 export type ProjectileStyle = 'orb' | 'arrow' | 'bolt';
 

@@ -1,3 +1,4 @@
+import { traitBonusOf } from './ruleBreakers';
 import type {
   StarScalingTable,
   StatModifier,
@@ -81,9 +82,11 @@ export function calculateSynergies(
     }
   }
 
+  const everyTrait = traitBonusOf(deployedUnits, unitDefs);
   return synergyDefs.map((syn) => {
     const present = traitCounts.get(syn.id) ?? 0;
-    const count = present > 0 && syn.kind === 'origin' ? present + extraCount : present;
+    const extra = everyTrait + (syn.kind === 'origin' ? extraCount : 0);
+    const count = present > 0 ? present + extra : 0;
     const sortedThresholds = [...syn.thresholds].sort((a, b) => a.count - b.count);
     let activeThreshold = 0;
     let activeModifiers: StatModifier | null = null;

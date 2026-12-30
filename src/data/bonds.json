@@ -35,6 +35,10 @@
     "magma_turtle": { "cloth": { "hue": 22, "range": 14 }, "fresh": { "hue": 200, "saturation": 1.0, "lightness": 1.0 } },
     "flame_dancer": { "cloth": { "hue": 4, "range": 14 }, "fresh": { "hue": 280, "saturation": 0.95, "lightness": 1.0 } },
     "forge_smith": { "cloth": { "hue": 10, "range": 10 }, "fresh": { "hue": 160, "saturation": 0.9, "lightness": 0.95 } },
-    "phoenix": { "cloth": { "hue": 6, "range": 16 }, "fresh": { "hue": 210, "saturation": 1.0, "lightness": 1.05 } }
+    "phoenix": { "cloth": { "hue": 6, "range": 16 }, "fresh": { "hue": 210, "saturation": 1.0, "lightness": 1.05 } },
+    "time_maiden": { "cloth": { "hue": 203, "range": 16 }, "fresh": { "hue": 335, "saturation": 0.95, "lightness": 1.0 } },
+    "fortune_god": { "cloth": { "hue": 355, "range": 14 }, "fresh": { "hue": 150, "saturation": 0.95, "lightness": 0.95 } },
+    "dragon_king": { "cloth": { "hue": 178, "range": 16 }, "fresh": { "hue": 12, "saturation": 1.0, "lightness": 1.0 } },
+    "echo_thief": { "cloth": { "hue": 259, "range": 20 }, "fresh": { "hue": 165, "saturation": 0.9, "lightness": 1.0 } }
   }
 }
