@@ -42,7 +42,7 @@ export function TodayPanel(): React.ReactElement | null {
             <span className={`block text-xs font-bold ${row.isDone ? 'text-slate-400' : 'text-slate-50'}`}>{t(`today.${row.id}`)}</span>
             <span className={`block text-[11px] ${row.isDone ? 'text-slate-500' : 'text-slate-300'}`}>{status(row)}</span>
           </span>
-          {!row.isDone && row.gold !== undefined && <span className="shrink-0 text-[11px] font-semibold text-amber-300">{t('today.gold', { gold: row.gold })}</span>}
+          {!row.isDone && row.gold !== undefined && <span className="shrink-0 text-[11px] font-semibold text-teal-300">{t('today.gold', { gold: row.gold })}</span>}
           <span aria-hidden className={`shrink-0 text-base ${row.isDone ? 'text-emerald-400' : 'text-slate-400'}`}>
             {row.isDone ? '✓' : '›'}
           </span>

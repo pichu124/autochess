@@ -1,3 +1,4 @@
+import { GemCount } from './Gems';
 import React, { useState } from 'react';
 import { canBuild, houseLevel, residents } from '../../core/village';
 import type { VillageResident } from '../../core/types';
@@ -181,7 +182,7 @@ function PetCard({ petId }: { petId: string }): React.ReactElement {
   );
 }
 
-/** Where the freed bosses live. Houses cost gold and each gives a small, lasting advantage. */
+/** Where the freed bosses live. Houses cost gems and each gives a small, lasting advantage. */
 export function VillageScreen(): React.ReactElement | null {
   const open = useGameStore((s) => s.villageOpen);
   const saveState = useGameStore((s) => s.saveState);
@@ -204,7 +205,7 @@ export function VillageScreen(): React.ReactElement | null {
           <h2 id="village-title" className="text-base font-extrabold text-emerald-200">{t('village.title')}</h2>
           <p className="text-[11px] text-slate-300">{t('village.people', { count, total: VILLAGE_CONFIG.residents.length })}</p>
         </div>
-        <span className="text-xs font-bold text-amber-300">{t('hub.savedGold', { gold: saveState.commander.gold })}</span>
+        <GemCount gems={saveState.commander.gold} className="shrink-0 text-xs" />
         <button type="button" id="btn-village-close" onClick={close} className="rounded-lg border border-[#334155] bg-[#162038] px-3 py-2 text-xs font-semibold text-slate-200">
           {t('hub.close')}
         </button>

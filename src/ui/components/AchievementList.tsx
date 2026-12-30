@@ -61,7 +61,7 @@ export function AchievementList(): React.ReactElement {
                 {rewardText(entry, 'claim')}
               </button>
             ) : (
-              !claimed && <p className="text-[11px] font-semibold text-amber-300">{rewardText(entry, 'reward')}</p>
+              !claimed && <p className="text-[11px] font-semibold text-teal-300">{rewardText(entry, 'reward')}</p>
             )}
           </div>
         );

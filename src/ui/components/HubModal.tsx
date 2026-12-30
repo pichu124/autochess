@@ -1,3 +1,4 @@
+import { GemCount } from './Gems';
 import React from 'react';
 import { countClaimableAchievements } from '../../core/achievements';
 import { isFeatureOpen } from '../../core/features';
@@ -73,13 +74,14 @@ export function HubModal(): React.ReactElement | null {
       <div className="rounded-xl border border-[#24324f] bg-[#121a2d] p-2.5 text-[11px]">
         <div className="flex justify-between font-semibold">
           <span className="text-slate-100">{t('commander.level', { level: commander.level })}</span>
-          <span className="text-amber-300">{t('hub.savedGold', { gold: commander.gold })}</span>
+          <GemCount gems={commander.gold} />
         </div>
         <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-[#0f172a]">
           <div className="h-full bg-sky-400" style={{ width: `${expPct}%` }} />
         </div>
-        <div className="mt-2 flex justify-end">
-          <p className="text-[10px] text-slate-400">
+        <div className="mt-2 flex justify-between gap-3 text-[10px] text-slate-400">
+          <p className="text-teal-100/80">{t('hub.gemsHint')}</p>
+          <p className="shrink-0">
             {expNeeded > 0
               ? t('commander.exp', { exp: commander.exp, next: expNeeded })
               : t('commander.expMax')}

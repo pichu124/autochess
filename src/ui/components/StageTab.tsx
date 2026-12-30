@@ -133,7 +133,7 @@ function ChallengeCard(): React.ReactElement {
       </p>
       <p className="text-[11px] leading-relaxed text-slate-200">{t(`challenge.rule.${ruleId}.desc`)}</p>
       <p className="text-[11px] leading-relaxed text-slate-400">{t('challenge.hint')}</p>
-      <p className="text-[11px] font-semibold text-amber-300">
+      <p className="text-[11px] font-semibold text-teal-300">
         {today?.won ? t('challenge.firstWinDone') : t('challenge.firstWin', { gold: CHALLENGE_CONFIG.firstWinGold })}
       </p>
       <button

@@ -34,7 +34,7 @@ export function JourneyCard(): React.ReactElement {
             >
               <span className="block font-bold">{index < leg ? '✓' : index + 1}</span>
               {t(STAGE_MAP[stageId]!.nameKey)}
-              {index >= paid && <span className="mt-0.5 block font-semibold text-amber-300">{t('journey.gold', { gold: JOURNEY_CONFIG.legs[index]!.gold })}</span>}
+              {index >= paid && <span className="mt-0.5 block font-semibold text-teal-300">{t('journey.gold', { gold: JOURNEY_CONFIG.legs[index]!.gold })}</span>}
             </li>
           );
         })}

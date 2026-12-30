@@ -24,7 +24,7 @@ export function HuntBar({ maxHp, dealt, paid }: HuntProgress): React.ReactElemen
         {HUNT_CONFIG.marks.map(({ pct, gold, minRarity }, i) => (
           <li key={pct} className={`rounded-md border px-0.5 py-1 ${i < paid ? 'border-emerald-400/60 bg-emerald-400/15 text-emerald-100' : 'border-[#3b2a55] text-slate-300'}`}>
             <b className="block text-[11px]">{i < paid ? '✓' : t('hunt.mark', { pct })}</b>
-            <span className="block font-semibold text-amber-300">{t('hunt.markGold', { gold })}</span>
+            <span className="block font-semibold text-teal-300">{t('hunt.markGold', { gold })}</span>
             {minRarity && (
               <span className="block" style={{ color: ITEM_RARITIES[minRarity].color }}>
                 {t('hunt.markItem', { rarity: t(ITEM_RARITIES[minRarity].nameKey).toLowerCase() })}

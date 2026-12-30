@@ -10,6 +10,7 @@ import { FeatureCard } from './FeatureCard';
 import { HuntResult } from './HuntResult';
 import { ReplayButton } from './FightReplay';
 import { LossAdvice } from './LossAdvice';
+import { GemIcon } from './Gems';
 import React, { useEffect, useMemo, useState } from 'react';
 import { commanderOf } from '../../core/commanders';
 import { getRunExpForNextLevel } from '../../core/progression';
@@ -615,7 +616,10 @@ export function HUD(): React.ReactElement {
                       ? t('run.summary.gold')
                       : t('run.summary.goldLost')}
                 </div>
-                <div className="mt-0.5 text-sm font-bold text-amber-300">{tower?.gold ?? runEnded.gold}</div>
+                <div className={`mt-0.5 flex items-center justify-center gap-1 text-sm font-bold ${tower || runEnded.victory ? 'text-teal-300' : 'text-amber-300'}`}>
+                  {(tower || runEnded.victory) && <GemIcon />}
+                  {tower?.gold ?? runEnded.gold}
+                </div>
               </div>
               <div>
                 <div className="text-[10px] text-slate-400">{t('run.summary.exp')}</div>
@@ -627,6 +631,9 @@ export function HUD(): React.ReactElement {
                   {tower ? towerCleared : `${runEnded.campsCleared}/${runEnded.totalCamps}`}
                 </div>
               </div>
+              {runEnded.victory && !tower && !journey && !runEnded.challenge && !workshop && (
+                <p className="col-span-3 text-[10px] text-teal-100/80">{t('run.summary.gemsHint')}</p>
+              )}
             </div>}
             {runEnded.challenge?.duel && (
               <button

@@ -1752,6 +1752,7 @@ export interface RelicConfig {
 export interface CommanderSaveState {
   level: number;
   exp: number;
+  /** Kept between runs and shown as gems ("ngọc"); gold ("vàng") is only for a run. Named so in saves since the first version. */
   gold: number;
   skillLevels: Record<string, number>;
   talentRanks: Record<string, number>;

@@ -31,7 +31,8 @@ Bật một lần: Settings > Pages > Build and deployment > Source: **GitHub Ac
 - **Thân thiết với tướng:** cùng thắng trận thì mở tiểu sử, áo mới, áo vàng và cộng chút chỉ số, xem trong Sổ Tay.
 - **Sự kiện theo mùa:** Tết, Trung Thu (theo âm lịch Việt Nam) và Giáng Sinh tự bật theo ngày trên máy: cảnh và làng được trang trí, có 3 nhiệm vụ riêng, làm đủ thì được một màu áo giữ mãi.
 - **Thống kê:** 20 lượt gần nhất, tướng dùng nhiều nhất, tỷ lệ thắng theo Chỉ huy, xem trong Sổ Tay.
-- **Thành tựu:** nhận vàng và mở màu áo cho Chỉ huy.
+- **Hai loại tiền:** vàng chỉ dùng trong lượt để mua tướng; ngọc giữ mãi, dùng cường hóa trang bị và xây Làng. Thắng lượt thì vàng còn lại đổi thành ngọc.
+- **Thành tựu:** nhận ngọc và mở màu áo cho Chỉ huy.
 - **Chơi tiếp:** tắt game giữa chừng, mở lại vẫn chơi tiếp được. Thua nhiều lần liền ở một màn thì được tiếp sức.
 - **Khoe kết quả:** cuối lượt có nút tạo ảnh đội hình để gửi bạn bè.
 - **Cài như ứng dụng:** trang web cài được lên màn hình chính và chơi được khi mất mạng.
@@ -44,7 +45,7 @@ Bật một lần: Settings > Pages > Build and deployment > Source: **GitHub Ac
 - **Cửa hàng:** khóa ô nào thì ô đó giữ nguyên khi làm mới, và chọn được vài tướng đang tìm để cửa hàng ra họ nhiều hơn.
 - **Giao tranh:** chạm vào trại để xem trước quái và mức nguy hiểm; nút x2 tăng tốc; sau mỗi trận có bảng sát thương, đỡ đòn, hồi máu của từng quân.
 - **Ra lệnh cho từng tướng:** trong trận, kéo từ một tướng tới quái để chọn mục tiêu, trận chậm lại lúc đang ngắm. Giữ tay trên tướng thì tướng lui về sau lưng Chỉ huy. Số liệu ở `src/data/orders.json`.
-- **Kết hợp nguyên tố:** hai nguyên tố chạm cùng một con quái sẽ phản ứng, ví dụ lửa với băng thành hơi nước làm quái đánh hụt. Có 6 phản ứng, tự tìm ra thì được ghi vào Sổ Tay và thưởng vàng. Số liệu ở `src/data/reactions.json`.
+- **Kết hợp nguyên tố:** hai nguyên tố chạm cùng một con quái sẽ phản ứng, ví dụ lửa với băng thành hơi nước làm quái đánh hụt. Có 6 phản ứng, tự tìm ra thì được ghi vào Sổ Tay và thưởng ngọc. Số liệu ở `src/data/reactions.json`.
 - **Xưởng tạo màn:** tự xếp trại quái, rương, đền và trùm trên lưới 6×8, chơi thử, thắng một lần thì gửi được mã cho bạn bè. Mọi người chơi với sức mạnh như nhau; màn tự tạo không cho vàng hay trang bị mang về. Các món ghép ở `src/data/workshop.json` (chỉ thêm vào cuối danh sách, vì mã màn đếm theo thứ tự).
 - **Phản đòn:** vòng vàng quanh Chỉ huy khép lại là chiêu của trùm sắp giáng; chạm màn hình (hoặc phím cách) lúc vòng hóa trắng thì chiêu bị phá và trùm choáng. Chạm sớm thì phải chờ một nhịp; phản đòn trúng thì nghỉ 9 giây mới đỡ được chiêu tiếp theo. Số liệu ở `src/data/parry.json`.
 - **Cú đánh có lực:** đòn chí mạng khựng lại một nhịp, quái bị hất văng và vỡ theo chất liệu đá, băng, gỗ, slime. Số liệu ở `src/data/impact.json`; tắt Rung thì cũng tắt khựng hình.
@@ -55,7 +56,7 @@ Bật một lần: Settings > Pages > Build and deployment > Source: **GitHub Ac
 - **Đường riêng của từng Chỉ huy:** mỗi người có hai nhánh, mở dần theo cấp, đổi cách dùng chiêu và đội.
 - **Biến đổi chiêu trong lượt:** thẻ thăng cấp có loại làm chiêu của Chỉ huy đổi hẳn cách hoạt động tới hết lượt.
 - **Địa hình chiến thuật:** thùng nổ, bụi rậm để phục kích và tháp cổ bắn giúp phe chiếm được nó.
-- **Làng:** trùm ẩn được giải thoát dọn về làng. Dùng vàng xây bốn căn nhà, mỗi nhà cho một lợi ích lâu dài.
+- **Làng:** trùm ẩn được giải thoát dọn về làng. Dùng ngọc xây bốn căn nhà, mỗi nhà cho một lợi ích lâu dài.
 - **Thú đồng hành:** ba con thú dọn về làng, mỗi lượt dẫn theo một con: Cáo tha đồ rơi, Cú chỉ hướng rương, Rùa đỡ một đòn mỗi trận. Vuốt ve hằng ngày và đi cùng nhau để chúng giỏi hơn.
 - **Săn trùm tuần:** mỗi tuần một trùm quay lại với chiêu mới và máu rất lớn. Mỗi ngày đánh ba lượt, sát thương cộng dồn cả tuần, nhận quà theo năm mốc.
 - **Sổ tay quái và trùm:** gặp con nào thì mở trang con đó, có cách đánh từng chiêu của trùm.
@@ -63,7 +64,7 @@ Bật một lần: Settings > Pages > Build and deployment > Source: **GitHub Ac
 - **Dễ nhìn, dễ chơi:** trong phần Cài đặt có chữ to, màu dễ phân biệt, giảm chớp sáng và chế độ chơi bằng tay trái.
 - **Cho người khác chơi từ đầu:** nút trong Cài đặt bắt đầu game mới tinh, cất tiến trình của bạn trên máy và cho lấy lại sau.
 - **Ván nhanh:** bản đồ nhỏ, ba trại rồi gặp trùm, 3 đến 5 phút.
-- **Chiêu đôi:** 12 cặp tướng đứng sát nhau sẽ tung chiêu chung; tự tìm ra thì được ghi vào Sổ Tay và thưởng vàng.
+- **Chiêu đôi:** 12 cặp tướng đứng sát nhau sẽ tung chiêu chung; tự tìm ra thì được ghi vào Sổ Tay và thưởng ngọc.
 - **Đội hình mẫu:** có 5 mẫu sẵn và lưu được 6 đội của mình; cửa hàng tô nổi tướng cần mua, bảng Đội Hình hiện chỗ đứng và xếp hộ một chạm.
 - **Xem lại trận thua:** tua lại 10 giây cuối, chỉ rõ ai gục trước, lúc nào và vì chiêu nào.
 - **Chế độ mở dần:** qua màn 1 rồi các chế độ mới lần lượt hiện ra; ai chơi từ trước giữ nguyên mọi thứ.

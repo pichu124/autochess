@@ -26,7 +26,7 @@ export function IdleModal(): React.ReactElement | null {
   const { maxHours } = withVillage(saveState, VILLAGE_CONFIG, ENHANCE_CONFIG, IDLE_CONFIG).idle;
 
   const rewards = [
-    { label: t('idle.gold'), value: preview.gold, color: 'text-amber-300' },
+    { label: t('idle.gold'), value: preview.gold, color: 'text-teal-300' },
     { label: t('idle.exp'), value: preview.commanderExp, color: 'text-sky-300' },
     { label: t('idle.chests'), value: preview.lootChests, color: 'text-emerald-300' },
   ];
