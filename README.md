@@ -66,6 +66,7 @@ Bật một lần: Settings > Pages > Build and deployment > Source: **GitHub Ac
 - **Địa hình chiến thuật:** thùng nổ, bụi rậm để phục kích và tháp cổ bắn giúp phe chiếm được nó.
 - **Làng:** trùm ẩn được giải thoát dọn về làng. Dùng ngọc xây bốn căn nhà, mỗi nhà cho một lợi ích lâu dài.
 - **Thú đồng hành:** ba con thú dọn về làng, mỗi lượt dẫn theo một con: Cáo tha đồ rơi, Cú chỉ hướng rương, Rùa đỡ một đòn mỗi trận. Vuốt ve hằng ngày và đi cùng nhau để chúng giỏi hơn.
+- **Rung và nhắc:** điện thoại rung theo từng kiểu đòn (`buzz` trong `src/data/feel.json`). App Android có thể nhắc một lần khi kho ngọc đầy, mặc định tắt, không nhắc ban đêm (`src/data/reminder.json`); lời nhắc cần bản APK dựng từ lúc có tính năng này.
 - **Thiên nhiên góp trận:** ở màn 4, tựa vào đống tuyết hoặc để đòn nặng làm rung thì tuyết lở quét ngang trận; ở màn 5, gió giật đẩy mọi người, ai sát mép đảo sẽ trượt chân; ở màn 6 có dòng nước cuốn và bong bóng khí (bạn chạm thì hồi máu và chiêu, quái chạm thì bị nhốt). Chỉnh ở `src/data/nature.json`.
 - **Săn trùm chung:** một nhóm tối đa 5 bạn dùng một mã, mỗi người đánh Săn trùm tuần của mình và phần máu bào được cộng vào thanh máu chung. Bật bằng `packs` trong `src/data/cloud.json` sau khi máy chủ có bảng `packs` (`server/autochess.sql`); sức trùm và thưởng ở `src/data/pack.json`.
 - **Khoảnh khắc đẹp nhất:** game tự quay các trận đánh và giữ khoảng 10 giây hay nhất của lượt; cuối lượt bấm *Xem khoảnh khắc đẹp nhất* để xem, gửi hoặc lưu. Video chỉ nằm trong máy, tắt được trong Cài đặt.

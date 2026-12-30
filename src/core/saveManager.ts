@@ -58,7 +58,7 @@ export function createDefaultSaveState(nowTimestamp: number = Date.now()): SaveS
     },
     inventory: [],
     totalRunsCompleted: 0,
-    settings: { sound: true, voices: true, music: true, shake: true, sharp: true, fast: false, large: false, clear: false, calm: false, lefty: false, numbers: false, saver: false, count: true, clips: true },
+    settings: { sound: true, voices: true, music: true, shake: true, sharp: true, fast: false, large: false, clear: false, calm: false, lefty: false, numbers: false, saver: false, count: true, clips: true, buzz: true, remind: false },
     daily: { dayKey: '', progress: {}, claimed: [] },
     collection: { units: {}, items: {} },
     formation: {},
@@ -378,6 +378,9 @@ export function migrateSaveState(raw: unknown, nowTimestamp: number = Date.now()
       saver: rawSettings['saver'] === true,
       count: rawSettings['count'] !== false,
       clips: rawSettings['clips'] !== false,
+      // One switch used to be for both.
+      buzz: (rawSettings['buzz'] ?? rawSettings['shake']) !== false,
+      remind: rawSettings['remind'] === true,
     },
     daily: {
       dayKey: typeof rawDaily['dayKey'] === 'string' ? rawDaily['dayKey'] : '',

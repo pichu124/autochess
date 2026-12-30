@@ -24,6 +24,7 @@ import { ShopDrawer } from './components/ShopDrawer';
 import { SynergyPanel } from './components/SynergyPanel';
 import { WorldEventModal } from './components/WorldEventModal';
 import { openDuelLink } from './duelInvite';
+import { bindBuzz } from './buzz';
 import { bindNativeApp } from './nativeApp';
 import { bindUpdate } from './update';
 import { bindCloud } from './cloud/cloudStore';
@@ -46,11 +47,13 @@ export function App(): React.ReactElement {
     openDuelLink();
     window.addEventListener('hashchange', openDuelLink);
     const unbindNative = bindNativeApp();
+    const unbindBuzz = bindBuzz();
     const unbindSound = bindSound(useGameStore.getState().saveState.settings);
     return () => {
       window.removeEventListener('hashchange', openDuelLink);
       unbindSound();
       unbindNative();
+      unbindBuzz();
       unbindUpdate();
       unbindStats();
       unbindCloud();

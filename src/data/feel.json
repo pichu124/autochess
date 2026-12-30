@@ -1,8 +1,18 @@
 {
   "shake": {
-    "light": { "ms": 90, "intensity": 0.0025, "vibrateMs": 0 },
-    "medium": { "ms": 150, "intensity": 0.005, "vibrateMs": 25 },
-    "heavy": { "ms": 280, "intensity": 0.009, "vibrateMs": 60 }
+    "light": { "ms": 90, "intensity": 0.0025 },
+    "medium": { "ms": 150, "intensity": 0.005 },
+    "heavy": { "ms": 280, "intensity": 0.009 }
+  },
+  "buzz": {
+    "merge": { "level": 1, "pattern": [18] },
+    "medium": { "level": 2, "pattern": [25] },
+    "duo": { "level": 3, "pattern": [22, 40, 30] },
+    "heavy": { "level": 4, "pattern": [60] },
+    "star": { "level": 4, "pattern": [20, 50, 20, 50, 55] },
+    "part": { "level": 5, "pattern": [70, 40, 30] },
+    "parry": { "level": 5, "pattern": [15, 30, 80] },
+    "boss": { "level": 6, "pattern": [90, 60, 60, 60, 160] }
   },
   "fightSpeed": 2,
   "maxStepSec": 0.034

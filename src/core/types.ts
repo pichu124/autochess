@@ -2164,8 +2164,11 @@ export interface GameSettings {
   /** Heroes and bosses calling out. */
   voices: boolean;
   music: boolean;
-  /** Screen shake and phone vibration. */
   shake: boolean;
+  /** The phone buzzes with strong blows. */
+  buzz: boolean;
+  /** One reminder when the store of gems is full. */
+  remind: boolean;
   /** Draw at the screen's full resolution. Off saves battery. */
   sharp: boolean;
   /** Fights run at double speed. */
@@ -2448,7 +2451,19 @@ export interface FeelConfig {
   fightSpeed: number;
   /** Longer steps are simulated in pieces. */
   maxStepSec: number;
-  shake: Record<ShakeStrength, { ms: number; intensity: number; vibrateMs: number }>;
+  shake: Record<ShakeStrength, { ms: number; intensity: number }>;
+  buzz: BuzzConfig;
+}
+
+export type BuzzKind = 'merge' | 'medium' | 'duo' | 'heavy' | 'star' | 'part' | 'parry' | 'boss';
+
+/** `pattern` is on, off, on... in milliseconds; a higher level cuts in on a lower one. */
+export type BuzzConfig = Record<BuzzKind, { level: number; pattern: number[] }>;
+
+export interface ReminderConfig {
+  /** No reminder from the night hour until the morning hour. */
+  morningHour: number;
+  nightHour: number;
 }
 
 export type UltimateStyle =

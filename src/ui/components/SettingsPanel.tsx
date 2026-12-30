@@ -3,15 +3,16 @@ import type { GameSettings } from '../../core/types';
 import { t } from '../../data';
 import { useInstall } from '../install';
 import { useUpdate } from '../update';
+import { askToRemind, canRemind } from '../reminder';
 import { useGameStore } from '../store/useGameStore';
 import { FreshStart } from './FreshStart';
 import { BackupPanel } from './BackupPanel';
 
 type Key = keyof GameSettings;
 const GROUPS: ReadonlyArray<{ id: string; keys: readonly Key[] }> = [
-  { id: 'sound', keys: ['sound', 'voices', 'music', 'shake'] },
+  { id: 'sound', keys: ['sound', 'voices', 'music'] },
   { id: 'comfort', keys: ['large', 'clear', 'calm', 'lefty', 'numbers'] },
-  { id: 'device', keys: ['saver', 'sharp', 'clips'] },
+  { id: 'device', keys: ['shake', 'buzz', 'remind', 'saver', 'sharp', 'clips'] },
   { id: 'privacy', keys: ['count'] },
 ];
 
@@ -33,6 +34,14 @@ export function SettingsPanel(): React.ReactElement | null {
   }, [isOpen]);
   if (!isOpen) return null;
 
+  const flip = async (key: Key) => {
+    if (key === 'remind' && !settings.remind && !(await askToRemind())) {
+      useGameStore.getState().pushToast(t('reminder.refused'), 'warning');
+      return;
+    }
+    toggleSetting(key);
+  };
+
   const plain = 'w-full rounded-lg border border-[#334155] bg-[#162038] py-2.5 text-sm font-semibold text-slate-100 hover:bg-[#1e2c4d]';
   return (
     <div className="pointer-events-auto absolute inset-0 z-[62] flex items-center justify-center bg-black/75 p-3 backdrop-blur-sm">
@@ -50,14 +59,14 @@ export function SettingsPanel(): React.ReactElement | null {
         {GROUPS.map(({ id, keys }) => (
           <section key={id} className="space-y-1">
             <h3 className="text-[11px] font-bold text-slate-400">{t(`settings.group.${id}`)}</h3>
-            {keys.map((key) => (
+            {keys.filter((key) => key !== 'remind' || canRemind()).map((key) => (
               <button
                 key={key}
                 type="button"
                 role="switch"
                 id={`btn-setting-${key}`}
                 aria-checked={settings[key]}
-                onClick={() => toggleSetting(key)}
+                onClick={() => void flip(key)}
                 className="flex min-h-[44px] w-full items-center gap-3 rounded-lg bg-[#0f172a] px-3 py-1.5 text-left"
               >
                 <span className="min-w-0 flex-1">

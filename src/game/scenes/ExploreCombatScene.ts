@@ -3021,10 +3021,9 @@ export class ExploreCombatScene extends Phaser.Scene {
 
   private playShake(strength: ShakeStrength): void {
     if (!this.saveState.settings.shake) return;
-    const { ms, intensity, vibrateMs } = FEEL_CONFIG.shake[strength];
+    const { ms, intensity } = FEEL_CONFIG.shake[strength];
     // Phaser scales the shake by both canvas size and zoom.
     this.cameras.main.shake(ms, intensity / getRenderScale());
-    if (vibrateMs > 0) navigator.vibrate?.(vibrateMs);
   }
 
   /** Everyone who is not from another player's army: those who know them hit harder. */
