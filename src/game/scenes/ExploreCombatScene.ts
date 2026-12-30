@@ -42,6 +42,7 @@ import { commanderOf } from '../../core/commanders';
 import { openSteps } from '../../core/paths';
 import { twistSkill, twistsFor } from '../../core/skillTwists';
 import { guardStat } from '../../core/ladder';
+import { dodgeStep, villainArchetype, villainMoves } from '../../core/villain';
 import { huntArchetype, huntFor, huntOf } from '../../core/hunt';
 import { homeOf, villageEffects } from '../../core/village';
 import { placeTactics } from '../../core/tactics';
@@ -104,6 +105,9 @@ import type {
   Duel,
   SquadMatch,
   HuntRun,
+  VillainMove,
+  VillainMoveKind,
+  VillainRun,
   JourneyCarry,
   JourneyPlace,
   ActiveSkillDefinition,
@@ -205,6 +209,7 @@ import {
   WEATHER_CONFIG,
   MUTATION_MAP,
   HUNT_CONFIG,
+  VILLAIN_CONFIG,
   HUNT_STAGE,
   VILLAGE_CONFIG,
   ARMY_LISTS,
@@ -329,6 +334,7 @@ interface SceneInitData {
   match?: SquadMatch;
   journey?: JourneyPlace;
   hunt?: HuntRun;
+  villain?: VillainRun;
   quick?: boolean;
   workshop?: string;
   resume?: RunSnapshot | null;
@@ -421,6 +427,11 @@ export class ExploreCombatScene extends Phaser.Scene {
   /** Set while two squads fight each other. */
   private match: SquadMatch | null = null;
   private hunt: HuntRun | null = null;
+  /** The player is the boss. */
+  private villain: VillainRun | null = null;
+  private villainMoves: Array<VillainMove & { leftSec: number }> = [];
+  private villainTickIn = 0;
+  private aiSkillIn = 0;
   private rule: ChallengeRule | null = null;
   private layoutSeed = 0;
   private layoutVersion: number | undefined = LAYOUT_VERSION;
@@ -537,6 +548,7 @@ export class ExploreCombatScene extends Phaser.Scene {
     this.resume = data.resume ?? null;
     this.match = data.match ?? null;
     this.hunt = data.hunt ?? null;
+    this.villain = data.villain ?? null;
     const played = this.resume?.runState.challenge;
     this.challenge = played
       ? played.duel
@@ -544,7 +556,7 @@ export class ExploreCombatScene extends Phaser.Scene {
         : challengeFor(played.dayKey, CHALLENGE_CONFIG)
       : (data.challenge ?? null);
     this.journey = (this.resume ? this.resume.runState.journey : data.journey) ?? null;
-    const isPlainStart = requestedId === 'stage_1' && ![data.challenge, data.match, data.journey, data.hunt, data.quick, data.workshop].some(Boolean);
+    const isPlainStart = requestedId === 'stage_1' && ![data.challenge, data.match, data.journey, data.hunt, data.villain, data.quick, data.workshop].some(Boolean);
     this.first = this.resume ? this.resume.runState.first === true : isPlainStart && isNewcomer(this.saveState);
     this.quick = this.first || (this.resume ? this.resume.runState.quick : data.quick) === true;
     const code = (this.resume ? this.resume.runState.workshop : data.workshop) ?? null;
@@ -646,7 +658,7 @@ export class ExploreCombatScene extends Phaser.Scene {
 
     this.applyZoom();
     this.scale.on(Phaser.Scale.Events.RESIZE, this.applyZoom, this);
-    const look = SCENERY_CONFIG[this.hunt ? homeOf(this.hunt.bossId, VILLAGE_CONFIG) : this.stage.id];
+    const look = SCENERY_CONFIG[(this.hunt ?? this.villain) ? homeOf((this.hunt ?? this.villain)!.bossId, VILLAGE_CONFIG) : this.stage.id];
     this.sky = this.stage.islands && look?.sky ? new SkySystem(this, this.stage, look.sky, this.resume?.runState.closedIslands ?? []) : null;
     this.gust = 0;
     this.tide = this.stage.tide ? new TideSystem(this, this.stage.tide) : null;
@@ -772,6 +784,7 @@ export class ExploreCombatScene extends Phaser.Scene {
     this.spawnWorldEvents();
     if (this.match) this.spawnFoes(this.match);
     else if (this.hunt) this.spawnHunted(this.hunt);
+    else if (this.villain) this.spawnVillain(this.villain);
     else if (!this.runState.tower && !this.siege) this.spawnBossZone(this.stage.boss.archetypeId);
 
     // Fog of War & Input systems
@@ -795,19 +808,19 @@ export class ExploreCombatScene extends Phaser.Scene {
     this.joystick = new VirtualJoystick(this, ({ worldX, worldY }) => this.handleTap(worldX, worldY), (pointer) => this.orders.grab(pointer));
     this.input.keyboard?.on('keydown-SPACE', () => this.handleTap());
     this.orders = new OrderSystem(this, this.vfx, {
-      squad: () => (this.combat.isActive && !this.isPaused && !this.runEnded ? this.squad : []),
+      squad: () => (!this.villain && this.combat.isActive && !this.isPaused && !this.runEnded ? this.squad : []),
       foes: () => this.combat.getAliveEnemies().filter((enemy) => !enemy.isVeiled),
       onTap: () => this.handleTap(),
     });
 
     // Slight upward offset so trailing squad unit stays clear of bottom HUD bar
-    this.cameras.main.startFollow(this.commander.container, false, 0.12, 0.12, 0, CAMERA_OFFSET_Y);
+    this.followCommander();
     this.cameras.main.centerOn(this.commander.x, this.commander.y - CAMERA_OFFSET_Y);
 
     // EventBus bindings
     this.unsubscribers.push(
-      EventBus.on('game:resetStage', ({ stageId, tier, challenge, match, journey, hunt, quick, workshop }) => {
-        this.scene.restart({ stageId, tier, challenge, match, journey, hunt, quick, workshop });
+      EventBus.on('game:resetStage', ({ stageId, tier, challenge, match, journey, hunt, villain, quick, workshop }) => {
+        this.scene.restart({ stageId, tier, challenge, match, journey, hunt, villain, quick, workshop });
       }),
       EventBus.on('siege:callWave', () => {
         if (this.isPaused || this.runEnded || this.bossIntro || !this.siege || this.combat.isActive) return;
@@ -816,8 +829,9 @@ export class ExploreCombatScene extends Phaser.Scene {
       }),
       EventBus.on('siege:repair', () => this.siege?.repair()),
       EventBus.on('tower:enterFloor', ({ hard }) => this.enterTowerFloor(hard === true)),
+      EventBus.on('villain:castRequested', ({ kind }) => this.castAsBoss(kind)),
       EventBus.on('skill:castRequested', ({ skillId }) => {
-        this.tryCastSkill(skillId);
+        if (!this.villain) this.tryCastSkill(skillId);
       }),
       EventBus.on('shop:buyRequested', ({ slotIndex }) => {
         this.handleShopBuy(slotIndex);
@@ -910,7 +924,7 @@ export class ExploreCombatScene extends Phaser.Scene {
     const isTower = this.stage.id === TOWER_STAGE.id;
     const leader = commanderOf(this.saveState.commanderId, COMMANDERS);
     // Ranked runs start the same for everyone.
-    const feast = this.isFair || isTower || this.first || this.hunt || this.journey ? undefined : takeFeast(this.saveState, MARKET_CONFIG)?.feast;
+    const feast = this.isFair || isTower || this.first || this.hunt || this.villain || this.journey ? undefined : takeFeast(this.saveState, MARKET_CONFIG)?.feast;
     this.feastEaten = feast?.id ?? null;
     this.runState = {
       stageId: this.stage.id,
@@ -969,15 +983,16 @@ export class ExploreCombatScene extends Phaser.Scene {
 
   /** A match is fought with a finished squad and nothing to buy. */
   private matchState(): Partial<RunState> {
-    const army = this.match ? decodeArmy(this.match.mine, ARMY_LISTS) : this.hunt?.army;
+    const code = this.match?.mine ?? this.villain?.army;
+    const army = code ? decodeArmy(code, ARMY_LISTS) : this.hunt?.army;
     if (!army) return {};
     const roster = rosterOf(army, 'mine');
-    return { ...(this.match && { match: this.match }), ...(this.hunt && { hunt: this.hunt }), roster, maxSquadSlots: roster.length, gold: 0 };
+    return { ...(this.match && { match: this.match }), ...(this.hunt && { hunt: this.hunt }), ...(this.villain && { villain: this.villain }), roster, maxSquadSlots: roster.length, gold: 0 };
   }
 
   /** One fight with a finished squad: no shop, no way to explore, nothing to go back to. */
   private get isDuelGround(): boolean {
-    return this.match !== null || this.hunt !== null;
+    return this.match !== null || this.hunt !== null || this.villain !== null;
   }
 
   /** The boss of the week, with the wounds of the fights before. */
@@ -990,6 +1005,71 @@ export class ExploreCombatScene extends Phaser.Scene {
     this.bossZone = this.createBossZone(id, archetype, { x, y, aggroRadius }, 0xa855f7);
     this.bossZone.enemy.hp = Math.max(1, maxHp - dealt);
     this.huntedHp = this.bossZone.enemy.hp;
+  }
+
+  /** The boss the player is, as strong as the squad that comes for it asks for. */
+  private spawnVillain({ bossId }: VillainRun): void {
+    const { roster } = this.runState;
+    const synergies = this.computeSynergies();
+    const stats = roster.map((unit) =>
+      computeUnitEffectiveStats({
+        unit,
+        unitDef: UNIT_MAP[unit.definitionId]!,
+        starScaling: STAR_SCALING,
+        synergyStatuses: synergies,
+        synergyDefs: SYNERGIES,
+        equipmentModifiers: [CHALLENGE_CONFIG.fairMeta, ...unitModifiers(unit, GEAR_MAP, EVOLUTIONS)],
+      }),
+    );
+    const archetype = villainArchetype(ENEMY_MAP[bossId]!, stats, this.saveState.villain.wins[bossId] ?? 0, VILLAIN_CONFIG);
+    const { id, x, y, aggroRadius } = this.stage.boss;
+    this.bossZone = this.createBossZone(id, archetype, { x, y, aggroRadius }, 0xf43f5e);
+    this.bossZone.enemy.knownPct = 0;
+    this.bossIntroSeen = true;
+    this.villainMoves = villainMoves(archetype, VILLAIN_CONFIG).map((move) => ({ ...move, leftSec: 0 }));
+    this.aiSkillIn = VILLAIN_CONFIG.aiSkillGapSec;
+    this.villainTickIn = 0;
+    this.combat.takeBoss();
+    this.commander.container.setPosition(x, y + aggroRadius * 0.8);
+    for (const unit of this.squad) unit.container.setPosition(x, y + aggroRadius * 0.7);
+  }
+
+  private castAsBoss(kind: VillainMoveKind): void {
+    const move = this.villainMoves.find((entry) => entry.kind === kind);
+    if (!move || move.leftSec > 0 || this.isPaused || this.runEnded || !this.combat.isActive || !this.combat.castAsBoss(move)) return;
+    move.leftSec = move.cooldownSec;
+    this.villainTickIn = 0;
+  }
+
+  /** The other Commander keeps away and calls for help; the player's moves come back. */
+  private updateVillain(dtSec: number): void {
+    for (const move of this.villainMoves) move.leftSec = Math.max(0, move.leftSec - dtSec);
+    this.aiSkillIn -= dtSec;
+    if (this.combat.isActive && this.aiSkillIn <= 0) {
+      this.aiSkillIn = VILLAIN_CONFIG.aiSkillGapSec;
+      const ready = this.skills.filter(({ id }) => (this.skillCooldowns[id] ?? 0) <= 0);
+      if (ready.length > 0) this.tryCastSkill(ready[Math.floor(Math.random() * ready.length)]!.id);
+    }
+    this.villainTickIn -= dtSec;
+    if (this.villainTickIn > 0) return;
+    this.villainTickIn = 0.1;
+    const { hp, maxHp } = this.commander;
+    EventBus.emit('villain:status', {
+      moves: this.villainMoves.map(({ kind, leftSec, cooldownSec }) => ({ kind, leftSec, totalSec: cooldownSec })),
+      squadAlive: this.squad.filter(({ alive }) => alive).length,
+      squadTotal: this.squad.length,
+      commanderPct: Math.round((100 * hp) / maxHp),
+    });
+  }
+
+  /** What moves the Commander: the player's thumb, or a mind of its own while the player is the boss. */
+  private commanderStick(): { x: number; y: number } {
+    const stick = this.joystick.getDirection();
+    if (!this.villain || !this.bossZone) return stick;
+    this.combat.steerBoss(stick);
+    const standing = this.squad.filter(({ alive }) => alive);
+    const middle = { x: standing.reduce((sum, { x }) => sum + x, 0) / Math.max(1, standing.length), y: standing.reduce((sum, { y }) => sum + y, 0) / Math.max(1, standing.length) };
+    return dodgeStep(this.commander, this.bossZone.enemy, middle, { width: this.stage.mapWidth, height: this.stage.mapHeight }, this.worldTime, VILLAIN_CONFIG);
   }
 
   private spawnFoes({ foe, ladder }: SquadMatch): void {
@@ -1102,7 +1182,7 @@ export class ExploreCombatScene extends Phaser.Scene {
   }
 
   private get isFair(): boolean {
-    return this.challenge?.fair === true || this.match !== null || this.workshop !== null;
+    return this.challenge?.fair === true || this.match !== null || this.villain !== null || this.workshop !== null;
   }
 
   private duelOf({ seed, stageId, ruleId, target = 0, fair }: DailyChallenge & Partial<Duel>): Duel {
@@ -1140,7 +1220,7 @@ export class ExploreCombatScene extends Phaser.Scene {
   private computeCommanderStats(): CommanderEffectiveStats {
     return computeCommanderEffectiveStats(
       COMMANDER_BASE_STATS,
-      [...this.getMetaModifiers(COMMANDER_TARGET_ID), ...(this.isFair ? [] : [{ hpPct: villageEffects(this.saveState, VILLAGE_CONFIG).commanderHpPct }]), ...this.pathSteps.flatMap(({ commander }) => commander ?? [])],
+      [...this.getMetaModifiers(COMMANDER_TARGET_ID), ...(this.villain ? [{ hpPct: (VILLAIN_CONFIG.commanderHpMult - 1) * 100 }] : []), ...(this.isFair ? [] : [{ hpPct: villageEffects(this.saveState, VILLAGE_CONFIG).commanderHpPct }]), ...this.pathSteps.flatMap(({ commander }) => commander ?? [])],
     );
   }
 
@@ -2342,7 +2422,8 @@ export class ExploreCombatScene extends Phaser.Scene {
     if (this.runState.challenge) this.runState.challenge.seconds += dtSec;
 
     // Commander stays manually controllable even during combat (dodge AoE, scoop loot, cast skills)
-    const inputDir = this.joystick.getDirection();
+    const inputDir = this.commanderStick();
+    if (this.villain) this.updateVillain(dtSec);
     const onIce = this.terrain.at(this.commander) === 'ice' || this.ground?.isIce(this.commander) === true;
     this.commander.update(dtSec, inputDir, this.stage.mapWidth, this.stage.mapHeight, onIce);
     this.trample(dtSec);
@@ -2708,7 +2789,8 @@ export class ExploreCombatScene extends Phaser.Scene {
   private followCommander(): void {
     this.fightFocus = null;
     this.zoomTarget = 1;
-    this.cameras.main.startFollow(this.commander.container, false, 0.12, 0.12, 0, CAMERA_OFFSET_Y);
+    const focus = this.villain ? this.bossZone?.enemy.container : null;
+    this.cameras.main.startFollow(focus ?? this.commander.container, false, 0.12, 0.12, 0, CAMERA_OFFSET_Y);
   }
 
   /** Keeps the boss clear of the panels at the top while the Commander moves about. */
@@ -2792,6 +2874,10 @@ export class ExploreCombatScene extends Phaser.Scene {
   }
 
   private cheer(): void {
+    if (this.villain && !this.squad.some(({ alive }) => alive && this.commander.alive)) {
+      this.bossZone?.enemy.playRoar();
+      return;
+    }
     this.commander.cheer(this.runEnded);
     for (const unit of this.squad) unit.cheer(this.runEnded);
   }
@@ -2813,6 +2899,7 @@ export class ExploreCombatScene extends Phaser.Scene {
       squad: this.squad,
       enemies: [zone.enemy],
       ...(this.hunt && { limitSec: HUNT_CONFIG.fightSec }),
+      ...(this.villain && { limitSec: VILLAIN_CONFIG.fightSec }),
       ...(this.siege && zone === this.bossZone && { siege: { gate: this.siege.gate, groupGapSec: 0, groups: [] } }),
     });
   }
@@ -3179,6 +3266,14 @@ export class ExploreCombatScene extends Phaser.Scene {
       this.startFinale({ victory, stageId: this.stage.id, tier: 0, hunt: { weekKey, dayKey, damage }, gold: 0, commanderExp: 0, campsCleared: 0, totalCamps: 0 });
       return;
     }
+    if (this.villain) {
+      if (!victory && this.bossZone) {
+        say(this.villain.bossId, 'roar', this.bossZone.enemy.x);
+        this.bossZone.enemy.playRoar();
+      } else this.cheer();
+      this.startFinale({ victory: !victory, stageId: this.stage.id, tier: 0, villain: this.villain, gold: 0, commanderExp: 0, campsCleared: 0, totalCamps: 0 });
+      return;
+    }
     if (!victory) {
       this.startFinale({
         victory: false,
@@ -3377,7 +3472,7 @@ export class ExploreCombatScene extends Phaser.Scene {
     const power = computeCommanderSkillPower(skill, level, this.computeCommanderStats(), COMMANDER_BASE_STATS) * (1 + blood / 100) * elementMult(this.weather, skill.element) * this.playOnBeat();
     this.skillCooldowns[skillId] = this.cooldownOf(skill);
     this.commander.playCommand();
-    EventBus.emit('quest:progress', { metric: 'skillsCast' });
+    if (!this.villain) EventBus.emit('quest:progress', { metric: 'skillsCast' });
 
     EventBus.emit('world:toast', {
       text: t('combat.skillCast', { name: t(skill.nameKey) }),

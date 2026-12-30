@@ -12,6 +12,7 @@ import { resolveModifiers, resolveStacks } from '../../core/resolve';
 import { CHALLENGE_CONFIG, CLOUD_CONFIG, FEATURES, ENEMY_MAP, MODE_GROUPS, PROGRESSION_CONFIG, STAGE_MAP, STAGES, TIER_CONFIG, TOWER_CONFIG, TOWER_STAGE, t } from '../../data';
 import { ArmyCard } from './ArmyCard';
 import { HuntCard } from './HuntCard';
+import { VillainCard } from './VillainCard';
 import { LadderCard } from './LadderCard';
 import { JourneyCard } from './JourneyCard';
 import { DuelCard } from './DuelCard';
@@ -176,7 +177,7 @@ function useGroupPlayed(): ModeGroupId | null {
   const mode = useGameStore((s): FeatureId | null => {
     const run = s.runState;
     if (!run) return null;
-    if (run.match || run.workshop || run.challenge?.duel) return 'friends';
+    if (run.match || run.villain || run.workshop || run.challenge?.duel) return 'friends';
     if (run.challenge) return 'challenge';
     if (run.hunt) return 'hunt';
     return null;
@@ -242,6 +243,7 @@ export function StageTab(): React.ReactElement {
       {group === 'friends' && (
         <>
           {CLOUD_CONFIG.ladder && <LadderCard />}
+          <VillainCard />
           <DuelCard />
           <ArmyCard />
           <WorkshopCard />

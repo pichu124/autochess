@@ -5,6 +5,8 @@ import type {
   SquadMatch,
   HuntPlace,
   HuntRun,
+  VillainMoveKind,
+  VillainRun,
   JourneyCarry,
   JourneyPlace,
   DailyChallenge,
@@ -70,6 +72,9 @@ export interface GameEvents {
   /** A unit reached 3 stars and has two ways to go. */
   'evolution:opened': { unit: UnitInstance };
   'evolution:selected': { unitId: string; wayId: string };
+  'villain:castRequested': { kind: VillainMoveKind };
+  /** What the player needs to see while being the boss. */
+  'villain:status': { moves: Array<{ kind: VillainMoveKind; leftSec: number; totalSec: number }>; squadAlive: number; squadTotal: number; commanderPct: number };
   'skill:castRequested': { skillId: string };
   'skill:cooldownUpdated': { skillId: string; remainingSec: number; totalSec: number };
   'loot:pickedUp': { gold: number; exp: number; item?: ItemInstance };
@@ -124,7 +129,7 @@ export interface GameEvents {
   'world:chestOpened': { chestId: string; gold: number; exp: number; item?: ItemInstance };
   'world:shrineUsed': { shrineId: string; healAmount: number };
   'world:toast': { text: string; tone: 'info' | 'loot' | 'heal' | 'warning' };
-  'game:resetStage': { stageId: string; tier: number; challenge?: DailyChallenge; match?: SquadMatch; journey?: JourneyPlace; hunt?: HuntRun; quick?: boolean; workshop?: string };
+  'game:resetStage': { stageId: string; tier: number; challenge?: DailyChallenge; match?: SquadMatch; journey?: JourneyPlace; hunt?: HuntRun; villain?: VillainRun; quick?: boolean; workshop?: string };
   'combat:status': {
     active: boolean;
     campId: string | null;
@@ -158,6 +163,7 @@ export interface GameEvents {
     match?: SquadMatch;
     /** The game adds what the damage earned. */
     hunt?: HuntPlace & { damage: number; marks?: number; items?: ItemInstance[] };
+    villain?: VillainRun & { gems?: number };
     /** `carry` is what goes on to the next place; null after a defeat. */
     journey?: JourneyPlace & { carry: JourneyCarry | null };
   };

@@ -70,6 +70,7 @@ export function createDefaultSaveState(nowTimestamp: number = Date.now()): SaveS
     village: {},
     pet: { chosen: null, love: {}, pattedOn: '' },
     hunt: sanitizeHunt(null),
+    villain: { wins: {} },
     ladder: { paidWeek: '' },
     luck: { ...NO_LUCK },
     market: { ...NO_MARKET },
@@ -103,6 +104,11 @@ function sanitizeJourney(raw: unknown): JourneyProgress {
     won: count('won'),
     carry: isWhole ? (carry as unknown as JourneyCarry) : null,
   };
+}
+
+function sanitizeVillain(raw: unknown): SaveState['villain'] {
+  const wins = isRecord(raw) && isRecord(raw['wins']) ? raw['wins'] : {};
+  return { wins: Object.fromEntries(Object.entries(wins).flatMap(([id, count]) => (toFiniteNonNegative(count) >= 1 ? [[id, Math.floor(toFiniteNonNegative(count))]] : []))) };
 }
 
 function sanitizeHunt(raw: unknown): HuntProgress {
@@ -384,6 +390,7 @@ export function migrateSaveState(raw: unknown, nowTimestamp: number = Date.now()
     village: sanitizeNumberMap(raw['village'], {}),
     pet: sanitizePet(raw['pet']),
     hunt: sanitizeHunt(raw['hunt']),
+    villain: sanitizeVillain(raw['villain']),
     luck: sanitizeLuck(raw['luck']),
     market: sanitizeMarket(raw['market']),
     ladder: { paidWeek: isRecord(raw['ladder']) && typeof raw['ladder']['paidWeek'] === 'string' ? raw['ladder']['paidWeek'] : '' },

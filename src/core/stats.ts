@@ -26,7 +26,7 @@ export function startCounter(): StatNotes {
 
 export function statPlace(run: Partial<RunState> & Pick<RunState, 'stageId'>): string {
   if (run.first) return 'first';
-  const mode = (['challenge', 'journey', 'match', 'hunt', 'workshop', 'quick'] as const).find((id) => run[id]);
+  const mode = (['challenge', 'journey', 'match', 'hunt', 'villain', 'workshop', 'quick'] as const).find((id) => run[id]);
   return mode ?? run.stageId;
 }
 

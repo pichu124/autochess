@@ -22,6 +22,7 @@ import {
 } from '../../core/equipment';
 import { choosePet, patPet, petLevel, walkPet } from '../../core/pets';
 import { build, houseLevel, withVillage } from '../../core/village';
+import { beatenBosses, recordVillain } from '../../core/villain';
 import { huntArmies, huntFor, huntOf, recordHunt, triesLeft } from '../../core/hunt';
 import { rollLoot } from '../../core/loot';
 import { calculateIdleRewards, claimIdleRewards } from '../../core/idle';
@@ -52,6 +53,7 @@ import type {
   Duel,
   SquadMatch,
   ArmyUnit,
+  VillainRun,
   FeatureId,
   FightReport,
   FightReplay,
@@ -105,6 +107,8 @@ import {
   WEATHER_CONFIG,
   HUNT_CONFIG,
   HUNT_STAGE,
+  VILLAIN_CONFIG,
+  VILLAIN_STAGE,
   TOWER_STAGE,
   ARENA_STAGE,
   JOURNEY_CONFIG,
@@ -230,6 +234,8 @@ interface GameStoreState {
   /** Name of the boss being introduced. */
   bossIntro: string | null;
   recentMerge: MergeEvent | null;
+  /** Only while the player is the boss. */
+  villainStatus: GameEvents['villain:status'] | null;
   skillCooldowns: Record<string, { remainingSec: number; totalSec: number }>;
   toasts: ToastMessage[];
   activeMobileDrawer: MobileDrawerTab;
@@ -305,6 +311,7 @@ interface GameStoreState {
   mapOffer: string | null;
   /** Fights the boss of the week with one of the player's last squads. */
   startHunt: (army?: ArmyUnit[]) => void;
+  startVillain: (run: VillainRun) => void;
   /** Shows the squad of a friend. */
   offerArmy: (code: string) => void;
   armyOffer: string | null;
@@ -403,6 +410,7 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
   weatherOpen: false,
   bossIntro: null,
   recentMerge: null,
+  villainStatus: null,
   skillCooldowns: {},
   toasts: [],
   activeMobileDrawer: 'none',
@@ -730,6 +738,7 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
     else if (runState?.first) startStage('stage_1');
     else if (runState?.quick) get().startQuick();
     else if (runState?.workshop) get().startMap(runState.workshop);
+    else if (runState?.villain) get().startVillain(runState.villain);
     else if (runState?.hunt) get().startHunt(runState.hunt.army);
     else startStage(runState?.stageId ?? 'stage_1');
   },
@@ -830,6 +839,12 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
   startMatch: (match) => {
     set({ hubTab: null, selectedItemId: null, runEnded: null, resumeOffer: null, armyOffer: null });
     EventBus.emit('game:resetStage', { stageId: ARENA_STAGE.id, tier: 0, match });
+  },
+
+  startVillain: (villain) => {
+    if (!beatenBosses(get().saveState, STAGES).includes(villain.bossId)) return;
+    set({ hubTab: null, selectedItemId: null, runEnded: null, resumeOffer: null, villainStatus: null });
+    EventBus.emit('game:resetStage', { stageId: VILLAIN_STAGE.id, tier: 0, villain });
   },
 
   startHunt: (army = huntArmies(get().saveState.armies, HUNT_CONFIG, ARMY_LISTS)[0]!) => {
@@ -1103,7 +1118,11 @@ export function bindGameEvents(): () => void {
     EventBus.on('skill:buffUpdated', (activeBuffs) => {
       useGameStore.setState({ activeBuffs });
     }),
+    EventBus.on('villain:status', (villainStatus) => {
+      useGameStore.setState({ villainStatus });
+    }),
     EventBus.on('combat:started', ({ isBoss, bossId }) => {
+      if (useGameStore.getState().runState?.villain) return;
       teach(isBoss ? 'boss' : 'fought');
       if (isBoss && useGameStore.getState().saveState.fightsWon < PARRY_CONFIG.hintBelowWins) useGameStore.getState().pushToast(t('parry.hint'), 'info');
       const { saveState, runState, pushToast } = useGameStore.getState();
@@ -1113,7 +1132,8 @@ export function bindGameEvents(): () => void {
     }),
     EventBus.on('combat:ended', (outcome) => {
       const { victory, isBoss } = outcome;
-      if (useGameStore.getState().runState?.match) return;
+      const { runState: run } = useGameStore.getState();
+      if (run?.match || run?.villain) return;
       if (victory) track(isBoss ? 'bossesBeaten' : 'campsCleared');
       if (victory) {
         const { saveState, runState, commitSave, pushToast } = useGameStore.getState();
@@ -1173,6 +1193,12 @@ export function bindGameEvents(): () => void {
       const ended = useGameStore.getState();
       if (summary.match) {
         if (!summary.match.ladder) ended.commitSave(recordMatch(ended.saveState, summary.match.foe, summary.victory, ARMY_CONFIG));
+        return;
+      }
+      if (summary.villain) {
+        const { gems, saveState } = recordVillain(ended.saveState, summary.villain.bossId, summary.victory, VILLAIN_CONFIG);
+        ended.commitSave(saveState);
+        useGameStore.setState({ runEnded: { ...summary, villain: { ...summary.villain, gems } } });
         return;
       }
       if (summary.hunt) {

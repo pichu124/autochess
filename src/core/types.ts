@@ -1626,6 +1626,7 @@ export interface RunState {
   /** Two squads against each other, as codes. */
   match?: SquadMatch;
   hunt?: HuntRun;
+  villain?: VillainRun;
   journey?: JourneyPlace;
   /** A short run on a small map. */
   quick?: boolean;
@@ -2631,6 +2632,8 @@ export interface SaveState {
   village: Record<string, number>;
   pet: PetState;
   hunt: HuntProgress;
+  /** Fights won as each boss. */
+  villain: { wins: Record<string, number> };
   /** The week whose start already paid for the one before. */
   ladder: { paidWeek: string };
   luck: LuckState;
@@ -3030,6 +3033,47 @@ export interface HuntConfig {
 }
 
 /** A fight against the boss of the week with a finished squad. */
+export type VillainMoveKind = 'slam' | Exclude<BossAbility['kind'], 'sweep' | 'chase' | 'refuge'>;
+
+/** A move of a boss the player has in hand. */
+export interface VillainMove {
+  kind: VillainMoveKind;
+  cooldownSec: number;
+  ability?: BossAbility;
+}
+
+export interface VillainConfig {
+  unlockStage: number;
+  /** The squad holds out if it still stands after this long. */
+  fightSec: number;
+  /** How long the squad's plain blows need for the boss, and how many of the boss's a fighter takes. */
+  secToFall: number;
+  blowsToFell: number;
+  commanderHpMult: number;
+  minMoveSpeed: number;
+  telegraphMult: number;
+  /** The boss stands still for this part of the time its slam is announced. */
+  slamRootShare: number;
+  easierPctPerWin: number;
+  maxWinsCounted: number;
+  /** Buttons beside the slam. */
+  maxMoves: number;
+  aiSkillGapSec: number;
+  safeDistance: number;
+  /** Gems for the first, second... win with a boss; the last one goes on. */
+  prizes: number[];
+  order: VillainMoveKind[];
+  moves: Record<VillainMoveKind, { cooldownSec: number; icon: string; color: string }>;
+}
+
+/** The player is the boss and somebody's squad comes for it. */
+export interface VillainRun {
+  bossId: string;
+  /** The squad's code and whose it is. */
+  army: string;
+  name: string;
+}
+
 export interface HuntRun extends HuntPlace {
   bossId: string;
   army: ArmyUnit[];

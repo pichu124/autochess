@@ -1,0 +1,28 @@
+{
+  "unlockStage": 1,
+  "fightSec": 75,
+  "secToFall": 56,
+  "blowsToFell": 6.2,
+  "commanderHpMult": 3,
+  "minMoveSpeed": 150,
+  "telegraphMult": 0.6,
+  "slamRootShare": 0.5,
+  "easierPctPerWin": 5,
+  "maxWinsCounted": 12,
+  "maxMoves": 3,
+  "aiSkillGapSec": 3.5,
+  "safeDistance": 190,
+  "prizes": [80, 50, 40, 30, 20, 10],
+  "order": ["whirlpool", "eruption", "mimic", "mend", "charge", "summon", "bullet_ring", "row_strike"],
+  "moves": {
+    "slam": { "cooldownSec": 4, "icon": "skill_meteor_strike", "color": "#fb923c" },
+    "whirlpool": { "cooldownSec": 9, "icon": "skill_loot_vortex", "color": "#38bdf8" },
+    "eruption": { "cooldownSec": 9, "icon": "skill_blood_pact", "color": "#ef4444" },
+    "mimic": { "cooldownSec": 6, "icon": "skill_encore", "color": "#c084fc" },
+    "mend": { "cooldownSec": 16, "icon": "skill_life_spring", "color": "#4ade80" },
+    "charge": { "cooldownSec": 6, "icon": "skill_attack_order", "color": "#facc15" },
+    "summon": { "cooldownSec": 14, "icon": "skill_raise_dead", "color": "#a855f7" },
+    "bullet_ring": { "cooldownSec": 8, "icon": "skill_frost_nova", "color": "#f472b6" },
+    "row_strike": { "cooldownSec": 7, "icon": "skill_root_grasp", "color": "#a3e635" }
+  }
+}

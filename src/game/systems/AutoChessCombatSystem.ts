@@ -40,6 +40,7 @@ import type {
   UltimateLook,
   UltimateMastery,
   UnitDefinition,
+  VillainMove,
   UnitUltimateConfig,
   EnemyArchetype,
   SummonDefinition,
@@ -51,7 +52,7 @@ import { buildSummon, jumpTargets, landBehind, pickLeapTarget, strongestTargets,
 import { touchElement } from '../../core/reactions';
 import { ParryWatch } from '../../core/parry';
 import { standOrder } from '../../core/orders';
-import { ARMY_CONFIG, ASSASSIN_CONFIG, BOSS_PARTS_CONFIG, BURN_CONFIG, COMMANDER_BASE_STATS, CONTROL_CONFIG, DUO_CONFIG, MIRROR_CONFIG, ORDERS_CONFIG, PARRY_CONFIG, REACTION_CONFIG, REPLAY_CONFIG, FORMATION_CONFIG, GEAR_CONFIG, RELIC_CONFIG, SHOP_CONFIG, PROGRESSION_CONFIG, SKILL_MAP, STAR_SCALING, SOUND_MAP, SUMMON_MAP, VFX_CONFIG, t } from '../../data';
+import { ARMY_CONFIG, ASSASSIN_CONFIG, BOSS_PARTS_CONFIG, BURN_CONFIG, COMMANDER_BASE_STATS, CONTROL_CONFIG, DUO_CONFIG, MIRROR_CONFIG, ORDERS_CONFIG, PARRY_CONFIG, REACTION_CONFIG, REPLAY_CONFIG, FORMATION_CONFIG, GEAR_CONFIG, RELIC_CONFIG, SHOP_CONFIG, PROGRESSION_CONFIG, SKILL_MAP, STAR_SCALING, SOUND_MAP, SUMMON_MAP, VFX_CONFIG, VILLAIN_CONFIG, t } from '../../data';
 import { EventBus } from '../EventBus';
 import { say, sfx, ultimateSound, weaponOf } from '../sfx';
 import { AutoUnit } from '../entities/AutoUnit';
@@ -178,6 +179,8 @@ export class AutoChessCombatSystem {
   private readonly masters: MasterUltimates;
   /** When each pair may join forces again, in seconds of the fight. */
   private duoReadyAt: Record<string, number> = {};
+  /** Set while the player is the boss: where the stick points, and the move asked for. */
+  private villain: { dir: { x: number; y: number }; angle: number; next: VillainMove | null } | null = null;
   /** Whose ultimate a thief would repeat. */
   private lastCast: UnitDefinition | null = null;
   private recorder = new FightRecorder(REPLAY_CONFIG);
@@ -557,6 +560,11 @@ export class AutoChessCombatSystem {
         continue;
       }
 
+      if (this.villain && enemy.isBoss) {
+        this.driveBoss(enemy, this.villain, commander, dtSec);
+        continue;
+      }
+
       const phases = enemy.bossConfig?.phases;
       if (phases) {
         const hpPct = (enemy.hp / enemy.maxHp) * 100;
@@ -614,6 +622,14 @@ export class AutoChessCombatSystem {
       this.emitStatus();
     }
 
+    if (this.villain) {
+      const own = this.enemies.find((enemy) => enemy.isBoss);
+      const isRouted = !commander.alive || this.squad.every((unit) => !unit.alive);
+      const isOver = !own?.alive || this.fightSec >= (this.limitSec ?? Infinity);
+      if (isRouted || isOver) this.finishCombat(this.activeCampId, !isRouted, true);
+      return;
+    }
+
     // Victory / Defeat checks
     if (!commander.alive || this.fightSec >= (this.limitSec ?? Infinity)) {
       const campId = this.activeCampId;
@@ -639,6 +655,61 @@ export class AutoChessCombatSystem {
       const isBoss = this.activeIsBoss;
       this.finishCombat(campId, true, isBoss);
     }
+  }
+
+  /** From now on the player is the boss. */
+  takeBoss(): void {
+    this.villain = { dir: { x: 0, y: 0 }, angle: Math.PI / 2, next: null };
+  }
+
+  steerBoss(dir: { x: number; y: number }): void {
+    if (!this.villain) return;
+    this.villain.dir = dir;
+    if (Math.hypot(dir.x, dir.y) > 0.2) this.villain.angle = Math.atan2(dir.y, dir.x);
+  }
+
+  /** Asks for a move. False while the boss cannot act. */
+  castAsBoss(move: VillainMove): boolean {
+    const boss = this.enemies.find((enemy) => enemy.isBoss);
+    if (!this.villain || this.villain.next || !boss?.alive || boss.stunRemainingSec > 0 || boss.castRemainingSec > 0 || boss.dashRemainingSec > 0) return false;
+    this.villain.next = move;
+    return true;
+  }
+
+  private driveBoss(boss: Enemy, villain: NonNullable<typeof this.villain>, commander: Commander, dtSec: number): void {
+    const { next, dir } = villain;
+    if (next) {
+      villain.next = null;
+      if (!next.ability) {
+        this.triggerEnemySlam(boss, commander, { x: boss.x, y: boss.y });
+        boss.castRemainingSec = (boss.bossConfig?.slamTelegraphSec ?? 0) * VILLAIN_CONFIG.slamRootShare;
+      } else {
+        const ability = this.unmask(boss, next.ability);
+        // The other Commander walks towards the middle of its squad, so a row is where most of them stand.
+        this.startBossMove(boss, ability, commander);
+        boss.castRemainingSec = ability.telegraphSec;
+      }
+      return;
+    }
+    if (Math.hypot(dir.x, dir.y) > 0.15) {
+      const reach = 60;
+      const margin = boss.archetype.radius;
+      boss.moveToward(
+        Phaser.Math.Clamp(boss.x + dir.x * reach, margin, this.mapWidth - margin),
+        Phaser.Math.Clamp(boss.y + dir.y * reach, margin, this.mapHeight - margin),
+        dtSec * Math.min(1, Math.hypot(dir.x, dir.y)),
+      );
+    }
+    // It swings at whoever is within reach, walking or not.
+    const reachOf = (who: { x: number; y: number }) => Math.hypot(who.x - boss.x, who.y - boss.y);
+    const nearest = this.findNearestAliveUnit(boss.x, boss.y);
+    const unit = nearest && reachOf(nearest) <= boss.range ? nearest : null;
+    boss.attackTimer -= dtSec;
+    if (!unit && reachOf(commander) > boss.range) return;
+    boss.aimAt((unit ?? commander).x);
+    if (boss.attackTimer > 0) return;
+    boss.attackTimer = 1 / Math.max(0.25, boss.attackSpeed);
+    this.performEnemyAttack(boss, unit, commander);
   }
 
   private performUnitBasicAttack(unit: AutoUnit, target: Enemy): void {
@@ -1603,7 +1674,7 @@ export class AutoChessCombatSystem {
   /** Every move is announced first; stunning the boss before it lands cancels it. */
   private startBossMove(boss: Enemy, ability: Exclude<BossAbility, { kind: 'mimic' }>, commander: Commander): void {
     const move = { broken: false };
-    this.parry.open({ foe: boss, move }, ability.telegraphSec);
+    if (!this.villain) this.parry.open({ foe: boss, move }, ability.telegraphSec);
     // Asked right before each blow of the move, so this is also where the blow gets its name.
     const canAct = () => {
       this.blame = { nameKey: boss.archetype.nameKey, move: ability.kind };
@@ -1613,7 +1684,9 @@ export class AutoChessCombatSystem {
     sfx('roar', boss.x);
 
     if (ability.kind === 'charge') {
-      const lane = this.buildChargeLane(boss, commander, ability.length, ability.width);
+      const { villain } = this;
+      const goal = villain ? { x: boss.x + Math.cos(villain.angle) * ability.length, y: boss.y + Math.sin(villain.angle) * ability.length } : commander;
+      const lane = this.buildChargeLane(boss, goal, ability.length, ability.width);
       this.warn(t('combat.bossCharge'));
       this.telegraphs.spawnLaneTelegraph(lane, ability.telegraphSec, () => {
         if (!canAct()) return;
@@ -1888,13 +1961,14 @@ export class AutoChessCombatSystem {
   }
 
   private warn(text: string): void {
+    if (this.villain) return;
     sfx('warn');
     EventBus.emit('world:toast', { text, tone: 'warning' });
   }
 
   private buildChargeLane(
     boss: Enemy,
-    commander: Commander,
+    commander: { x: number; y: number },
     maxLength: number,
     width: number,
   ): Lane {
@@ -1998,14 +2072,13 @@ export class AutoChessCombatSystem {
     this.damageUnit(unit, damage, true);
   }
 
-  private triggerEnemySlam(enemy: Enemy, commander: Commander): void {
+  private triggerEnemySlam(enemy: Enemy, commander: Commander, at: { x: number; y: number } = commander): void {
     const cfg = enemy.bossConfig;
     if (!cfg) return;
-    const slamX = commander.x;
-    const slamY = commander.y;
+    const { x: slamX, y: slamY } = at;
     const rawDamage = Math.round(enemy.atk * cfg.slamDamageMult);
     const move = { broken: false };
-    this.parry.open({ foe: enemy, move }, cfg.slamTelegraphSec);
+    if (!this.villain) this.parry.open({ foe: enemy, move }, cfg.slamTelegraphSec);
 
     this.telegraphs.spawnEnemyTelegraph({
       x: slamX,

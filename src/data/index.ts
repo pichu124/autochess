@@ -22,6 +22,7 @@ import bossPartsJson from './bossParts.json';
 import voicesJson from './voices.json';
 import villageJson from './village.json';
 import huntJson from './hunt.json';
+import villainJson from './villain.json';
 import bestiaryJson from './bestiary.json';
 import comfortJson from './comfort.json';
 import commandersJson from './commanders.json';
@@ -133,6 +134,7 @@ import type {
   BurnConfig,
   WeatherConfig,
   HuntConfig,
+  VillainConfig,
   PathConfig,
   ComfortConfig,
   StoryScene,
@@ -173,6 +175,7 @@ export const RIG_CONFIG = rigsJson as unknown as RigConfig;
 export const GEAR_CONFIG = gearJson as unknown as GearConfig;
 export const PATH_CONFIG = pathsJson as PathConfig;
 export const HUNT_CONFIG = huntJson as HuntConfig;
+export const VILLAIN_CONFIG = villainJson as VillainConfig;
 /** Address and public key of the server; empty while there is none. */
 /** `boards` names those the server knows; `counts` says whether it takes the nameless totals. */
 export const CLOUD_CONFIG = cloudJson as { url: string; key: string; boards: BoardId[]; counts: boolean; ladder: boolean; maps: boolean };
@@ -322,8 +325,11 @@ export const ARENA_STAGE: StageDefinition = { ...TOWER_STAGE, id: 'arena', nameK
 /** Where the boss of the week waits. */
 export const HUNT_STAGE: StageDefinition = { ...TOWER_STAGE, id: 'hunt', nameKey: 'stage.hunt.name', descriptionKey: 'hunt.hint' };
 
+/** Where a boss the player controls waits for a squad. */
+export const VILLAIN_STAGE: StageDefinition = { ...TOWER_STAGE, id: 'villain', nameKey: 'villain.title', descriptionKey: 'villain.hint' };
+
 export const STAGE_MAP: Record<string, StageDefinition> = Object.fromEntries(
-  [...STAGES, TOWER_STAGE, ARENA_STAGE, HUNT_STAGE].map((stage) => [stage.id, stage]),
+  [...STAGES, TOWER_STAGE, ARENA_STAGE, HUNT_STAGE, VILLAIN_STAGE].map((stage) => [stage.id, stage]),
 );
 
 export const WORLD_EVENT_MAP: Record<string, WorldEventDefinition> = Object.fromEntries(
