@@ -1,5 +1,5 @@
 import type { CoopMate, CoopPulse } from '../core/coop';
-import type { Wager, CoopRun, FelledBy, PickOffer, RouteStop,
+import type { ForgeRun, Wager, CoopRun, FelledBy, PickOffer, RouteStop,
   BeatVerdict,
   LuckState,
   Duel,
@@ -146,7 +146,7 @@ export interface GameEvents {
   'world:chestOpened': { chestId: string; gold: number; exp: number; item?: ItemInstance };
   'world:shrineUsed': { shrineId: string; healAmount: number };
   'world:toast': { text: string; tone: 'info' | 'loot' | 'heal' | 'warning' };
-  'game:resetStage': { stageId: string; tier: number; challenge?: DailyChallenge; match?: SquadMatch; journey?: JourneyPlace; hunt?: HuntRun; coop?: CoopRun; villain?: VillainRun; quick?: boolean; workshop?: string; route?: RouteStop[] };
+  'game:resetStage': { stageId: string; tier: number; challenge?: DailyChallenge; match?: SquadMatch; journey?: JourneyPlace; hunt?: HuntRun; coop?: CoopRun; villain?: VillainRun; forge?: ForgeRun; quick?: boolean; workshop?: string; route?: RouteStop[] };
   'combat:status': {
     active: boolean;
     campId: string | null;
@@ -184,6 +184,8 @@ export interface GameEvents {
     coop?: { damage: number };
     hunt?: HuntPlace & { damage: number; marks?: number; items?: ItemInstance[] };
     villain?: VillainRun & { gems?: number };
+    /** The time it took; the game adds what that earned. */
+    forge?: ForgeRun & { seconds: number; gems?: number; best?: number };
     /** `carry` is what goes on to the next place; null after a defeat. */
     journey?: JourneyPlace & { carry: JourneyCarry | null };
   };

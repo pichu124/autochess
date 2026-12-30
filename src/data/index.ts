@@ -10,6 +10,7 @@ import cloudJson from './cloud.json';
 import talesJson from './tales.json';
 import askJson from './ask.json';
 import coopJson from './coop.json';
+import forgeJson from './forge.json';
 import comicJson from './comic.json';
 import wagerJson from './wager.json';
 import unionJson from './union.json';
@@ -84,7 +85,7 @@ import storyJson from './story.json';
 import towerJson from './tower.json';
 import vfxJson from './vfx.json';
 import { encodeArmy } from '../core/army';
-import type { ComicConfig, UnionConfig, WagerConfig, CupConfig, CupContent, TameConfig, NemesisConfig, AskConfig, CoopConfig, TaleConfig, EconomyConfig, RouteConfig, PictureConfig,
+import type { ForgeConfig, ComicConfig, UnionConfig, WagerConfig, CupConfig, CupContent, TameConfig, NemesisConfig, AskConfig, CoopConfig, TaleConfig, EconomyConfig, RouteConfig, PictureConfig,
   AdviceConfig,
   ArmyConfig,
   JourneyConfig,
@@ -364,10 +365,11 @@ export const ARENA_STAGE: StageDefinition = { ...TOWER_STAGE, id: 'arena', nameK
 export const HUNT_STAGE: StageDefinition = { ...TOWER_STAGE, id: 'hunt', nameKey: 'stage.hunt.name', descriptionKey: 'hunt.hint' };
 
 /** Where a boss the player controls waits for a squad. */
+export const FORGE_STAGE: StageDefinition = { ...TOWER_STAGE, id: 'forge', nameKey: 'forge.title', descriptionKey: 'forge.hint' };
 export const VILLAIN_STAGE: StageDefinition = { ...TOWER_STAGE, id: 'villain', nameKey: 'villain.title', descriptionKey: 'villain.hint' };
 
 export const STAGE_MAP: Record<string, StageDefinition> = Object.fromEntries(
-  [...STAGES, TOWER_STAGE, ARENA_STAGE, HUNT_STAGE, VILLAIN_STAGE].map((stage) => [stage.id, stage]),
+  [...STAGES, TOWER_STAGE, ARENA_STAGE, HUNT_STAGE, VILLAIN_STAGE, FORGE_STAGE].map((stage) => [stage.id, stage]),
 );
 
 export const WORLD_EVENT_MAP: Record<string, WorldEventDefinition> = Object.fromEntries(
@@ -376,6 +378,16 @@ export const WORLD_EVENT_MAP: Record<string, WorldEventDefinition> = Object.from
 
 export const RARITY_LIST: Rarity[] = [...RARITY_ORDER];
 
+export const FORGE_CONFIG: ForgeConfig = {
+  ...(forgeJson as Omit<ForgeConfig, 'places'>),
+  // The guard of each boss is where its body is open.
+  places: Object.fromEntries(
+    forgeJson.bodies.map((body) => {
+      const { id, x, y } = BOSS_PARTS_CONFIG.parts[body]!.at(-1)!;
+      return [body, { id, x, y }];
+    }),
+  ),
+};
 export const COMIC_CONFIG = comicJson as ComicConfig;
 export const WAGER_CONFIG = wagerJson as WagerConfig;
 export const UNION_CONFIG = unionJson as UnionConfig;

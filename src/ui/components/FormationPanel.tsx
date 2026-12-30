@@ -86,7 +86,7 @@ export function FormationPanel(): React.ReactElement | null {
 
   const deployed = runState.roster.filter((unit) => unit.deployed);
   const plan = planCode ? decodeArmy(planCode, ARMY_LISTS) : null;
-  const isArena = Boolean(runState.match || runState.hunt || runState.villain);
+  const isArena = Boolean(runState.match || runState.hunt || runState.villain || runState.forge);
   const readyDuos = activeDuos(deployed, DUO_CONFIG.duos).filter(({ id }) => duosFound.includes(id));
   const bench = runState.roster.filter((unit) => !unit.deployed);
   const covered = (unit: UnitInstance) =>

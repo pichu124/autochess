@@ -51,6 +51,7 @@ import { offeredEvents } from '../../core/worldEvents';
 import { rollPick, savingsOf, streakAfter, streakGold, tradeUnit } from '../../core/economy';
 import { answerTo, campsToAnswer, habitsOf, heatAfter, heatStat, waryAfter, waryMost, withAnswer } from '../../core/answers';
 import { dodgeStep, villainArchetype, villainMoves } from '../../core/villain';
+import { forgedArchetype } from '../../core/forge';
 import { huntArchetype, huntFor, huntOf } from '../../core/hunt';
 import { homeOf, villageEffects } from '../../core/village';
 import { placeTactics } from '../../core/tactics';
@@ -121,6 +122,7 @@ import type {
   VillainMove,
   VillainMoveKind,
   VillainRun,
+  ForgeRun,
   JourneyCarry,
   JourneyPlace,
   ActiveSkillDefinition,
@@ -238,6 +240,7 @@ import {
   HUNT_CONFIG,
   NATURE_CONFIG,
   VILLAIN_CONFIG,
+  FORGE_CONFIG,
   HUNT_STAGE,
   VILLAGE_CONFIG,
   ARMY_LISTS,
@@ -365,6 +368,7 @@ interface SceneInitData {
   hunt?: HuntRun;
   coop?: CoopRun;
   villain?: VillainRun;
+  forge?: ForgeRun;
   quick?: boolean;
   workshop?: string;
   route?: RouteStop[];
@@ -465,6 +469,7 @@ export class ExploreCombatScene extends Phaser.Scene {
   private coopView: CoopSystem | null = null;
   /** The player is the boss. */
   private villain: VillainRun | null = null;
+  private forge: ForgeRun | null = null;
   private villainMoves: Array<VillainMove & { leftSec: number }> = [];
   private villainTickIn = 0;
   private aiSkillIn = 0;
@@ -597,6 +602,7 @@ export class ExploreCombatScene extends Phaser.Scene {
     this.hunt = data.hunt ?? null;
     this.coop = data.coop ?? null;
     this.villain = data.villain ?? null;
+    this.forge = data.forge ?? null;
     const played = this.resume?.runState.challenge;
     this.challenge = played
       ? played.duel
@@ -604,7 +610,7 @@ export class ExploreCombatScene extends Phaser.Scene {
         : challengeFor(played.dayKey, CHALLENGE_CONFIG)
       : (data.challenge ?? null);
     this.journey = (this.resume ? this.resume.runState.journey : data.journey) ?? null;
-    const isPlainStart = requestedId === 'stage_1' && ![data.challenge, data.match, data.journey, data.hunt, data.coop, data.villain, data.quick, data.workshop].some(Boolean);
+    const isPlainStart = requestedId === 'stage_1' && ![data.challenge, data.match, data.journey, data.hunt, data.coop, data.villain, data.forge, data.quick, data.workshop].some(Boolean);
     this.first = this.resume ? this.resume.runState.first === true : isPlainStart && isNewcomer(this.saveState);
     this.quick = this.first || (this.resume ? this.resume.runState.quick : data.quick) === true;
     const code = (this.resume ? this.resume.runState.workshop : data.workshop) ?? null;
@@ -708,7 +714,7 @@ export class ExploreCombatScene extends Phaser.Scene {
 
     this.applyZoom();
     this.scale.on(Phaser.Scale.Events.RESIZE, this.applyZoom, this);
-    const look = SCENERY_CONFIG[(this.hunt ?? this.coop ?? this.villain) ? homeOf((this.hunt ?? this.coop ?? this.villain)!.bossId, VILLAGE_CONFIG) : this.stage.id];
+    const look = SCENERY_CONFIG[this.guestId ? homeOf(this.guestId, VILLAGE_CONFIG) : this.stage.id];
     this.sky = this.stage.islands && look?.sky ? new SkySystem(this, this.stage, look.sky, this.resume?.runState.closedIslands ?? []) : null;
     this.gust = 0;
     this.tide = this.stage.tide ? new TideSystem(this, this.stage.tide) : null;
@@ -848,6 +854,7 @@ export class ExploreCombatScene extends Phaser.Scene {
     else if (this.hunt) this.spawnHunted(this.hunt);
     else if (this.coop) this.spawnShared(this.coop);
     else if (this.villain) this.spawnVillain(this.villain);
+    else if (this.forge) this.spawnForged(this.forge);
     else if (!this.runState.tower && !this.siege) this.spawnBossZone(this.stage.boss.archetypeId);
 
     // Fog of War & Input systems
@@ -883,10 +890,10 @@ export class ExploreCombatScene extends Phaser.Scene {
 
     // EventBus bindings
     this.unsubscribers.push(
-      EventBus.on('game:resetStage', ({ stageId, tier, challenge, match, journey, hunt, coop, villain, quick, workshop, route }) => {
-        const restart = () => this.scene.restart({ stageId, tier, challenge, match, journey, hunt, coop, villain, quick, workshop, route });
+      EventBus.on('game:resetStage', ({ stageId, tier, challenge, match, journey, hunt, coop, villain, forge, quick, workshop, route }) => {
+        const restart = () => this.scene.restart({ stageId, tier, challenge, match, journey, hunt, coop, villain, forge, quick, workshop, route });
         const stage = STAGE_MAP[stageId];
-        const coming = stage ? stageArtReady(this, stage, (hunt ?? coop ?? villain)?.bossId) : null;
+        const coming = stage ? stageArtReady(this, stage, (hunt ?? coop ?? villain)?.bossId ?? forge?.design.body) : null;
         const turn = (this.resets += 1);
         if (!coming) return void restart();
         // Its pictures are still on their way; only the last wish counts.
@@ -1002,7 +1009,7 @@ export class ExploreCombatScene extends Phaser.Scene {
     const isTower = this.stage.id === TOWER_STAGE.id;
     const leader = commanderOf(this.saveState.commanderId, COMMANDERS);
     // Ranked runs start the same for everyone.
-    const feast = this.isFair || isTower || this.first || this.hunt || this.coop || this.villain || this.journey ? undefined : takeFeast(this.saveState, MARKET_CONFIG)?.feast;
+    const feast = this.isFair || isTower || this.first || this.hunt || this.coop || this.villain || this.forge || this.journey ? undefined : takeFeast(this.saveState, MARKET_CONFIG)?.feast;
     this.feastEaten = feast?.id ?? null;
     const luckyEvents = Phaser.Utils.Array.Shuffle(offeredEvents(WORLD_EVENTS));
     this.runState = {
@@ -1067,15 +1074,20 @@ export class ExploreCombatScene extends Phaser.Scene {
   /** A match is fought with a finished squad and nothing to buy. */
   private matchState(): Partial<RunState> {
     const code = this.match?.mine ?? this.villain?.army;
-    const army = code ? decodeArmy(code, ARMY_LISTS) : (this.hunt ?? this.coop)?.army;
+    const army = code ? decodeArmy(code, ARMY_LISTS) : (this.hunt ?? this.coop ?? this.forge)?.army;
     if (!army) return {};
     const roster = rosterOf(army, 'mine');
-    return { ...(this.match && { match: this.match }), ...(this.hunt && { hunt: this.hunt }), ...(this.coop && { coop: this.coop }), ...(this.villain && { villain: this.villain }), roster, maxSquadSlots: roster.length, gold: 0 };
+    return { ...(this.match && { match: this.match }), ...(this.hunt && { hunt: this.hunt }), ...(this.coop && { coop: this.coop }), ...(this.villain && { villain: this.villain }), ...(this.forge && { forge: this.forge }), roster, maxSquadSlots: roster.length, gold: 0 };
   }
 
   /** One fight with a finished squad: no shop, no way to explore, nothing to go back to. */
   private get isDuelGround(): boolean {
-    return this.match !== null || this.hunt !== null || this.coop !== null || this.villain !== null;
+    return this.match !== null || this.hunt !== null || this.coop !== null || this.villain !== null || this.forge !== null;
+  }
+
+  /** The boss that was brought to an arena which has none of its own. */
+  private get guestId(): string | undefined {
+    return (this.hunt ?? this.coop ?? this.villain)?.bossId ?? this.forge?.design.body;
   }
 
   /** The boss of the week, with the wounds of the fights before. */
@@ -1106,6 +1118,11 @@ export class ExploreCombatScene extends Phaser.Scene {
         if (boss.takeDamage(boss.hp)) this.handleEnemyKilled(boss);
       },
     });
+  }
+
+  private spawnForged({ design }: ForgeRun): void {
+    const { id, x, y, aggroRadius } = this.stage.boss;
+    this.bossZone = this.createBossZone(id, forgedArchetype(design, ENEMY_MAP, FORGE_CONFIG), { x, y, aggroRadius }, 0xfbbf24);
   }
 
   /** The boss the player is, as strong as the squad that comes for it asks for. */
@@ -1283,7 +1300,7 @@ export class ExploreCombatScene extends Phaser.Scene {
   }
 
   private get isFair(): boolean {
-    return this.challenge?.fair === true || this.match !== null || this.villain !== null || this.workshop !== null;
+    return this.challenge?.fair === true || this.match !== null || this.villain !== null || this.forge !== null || this.workshop !== null;
   }
 
   private duelOf({ seed, stageId, ruleId, target = 0, fair }: DailyChallenge & Partial<Duel>): Duel {
@@ -3241,6 +3258,7 @@ export class ExploreCombatScene extends Phaser.Scene {
   }
 
   private startBossCombat(zone: BossRuntime): void {
+    this.fightSec = 0;
     if (this.canAnswer && zone === this.bossZone) zone.enemy.harden(heatStat(this.runState.heat, ANSWER_CONFIG.heat, ANSWER_CONFIG.heat.bossShare));
     EventBus.emit('world:toast', {
       text: t('combat.startBoss', { name: zone.name }),
@@ -3260,6 +3278,7 @@ export class ExploreCombatScene extends Phaser.Scene {
       ...(this.hunt && { limitSec: HUNT_CONFIG.fightSec }),
       ...(this.coop && { limitSec: COOP_CONFIG.fightSec }),
       ...(this.villain && { limitSec: VILLAIN_CONFIG.fightSec }),
+      ...(this.forge && { limitSec: FORGE_CONFIG.fightSec }),
       ...(this.siege && zone === this.bossZone && { siege: { gate: this.siege.gate, groupGapSec: 0, groups: [] } }),
     });
     this.bringTamed();
@@ -3681,6 +3700,11 @@ export class ExploreCombatScene extends Phaser.Scene {
       const damage = this.huntedHp - (victory ? 0 : this.bossZone!.enemy.hp);
       if (this.commander.alive) this.cheer();
       this.startFinale({ victory, stageId: this.stage.id, tier: 0, hunt: { weekKey, dayKey, damage }, gold: 0, commanderExp: 0, campsCleared: 0, totalCamps: 0 });
+      return;
+    }
+    if (this.forge) {
+      if (this.commander.alive) this.cheer();
+      this.startFinale({ victory, stageId: this.stage.id, tier: 0, forge: { ...this.forge, seconds: this.fightSec }, gold: 0, commanderExp: 0, campsCleared: 0, totalCamps: 0 });
       return;
     }
     if (this.villain) {

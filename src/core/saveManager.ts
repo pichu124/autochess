@@ -41,6 +41,7 @@ export function createDefaultSaveState(nowTimestamp: number = Date.now()): SaveS
     bonds: {},
     duosFound: [],
     tales: {},
+    forge: { draft: null, beaten: {}, paidDay: '' },
     cup: null,
     cups: { dayKey: '', paid: 0, best: 0, wins: 0 },
     nemesis: null,
@@ -155,6 +156,18 @@ function sanitizeCup(raw: unknown): SaveState['cup'] {
   const isTeam = (team: unknown) => isRecord(team) && typeof team['hp'] === 'number' && Array.isArray(team['roster']);
   const isWhole = isRecord(raw) && typeof raw['round'] === 'number' && isTeam(raw['me']) && Array.isArray(raw['rivals']) && raw['rivals'].every(isTeam) && isRecord(raw['shop']) && Array.isArray(raw['shop']['slots']);
   return isWhole ? (raw as unknown as SaveState['cup']) : null;
+}
+
+function sanitizeForge(raw: unknown): SaveState['forge'] {
+  if (!isRecord(raw)) return { draft: null, beaten: {}, paidDay: '' };
+  const { draft, beaten, paidDay } = raw;
+  const isDesign =
+    isRecord(draft) && typeof draft['body'] === 'string' && typeof draft['weak'] === 'string' && typeof draft['power'] === 'number' && Array.isArray(draft['moves']) && draft['moves'].every((id) => typeof id === 'string');
+  return {
+    draft: isDesign ? (draft as unknown as SaveState['forge']['draft']) : null,
+    beaten: isRecord(beaten) ? Object.fromEntries(Object.entries(beaten).filter((entry): entry is [string, number] => Number.isFinite(entry[1]))) : {},
+    paidDay: typeof paidDay === 'string' ? paidDay : '',
+  };
 }
 
 function sanitizeCups(raw: unknown): SaveState['cups'] {
@@ -393,6 +406,7 @@ export function migrateSaveState(raw: unknown, nowTimestamp: number = Date.now()
     bonds: sanitizeNumberMap(raw['bonds'], {}),
     duosFound: sanitizeStrings(raw['duosFound']),
     tales: sanitizeTales(raw['tales']),
+    forge: sanitizeForge(raw['forge']),
     cup: sanitizeCup(raw['cup']),
     cups: sanitizeCups(raw['cups']),
     nemesis: sanitizeNemesis(raw['nemesis']),

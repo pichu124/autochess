@@ -8,6 +8,7 @@ const LINK_KEY = 'thi';
 const ARMY_KEY = 'doi';
 const MAP_KEY = 'man';
 const PACK_KEY = 'san';
+const BOSS_KEY = 'trum';
 
 async function send(text: string): Promise<void> {
   const result = await sendText(text);
@@ -22,6 +23,11 @@ export function inviteToMatch(code: string): Promise<void> {
 /** Sends a map for friends to play. */
 export function inviteToMap(code: string): Promise<void> {
   return send(t('workshop.invite', { code, link: `https://${SHARE_LINK}/#${MAP_KEY}=${code}` }));
+}
+
+/** Sends a boss the player built and beat. */
+export function inviteToBoss(code: string, sec: number): Promise<void> {
+  return send(t('forge.invite', { sec, code, link: `https://${SHARE_LINK}/#${BOSS_KEY}=${code}` }));
 }
 
 /** Asks friends into the group that hunts together. */
@@ -48,11 +54,13 @@ export function openDuelLink(): void {
   const code = link.get(LINK_KEY);
   const army = link.get(ARMY_KEY);
   const map = link.get(MAP_KEY);
+  const boss = link.get(BOSS_KEY);
   const pack = CLOUD_CONFIG.packs ? link.get(PACK_KEY) : null;
-  if (!code && !army && !map && !pack) return;
+  if (!code && !army && !map && !boss && !pack) return;
   window.history.replaceState(null, '', window.location.pathname + window.location.search);
   if (code) useGameStore.getState().offerDuel(code);
   else if (army) useGameStore.getState().offerArmy(army);
   else if (map) useGameStore.getState().offerMap(map);
+  else if (boss) useGameStore.getState().offerBoss(boss);
   else useGameStore.getState().offerPack(pack!);
 }

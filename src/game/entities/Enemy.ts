@@ -132,7 +132,7 @@ export class Enemy {
     const { hpPct = 0, attackSpeedPct = 0, movePct = 0 } = this.mutation ?? {};
     this.maxHp = Math.max(1, Math.round(archetype.hp * scaling.stat * (1 + hpPct / 100)));
     this.hp = this.maxHp;
-    this.parts = isBoss ? bossParts(archetype.id, archetype.partsHp ? archetype.partsHp * scaling.stat : this.maxHp, BOSS_PARTS_CONFIG) : [];
+    this.parts = isBoss ? bossParts(archetype.id, archetype.partsHp ? archetype.partsHp * scaling.stat : this.maxHp, archetype.parts ? { ...BOSS_PARTS_CONFIG, parts: { [archetype.id]: archetype.parts } } : BOSS_PARTS_CONFIG) : [];
     this.atk = Math.max(1, Math.round(archetype.atk * scaling.stat));
     this.def = Math.max(0, Math.round(archetype.def * scaling.stat));
     this.attackSpeed = archetype.attackSpeed * (1 + (scaling.attackSpeedPct + attackSpeedPct) / 100);

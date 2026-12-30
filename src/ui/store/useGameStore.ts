@@ -26,6 +26,7 @@ import { cupArmy, cupPrize, finishRound, startCup } from '../../core/cup';
 import { avenge, nemesisAfterLoss } from '../../core/nemesis';
 import { choosePet, patPet, petLevel, walkPet } from '../../core/pets';
 import { build, houseLevel, withVillage } from '../../core/village';
+import { recordForge } from '../../core/forge';
 import { beatenBosses, recordVillain } from '../../core/villain';
 import { huntArmies, huntFor, huntOf, recordHunt, triesLeft } from '../../core/hunt';
 import { rollLoot } from '../../core/loot';
@@ -59,6 +60,8 @@ import type {
   CupState,
   ArmyUnit,
   VillainRun,
+  ForgeRun,
+  BossDesign,
   FeatureId,
   FightReport,
   FightReplay,
@@ -122,6 +125,8 @@ import {
   HUNT_STAGE,
   VILLAIN_CONFIG,
   VILLAIN_STAGE,
+  FORGE_STAGE,
+  FORGE_CONFIG,
   TOWER_STAGE,
   ARENA_STAGE,
   JOURNEY_CONFIG,
@@ -350,6 +355,12 @@ interface GameStoreState {
   /** Fights the boss of the week with one of the player's last squads. */
   startHunt: (army?: ArmyUnit[]) => void;
   startVillain: (run: VillainRun) => void;
+  startForge: (run: ForgeRun) => void;
+  /** Keeps the boss being built. */
+  draftBoss: (design: BossDesign) => void;
+  /** Shows the boss a friend built. */
+  offerBoss: (code: string) => void;
+  bossOffer: string | null;
   startCoop: (run: CoopRun) => void;
   /** Shows the squad of a friend. */
   offerArmy: (code: string) => void;
@@ -429,6 +440,7 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
   packOffer: null,
   armyOffer: null,
   mapOffer: null,
+  bossOffer: null,
   castsInFight: 0,
   resumeOffer: null,
   fightReport: null,
@@ -788,6 +800,7 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
     else if (runState?.quick) get().startQuick();
     else if (runState?.workshop) get().startMap(runState.workshop);
     else if (runState?.villain) get().startVillain(runState.villain);
+    else if (runState?.forge) get().startForge(runState.forge);
     else if (runState?.coop) get().openMode('friends');
     else if (runState?.hunt) get().startHunt(runState.hunt.army);
     else startStage(runState?.stageId ?? 'stage_1');
@@ -967,6 +980,22 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
   offerArmy: (code) => {
     get().openHub('stages');
     set({ armyOffer: code });
+  },
+
+  startForge: (forge) => {
+    if (get().saveState.highestStageCleared < FORGE_CONFIG.unlockStage) return;
+    set({ hubTab: null, selectedItemId: null, runEnded: null, resumeOffer: null });
+    EventBus.emit('game:resetStage', { stageId: FORGE_STAGE.id, tier: 0, forge });
+  },
+
+  draftBoss: (draft) => {
+    const { saveState, commitSave } = get();
+    commitSave({ ...saveState, forge: { ...saveState.forge, draft } });
+  },
+
+  offerBoss: (code) => {
+    get().openHub('stages');
+    set({ bossOffer: code });
   },
 
   offerMap: (code) => {
@@ -1255,14 +1284,14 @@ export function bindGameEvents(): () => void {
       teach(isBoss ? 'boss' : 'fought');
       if (isBoss && useGameStore.getState().saveState.fightsWon < PARRY_CONFIG.hintBelowWins) useGameStore.getState().pushToast(t('parry.hint'), 'info');
       const { saveState, runState, pushToast } = useGameStore.getState();
-      const parts = (bossId && !runState?.first && !saveState.foes[bossId] && BOSS_PARTS_CONFIG.parts[bossId]) || [];
+      const parts = (bossId && !runState?.first && !runState?.forge && !saveState.foes[bossId] && BOSS_PARTS_CONFIG.parts[bossId]) || [];
       if (parts.length > 0) pushToast(t('part.hint', { parts: parts.map(({ id }) => t(`part.${bossId}.${id}`)).join(', ') }), 'info');
       if (ORDERS_CONFIG.hintAtWins.includes(useGameStore.getState().saveState.fightsWon)) useGameStore.getState().pushToast(t('order.hint'), 'info');
     }),
     EventBus.on('combat:ended', (outcome) => {
       const { victory, isBoss } = outcome;
       const { runState: run } = useGameStore.getState();
-      if (run?.match || run?.villain) return;
+      if (run?.match || run?.villain || run?.forge) return;
       if (victory) track(isBoss ? 'bossesBeaten' : 'campsCleared');
       if (victory) {
         const { saveState, runState, commitSave, pushToast } = useGameStore.getState();
@@ -1342,6 +1371,14 @@ export function bindGameEvents(): () => void {
         return;
       }
       if (summary.coop) return;
+      if (summary.forge) {
+        if (!summary.victory) return;
+        const { design, seconds } = summary.forge;
+        const { gems, best, saveState } = recordForge(ended.saveState, design, seconds, getDayKey(Date.now()), FORGE_CONFIG);
+        ended.commitSave(saveState);
+        useGameStore.setState({ runEnded: { ...summary, forge: { ...summary.forge, gems, best } } });
+        return;
+      }
       if (summary.villain) {
         const { gems, saveState } = recordVillain(ended.saveState, summary.villain.bossId, summary.victory, VILLAIN_CONFIG);
         ended.commitSave(saveState);

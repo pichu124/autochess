@@ -14,6 +14,7 @@ import { ArmyCard } from './ArmyCard';
 import { CoopCard } from './CoopCard';
 import { HuntCard } from './HuntCard';
 import { PackCard } from './PackCard';
+import { ForgeCard } from './ForgeCard';
 import { VillainCard } from './VillainCard';
 import { LadderCard } from './LadderCard';
 import { JourneyCard } from './JourneyCard';
@@ -191,7 +192,7 @@ function useGroupPlayed(): ModeGroupId | null {
 
 /** Every way to play, in three groups: the adventure, what is new each day, and friends. */
 export function StageTab(): React.ReactElement {
-  const invited = useGameStore((s) => s.duelOffer !== null || s.armyOffer !== null || s.mapOffer !== null || s.packOffer !== null);
+  const invited = useGameStore((s) => s.duelOffer !== null || s.armyOffer !== null || s.mapOffer !== null || s.packOffer !== null || s.bossOffer !== null);
   const modeShown = useGameStore((s) => s.modeShown);
   const played = useGroupPlayed();
   const [group, setGroup] = useState<ModeGroupId>(invited ? 'friends' : modeShown ? groupOfMode(modeShown, MODE_GROUPS) : (played ?? 'adventure'));
@@ -251,6 +252,7 @@ export function StageTab(): React.ReactElement {
           {CLOUD_CONFIG.packs && saveState.highestStageCleared >= HUNT_CONFIG.unlockStage && <PackCard />}
           {CLOUD_CONFIG.ladder && <LadderCard />}
           <VillainCard />
+          <ForgeCard />
           <DuelCard />
           <ArmyCard />
           <WorkshopCard />

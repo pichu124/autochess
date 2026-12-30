@@ -1040,6 +1040,8 @@ export interface EnemyArchetype {
   /** Health its parts are measured by, when its own is out of proportion. */
   partsHp?: number;
   behavior?: EnemyBehavior;
+  /** What can be broken off it, when that is not what is usual for its id. */
+  parts?: BossPart[];
   /** Drawn like this instead of by its id. */
   textureKey?: string;
   star?: StarLevel;
@@ -1768,6 +1770,7 @@ export interface RunState {
   hunt?: HuntRun;
   coop?: CoopRun;
   villain?: VillainRun;
+  forge?: ForgeRun;
   journey?: JourneyPlace;
   /** A short run on a small map. */
   quick?: boolean;
@@ -2774,6 +2777,8 @@ export interface SaveState {
   duosFound: string[];
   /** Wins with a friend on the last day there were any. */
   coop: { dayKey: string; wins: number };
+  /** The boss being built, the best times against built ones, and the day that was paid. */
+  forge: { draft: BossDesign | null; beaten: Record<string, number>; paidDay: string };
   /** The cup being played, and how the ones before went. */
   cup: CupState | null;
   cups: { dayKey: string; paid: number; best: number; wins: number };
@@ -3697,6 +3702,41 @@ export interface ComicPanel {
   heroes: string[];
   foe?: string;
   relicId?: string;
+}
+
+/** A boss put together by a player. */
+export interface BossDesign {
+  /** The boss whose looks and way of walking it has. */
+  body: string;
+  moves: string[];
+  weak: string;
+  /** From 1 up. */
+  power: number;
+}
+
+export interface ForgeConfig {
+  unlockStage: number;
+  fightSec: number;
+  moveCount: number;
+  /** How many beaten bosses are remembered. */
+  kept: number;
+  gemsPerPower: number;
+  def: number;
+  opening: { firstDelaySec: number; intervalSec: number };
+  powers: Array<{ hp: number; atk: number }>;
+  bodies: string[];
+  weaks: Record<string, { hpPct: number; weakPct?: number; stopsFirst?: boolean }>;
+  moves: Record<string, BossAbility>;
+  /** Where the weak point sits on each body. */
+  places: Record<string, Pick<BossPart, 'id' | 'x' | 'y'>>;
+}
+
+/** A fight against a built boss. */
+export interface ForgeRun {
+  design: BossDesign;
+  /** The time its maker needed; 0 when nobody has beaten it yet. */
+  target: number;
+  army: ArmyUnit[];
 }
 
 export type WagerKind = 'fast' | 'nobody' | 'unhurt' | 'handsOff';

@@ -11,6 +11,7 @@ import { FeatureCard } from './FeatureCard';
 import { AskCard } from './AskCard';
 import { CoopResult } from './CoopCard';
 import { HuntResult } from './HuntResult';
+import { ForgeResult } from './ForgeCard';
 import { VillainBar, VillainResult } from './VillainBar';
 import { ReplayButton } from './FightReplay';
 import { NemesisCard } from './NemesisCard';
@@ -115,7 +116,7 @@ export function HUD(): React.ReactElement {
   const duelTarget = Math.max(challenge?.duel?.target ?? 0, duelBest?.target ?? 0);
   const journey = runState?.journey;
   const coop = runState?.coop;
-  const nextStage = first ? known : challenge || runState?.match || runState?.hunt || coop || runState?.villain || journey || quick || workshop ? undefined : STAGES.find((entry) => entry.index === stage.index + 1);
+  const nextStage = first ? known : challenge || runState?.match || runState?.hunt || coop || runState?.villain || runState?.forge || journey || quick || workshop ? undefined : STAGES.find((entry) => entry.index === stage.index + 1);
   const latestArmy = saveState.armies[0];
   const tower = runState?.tower;
   const match = runState?.match;
@@ -123,14 +124,15 @@ export function HUD(): React.ReactElement {
   const openMode = useGameStore((s) => s.openMode);
   const hunt = runState?.hunt;
   const villain = runState?.villain;
+  const forge = runState?.forge;
   const campNumber = stage.camps.findIndex((camp) => camp.id === combatStatus.campId) + 1;
   const isSecret = Boolean(stage.secret) && combatStatus.campId === `${stage.id}_secret`;
-  const bossArch = ENEMY_MAP[tower?.bossId ?? hunt?.bossId ?? coop?.bossId ?? villain?.bossId ?? (isSecret ? stage.secret!.bossId : stage.boss.archetypeId)];
+  const bossArch = ENEMY_MAP[tower?.bossId ?? hunt?.bossId ?? coop?.bossId ?? villain?.bossId ?? forge?.design.body ?? (isSecret ? stage.secret!.bossId : stage.boss.archetypeId)];
   const bossName = bossArch ? t(bossArch.nameKey) : stage.boss.id;
   const towerCleared = (tower?.floor ?? 1) - 1;
   const tier = runState?.tier ?? 0;
   const nextTier =
-    !challenge && !runState?.match && !runState?.hunt && !coop && !runState?.villain && !journey && !quick && !workshop && !nextStage && tier < getHighestSelectableTier(saveState, STAGES.length, TIER_CONFIG)
+    !challenge && !runState?.match && !runState?.hunt && !coop && !runState?.villain && !forge && !journey && !quick && !workshop && !nextStage && tier < getHighestSelectableTier(saveState, STAGES.length, TIER_CONFIG)
       ? tier + 1
       : null;
   const runLevel = runState?.runLevel ?? 1;
@@ -474,7 +476,7 @@ export function HUD(): React.ReactElement {
             )}
           </button>)}
 
-          {!match && !hunt && !coop && !villain && (<button
+          {!match && !hunt && !coop && !villain && !forge && (<button
             type="button"
             id="btn-open-shop"
             onClick={() => setShopOpen(!shopOpen)}
@@ -578,7 +580,8 @@ export function HUD(): React.ReactElement {
       {runEnded?.hunt && <HuntResult />}
       {runEnded?.coop && <CoopResult />}
       {runEnded?.villain && <VillainResult />}
-      {runEnded && !runEnded.hunt && !runEnded.coop && !runEnded.villain && (
+      {runEnded?.forge && <ForgeResult />}
+      {runEnded && !runEnded.hunt && !runEnded.coop && !runEnded.villain && !runEnded.forge && (
         <div className="pointer-events-auto absolute inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm">
           <div className="w-full max-w-[300px] space-y-3 rounded-2xl border border-[#334155] bg-[#121a2d] p-5 text-center shadow-2xl">
             <h2
