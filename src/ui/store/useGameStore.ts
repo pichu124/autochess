@@ -58,6 +58,7 @@ import type {
   FightReport,
   FightReplay,
   DraftOption,
+  PickOffer,
   GameSettings,
   IdleRewardPreview,
   ItemInstance,
@@ -200,6 +201,7 @@ interface GameStoreState {
   /** The squad board; the game waits while it is open. */
   formationOpen: boolean;
   draftOptions: DraftOption[] | null;
+  pickOffers: PickOffer[] | null;
   relicOptions: string[] | null;
   settingsOpen: boolean;
   /** Set while the game is measured, and until the outcome is put away. */
@@ -399,6 +401,7 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
   shopOpen: false,
   formationOpen: false,
   draftOptions: null,
+  pickOffers: null,
   relicOptions: null,
   evolving: null,
   story: null,
@@ -996,7 +999,7 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
       state.closeVillage();
       return true;
     }
-    if (state.draftOptions || state.relicOptions || state.evolving) return true;
+    if (state.draftOptions || state.relicOptions || state.pickOffers || state.evolving) return true;
     if (state.activeEventId) {
       const wayOut = WORLD_EVENT_MAP[state.activeEventId]?.choices.find((choice) => choice.leaves);
       if (wayOut) EventBus.emit('event:choiceSelected', { choiceId: wayOut.id });
@@ -1081,6 +1084,7 @@ export function bindGameEvents(): () => void {
         scout: null,
         draftOptions: null,
         relicOptions: null,
+        pickOffers: null,
         evolving: null,
         activeEventId: null,
         bossIntro: null,
@@ -1206,7 +1210,7 @@ export function bindGameEvents(): () => void {
       }
     }),
     EventBus.on('run:ended', (summary) => {
-      useGameStore.setState({ runEnded: summary, shopOpen: false, draftOptions: null, relicOptions: null, evolving: null });
+      useGameStore.setState({ runEnded: summary, shopOpen: false, draftOptions: null, relicOptions: null, pickOffers: null, evolving: null });
       const ended = useGameStore.getState();
       if (summary.match) {
         if (!summary.match.ladder) ended.commitSave(recordMatch(ended.saveState, summary.match.foe, summary.victory, ARMY_CONFIG));
@@ -1288,16 +1292,19 @@ export function bindGameEvents(): () => void {
       commitSave({ ...saveState, losses: recordRunResult(saveState.losses, stageId, tier, victory, PROGRESSION_CONFIG.resolve) });
     }),
     EventBus.on('draft:opened', ({ options }) => {
-      useGameStore.setState({ draftOptions: options, relicOptions: null, evolving: null, shopOpen: false, activeMobileDrawer: 'none' });
+      useGameStore.setState({ draftOptions: options, relicOptions: null, pickOffers: null, evolving: null, shopOpen: false, activeMobileDrawer: 'none' });
     }),
     EventBus.on('evolution:opened', ({ unit }) => {
-      useGameStore.setState({ evolving: unit, draftOptions: null, relicOptions: null, shopOpen: false, activeMobileDrawer: 'none' });
+      useGameStore.setState({ evolving: unit, draftOptions: null, relicOptions: null, pickOffers: null, shopOpen: false, activeMobileDrawer: 'none' });
+    }),
+    EventBus.on('pick:opened', ({ offers }) => {
+      useGameStore.setState({ pickOffers: offers, relicOptions: null, draftOptions: null, evolving: null, shopOpen: false, activeMobileDrawer: 'none' });
     }),
     EventBus.on('relic:opened', ({ options }) => {
-      useGameStore.setState({ relicOptions: options, draftOptions: null, evolving: null, shopOpen: false, activeMobileDrawer: 'none' });
+      useGameStore.setState({ relicOptions: options, draftOptions: null, pickOffers: null, evolving: null, shopOpen: false, activeMobileDrawer: 'none' });
     }),
     EventBus.on('draft:closed', () => {
-      useGameStore.setState({ draftOptions: null, relicOptions: null, evolving: null });
+      useGameStore.setState({ draftOptions: null, relicOptions: null, pickOffers: null, evolving: null });
     }),
     EventBus.on('event:opened', ({ eventId }) => {
       useGameStore.setState({

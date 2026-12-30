@@ -43,6 +43,7 @@ import { openSteps } from '../../core/paths';
 import { twistSkill, twistsFor } from '../../core/skillTwists';
 import { guardStat } from '../../core/ladder';
 import { placeCurrents } from '../../core/nature';
+import { rollPick, savingsOf, streakAfter, streakGold, tradeUnit } from '../../core/economy';
 import { answerTo, campsToAnswer, habitsOf, heatAfter, heatStat, withAnswer } from '../../core/answers';
 import { dodgeStep, villainArchetype, villainMoves } from '../../core/villain';
 import { huntArchetype, huntFor, huntOf } from '../../core/hunt';
@@ -213,6 +214,7 @@ import {
   WEATHER_CONFIG,
   MUTATION_MAP,
   ANSWER_CONFIG,
+  ECONOMY_CONFIG,
   HUNT_CONFIG,
   NATURE_CONFIG,
   VILLAIN_CONFIG,
@@ -814,6 +816,7 @@ export class ExploreCombatScene extends Phaser.Scene {
     else this.fog.update(this.commander.x, this.commander.y);
     if (this.siege) this.fog.lightArea(this.stage.boss.x, this.stage.boss.y, SIEGE_LIGHT_RADIUS);
     if (this.resume) this.restoreRun(this.resume);
+    if (this.canSave) this.runState = { trades: ECONOMY_CONFIG.tradesPerCamp, ...this.runState };
     this.placeTactics();
     this.landmarks = this.placeLandmarks();
     this.runner = null;
@@ -886,6 +889,8 @@ export class ExploreCombatScene extends Phaser.Scene {
         this.handleDraftSelected(option);
       }),
       EventBus.on('evolution:selected', ({ unitId, wayId }) => this.handleEvolutionSelected(unitId, wayId)),
+      EventBus.on('pick:selected', ({ unitId }) => this.handlePick(unitId)),
+      EventBus.on('shop:tradeRequested', ({ unitId }) => this.handleTrade(unitId)),
       EventBus.on('relic:selected', ({ relicId }) => {
         this.handleRelicSelected(relicId);
       }),
@@ -1673,6 +1678,59 @@ export class ExploreCombatScene extends Phaser.Scene {
     return true;
   }
 
+  private openPick(): boolean {
+    const offers = this.runState.pick;
+    if (!offers || this.runEnded) return false;
+    this.isDraftPaused = true;
+    this.syncTweenPause();
+    EventBus.emit('pick:opened', { offers });
+    return true;
+  }
+
+  private handlePick(unitId: string | null): void {
+    const { pick, roster, maxSquadSlots, gold, gearBag } = this.runState;
+    if (!pick) return;
+    const offer = pick.find((entry) => entry.unitId === unitId);
+    const joined = offer && recruitUnit(roster, offer.unitId, UNIT_MAP, SHOP_CONFIG, () => `unit_${this.stage.id}_${this.nextUnitSeq++}`);
+    if (offer && joined) {
+      const next = autoDeployUpToLimit(joined.roster, maxSquadSlots);
+      this.runState = { ...this.runState, roster: next, gearBag: [...reclaimLostGear(roster, next, gearBag), offer.gearId] };
+      this.announceMerges(joined.merges);
+      EventBus.emit('world:toast', { text: t('event.joined', { name: t(UNIT_MAP[offer.unitId]!.nameKey) }), tone: 'loot' });
+      say(offer.unitId, 'hire');
+    } else {
+      this.runState = { ...this.runState, gold: gold + ECONOMY_CONFIG.pick.goldInstead };
+      sfx('coin');
+    }
+    this.runState = { ...this.runState, pick: undefined };
+    this.syncSquadVisuals();
+    this.emitRunState();
+    this.openNextDraft();
+  }
+
+  private handleTrade(unitId: string): void {
+    const { roster, trades = 0, maxSquadSlots, gearBag } = this.runState;
+    if (this.runEnded || this.isDraftPaused || this.openEvent || this.combat.isActive || trades <= 0) return;
+    const name = t(UNIT_MAP[roster.find(({ instanceId }) => instanceId === unitId)?.definitionId ?? '']?.nameKey ?? '');
+    const done = tradeUnit(roster, unitId, this.unitPool, SHOP_CONFIG, Math.random);
+    if (!done) return;
+    const next = autoDeployUpToLimit(done.roster, maxSquadSlots);
+    this.runState = { ...this.runState, roster: next, trades: trades - 1, gearBag: reclaimLostGear(roster, next, gearBag) };
+    this.announceMerges(done.merges);
+    EventBus.emit('world:toast', { text: t('shop.traded', { name, got: t(done.got.nameKey) }), tone: 'loot' });
+    say(done.got.id, 'hire');
+    this.syncSquadVisuals();
+    this.emitRunState();
+    if (this.openEvolution()) return;
+  }
+
+  private announceMerges(merges: readonly MergeEvent[]): void {
+    for (const event of merges) {
+      if (event.awakening) this.announceAwakening(event);
+      else EventBus.emit('shop:merged', { event });
+    }
+  }
+
   private handleRelicSelected(relicId: string): void {
     const relic = RELIC_MAP[relicId];
     if (!relic || this.pendingRelics <= 0 || this.runState.relics.includes(relicId)) return;
@@ -1732,7 +1790,7 @@ export class ExploreCombatScene extends Phaser.Scene {
   }
 
   private openNextDraft(): void {
-    if (this.openEvolution() || this.openRelicChoice()) return;
+    if (this.openEvolution() || this.openPick() || this.openRelicChoice()) return;
     if (this.pendingDraftLevels <= 0 || this.runEnded) {
       this.isDraftPaused = false;
       this.syncTweenPause();
@@ -2089,6 +2147,7 @@ export class ExploreCombatScene extends Phaser.Scene {
       ...this.runState,
       maxSquadSlots,
       roster: hasNewSlot ? autoDeployUpToLimit(this.runState.roster, maxSquadSlots) : this.runState.roster,
+      shop: { ...this.runState.shop, rerolls: 0 },
       tower: {
         ...tower,
         floor: next,
@@ -2345,10 +2404,7 @@ export class ExploreCombatScene extends Phaser.Scene {
     }
     const nextRoster = autoDeployUpToLimit(joined.roster, maxSquadSlots);
     this.runState = { ...this.runState, roster: nextRoster, gearBag: reclaimLostGear(roster, nextRoster, this.runState.gearBag) };
-    for (const event of joined.merges) {
-      if (event.awakening) this.announceAwakening(event);
-      else EventBus.emit('shop:merged', { event });
-    }
+    this.announceMerges(joined.merges);
     EventBus.emit('world:toast', { text: t('event.joined', { name }), tone: 'loot' });
   }
 
@@ -3486,9 +3542,11 @@ export class ExploreCombatScene extends Phaser.Scene {
       this.runState = {
         ...this.runState,
         clearedCampIds: [...this.runState.clearedCampIds, campId],
+        shop: { ...this.runState.shop, rerolls: 0 },
       };
 
       this.payInterest();
+      if (this.canSave) this.settleAccounts(nobodyFell ? 0 : 1);
       this.prepareAnswers(def);
       if (isFeatureOpen('relics', this.saveState, FEATURES)) this.pendingRelics += 1;
       // A moment to see the camp fall first.
@@ -3518,6 +3576,29 @@ export class ExploreCombatScene extends Phaser.Scene {
       if (!this.siege) EventBus.emit('world:toast', { text: t('combat.victoryCamp'), tone: 'heal' });
       this.emitRunState();
     }
+  }
+
+  /** Saving, streaks, trades and the free pick belong to runs over a map, once the player knows the shop. */
+  private get canSave(): boolean {
+    return !this.isDuelGround && !this.first && !this.runState.tower && isFeatureOpen('savings', this.saveState, FEATURES);
+  }
+
+  private settleAccounts(fallen: number): void {
+    const { gold, runLevel, clearedCampIds } = this.runState;
+    const streak = streakAfter(this.runState.streak, fallen);
+    const saved = savingsOf(gold, ECONOMY_CONFIG);
+    const bonus = streakGold(streak, ECONOMY_CONFIG);
+    const hasPick = ECONOMY_CONFIG.pick.afterCamps.includes(clearedCampIds.length);
+    this.runState = {
+      ...this.runState,
+      gold: gold + saved + bonus,
+      streak,
+      trades: ECONOMY_CONFIG.tradesPerCamp,
+      ...(hasPick && { pick: rollPick(runLevel, this.unitPool, SHOP_CONFIG, GEAR_CONFIG, ECONOMY_CONFIG, Math.random) }),
+    };
+    if (saved + bonus === 0) return;
+    const parts = [...(saved > 0 ? [t('gold.saved', { gold: saved })] : []), ...(bonus > 0 ? [t(`gold.streak.${streak.kind}`, { gold: bonus, count: streak.count })] : [])];
+    EventBus.emit('world:toast', { text: parts.join(' · '), tone: 'loot' });
   }
 
   /** The Fortune God pays on the gold in hand after every won camp. */

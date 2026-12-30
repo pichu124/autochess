@@ -1,0 +1,6 @@
+{
+  "interest": { "per": 10, "gold": 1, "max": 8 },
+  "streak": { "clean": [0, 2, 4, 6, 8], "rough": [2, 5, 8] },
+  "pick": { "afterCamps": [2, 5], "offers": 4, "levelBonus": 2, "goldInstead": 6 },
+  "tradesPerCamp": 1
+}

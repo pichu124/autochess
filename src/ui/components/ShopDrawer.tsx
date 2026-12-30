@@ -2,7 +2,9 @@ import React, { useState } from 'react';
 import { decodeArmy } from '../../core/army';
 import { neededUnits } from '../../core/plans';
 import { allowedUnits } from '../../core/challenge';
-import { ARMY_LISTS, CHALLENGE_CONFIG, SHOP_CONFIG, SYNERGY_MAP, UNITS, UNIT_MAP, t } from '../../data';
+import { priceOf, rerollPrice } from '../../core/shop';
+import { canTrade, savingsOf } from '../../core/economy';
+import { ARMY_LISTS, CHALLENGE_CONFIG, ECONOMY_CONFIG, SHOP_CONFIG, SYNERGY_MAP, UNITS, UNIT_MAP, t } from '../../data';
 import { EventBus } from '../../game/EventBus';
 import { awakeningOf, hungryOf } from '../../core/awakening';
 import { marksOf } from '../marks';
@@ -11,7 +13,7 @@ import { marksOf } from '../marks';
 const RAREST_COST = 5;
 import { useGameStore } from '../store/useGameStore';
 import { SpriteArt } from './SpriteArt';
-import type { ChallengeRule } from '../../core/types';
+import type { ChallengeRule, UnitInstance } from '../../core/types';
 
 /** The units the player is collecting, and the choice of others. */
 function WantedUnits({ pinned, rule }: { pinned: readonly string[]; rule: ChallengeRule | null }): React.ReactElement {
@@ -88,9 +90,26 @@ export function ShopDrawer(): React.ReactElement | null {
   const bench = roster.filter((u) => !u.deployed);
   const plan = planCode ? decodeArmy(planCode, ARMY_LISTS) : null;
   const planned = plan ? neededUnits(plan, roster) : [];
-  const canReroll = gold >= shop.rerollCost;
+  const canReroll = gold >= rerollPrice(shop, SHOP_CONFIG);
   const pinned = shop.pinned ?? [];
   const rule = CHALLENGE_CONFIG.rules.find(({ id }) => id === runState.challenge?.ruleId) ?? null;
+
+  const hasSavings = runState.trades !== undefined;
+  const { per } = ECONOMY_CONFIG.interest;
+  const saved = savingsOf(gold, ECONOMY_CONFIG);
+  const canTradeAny = (runState.trades ?? 0) > 0;
+  const tradeButton = (unit: UnitInstance) =>
+    canTradeAny &&
+    canTrade(unit, allowedUnits(UNITS, rule)) && (
+      <button
+        type="button"
+        data-trade={unit.instanceId}
+        onClick={() => EventBus.emit('shop:tradeRequested', { unitId: unit.instanceId })}
+        className="rounded bg-sky-900/80 px-1.5 py-0.5 text-[9px] text-sky-100 hover:bg-sky-800"
+      >
+        {t('shop.trade')}
+      </button>
+    );
 
   const oneStarCounts = new Map<string, number>();
   for (const unit of roster) {
@@ -139,7 +158,7 @@ export function ShopDrawer(): React.ReactElement | null {
                   : 'border-[#24324f] bg-[#162038] text-slate-500 cursor-not-allowed'
               }`}
             >
-              {t('shop.rerollCost', { cost: shop.rerollCost })}
+              {t('shop.rerollCost', { cost: rerollPrice(shop, SHOP_CONFIG) })}
             </button>
             <button
               type="button"
@@ -151,6 +170,13 @@ export function ShopDrawer(): React.ReactElement | null {
             </button>
           </div>
         </div>
+
+        {hasSavings && (
+          <p id="shop-savings" className="text-[11px] text-amber-100">
+            {t('shop.savings', { gold, saved })}
+            {saved < ECONOMY_CONFIG.interest.max && ` (${t('shop.savings.more', { more: per - (gold % per), next: saved + ECONOMY_CONFIG.interest.gold })})`}
+          </p>
+        )}
 
         <WantedUnits pinned={pinned} rule={rule} />
 
@@ -165,7 +191,8 @@ export function ShopDrawer(): React.ReactElement | null {
             const benchFullNonMerge = bench.length >= SHOP_CONFIG.benchCapacity && !mergeReady && !hungry;
             const isWanted = !slot.sold && slot.unitId !== null && pinned.includes(slot.unitId);
             const isPlanned = !slot.sold && slot.unitId !== null && planned.includes(slot.unitId);
-            const canBuy = !slot.sold && !!def && gold >= slot.cost && !benchFullNonMerge;
+            const price = slot.unitId ? priceOf(slot.unitId, roster, UNIT_MAP, SHOP_CONFIG) : 0;
+            const canBuy = !slot.sold && !!def && gold >= price && !benchFullNonMerge;
 
             return (
               <div key={slot.slotIndex} className="flex gap-1.5">
@@ -248,7 +275,7 @@ export function ShopDrawer(): React.ReactElement | null {
 
                 {!slot.sold && (
                   <span className="shrink-0 rounded-lg bg-amber-400/15 px-2 py-1 text-[11px] font-bold text-amber-300">
-                    {slot.cost}v
+                    {price}v
                   </span>
                 )}
               </button>
@@ -273,6 +300,7 @@ export function ShopDrawer(): React.ReactElement | null {
 
         {/* Roster Deploy / Bench & Sell Strip */}
         <div className="space-y-2 border-t border-[#24324f] pt-2 overflow-y-auto max-h-48 pr-0.5">
+          {canTradeAny && <p className="text-[10px] text-sky-200">{t('shop.trade.left', { count: runState.trades ?? 0 })}</p>}
           <div className="space-y-1">
             <p className="text-[10px] font-semibold uppercase tracking-wide text-emerald-300">
               {t('shop.deployedSection', { used: deployed.length, max: maxSquadSlots })}
@@ -298,6 +326,7 @@ export function ShopDrawer(): React.ReactElement | null {
                       >
                         {t('shop.bench')}
                       </button>
+                      {tradeButton(unit)}
                       <button
                         type="button"
                         onClick={() => handleSell(unit.instanceId)}
@@ -340,6 +369,7 @@ export function ShopDrawer(): React.ReactElement | null {
                         >
                           {t('shop.deploy')}
                         </button>
+                        {tradeButton(unit)}
                         <button
                           type="button"
                           onClick={() => handleSell(unit.instanceId)}

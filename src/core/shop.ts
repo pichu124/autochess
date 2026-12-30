@@ -79,6 +79,11 @@ export interface RerollShopResult {
   shop: ShopState;
 }
 
+/** What the next reroll costs. */
+export function rerollPrice({ rerollCost, rerolls = 0 }: ShopState, { rerollRise: { every, most } }: ShopConfig): number {
+  return rerollCost + Math.min(most, Math.floor(rerolls / every));
+}
+
 export function rerollShop(
   shopState: ShopState,
   gold: number,
@@ -90,15 +95,17 @@ export function rerollShop(
 ): RerollShopResult {
   const stays = (slot: ShopSlot | undefined) => slot?.locked === true && !slot.sold;
   if (shopState.slots.every(stays)) return { ok: false, reason: 'all_locked', gold, shop: shopState };
-  if (gold < shopState.rerollCost) return { ok: false, reason: 'insufficient_gold', gold, shop: shopState };
+  const price = rerollPrice(shopState, shopConfig);
+  if (gold < price) return { ok: false, reason: 'insufficient_gold', gold, shop: shopState };
 
   const fresh = rollShopSlots(playerLevel, unitDefs, shopConfig, rng, ownedIds, shopState.pinned);
 
   return {
     ok: true,
-    gold: gold - shopState.rerollCost,
+    gold: gold - price,
     shop: {
       ...shopState,
+      rerolls: (shopState.rerolls ?? 0) + 1,
       slots: fresh.map((slot, i) => (stays(shopState.slots[i]) ? shopState.slots[i]! : slot)),
     },
   };
@@ -205,7 +212,7 @@ export function resolveStarUpMerges(
 }
 
 /** Merges first; then what is left over goes into units that already have all their stars. */
-function settle(roster: readonly UnitInstance[], unitDefs: Readonly<Record<string, UnitDefinition>>, { awakening }: ShopConfig): ResolveMergesResult {
+export function settle(roster: readonly UnitInstance[], unitDefs: Readonly<Record<string, UnitDefinition>>, { awakening }: ShopConfig): ResolveMergesResult {
   const early = feedCopies(roster, unitDefs, awakening);
   const merged = resolveStarUpMerges(early.roster, unitDefs);
   const late = feedCopies(merged.roster, unitDefs, awakening);
@@ -214,6 +221,21 @@ function settle(roster: readonly UnitInstance[], unitDefs: Readonly<Record<strin
     merges: [...early.merges, ...merged.merges, ...late.merges],
     reassignedEquipment: [...early.reassignedEquipment, ...merged.reassignedEquipment, ...late.reassignedEquipment],
   };
+}
+
+function copiesIn({ star, fed = 0 }: UnitInstance): number {
+  return 3 ** (star - 1) + fed;
+}
+
+/** What the next copy of a hero costs somebody with this roster. */
+export function priceOf(
+  unitId: string,
+  roster: readonly UnitInstance[],
+  unitDefs: Readonly<Record<string, UnitDefinition>>,
+  { priceRise }: ShopConfig,
+): number {
+  const owned = roster.filter(({ definitionId }) => definitionId === unitId).reduce((sum, unit) => sum + copiesIn(unit), 0);
+  return (unitDefs[unitId]?.cost ?? 0) + Math.floor(owned / priceRise.copies) * priceRise.gold;
 }
 
 export interface BuyShopUnitParams {
@@ -277,7 +299,8 @@ export function buyShopUnit(params: BuyShopUnitParams): BuyShopUnitResult {
     };
   }
 
-  if (gold < slot.cost) {
+  const price = priceOf(slot.unitId, roster, unitDefs, shopConfig);
+  if (gold < price) {
     return {
       ok: false,
       reason: 'insufficient_gold',
@@ -326,7 +349,7 @@ export function buyShopUnit(params: BuyShopUnitParams): BuyShopUnitResult {
 
   return {
     ok: true,
-    gold: gold - slot.cost,
+    gold: gold - price,
     shop: nextShop,
     roster: mergeResult.roster,
     purchasedUnit,
@@ -362,7 +385,7 @@ export function sellUnit(
 
   const def = unitDefs[target.definitionId];
   const baseCost = def ? def.cost : 1;
-  const copyCount = Math.pow(3, target.star - 1) + (target.fed ?? 0);
+  const copyCount = copiesIn(target);
   const rawRefund = baseCost * copyCount * (target.star === 1 ? 1 : shopConfig.sellRefundRatio);
   const refundGold = Math.max(1, Math.floor(rawRefund));
 

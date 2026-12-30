@@ -15,5 +15,5 @@
     { "unitId": "mush_shaman", "star": 1 }
   ],
   "shopUnits": ["forest_ranger"],
-  "startingGold": 3
+  "startingGold": 9
 }

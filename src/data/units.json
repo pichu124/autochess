@@ -1530,6 +1530,8 @@
     },
     "slotsCount": 5,
     "rerollCost": 2,
+    "rerollRise": { "every": 3, "most": 6 },
+    "priceRise": { "copies": 3, "gold": 1 },
     "sellRefundRatio": 0.7,
     "benchCapacity": 8,
     "ownedWeight": 2.8,

@@ -10,6 +10,7 @@ import { HUD } from './components/HUD';
 import { IdleModal } from './components/IdleModal';
 import { ResumeModal } from './components/ResumeModal';
 import { EvolutionModal } from './components/EvolutionModal';
+import { PickModal } from './components/PickModal';
 import { RelicModal } from './components/RelicModal';
 import { LevelUpModal } from './components/LevelUpModal';
 import { PerfPanel } from './components/PerfPanel';
@@ -83,6 +84,7 @@ export function App(): React.ReactElement {
         <FormationPanel />
         <LevelUpModal />
         <RelicModal />
+        <PickModal />
         <EvolutionModal />
         <WorldEventModal />
         <ScoutModal />

@@ -3,6 +3,7 @@
   { "id": "gear", "fights": 2, "stage": 0 },
   { "id": "relics", "fights": 3, "stage": 0 },
   { "id": "hub", "fights": 4, "stage": 0 },
+  { "id": "savings", "fights": 5, "stage": 0 },
   { "id": "goals", "fights": 0, "stage": 1 },
   { "id": "quick", "fights": 0, "stage": 1 },
   { "id": "village", "fights": 7, "stage": 1 },

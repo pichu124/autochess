@@ -1,4 +1,4 @@
-import type {
+import type { PickOffer,
   BeatVerdict,
   LuckState,
   Duel,
@@ -70,6 +70,10 @@ export interface GameEvents {
   /** Closed by `draft:closed`, like the level-up cards. */
   'relic:opened': { options: string[] };
   'relic:selected': { relicId: string };
+  /** A hero for free. Closed by `draft:closed` too; no `unitId` takes the gold instead. */
+  'pick:opened': { offers: PickOffer[] };
+  'pick:selected': { unitId: string | null };
+  'shop:tradeRequested': { unitId: string };
   /** A unit reached 3 stars and has two ways to go. */
   'evolution:opened': { unit: UnitInstance };
   'evolution:selected': { unitId: string; wayId: string };

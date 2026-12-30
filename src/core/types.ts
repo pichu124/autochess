@@ -449,6 +449,10 @@ export interface ShopConfig {
   awakening: AwakeningConfig;
   slotsCount: number;
   rerollCost: number;
+  /** Every so many rerolls the next ones cost 1 more, up to `most`; a won camp resets it. */
+  rerollRise: { every: number; most: number };
+  /** For every so many copies of a hero the player has, the next one costs `gold` more. */
+  priceRise: { copies: number; gold: number };
   sellRefundRatio: number;
   benchCapacity: number;
   /** How much likelier a unit the player already has is than another of its cost. */
@@ -1667,6 +1671,8 @@ export interface ShopState {
   /** Units the player is looking for, oldest first. */
   pinned?: string[];
   rerollCost: number;
+  /** Since the last won camp. */
+  rerolls?: number;
 }
 
 export interface MergeEvent {
@@ -1691,6 +1697,11 @@ export interface RunState {
   roster: UnitInstance[];
   /** Fragments and gear nobody wears. */
   gearBag: string[];
+  streak?: Streak;
+  /** Heroes that can still be traded in before the next camp. */
+  trades?: number;
+  /** Heroes to choose one from; kept so that leaving the game does not roll again. */
+  pick?: PickOffer[] | undefined;
   /** Relics chosen in this run, oldest first. */
   relics: string[];
   shop: ShopState;
@@ -3302,7 +3313,7 @@ export interface ArmyConfig {
   volleyTargets: number;
 }
 
-export type FeatureId = 'synergy' | 'gear' | 'relics' | 'hub' | 'goals' | 'village' | 'quick' | 'challenge' | 'tower' | 'friends' | 'hunt' | 'journey';
+export type FeatureId = 'synergy' | 'gear' | 'savings' | 'relics' | 'hub' | 'goals' | 'village' | 'quick' | 'challenge' | 'tower' | 'friends' | 'hunt' | 'journey';
 
 export type ModeGroupId = 'adventure' | 'daily' | 'friends';
 
@@ -3367,6 +3378,27 @@ export interface ScoutingConfig {
 /** What the player learns about a fight before starting it. */
 /** Something about the way a player fights that foes can make use of. */
 export type HabitId = 'carry' | 'ranged' | 'healing' | 'close';
+
+/** Won fights in a row in which nobody fell, or in which somebody did. */
+export interface Streak {
+  kind: 'clean' | 'rough';
+  count: number;
+}
+
+export interface PickOffer {
+  unitId: string;
+  gearId: string;
+}
+
+export interface EconomyConfig {
+  interest: { per: number; gold: number; max: number };
+  /** Gold after a win, by how long the streak is. */
+  streak: Record<Streak['kind'], number[]>;
+  /** A hero for free after so many won camps; `levelBonus` makes them better than those in the shop. */
+  pick: { afterCamps: number[]; offers: number; levelBonus: number; goldInstead: number };
+  /** How often a hero can be traded in, renewed with every won camp. */
+  tradesPerCamp: number;
+}
 
 export interface PictureConfig {
   /** Films that come with the Android app, by file name. */
