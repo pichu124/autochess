@@ -2,10 +2,16 @@ import React from 'react';
 import { RARITY_ORDER } from '../../core/equipment';
 import { itemsUntilSure, rarityChances } from '../../core/loot';
 import type { PityRarity } from '../../core/types';
-import { ITEM_RARITIES, LOOT_CONFIG, LOOT_RULES, STAGES, t } from '../../data';
+import { ITEM_RARITIES, LOOT_CONFIG, LOOT_RULES, STAGES, SURPRISE_CONFIG, t } from '../../data';
 import { useGameStore } from '../store/useGameStore';
 
 const PITIED: readonly PityRarity[] = ['legendary', 'ancient'];
+
+const SURPRISES: ReadonlyArray<[string, number]> = [
+  ['chest', SURPRISE_CONFIG.chest.steps[0]!.chancePct],
+  ['runner', SURPRISE_CONFIG.runner.chancePct],
+  ['part', SURPRISE_CONFIG.bossParts.chancePct],
+];
 
 const percent = (chance: number): string => `${(chance * 100).toFixed(chance > 0 && chance < 0.1 ? 1 : 0).replace('.', ',')}%`;
 
@@ -47,6 +53,14 @@ export function LuckCard(): React.ReactElement {
             </span>
           ))}
         </div>
+      </div>
+      <div id="surprise-odds" className="space-y-0.5 border-t border-[#24324f] pt-2 text-[11px] text-slate-300">
+        <p className="font-semibold text-slate-100">{t('surprise.title')}</p>
+        {SURPRISES.map(([key, pct]) => (
+          <p key={key} className="flex justify-between gap-3">
+            {t(`surprise.odds.${key}`)} <b className="shrink-0 text-amber-200">{pct}%</b>
+          </p>
+        ))}
       </div>
     </section>
   );

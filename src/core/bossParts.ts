@@ -23,7 +23,7 @@ export function hitParts(
   return { bodyMult: aimed ? orderedBodyPct / 100 : 1, broken: hit.hp <= 0 ? hit.part : null };
 }
 
-const brokenOf = (parts: readonly BossPartState[]) => parts.filter(({ hp }) => hp <= 0).map(({ part }) => part);
+export const brokenOf = (parts: readonly BossPartState[]) => parts.filter(({ hp }) => hp <= 0).map(({ part }) => part);
 
 /** What the boss cannot do any more. */
 export function lostMoves(parts: readonly BossPartState[]): Set<BossAbility['kind']> {

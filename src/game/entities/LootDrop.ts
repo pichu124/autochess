@@ -11,6 +11,8 @@ export interface LootDropConfig {
   amount?: number;
   item?: ItemInstance;
   gearId?: string;
+  /** Stays hidden for this long. */
+  delaySec?: number;
 }
 
 export class LootDrop {
@@ -61,7 +63,8 @@ export class LootDrop {
       children.push(this.icon);
     }
 
-    this.container = scene.add.container(config.x, config.y, children).setDepth(depth);
+    this.ageSec = -(config.delaySec ?? 0);
+    this.container = scene.add.container(config.x, config.y, children).setDepth(depth).setVisible(this.ageSec >= 0);
 
     // Scatter pop animation on spawn
     const angle = Math.random() * Math.PI * 2;
@@ -72,6 +75,7 @@ export class LootDrop {
       targets: this.container,
       x: targetX,
       y: targetY,
+      delay: (config.delaySec ?? 0) * 1000,
       duration: 280,
       ease: 'Back.easeOut',
     });
@@ -84,6 +88,8 @@ export class LootDrop {
   update(dtSec: number, commanderX: number, commanderY: number, magnetRadius: number): boolean {
     if (this.pickedUp) return false;
     this.ageSec += dtSec;
+    if (this.ageSec < 0) return false;
+    this.container.setVisible(true);
 
     this.icon.y = Math.sin(this.ageSec * 4.5) * 2.5;
     if (this.beam) {

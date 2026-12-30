@@ -1,6 +1,6 @@
 import { COMMANDER_TARGET_ID, getEquippedItemsForTarget, RARITY_ORDER } from './equipment';
 import { addEffects, NO_GEAR_EFFECTS } from './gear';
-import type { GearEffects, ItemInstance, ItemTemplate, LootConfig, LuckState, PityRarity, Rarity, RarityConfigEntry } from './types';
+import type { EquipmentSlot, GearEffects, ItemInstance, ItemTemplate, LootConfig, LuckState, PityRarity, Rarity, RarityConfigEntry } from './types';
 
 export type { LuckState } from './types';
 
@@ -61,8 +61,9 @@ export function rollLoot(
   idGenerator: () => string,
   rng: () => number = Math.random,
   min: Rarity = 'common',
+  slot?: EquipmentSlot,
 ): { item: ItemInstance; luck: LuckState } {
-  const pool = rules.templates.filter(({ secret }) => !secret);
+  const pool = rules.templates.filter((template) => !template.secret && (!slot || template.slot === slot));
   const template = pool[Math.min(pool.length - 1, Math.floor(rng() * pool.length))];
   if (!template) throw new Error('Cannot roll loot drop with empty item templates');
 

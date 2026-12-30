@@ -48,6 +48,9 @@ import { placeTactics } from '../../core/tactics';
 import { NO_RUN_EFFECTS, collectRunEffects } from '../../core/runEffects';
 import { chooseEvolution, evolutionOf, nextToEvolve, unitColor, unitEffects, unitModifiers } from '../../core/evolution';
 import { equipGear, reclaimLostGear, rollFragment, unequipGear, addEffects, NO_GEAR_EFFECTS } from '../../core/gear';
+import { RunnerSystem } from '../systems/RunnerSystem';
+import { brokenOf } from '../../core/bossParts';
+import { bonusPartSlots, chestUpgrades, comesRunner } from '../../core/surprises';
 import { LandmarkSystem, type Place } from '../systems/LandmarkSystem';
 import { ancientEffects, rollLoot } from '../../core/loot';
 import { islandAt, secretIsland } from '../../core/islands';
@@ -88,6 +91,7 @@ import { quickStage } from '../../core/quickRun';
 import { decodeMap, mapSeed, mapStage } from '../../core/workshop';
 import { buildTowerFloor, prizeGold, rollDoor, slotsAfterFloor, towerFloorReward } from '../../core/tower';
 import type {
+  EquipmentSlot,
   MutationDefinition,
   MutationRoll,
   WeatherDefinition,
@@ -167,6 +171,7 @@ import {
   ITEM_TEMPLATE_MAP,
   LOOT_CONFIG,
   LOOT_RULES,
+  SURPRISE_CONFIG,
   PASSIVE_TALENTS,
   OUTFITS,
   PROGRESSION_CONFIG,
@@ -458,6 +463,8 @@ export class ExploreCombatScene extends Phaser.Scene {
   private fallen: EnemyArchetype[] = [];
   /** Only above the clouds. */
   private landmarks: LandmarkSystem | null = null;
+  private runner: RunnerSystem | null = null;
+  private runnerCame = false;
   private sky: SkySystem | null = null;
   private gust = 0;
   private spells!: CommanderSpells;
@@ -752,6 +759,8 @@ export class ExploreCombatScene extends Phaser.Scene {
     if (this.resume) this.restoreRun(this.resume);
     this.placeTactics();
     this.landmarks = this.placeLandmarks();
+    this.runner = null;
+    this.runnerCame = false;
     this.updatePropVisibility();
 
     this.joystick = new VirtualJoystick(this, ({ worldX, worldY }) => this.handleTap(worldX, worldY), (pointer) => this.orders.grab(pointer));
@@ -2369,6 +2378,7 @@ export class ExploreCombatScene extends Phaser.Scene {
     this.updateShrines(dtSec);
     this.updateLootDrops(dtSec);
     this.updateWorldEvents();
+    if (!this.combat.isActive && this.runner && !this.runner.update(dtSec, this.commander)) this.runner = null;
     this.landmarks?.update(dtSec, {
       from: this.commander,
       isOn: !this.combat.isActive && !this.bossIntro,
@@ -2744,16 +2754,76 @@ export class ExploreCombatScene extends Phaser.Scene {
     });
   }
 
-  private rollItem(min?: Rarity): ItemInstance {
-    const { item, luck } = rollLoot(this.saveState.luck, this.lootStage, LOOT_RULES, this.nextItemId, Math.random, min);
+  private rollItem(min?: Rarity, slot?: EquipmentSlot): ItemInstance {
+    const { item, luck } = rollLoot(this.saveState.luck, this.lootStage, LOOT_RULES, this.nextItemId, Math.random, min, slot);
     this.saveState = { ...this.saveState, luck };
     EventBus.emit('loot:luck', { luck });
     return item;
   }
 
-  private dropItem(item: ItemInstance, x: number, y: number): void {
-    this.lootDrops.push(new LootDrop(this, { kind: 'item', x, y, item }));
-    this.playDropVfx(item.rarity, x, y);
+  private dropItem(item: ItemInstance, x: number, y: number, delaySec = 0): void {
+    this.lootDrops.push(new LootDrop(this, { kind: 'item', x, y, item, delaySec }));
+    if (delaySec > 0) this.time.delayedCall(delaySec * 1000, () => this.playDropVfx(item.rarity, x, y));
+    else this.playDropVfx(item.rarity, x, y);
+  }
+
+  /** The chest shakes and lights up once for each better kind it turns into. */
+  private playChestUpgrades(steps: readonly Rarity[], chest: Phaser.GameObjects.Image): void {
+    const { x, y } = chest;
+    steps.forEach((rarity, i) => {
+      this.time.delayedCall((i + 0.5) * SURPRISE_CONFIG.chest.stepSec * 1000, () => {
+        const { color, nameKey } = ITEM_RARITIES[rarity];
+        this.vfx.ring(x, y, 60 + i * 24, hexColor(color), 380);
+        this.vfx.glow(x, y, 90 + i * 30, hexColor(color), 420);
+        this.floatText(x, y - 44, t('surprise.chest', { rarity: t(nameKey) }), color);
+        this.tweens.add({ targets: chest, angle: { from: -10, to: 10 }, duration: 60, yoyo: true, repeat: 2, onComplete: () => chest.setAngle(0) });
+        sfx(LOOT_CONFIG.looks[rarity].sound, x);
+      });
+    });
+  }
+
+  private floatText(x: number, y: number, words: string, color: string): void {
+    const text = this.add
+      .text(x, y, words, { resolution: TEXT_RESOLUTION, fontSize: '15px', fontStyle: 'bold', color, stroke: '#090d16', strokeThickness: 4 })
+      .setOrigin(0.5)
+      .setDepth(66);
+    this.tweens.add({ targets: text, y: y - 34, alpha: { from: 1, to: 0 }, duration: 950, ease: 'Cubic.easeIn', onComplete: () => text.destroy() });
+  }
+
+  private releaseRunner(x: number, y: number): void {
+    const { runner } = SURPRISE_CONFIG;
+    this.runnerCame = true;
+    const drop = (kind: 'gold', amount: number, at: { x: number; y: number }) => this.lootDrops.push(new LootDrop(this, { kind, ...at, amount: this.goldWorth(amount) }));
+    this.runner = new RunnerSystem(
+      {
+        scene: this,
+        room: { width: this.stage.mapWidth, height: this.stage.mapHeight, margin: 70 },
+        zones: () => [
+          ...this.camps.filter(({ cleared }) => !cleared).map(({ def }) => ({ x: def.x, y: def.y, radius: def.aggroRadius + 60 })),
+          ...[this.bossZone, this.secretZone].flatMap((zone) => (zone && !zone.defeated ? [{ x: zone.x, y: zone.y, radius: zone.aggroRadius + 60 }] : [])),
+        ],
+        coin: (cx, cy) => drop('gold', runner.coinGold, { x: cx, y: cy }),
+        caught: (cx, cy) => {
+          drop('gold', runner.caughtGold, { x: cx, y: cy });
+          this.dropItem(this.rollItem(runner.minRarity), cx, cy);
+          this.vfx.burst(cx, cy, [0xfde047, 0xffffff], 22, { speed: 240, lifeMs: 520 });
+          EventBus.emit('world:toast', { text: t('surprise.runner.caught'), tone: 'loot' });
+        },
+        gone: (cx, cy) => {
+          this.vfx.puff(cx, cy, 80, 0xfde047, 420);
+          EventBus.emit('world:toast', { text: t('surprise.runner.gone'), tone: 'warning' });
+        },
+      },
+      { x, y },
+    );
+    sfx('mystery', x);
+    EventBus.emit('world:toast', { text: t('surprise.runner.comes'), tone: 'loot' });
+  }
+
+  /** Only on open ground: not in the sky, on a coast, before the lava or at a gate. */
+  private get canRunnerCome(): boolean {
+    const { islands, tide, lava, siege } = this.stage;
+    return !islands && !tide && !lava && !siege && !this.runState.tower && !this.isDuelGround && !this.workshop && !this.first && this.saveState.totalRunsCompleted > 0;
   }
 
   private playDropVfx(rarity: Rarity, x: number, y: number): void {
@@ -3075,6 +3145,12 @@ export class ExploreCombatScene extends Phaser.Scene {
         const guaranteedItem = this.rollItem(bossDef.guaranteedRarityMin);
         this.dropItem(guaranteedItem, this.bossZone.x, this.bossZone.y);
         EventBus.emit('loot:pickedUp', { gold: 0, exp: 0, item: guaranteedItem });
+        for (const { partId, slot } of bonusPartSlots(brokenOf(this.bossZone.enemy.parts), SURPRISE_CONFIG.bossParts)) {
+          const more = this.rollItem(SURPRISE_CONFIG.bossParts.minRarity, slot);
+          this.dropItem(more, this.bossZone.x, this.bossZone.y);
+          EventBus.emit('loot:pickedUp', { gold: 0, exp: 0, item: more });
+          EventBus.emit('world:toast', { text: t('surprise.part', { part: t(`part.${this.bossZone.enemy.archetype.id}.${partId}`) }), tone: 'loot' });
+        }
       }
 
       const paid = this.tierMods.rewardMult * (this.quick ? QUICK_CONFIG.rewardPct / 100 : 1);
@@ -3137,6 +3213,7 @@ export class ExploreCombatScene extends Phaser.Scene {
         const dropItem = this.rollItem();
         this.dropItem(dropItem, def.x, def.y);
       }
+      if (this.canRunnerCome && comesRunner(SURPRISE_CONFIG.runner, this.runnerCame)) this.releaseRunner(def.x, def.y);
 
       if (this.unlockChests()) EventBus.emit('world:toast', { text: t('combat.chestUnlocked'), tone: 'loot' });
 
@@ -3462,8 +3539,10 @@ export class ExploreCombatScene extends Phaser.Scene {
 
       let rolledItem;
       if (chest.def.guaranteedItem) {
-        rolledItem = this.rollItem();
-        this.dropItem(rolledItem, chest.def.x, chest.def.y);
+        const steps = chestUpgrades(SURPRISE_CONFIG.chest);
+        rolledItem = this.rollItem(steps.at(-1));
+        this.playChestUpgrades(steps, chest.sprite);
+        this.dropItem(rolledItem, chest.def.x, chest.def.y, steps.length > 0 ? (steps.length + 0.4) * SURPRISE_CONFIG.chest.stepSec : 0);
       }
 
       EventBus.emit('world:chestOpened', {

@@ -12,6 +12,7 @@ import parryJson from './parry.json';
 import reactionsJson from './reactions.json';
 import ladderJson from './ladder.json';
 import landmarksJson from './landmarks.json';
+import surprisesJson from './surprises.json';
 import lootJson from './loot.json';
 import ordersJson from './orders.json';
 import bossPartsJson from './bossParts.json';
@@ -114,6 +115,7 @@ import type {
   LadderConfig,
   LandmarkConfig,
   LootConfig,
+  SurpriseConfig,
   OrdersConfig,
   BoardId,
   WorkshopConfig,
@@ -235,6 +237,7 @@ export const PASSIVE_TALENTS: PassiveTalentDefinition[] = SKILLS_CONFIG.passiveT
 export const ITEM_TEMPLATES: ItemTemplate[] = ITEMS_CONFIG.templates;
 export const ITEM_RARITIES = ITEMS_CONFIG.rarities;
 export const LANDMARK_CONFIG: LandmarkConfig = landmarksJson;
+export const SURPRISE_CONFIG = surprisesJson as SurpriseConfig;
 export const LOOT_CONFIG = lootJson as unknown as LootConfig;
 export const LOOT_RULES: LootRules = { templates: ITEM_TEMPLATES, rarities: ITEM_RARITIES, pity: LOOT_CONFIG.pity };
 export const ENHANCE_CONFIG = ITEMS_CONFIG.enhanceConfig;

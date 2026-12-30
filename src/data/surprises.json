@@ -1,0 +1,22 @@
+{
+  "chest": {
+    "stepSec": 0.55,
+    "steps": [
+      { "chancePct": 24, "rarity": "uncommon" },
+      { "chancePct": 35, "rarity": "rare" },
+      { "chancePct": 30, "rarity": "epic" }
+    ]
+  },
+  "runner": {
+    "chancePct": 14,
+    "startPx": 170,
+    "speed": 178,
+    "sec": 16,
+    "catchPx": 34,
+    "coinEverySec": 1,
+    "coinGold": 2,
+    "caughtGold": 18,
+    "minRarity": "uncommon"
+  },
+  "bossParts": { "chancePct": 35, "minRarity": "uncommon" }
+}

@@ -672,6 +672,25 @@ export interface ItemTemplate {
 /** Items since the last one this good. */
 export type LuckState = Record<PityRarity, number>;
 
+export interface SurpriseConfig {
+  /** A chest that is opened may turn into a better one, step by step. */
+  chest: { stepSec: number; steps: Array<{ chancePct: number; rarity: Rarity }> };
+  /** The chest that runs away; `chancePct` is for each camp won. */
+  runner: {
+    chancePct: number;
+    startPx: number;
+    speed: number;
+    sec: number;
+    catchPx: number;
+    coinEverySec: number;
+    coinGold: number;
+    caughtGold: number;
+    minRarity: Rarity;
+  };
+  /** Chance of one more item for each broken part of the boss. */
+  bossParts: { chancePct: number; minRarity: Rarity };
+}
+
 export interface LootLook {
   /** Width and height of the pillar of light. */
   beam: [number, number];
