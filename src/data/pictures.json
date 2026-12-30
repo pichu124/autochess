@@ -1,0 +1,14 @@
+{
+  "earlyFilms": [
+    "commander_1",
+    "enemy_boss_mist_treant_1",
+    "unit_iron_vanguard_1",
+    "unit_bark_guardian_1",
+    "unit_forest_ranger_1",
+    "unit_void_acolyte_1",
+    "unit_frost_fox_1",
+    "unit_mush_shaman_1",
+    "unit_magma_turtle_1"
+  ],
+  "restAfterSec": 40
+}

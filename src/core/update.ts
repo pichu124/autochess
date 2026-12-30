@@ -4,7 +4,8 @@ export interface Release {
   build: number;
   /** The oldest installed app this build can run in. */
   needs: number;
-  files: Array<{ name: string; hash: string }>;
+  /** `late` files are fetched one by one when the app came without them. */
+  files: Array<{ name: string; hash: string; late?: boolean }>;
 }
 
 export interface RunningApp {
@@ -22,10 +23,10 @@ export function readRelease(value: unknown): Release | null {
   if (!Number.isInteger(build) || !Number.isInteger(needs) || !Array.isArray(files)) return null;
   const read: Release['files'] = [];
   for (const file of files as unknown[]) {
-    const { name, hash } = (file ?? {}) as Record<string, unknown>;
+    const { name, hash, late } = (file ?? {}) as Record<string, unknown>;
     if (typeof name !== 'string' || name === '' || name.startsWith('/') || name.split('/').includes('..')) return null;
     if (typeof hash !== 'string' || !/^[0-9a-f]{64}$/.test(hash)) return null;
-    read.push({ name, hash });
+    read.push({ name, hash, ...(late === true && { late }) });
   }
   if (!read.some(({ name }) => name === 'index.html')) return null;
   return { build: build as number, needs: needs as number, files: read };
@@ -50,9 +51,9 @@ export function pickBundle(
   return best?.id ?? null;
 }
 
-/** The list in the form the updater plugin takes. */
-export function toManifest({ build, files }: Release, url: string): Array<{ file_name: string; file_hash: string; download_url: string }> {
-  return files.map(({ name, hash }) => ({
+/** The list in the form the updater plugin takes, on wish without the late files. */
+export function toManifest({ build, files }: Release, url: string, withoutLate = false): Array<{ file_name: string; file_hash: string; download_url: string }> {
+  return files.filter(({ late }) => !late || !withoutLate).map(({ name, hash }) => ({
     file_name: name,
     file_hash: hash,
     download_url: `${url}${name.split('/').map(encodeURIComponent).join('/')}?v=${build}`,

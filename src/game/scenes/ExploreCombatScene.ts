@@ -241,7 +241,7 @@ import { TacticSystem } from '../systems/TacticSystem';
 import { WeatherSystem } from '../systems/WeatherSystem';
 import { WorldScenery } from '../systems/WorldScenery';
 import { AutoUnit } from '../entities/AutoUnit';
-import { dressCharacter } from '../textures/artTextures';
+import { dressCharacter, stageArtReady } from '../textures/artTextures';
 import { Commander } from '../entities/Commander';
 import { Enemy, type EnemyScaling } from '../entities/Enemy';
 import { LootDrop } from '../entities/LootDrop';
@@ -497,6 +497,7 @@ export class ExploreCombatScene extends Phaser.Scene {
   /** The breeze of this run, which carries fire along. */
   private breeze = { x: 0, y: 0 };
   private runnerCame = false;
+  private resets = 0;
   /** What everyone did in the last fight. */
   private lastRows: readonly FightReportRow[] = [];
   private feastEaten: string | null = null;
@@ -834,7 +835,14 @@ export class ExploreCombatScene extends Phaser.Scene {
     // EventBus bindings
     this.unsubscribers.push(
       EventBus.on('game:resetStage', ({ stageId, tier, challenge, match, journey, hunt, villain, quick, workshop }) => {
-        this.scene.restart({ stageId, tier, challenge, match, journey, hunt, villain, quick, workshop });
+        const restart = () => this.scene.restart({ stageId, tier, challenge, match, journey, hunt, villain, quick, workshop });
+        const stage = STAGE_MAP[stageId];
+        const coming = stage ? stageArtReady(this, stage) : null;
+        const turn = (this.resets += 1);
+        if (!coming) return void restart();
+        // Its pictures are still on their way; only the last wish counts.
+        EventBus.emit('world:toast', { text: t('loading.stage'), tone: 'info' });
+        void coming.then(() => this.sys.isActive() && turn === this.resets && restart());
       }),
       EventBus.on('combat:report', ({ report }) => {
         this.lastRows = report.rows;

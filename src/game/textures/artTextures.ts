@@ -1,7 +1,8 @@
 import type Phaser from 'phaser';
+import { foesOf } from '../../core/pictures';
 import { dye } from '../../core/outfits';
-import type { BoneName, ClothColor, OutfitDefinition, StarLevel } from '../../core/types';
-import { SCENERY_CONFIG, TERRAIN_CONFIG, VFX_CONFIG } from '../../data';
+import type { BoneName, ClothColor, OutfitDefinition, StageDefinition, StarLevel } from '../../core/types';
+import { ANSWER_CONFIG, SCENERY_CONFIG, SEASON_CONFIG, TERRAIN_CONFIG, VFX_CONFIG } from '../../data';
 import { artDataUrl, rigLayers, rigSheetSvg, rigSheetUrl } from '../art';
 import { BAKED_RIGS, bakedSheetUrl, bakedUrl } from '../art/baked';
 import { ASSET_MANIFEST, type AssetManifestEntry } from './assetManifest';
@@ -93,22 +94,90 @@ async function drawRig(scene: Phaser.Scene, entry: AssetManifestEntry, star: Sta
   if (texture) cutSheet(texture, cell, rigLayers(entry.key));
 }
 
-/** Turns the pictures and SVG drawings into textures. Any that fail are left to the procedural generator. */
-export async function createArtTextures(scene: Phaser.Scene): Promise<void> {
+/** Pictures of one game that are not needed yet, by texture key. */
+interface Queue {
+  waiting: Map<string, () => Promise<unknown>>;
+  running: Map<string, Promise<unknown>>;
+}
+
+const queues = new WeakMap<Phaser.Textures.TextureManager, Queue>();
+/** How many are fetched at once in the background. */
+const AT_ONCE = 4;
+
+/** Asks for a picture before its turn. Null when it is there already, or never will be. */
+export function wantArt(scene: Phaser.Scene, key: string): Promise<unknown> | null {
+  const queue = queues.get(scene.textures);
+  const job = queue?.waiting.get(key);
+  if (!queue || !job) return queue?.running.get(key) ?? null;
+  queue.waiting.delete(key);
+  const running = job().finally(() => queue.running.delete(key));
+  queue.running.set(key, running);
+  return running;
+}
+
+/** Plants, tiles and other things that a stage is made of. */
+function groundsOf(stageId: string): string[] {
+  const look = SCENERY_CONFIG[stageId] ?? SCENERY_CONFIG['stage_1'];
+  return JSON.stringify(look).match(/(?<=")(prop|ground)_\w+(?=")/g) ?? [];
+}
+
+function stageArt(stage: StageDefinition): string[] {
+  return [...groundsOf(stage.id), ...foesOf(stage, ANSWER_CONFIG).map((id) => rigTextureKey(`enemy_${id}`, 1))];
+}
+
+/** Null when a stage can be shown at once, otherwise when it can. */
+export function stageArtReady(scene: Phaser.Scene, stage: StageDefinition): Promise<unknown> | null {
+  const missing = stageArt(stage).flatMap((key) => wantArt(scene, key) ?? []);
+  return missing.length > 0 ? Promise.all(missing) : null;
+}
+
+export function isArtWaiting(scene: Phaser.Scene, key: string): boolean {
+  const queue = queues.get(scene.textures);
+  return queue !== undefined && (queue.waiting.has(key) || queue.running.has(key));
+}
+
+/** Fetches what `createArtTextures` left for later. */
+export async function createRestOfArt(scene: Phaser.Scene): Promise<void> {
+  const queue = queues.get(scene.textures);
+  if (!queue) return;
+  let isGone = false;
+  scene.game.events.once('destroy', () => (isGone = true));
+  const work = async () => {
+    for (let [next] = queue.waiting.keys(); next && !isGone; [next] = queue.waiting.keys()) await wantArt(scene, next);
+  };
+  await Promise.all(Array.from({ length: AT_ONCE }, work));
+}
+
+/**
+ * Turns the pictures and SVG drawings into textures. Any that fail are left to the procedural generator.
+ * Characters and grounds that `stage` does not show are left for later.
+ */
+export async function createArtTextures(scene: Phaser.Scene, stage: StageDefinition): Promise<void> {
+  const queue: Queue = { waiting: new Map(), running: new Map() };
+  queues.set(scene.textures, queue);
+  const always = JSON.stringify([SEASON_CONFIG, TERRAIN_CONFIG]);
+  const elsewhere = new Set(Object.keys(SCENERY_CONFIG).flatMap(groundsOf).filter((key) => !always.includes(`"${key}"`)));
+  const now = new Set(stageArt(stage));
   const jobs: Array<Promise<unknown>> = [];
+  const add = (key: string, isLate: boolean, job: () => Promise<unknown>) => {
+    if (isLate && !now.has(key)) queue.waiting.set(key, job);
+    else jobs.push(job());
+  };
   for (const entry of ASSET_MANIFEST) {
     if (scene.textures.exists(entry.key)) continue;
     if (RIGGED.has(entry.category)) {
-      for (const star of entry.category === 'unit' ? STARS : STARS.slice(0, 1)) jobs.push(drawRig(scene, entry, star));
+      for (const star of entry.category === 'unit' ? STARS : STARS.slice(0, 1)) {
+        add(rigTextureKey(entry.key, star), entry.category !== 'commander', () => drawRig(scene, entry, star));
+      }
       continue;
     }
-    jobs.push(drawPicture(scene, entry));
+    add(entry.key, elsewhere.has(entry.key), () => drawPicture(scene, entry));
   }
   const tiles = Object.values(SCENERY_CONFIG).flatMap(({ ground }) => Object.values(ground.tiles ?? {}));
   const terrain = [...Object.values(TERRAIN_CONFIG.looks).map(({ tile }) => tile), 'ground_sea_bed', 'ground_water'];
-  for (const key of [...tiles, ...terrain, ...VFX_CONFIG.pictures]) {
+  for (const key of new Set([...tiles, ...terrain, ...VFX_CONFIG.pictures])) {
     const url = bakedUrl(key);
-    if (url && !scene.textures.exists(key)) jobs.push(draw(scene, key, url));
+    if (url && !scene.textures.exists(key)) add(key, elsewhere.has(key), () => draw(scene, key, url));
   }
   for (const [key, { cell, frames }] of Object.entries(VFX_CONFIG.sheets)) {
     const url = bakedUrl(key);

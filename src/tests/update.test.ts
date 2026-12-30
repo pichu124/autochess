@@ -64,6 +64,13 @@ it('never opens the build that is already open, or the game would reload for eve
   expect(pickBundle([{ id: 'c', version: '180', status: 'success' }], { ...app, open: 'c' })).toBeNull();
 });
 
+it('leaves out films when they are fetched one by one', () => {
+  const file = { name: 'assets/film.webp', hash: HASH, late: true };
+  const read = readRelease({ ...release, files: [...release.files, file] })!;
+  expect(toManifest(read, 'https://example.com/').map(({ file_name }) => file_name)).toContain(file.name);
+  expect(toManifest(read, 'https://example.com/', true).map(({ file_name }) => file_name)).toEqual(['index.html', 'assets/a b.js']);
+});
+
 it('points every file at the site, past old copies in caches', () => {
   expect(toManifest(release, 'https://example.com/game/')).toEqual([
     { file_name: 'index.html', file_hash: HASH, download_url: 'https://example.com/game/index.html?v=200' },

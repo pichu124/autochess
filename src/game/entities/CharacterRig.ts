@@ -6,7 +6,7 @@ import type { BoneName, RigClipId, RigClipKey, RigProfile, StarLevel } from '../
 import { RIG_CONFIG } from '../../data';
 import { RIG_PADDING } from '../art';
 import { BAKED_FILMS } from '../art/films';
-import { plainKey, rigShape, rigTextureKey } from '../textures/artTextures';
+import { plainKey, rigShape, rigTextureKey, wantArt } from '../textures/artTextures';
 import { borrowFilm, filmTextureKey } from '../textures/filmTextures';
 
 /** Scene event that moves every character forward by the given seconds. Stops while the game is paused. */
@@ -92,6 +92,13 @@ export class CharacterRig {
     this.look = look;
     const returnOld = this.returnFilm;
     this.film = null;
+    this.build(star);
+    this.returnFilm = borrowFilm(this.scene, this.key, star, () => this.showFilm(star));
+    returnOld?.();
+  }
+
+  /** Puts the parts together. When their picture is still on its way, nobody is seen until it is there. */
+  private build(star: StarLevel): void {
     this.view.removeAll(true);
     const sheet = rigTextureKey(this.key, star);
     const shape = rigShape(this.scene, sheet);
@@ -111,11 +118,17 @@ export class CharacterRig {
       this.viewBox = 128;
       const image = this.scene.add.image(0, 0, plainKey(this.key)).setOrigin(0.5, 0.92).setDisplaySize(128, 128);
       this.parts = [{ image, bone: 'body', x: 0, y: 128 * 0.42 }];
+      const { look } = this;
+      const coming = wantArt(this.scene, rigTextureKey(plainKey(this.key), star));
+      image.setVisible(!coming);
+      void coming?.then(() => {
+        if (this.view.active && this.look === look && !this.film) this.build(star);
+      });
     }
     this.view.add(this.parts.map((part) => part.image));
+    if (this.tint?.fill) this.setTintFill(this.tint.color);
+    else if (this.tint) this.setTint(this.tint.color);
     this.apply();
-    this.returnFilm = borrowFilm(this.scene, this.key, star, () => this.showFilm(star));
-    returnOld?.();
   }
 
   private showFilm(star: StarLevel): void {

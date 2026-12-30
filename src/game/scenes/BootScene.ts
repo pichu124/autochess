@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import type { RunSnapshot } from '../../core/types';
-import { createArtTextures } from '../textures/artTextures';
+import { STAGE_MAP } from '../../data';
+import { createArtTextures, createRestOfArt } from '../textures/artTextures';
 import { ASSET_MANIFEST } from '../textures/assetManifest';
 import { generateProceduralTextures } from '../textures/ProceduralTextureGenerator';
 
@@ -28,12 +29,14 @@ export class BootScene extends Phaser.Scene {
   }
 
   private async prepareTextures(): Promise<void> {
-    await createArtTextures(this);
+    const resume = this.registry.get('resume') as RunSnapshot | null;
+    const { stageId = 'stage_1', tier = 0 } = resume?.runState ?? {};
+    await createArtTextures(this, STAGE_MAP[stageId] ?? STAGE_MAP['stage_1']!);
     // The game may have been torn down while the drawings were decoding.
     if (!this.sys.isActive()) return;
     generateProceduralTextures(this);
-    const resume = this.registry.get('resume') as RunSnapshot | null;
-    const { stageId = 'stage_1', tier = 0 } = resume?.runState ?? {};
     this.scene.start('ExploreCombatScene', { stageId, tier, resume });
+    await createRestOfArt(this);
+    if (this.game.isRunning) generateProceduralTextures(this);
   }
 }

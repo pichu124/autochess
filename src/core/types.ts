@@ -3368,6 +3368,13 @@ export interface ScoutingConfig {
 /** Something about the way a player fights that foes can make use of. */
 export type HabitId = 'carry' | 'ranged' | 'healing' | 'close';
 
+export interface PictureConfig {
+  /** Films that come with the Android app, by file name. */
+  earlyFilms: string[];
+  /** How long after the start the other films begin to be fetched. */
+  restAfterSec: number;
+}
+
 export interface AnswerConfig {
   fromStage: number;
   /** How many camps prepare after each won one. */

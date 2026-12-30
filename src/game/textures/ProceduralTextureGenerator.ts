@@ -6,6 +6,7 @@ import {
   RARITY_LIST,
   UNITS,
 } from '../../data';
+import { isArtWaiting } from './artTextures';
 import { ASSET_MANIFEST, type AssetManifestEntry } from './assetManifest';
 import type { EnemyArchetype, ItemTemplate, UnitDefinition } from '../../core/types';
 
@@ -600,7 +601,7 @@ export function generateProceduralTextures(scene: Phaser.Scene): void {
   const skillKeys = new Set(ACTIVE_SKILLS.map((s) => s.iconKey));
 
   for (const entry of ASSET_MANIFEST) {
-    if (scene.textures.exists(entry.key)) continue;
+    if (scene.textures.exists(entry.key) || isArtWaiting(scene, entry.key)) continue;
 
     if (entry.category === 'commander') {
       drawCommander(scene, entry);

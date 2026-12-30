@@ -3,6 +3,7 @@ import { Capacitor } from '@capacitor/core';
 import { create } from 'zustand';
 import { decideUpdate, pickBundle, readRelease, toManifest } from '../core/update';
 import { t, UPDATE_CONFIG } from '../data';
+import { hasAllFilms } from '../game/art/remoteFilms';
 import { useGameStore } from './store/useGameStore';
 
 const FAILED_KEY = 'autochess_failed_build_v1';
@@ -69,7 +70,9 @@ async function check(): Promise<void> {
   const { bundles } = await plugin.list();
   const known = bundles.find((bundle) => bundle.version === version && bundle.status === 'pending');
   const { id } =
-    known ?? (await plugin.download({ url: UPDATE_CONFIG.url, version, manifest: toManifest(release, UPDATE_CONFIG.url) }));
+    // Films that came with the app are taken over; those it came without stay on the site until they are wanted.
+    known ??
+    (await plugin.download({ url: UPDATE_CONFIG.url, version, manifest: toManifest(release, UPDATE_CONFIG.url, !(await hasAllFilms())) }));
   if (useUpdate.getState().bundleId === id) return;
   useUpdate.setState({ status: 'ready', bundleId: id });
   useGameStore.getState().pushToast(t('update.ready'), 'info');

@@ -24,6 +24,9 @@ export const BAKED_FILMS: Readonly<Record<string, BakedFilm>> = Object.fromEntri
   Object.entries(films).map(([path, film]) => [nameOf(path), film]),
 );
 
+/** Where all of them are. */
+export const FILM_URLS: readonly string[] = [...urls.values()];
+
 export function filmUrl(key: string, star: number): string | null {
   return urls.get(`${key}_${star}`) ?? null;
 }

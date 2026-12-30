@@ -1,6 +1,7 @@
 import type Phaser from 'phaser';
 import type { StarLevel } from '../../core/types';
 import { BAKED_FILMS, filmUrl } from '../art/films';
+import { loadFilm } from '../art/remoteFilms';
 
 /** Films nobody shows are kept up to this many in total, in case they are wanted again. */
 const KEPT = 16;
@@ -27,9 +28,7 @@ export function filmTextureKey(key: string, star: StarLevel): string {
 
 async function load(scene: Phaser.Scene, key: string, star: StarLevel, url: string): Promise<boolean> {
   try {
-    const image = new Image();
-    image.src = url;
-    await image.decode();
+    const image = await loadFilm(url);
     const film = BAKED_FILMS[key]!;
     const texture = scene.textures.addImage(filmTextureKey(key, star), image);
     if (!texture) return false;

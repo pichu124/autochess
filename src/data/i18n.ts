@@ -1581,6 +1581,7 @@ export const vi = {
   'answer.close': 'Chúng thấy đội bạn dồn sát nhau, nên có nấm nổ chờ sẵn.',
   'answer.title': 'Đã học cách bạn đánh',
   'answer.heat': 'Thắng quá dễ nên quái mạnh thêm {pct}%, vàng rơi cũng nhiều hơn.',
+  'loading.stage': 'Đang tải hình của màn…',
   'answer.toast': 'Quái phía trước đã học cách bạn đánh. Chạm vào trại có dấu ! để xem.',
   'answer.free': 'Đứt xích!',
   'answer.chain': 'Bị xích!',

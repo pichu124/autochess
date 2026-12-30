@@ -125,6 +125,12 @@ node tools/balance/lab.mjs --sec 300 --foes 26
 
 Chỉ số là điểm trên thang 100 (100 là thắng không mất máu). So các tướng cùng giá với nhau, và chỉ chỉnh khi chênh lệch lớn hơn hẳn sai số ghi bên cạnh. Di vật cho vàng, thêm ô ra trận hoặc tác động lên Chỉ huy không đo được bằng cách này.
 
+## Tải hình
+
+- Lúc mở, game chỉ chờ hình của màn đầu; hình của màn khác tải ngầm phía sau. Chọn màn chưa có hình thì game báo và chờ đúng hình của màn đó.
+- Phim chuyển động của nhân vật (21 MB) chỉ tải khi nhân vật đó xuất hiện. Ai đã qua một màn, hoặc đã cài game, thì phần còn lại được tải ngầm để chơi không mạng; đang dùng dữ liệu di động hoặc bật tiết kiệm dữ liệu thì không tải.
+- APK chỉ kèm các phim trong `earlyFilms` của `src/data/pictures.json`; `scripts/lighten.mjs` bỏ các phim khác trước khi đóng gói, app lấy từ trang web rồi giữ lại. Chưa có mạng thì nhân vật đó cử động kiểu khớp nối.
+
 ## Build APK Android
 
 Cần JDK 21 và Android SDK 36. Đặt `ANDROID_HOME` trỏ tới thư mục SDK, hoặc mở thư mục `android/` bằng Android Studio một lần.
