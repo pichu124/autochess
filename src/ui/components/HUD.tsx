@@ -44,6 +44,7 @@ import { TutorialHint } from './TutorialHint';
 import { LavaChip } from './LavaChip';
 import { TideChip } from './TideChip';
 import { WeatherChip, WeatherNote } from './WeatherChip';
+import { WagerPill } from './WagerBox';
 import { RelicIcon } from './RelicModal';
 import { ClipButton } from './ClipButton';
 import { ShareModal } from './ShareModal';
@@ -336,6 +337,8 @@ export function HUD(): React.ReactElement {
               })}
             </div>
           )}
+
+          <WagerPill />
 
           {(activeBuffs.hasteRemainingSec > 0 || activeBuffs.vortexRemainingSec > 0) && (
             <div className="flex flex-wrap justify-center gap-1">

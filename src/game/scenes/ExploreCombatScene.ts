@@ -83,6 +83,7 @@ import { foeDamagePct } from '../../core/bestiary';
 import { HitStop, materialOf } from '../../core/impact';
 import { rememberFallen } from '../../core/risen';
 import { NO_RELIC_RULES, applyRelicStats, collectRelicRules, damageTakenMult, rollRelicOptions } from '../../core/relics';
+import { offerWagers, settleWager, stakeFor, wagerPrize } from '../../core/wager';
 import { countSpawns, fightPower, rateFight } from '../../core/scout';
 import { advanceSecret, secretSpot } from '../../core/secrets';
 import { bondModifiers, lookOf } from '../../core/bonds';
@@ -169,6 +170,7 @@ import type {
 import { arriveFollowUps, canAffordChoice, resolveEventChoice } from '../../core/worldEvents';
 import {
   PET_CONFIG,
+  WAGER_CONFIG,
   UNION_CONFIG,
   CUP_CONFIG,
   CHALLENGE_CONFIG,
@@ -541,6 +543,9 @@ export class ExploreCombatScene extends Phaser.Scene {
   private pendingRelics = 0;
   private phoenixUsed = false;
   private fusionHinted = false;
+  private lowestHpPct = 100;
+  private skillsInFight = 0;
+  private wagerLeft = -1;
 
   private runEnded = false;
   private isDraftPaused = false;
@@ -944,6 +949,7 @@ export class ExploreCombatScene extends Phaser.Scene {
       EventBus.on('cinematic:skip', () => {
         if (this.bossIntro) this.endBossIntro();
       }),
+      EventBus.on('wager:requested', (offer) => this.placeWager(offer)),
       EventBus.on('scout:requested', () => this.scoutWave()),
       EventBus.on('game:pauseChanged', ({ paused }) => {
         this.isMenuPaused = paused;
@@ -2061,7 +2067,7 @@ export class ExploreCombatScene extends Phaser.Scene {
     if (this.runEnded || this.bossIntro || this.isPaused || this.combat.isActive || this.siege || this.towerFloor || this.isDuelGround) return;
     const isTapped = (at: { x: number; y: number; aggroRadius: number }) => Math.hypot(at.x - x, at.y - y) <= at.aggroRadius && this.fog.isExplored(at.x, at.y);
     const camp = this.camps.find(({ cleared, def }) => !cleared && isTapped(def));
-    if (camp) this.openScout(camp.name, [[...camp.enemies, ...this.reflectionsFor(camp.def)]], this.mutationOf(camp.def.id), camp.def.mirror, this.runState.answers?.[camp.def.id]);
+    if (camp) this.openScout(camp.name, [[...camp.enemies, ...this.reflectionsFor(camp.def)]], this.mutationOf(camp.def.id), camp.def.mirror, this.runState.answers?.[camp.def.id], camp.def.id);
     else {
       const boss = [this.secretZone, this.bossZone].find((zone) => zone && !zone.defeated && isTapped(zone));
       if (boss) this.openScout(boss.name, [[boss.enemy]]);
@@ -2087,7 +2093,7 @@ export class ExploreCombatScene extends Phaser.Scene {
   }
 
   /** Groups that come one after the other are only as hard as the hardest of them. */
-  private openScout(title: string, groups: ReadonlyArray<ReadonlyArray<Pick<Enemy, 'archetype' | 'hp' | 'atk' | 'def' | 'attackSpeed'>>>, mutation?: MutationDefinition, mirror?: number, habit?: HabitId): void {
+  private openScout(title: string, groups: ReadonlyArray<ReadonlyArray<Pick<Enemy, 'archetype' | 'hp' | 'atk' | 'def' | 'attackSpeed'>>>, mutation?: MutationDefinition, mirror?: number, habit?: HabitId, campId?: string): void {
     for (const camp of this.camps) camp.label.setText(camp.name);
     const squad = this.squad.map(({ effectiveStats }) => effectiveStats);
     const hardest = [...groups].sort((a, b) => fightPower(b) - fightPower(a))[0]!;
@@ -2096,11 +2102,13 @@ export class ExploreCombatScene extends Phaser.Scene {
       .filter(([id]) => this.runState.roster.some(({ definitionId }) => definitionId === id))
       .map(([unitId, pct]) => ({ unitId, pct }))
       .sort((a, b) => b.pct - a.pct);
+    const rating = rateFight(hardest.map((foe) => ({ hp: foe.hp * threat, atk: foe.atk * threat, def: foe.def, attackSpeed: foe.attackSpeed })), squad, SCOUTING_CONFIG);
     EventBus.emit('scout:opened', {
       report: {
         title,
+        ...(campId && this.canAnswer && { wagers: { campId, offers: offerWagers(this.layoutSeed, campId, rating, WAGER_CONFIG) } }),
         enemies: countSpawns(groups.flat().filter(({ archetype }) => ENEMY_MAP[archetype.id]).map(({ archetype }) => ({ archetypeId: archetype.id, count: 1 }))),
-        rating: rateFight(hardest.map((foe) => ({ hp: foe.hp * threat, atk: foe.atk * threat, def: foe.def, attackSpeed: foe.attackSpeed })), squad, SCOUTING_CONFIG),
+        rating,
         mutationId: mutation?.id,
         mirror,
         habit,
@@ -2108,6 +2116,37 @@ export class ExploreCombatScene extends Phaser.Scene {
         ...(this.canAnswer && this.runState.heat && { heatPct: this.runState.heat * ANSWER_CONFIG.heat.statPct }),
       },
     });
+  }
+
+  /** Gold on how the next fight at this camp goes; one bet at a time. */
+  private placeWager(offer: GameEvents['wager:requested']): void {
+    const { gold, wager, clearedCampIds } = this.runState;
+    const stake = stakeFor(gold, clearedCampIds.length, WAGER_CONFIG);
+    if (stake === null || wager || !this.canAnswer || this.runEnded || this.combat.isActive || clearedCampIds.includes(offer.campId)) return;
+    this.runState = { ...this.runState, gold: gold - stake, wager: { ...offer, stake } };
+    sfx('coin');
+    this.emitRunState();
+  }
+
+  /** Keeps an eye on what the bet is about. */
+  private watchWager(): void {
+    const { wager } = this.runState;
+    if (!wager || !this.combat.isActive) return;
+    this.lowestHpPct = Math.min(this.lowestHpPct, (this.commander.hp / this.commander.maxHp) * 100);
+    const left = Math.max(0, Math.ceil((wager.seconds ?? 0) - this.fightSec));
+    if (wager.kind !== 'fast' || left === this.wagerLeft) return;
+    this.wagerLeft = left;
+    EventBus.emit('wager:updated', { left });
+  }
+
+  private payWager(campId: string, fallen: number): void {
+    const { wager, gold } = this.runState;
+    const facts = { victory: true, seconds: this.fightSec, fallen, lowestHpPct: this.lowestHpPct, skillsUsed: this.skillsInFight };
+    const paid = settleWager(wager, campId, facts, WAGER_CONFIG);
+    if (!wager || !paid) return;
+    this.runState = { ...this.runState, wager: undefined, gold: gold + paid.gold };
+    EventBus.emit('world:toast', { text: t(paid.won ? 'wager.won' : 'wager.lost', { gold: paid.won ? wagerPrize(wager, WAGER_CONFIG) : wager.stake }), tone: paid.won ? 'loot' : 'warning' });
+    sfx(paid.won ? 'chest' : 'curse');
   }
 
   /** A group of enemies at the far end of the field, side by side. */
@@ -2719,6 +2758,7 @@ export class ExploreCombatScene extends Phaser.Scene {
     this.updateLava(dtSec);
     this.pet?.update(dtSec, this.combat.isActive);
     this.tamer?.update(dtSec, this.combat.isActive);
+    this.watchWager();
 
     // Tick skill cooldowns & active buffs
     this.updateSkillsAndBuffs(dtSec);
@@ -3023,6 +3063,10 @@ export class ExploreCombatScene extends Phaser.Scene {
 
   private startCampCombat(camp: Pick<CampRuntime, 'def' | 'enemies'>, siege?: SiegeFight): void {
     this.fightSec = 0;
+    this.lowestHpPct = 100;
+    this.skillsInFight = 0;
+    this.wagerLeft = -1;
+    EventBus.emit('wager:updated', null);
     this.stepOutOfMirrors(camp);
     this.fog.lightArea(camp.def.x, camp.def.y, ARENA_LIGHT_RADIUS);
     this.updatePropVisibility();
@@ -3644,7 +3688,8 @@ export class ExploreCombatScene extends Phaser.Scene {
       return;
     }
 
-    const nobodyFell = this.squad.every((unit) => unit.alive);
+    const fallen = this.squad.filter((unit) => !unit.alive).length;
+    const nobodyFell = fallen === 0;
     // Revive knocked-out squad units to 50% HP after winning
     for (const unit of this.squad) {
       unit.reviveAfterCombat();
@@ -3738,6 +3783,7 @@ export class ExploreCombatScene extends Phaser.Scene {
       };
 
       this.payInterest();
+      this.payWager(campId, fallen);
       if (this.canSave) this.settleAccounts(nobodyFell ? 0 : 1);
       this.prepareAnswers(def);
       if (isFeatureOpen('relics', this.saveState, FEATURES)) this.pendingRelics += 1;
@@ -3876,6 +3922,7 @@ export class ExploreCombatScene extends Phaser.Scene {
     const power = computeCommanderSkillPower(skill, level, this.computeCommanderStats(), COMMANDER_BASE_STATS) * (1 + blood / 100) * elementMult(this.weather, skill.element) * this.playOnBeat();
     this.skillCooldowns[skillId] = this.cooldownOf(skill);
     this.commander.playCommand();
+    this.skillsInFight += 1;
     if (!this.villain) EventBus.emit('quest:progress', { metric: 'skillsCast' });
 
     EventBus.emit('world:toast', {

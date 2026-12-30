@@ -1,0 +1,7 @@
+{
+  "offered": 2,
+  "seconds": { "easy": 9, "fair": 12, "hard": 16 },
+  "unhurtPct": 80,
+  "stake": { "base": 8, "perCamp": 4 },
+  "kinds": { "fast": 1.5, "nobody": 1, "unhurt": 1.2, "handsOff": 1.5 }
+}

@@ -4,6 +4,7 @@ import type { ClassId, FightRating } from '../../core/types';
 import { ENEMY_MAP, MUTATION_MAP, SCOUTING_CONFIG, SYNERGY_MAP, UNIT_MAP, t } from '../../data';
 import { useGameStore } from '../store/useGameStore';
 import { PartList } from './PartList';
+import { WagerBox } from './WagerBox';
 import { SpriteArt } from './SpriteArt';
 
 const RATING_LOOK: Record<FightRating, string> = {
@@ -57,6 +58,8 @@ export function ScoutModal(): React.ReactElement | null {
               </li>
             ))}
           </ul>
+
+          {scout.wagers && <WagerBox {...scout.wagers} />}
 
           {mutation && (
             <div id="scout-mutation" className="rounded-xl border bg-[#0f172a] px-3 py-2" style={{ borderColor: mutation.color }}>

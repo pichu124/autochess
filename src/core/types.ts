@@ -1749,6 +1749,8 @@ export interface RunState {
   wary?: Record<string, number>;
   /** The foe that changed sides, and how many camps in a row nobody did. */
   tamed?: string;
+  /** The bet on the next fight. */
+  wager?: Wager | undefined;
   /** Two heroes became one; that works once per run. */
   hasFused?: boolean;
   tameMisses?: number;
@@ -3664,7 +3666,32 @@ export interface AnswerConfig {
   habits: Record<HabitId, { from: number; foe: string }>;
 }
 
+export type WagerKind = 'fast' | 'nobody' | 'unhurt' | 'handsOff';
+
+export interface WagerOffer {
+  kind: WagerKind;
+  /** The time to win in, for a bet on speed. */
+  seconds?: number;
+}
+
+/** Gold put on how a fight will go. */
+export interface Wager extends WagerOffer {
+  campId: string;
+  stake: number;
+}
+
+export interface WagerConfig {
+  offered: number;
+  seconds: Record<FightRating, number>;
+  unhurtPct: number;
+  stake: { base: number; perCamp: number };
+  /** What each kind pays on top of the stake, as a share of it. */
+  kinds: Record<WagerKind, number>;
+}
+
 export interface ScoutReport {
+  /** What can be bet on this camp. */
+  wagers?: { campId: string; offers: WagerOffer[] };
   title: string;
   enemies: CampEnemySpawn[];
   rating: FightRating;

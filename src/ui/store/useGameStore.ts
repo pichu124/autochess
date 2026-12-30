@@ -240,6 +240,8 @@ interface GameStoreState {
   activeEventId: string | null;
   /** The fight the player is studying; the game waits. */
   scout: ScoutReport | null;
+  /** Seconds left to win a bet on speed; null while there is none. */
+  wagerLeft: number | null;
   weatherId: string | null;
   /** What the sea of the stage is doing. */
   tide: { isHigh: boolean; sec: number } | null;
@@ -447,6 +449,7 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
   choosingSave: false,
   activeEventId: null,
   scout: null,
+  wagerLeft: null,
   weatherId: null,
   tide: null,
   lava: null,
@@ -1440,6 +1443,7 @@ export function bindGameEvents(): () => void {
     EventBus.on('cinematic:bossIntro', ({ bossName }) => {
       useGameStore.setState(bossName ? { bossIntro: bossName, shopOpen: false, activeMobileDrawer: 'none' } : { bossIntro: null });
     }),
+    EventBus.on('wager:updated', (state) => useGameStore.setState({ wagerLeft: state && state.left })),
     EventBus.on('scout:opened', ({ report }) => useGameStore.setState({ scout: report, shopOpen: false, activeMobileDrawer: 'none' })),
     EventBus.on('event:closed', () => {
       useGameStore.setState({ activeEventId: null });

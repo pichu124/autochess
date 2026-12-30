@@ -1,5 +1,5 @@
 import type { CoopMate, CoopPulse } from '../core/coop';
-import type { CoopRun, FelledBy, PickOffer, RouteStop,
+import type { Wager, CoopRun, FelledBy, PickOffer, RouteStop,
   BeatVerdict,
   LuckState,
   Duel,
@@ -98,6 +98,9 @@ export interface GameEvents {
   'event:choiceSelected': { choiceId: string };
   'event:closed': undefined;
   'scout:requested': undefined;
+  'wager:requested': Omit<Wager, 'stake'>;
+  /** How a bet on speed or health stands, about once a second. */
+  'wager:updated': { left: number } | null;
   'scout:opened': { report: ScoutReport };
   /** Something a daily quest may count. */
   /** `verdict` is left out when the song just died away. */
