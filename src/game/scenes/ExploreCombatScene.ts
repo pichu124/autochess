@@ -14,6 +14,7 @@ import {
 } from '../../core/progression';
 import { arrangeFormation, placeUnit } from '../../core/formation';
 import { resolveModifiers, resolveStacks } from '../../core/resolve';
+import { isNemesisFoe, nemesisCamp, nemesisGems, nemesisStat } from '../../core/nemesis';
 import { rollMutation } from '../../core/mutation';
 import { createSeededRng } from '../../core/rng';
 import { createDefaultSaveState } from '../../core/saveManager';
@@ -222,6 +223,8 @@ import {
   ECONOMY_CONFIG,
   ROUTE_CONFIG,
   COOP_CONFIG,
+  NEMESIS_CONFIG,
+  nemesisName,
   TALE_CONFIG,
   HUNT_CONFIG,
   NATURE_CONFIG,
@@ -404,6 +407,7 @@ const FALLEN_KEPT = 6;
 /** Keeps the dice for kegs and towers apart from those for the map, so old seeds give the same map. */
 const TACTICS_SALT = 0x7ac71c5;
 const MUTATION_SALT = 0x3d1f;
+const NEMESIS_SALT = 0x4e3e;
 const WEATHER_SALT = 0x5ea7;
 const VISION_TILES = 4.8;
 
@@ -432,6 +436,8 @@ export class ExploreCombatScene extends Phaser.Scene {
   private lavaWarnedAt = -Infinity;
   private eliteCampId: string | null = null;
   private mutated: MutationRoll | null = null;
+  /** Where the foe that beat the player before waits for more. */
+  private nemesisCampId: string | null = null;
   private weather: WeatherDefinition = WEATHER_CONFIG.kinds[0]!;
   private weatherView: WeatherSystem | null = null;
   private challenge: (DailyChallenge & Partial<Duel>) | null = null;
@@ -2071,6 +2077,10 @@ export class ExploreCombatScene extends Phaser.Scene {
   }
 
   private spawnCamps(): void {
+    this.nemesisCampId =
+      this.canAnswer && ENEMY_MAP[this.saveState.nemesis?.archetypeId ?? '']
+        ? nemesisCamp(this.stage, [this.eliteCampId, this.mutated?.campId], createSeededRng(this.layoutSeed ^ NEMESIS_SALT), NEMESIS_CONFIG)
+        : null;
     this.stage.camps.forEach((def, index) => {
       this.spawnCamp(def, index);
     });
@@ -2137,7 +2147,8 @@ export class ExploreCombatScene extends Phaser.Scene {
       floor: index + 1,
     });
     const mark = (this.isHardCamp(index) ? ' ★' : '') + (this.runState.answers?.[def.id] ? ' !' : '');
-    const name = (mutation ? `${plainName} · ${t(`mutation.${mutation.id}.name`)}` : plainName) + mark;
+    const isRevenge = def.id === this.nemesisCampId && !this.runState.clearedCampIds.includes(def.id) && this.saveState.nemesis !== null;
+    const name = isRevenge ? t('nemesis.camp', { camp: plainName }) : (mutation ? `${plainName} · ${t(`mutation.${mutation.id}.name`)}` : plainName) + mark;
     const label = this.add
       .text(def.x, def.y - def.aggroRadius + 18, this.towerFloor ? name : t('scout.hint', { name }), {
         align: 'center',
@@ -2170,6 +2181,15 @@ export class ExploreCombatScene extends Phaser.Scene {
         enemies.push(enemy);
         spawnIdx += 1;
       }
+    }
+
+    const { nemesis } = this.saveState;
+    const known = isRevenge && nemesis && ENEMY_MAP[nemesis.archetypeId];
+    if (known) {
+      const foe = this.meet(known, def.x, def.y - 34, { ...scaling, stat: scaling.stat * nemesisStat(nemesis.level, NEMESIS_CONFIG) }, spawnIdx * 1.4, false);
+      foe.becomeNemesis(nemesis, nemesisName(nemesis));
+      enemies.push(foe);
+      ring.setFillStyle(0xdc2626, 0.09).setStrokeStyle(3, 0xdc2626, 0.8);
     }
 
     this.camps.push({
@@ -2961,7 +2981,12 @@ export class ExploreCombatScene extends Phaser.Scene {
     this.stepOutOfMirrors(camp);
     this.fog.lightArea(camp.def.x, camp.def.y, ARENA_LIGHT_RADIUS);
     this.updatePropVisibility();
-    if (!siege && !camp.def.mirror) EventBus.emit('world:toast', { text: t('combat.startCamp'), tone: 'warning' });
+    const nemesis = camp.enemies.find((enemy) => enemy.nemesis);
+    if (nemesis?.nemesis) {
+      EventBus.emit('world:toast', { text: t('nemesis.meet', { name: nemesisName(nemesis.nemesis) }), tone: 'warning' });
+      nemesis.callOut(t(`nemesis.line.${Math.floor(Math.random() * NEMESIS_CONFIG.lines)}`), '#fecaca');
+      say(nemesis.archetype.id, 'roar', nemesis.x);
+    } else if (!siege && !camp.def.mirror) EventBus.emit('world:toast', { text: t('combat.startCamp'), tone: 'warning' });
     this.pet?.fightStarted();
     this.combat.startCombat({
       commander: this.commander,
@@ -3293,6 +3318,14 @@ export class ExploreCombatScene extends Phaser.Scene {
         new LootDrop(this, { kind: 'exp', x: enemy.x, y: enemy.y, amount: enemy.expReward }),
       );
     }
+    if (enemy.nemesis) {
+      const { level } = enemy.nemesis;
+      const gems = nemesisGems(level, NEMESIS_CONFIG);
+      EventBus.emit('world:toast', { text: t('nemesis.slain', { name: nemesisName(enemy.nemesis), gems }), tone: 'loot' });
+      EventBus.emit('nemesis:slain', undefined);
+      this.dropItem(this.rollItem(NEMESIS_CONFIG.loot), enemy.x, enemy.y);
+      this.playStarBurst(enemy.x, enemy.y, 0xfbbf24, 24);
+    }
     if (enemy.mutation && this.combat.isActive) this.afterMutant(enemy);
     const { dropMinRarity } = enemy.archetype;
     if (dropMinRarity) {
@@ -3511,6 +3544,14 @@ export class ExploreCombatScene extends Phaser.Scene {
     this.burnZones = this.burnZones.filter((zone) => zone.remainingSec > 0);
   }
 
+  /** Remembers who won, so that it can come back. */
+  private felledBy(): Pick<GameEvents['run:ended'], 'felledBy'> {
+    const foe = this.commander.alive || !this.canAnswer || this.stage.index < NEMESIS_CONFIG.fromStage ? null : this.combat.slayer;
+    if (!foe || !isNemesisFoe(ENEMY_MAP[foe.archetype.id])) return {};
+    const [best] = [...this.lastRows].filter(({ definitionId, dealt }) => dealt > 0 && UNIT_MAP[definitionId]).sort((a, b) => b.dealt - a.dealt);
+    return { felledBy: { archetypeId: foe.archetype.id, scar: best?.definitionId, isNemesis: foe.nemesis !== null } };
+  }
+
   private handleCombatEnded(campId: string, victory: boolean, isBoss: boolean): void {
     this.terrain.clearPools();
     if (this.coopView) {
@@ -3540,6 +3581,7 @@ export class ExploreCombatScene extends Phaser.Scene {
       this.startFinale({
         victory: false,
         gateLost: this.siege?.gate.alive === false,
+        ...this.felledBy(),
         stageId: this.stage.id,
         tier: this.tier,
         ...this.challengeResult(false),

@@ -54,7 +54,7 @@ import { buildSummon, jumpTargets, landBehind, pickLeapTarget, strongestTargets,
 import { touchElement } from '../../core/reactions';
 import { ParryWatch } from '../../core/parry';
 import { standOrder } from '../../core/orders';
-import { ARMY_CONFIG, ASSASSIN_CONFIG, BOSS_PARTS_CONFIG, BURN_CONFIG, COMMANDER_BASE_STATS, CONTROL_CONFIG, DUO_CONFIG, MIRROR_CONFIG, ORDERS_CONFIG, PARRY_CONFIG, REACTION_CONFIG, REPLAY_CONFIG, FORMATION_CONFIG, GEAR_CONFIG, RELIC_CONFIG, SHOP_CONFIG, PROGRESSION_CONFIG, SKILL_MAP, STAR_SCALING, SOUND_MAP, SUMMON_MAP, VFX_CONFIG, VILLAIN_CONFIG, t } from '../../data';
+import { ARMY_CONFIG, ASSASSIN_CONFIG, BOSS_PARTS_CONFIG, BURN_CONFIG, COMMANDER_BASE_STATS, CONTROL_CONFIG, DUO_CONFIG, MIRROR_CONFIG, NEMESIS_CONFIG, ORDERS_CONFIG, PARRY_CONFIG, REACTION_CONFIG, REPLAY_CONFIG, FORMATION_CONFIG, GEAR_CONFIG, RELIC_CONFIG, SHOP_CONFIG, PROGRESSION_CONFIG, SKILL_MAP, STAR_SCALING, SOUND_MAP, SUMMON_MAP, VFX_CONFIG, VILLAIN_CONFIG, t } from '../../data';
 import { EventBus } from '../EventBus';
 import { say, sfx, ultimateSound, weaponOf } from '../sfx';
 import { AutoUnit } from '../entities/AutoUnit';
@@ -200,6 +200,8 @@ export class AutoChessCombatSystem {
   private readonly foeIds = new Map<Enemy, string>();
   /** Whose blow is landing now. */
   private blame: ReplayBlame = { move: 'hit' };
+  /** Who won the last fight that was lost. */
+  slayer: Enemy | null = null;
   private chains: Phaser.GameObjects.Graphics | null = null;
   private scheduled: Array<{ delaySec: number; fire: () => void }> = [];
   private mapWidth = 0;
@@ -860,6 +862,7 @@ export class AutoChessCombatSystem {
       damage *
       (1 + this.callbacks.songDamagePct() / 100) *
       (1 - this.callbacks.waryPct(by.definition.id) / 100) *
+      (enemy.nemesis?.scar === by.definition.id ? 1 + NEMESIS_CONFIG.scarPct / 100 : 1) *
       damageDealtMult(this.callbacks.getRelicRules(), {
         hpShare: by.hp / Math.max(1, by.maxHp),
         fallen: this.squad.filter((unit) => !unit.alive).length,
@@ -1029,6 +1032,13 @@ export class AutoChessCombatSystem {
     if (!commander?.alive) return;
     commander.takeDamage(damage, isCrit);
     if (!commander.alive) this.recorder.fell(this.fightSec, COMMANDER_ROW, this.blame);
+  }
+
+  /** Whoever struck the last blow, if it still stands. */
+  private findSlayer(): Enemy | null {
+    const { nameKey } = this.blame;
+    const suspects = this.getAliveEnemies().filter(({ archetype }) => archetype.nameKey === nameKey);
+    return suspects.find(({ nemesis }) => nemesis) ?? suspects[0] ?? null;
   }
 
   private actorId(foe: Enemy): string {
@@ -2336,6 +2346,7 @@ export class AutoChessCombatSystem {
   }
 
   private finishCombat(campId: string, victory: boolean, isBoss: boolean): void {
+    this.slayer = victory ? null : this.findSlayer();
     this.creditCommander('taken', (this.commander?.damageTaken ?? 0) - this.commanderHurtBefore);
     EventBus.emit('combat:report', {
       report: this.tally.report({

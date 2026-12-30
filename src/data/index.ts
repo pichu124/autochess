@@ -1,3 +1,4 @@
+import { t } from './i18n';
 import { RARITY_ORDER } from '../core/equipment';
 import type { LootRules } from '../core/loot';
 import { voiceRecipe } from '../core/voices';
@@ -9,6 +10,7 @@ import cloudJson from './cloud.json';
 import talesJson from './tales.json';
 import askJson from './ask.json';
 import coopJson from './coop.json';
+import nemesisJson from './nemesis.json';
 import routeJson from './route.json';
 import economyJson from './economy.json';
 import picturesJson from './pictures.json';
@@ -77,7 +79,7 @@ import storyJson from './story.json';
 import towerJson from './tower.json';
 import vfxJson from './vfx.json';
 import { encodeArmy } from '../core/army';
-import type { AskConfig, CoopConfig, TaleConfig, EconomyConfig, RouteConfig, PictureConfig,
+import type { NemesisConfig, AskConfig, CoopConfig, TaleConfig, EconomyConfig, RouteConfig, PictureConfig,
   AdviceConfig,
   ArmyConfig,
   JourneyConfig,
@@ -203,6 +205,9 @@ export const CLOUD_CONFIG = cloudJson as { url: string; key: string; boards: Boa
 /** Where the Android app looks for new builds, and the oldest app build this code can run in. */
 export const TALE_CONFIG = talesJson as TaleConfig;
 export const ASK_CONFIG: AskConfig = askJson;
+export const NEMESIS_CONFIG = nemesisJson as NemesisConfig;
+export const nemesisName = ({ archetypeId, nameId }: { archetypeId: string; nameId: number }): string =>
+  t('nemesis.full', { foe: t(ENEMY_MAP[archetypeId]?.nameKey ?? ''), name: t(`nemesis.name.${nameId}`) });
 export const COOP_CONFIG: CoopConfig = coopJson;
 export const ROUTE_CONFIG: RouteConfig = routeJson;
 export const ECONOMY_CONFIG: EconomyConfig = economyJson;

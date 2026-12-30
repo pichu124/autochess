@@ -1,5 +1,5 @@
 import type { CoopMate, CoopPulse } from '../core/coop';
-import type { CoopRun, PickOffer, RouteStop,
+import type { CoopRun, FelledBy, PickOffer, RouteStop,
   BeatVerdict,
   LuckState,
   Duel,
@@ -102,6 +102,7 @@ export interface GameEvents {
   /** `verdict` is left out when the song just died away. */
   'song:changed': { combo: number; verdict?: BeatVerdict };
   'foe:defeated': { archetypeId: string };
+  'nemesis:slain': undefined;
   'quest:progress': { metric: QuestMetric };
   /** The camera is showing a boss (its name), or is done (null). */
   'cinematic:bossIntro': { bossName: string | null; bossId?: string };
@@ -167,6 +168,8 @@ export interface GameEvents {
     campsCleared: number;
     totalCamps: number;
     gateLost?: boolean;
+    /** The foe that struck the last blow, if it can come back for more. */
+    felledBy?: FelledBy;
     quick?: boolean;
     /** The code of a map somebody made. */
     workshop?: string;

@@ -18,6 +18,7 @@ import { VillainCard } from './VillainCard';
 import { LadderCard } from './LadderCard';
 import { JourneyCard } from './JourneyCard';
 import { DuelCard } from './DuelCard';
+import { NemesisCard } from './NemesisCard';
 import { CommanderPicker } from './CommanderPicker';
 import { useGameStore } from '../store/useGameStore';
 
@@ -278,6 +279,7 @@ function Campaign(): React.ReactElement {
     <div className="space-y-2">
 
       <CommanderPicker />
+      <NemesisCard />
       {maxTier > 0 && <TierPicker tier={tier} maxTier={maxTier} onChange={setTier} />}
 
       {STAGES.map((stage) => {

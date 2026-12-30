@@ -22,6 +22,7 @@ import {
   transferEquipmentOnMerge,
   unequipItem,
 } from '../../core/equipment';
+import { avenge, nemesisAfterLoss } from '../../core/nemesis';
 import { choosePet, patPet, petLevel, walkPet } from '../../core/pets';
 import { build, houseLevel, withVillage } from '../../core/village';
 import { beatenBosses, recordVillain } from '../../core/villain';
@@ -111,6 +112,7 @@ import {
   TOWER_CONFIG,
   VILLAGE_CONFIG,
   PET_CONFIG,
+  NEMESIS_CONFIG,
   WEATHER_CONFIG,
   HUNT_CONFIG,
   HUNT_STAGE,
@@ -1308,8 +1310,9 @@ export function bindGameEvents(): () => void {
         useGameStore.setState({ runEnded: { ...summary, gold, hunt: { ...summary.hunt, marks, items } } });
         return;
       }
+      if (summary.felledBy) ended.commitSave({ ...ended.saveState, nemesis: nemesisAfterLoss(ended.saveState.nemesis, summary.felledBy, Math.random, NEMESIS_CONFIG) });
       if (!summary.challenge) {
-        const { saveState, commitSave, pushToast } = ended;
+        const { saveState, commitSave, pushToast } = useGameStore.getState();
         const next = walkPet(saveState, summary.victory, PET_CONFIG);
         const { chosen, love } = next.pet;
         if (chosen !== null) {
@@ -1319,7 +1322,7 @@ export function bindGameEvents(): () => void {
         }
       }
       const army = armyFrom(ended.runState?.roster ?? []);
-      if (army.length >= ARMY_CONFIG.minUnits) ended.commitSave(keepArmy(ended.saveState, encodeArmy(army, ARMY_LISTS), ARMY_CONFIG));
+      if (army.length >= ARMY_CONFIG.minUnits) ended.commitSave(keepArmy(useGameStore.getState().saveState, encodeArmy(army, ARMY_LISTS), ARMY_CONFIG));
       if (ended.runState) {
         const record = runRecord(ended.runState, summary, Date.now());
         ended.commitSave(recordRun(useGameStore.getState().saveState, record, PROGRESSION_CONFIG.historyKept));
@@ -1412,6 +1415,10 @@ export function bindGameEvents(): () => void {
       }
     }),
     EventBus.on('run:checkpoint', ({ snapshot }) => runStorage.save(snapshot)),
+    EventBus.on('nemesis:slain', () => {
+      const { saveState, commitSave } = useGameStore.getState();
+      commitSave(avenge(saveState, NEMESIS_CONFIG).saveState);
+    }),
     EventBus.on('secret:beaten', ({ stageId }) => {
       const { saveState, commitSave } = useGameStore.getState();
       commitSave(recordSecret(saveState, stageId));

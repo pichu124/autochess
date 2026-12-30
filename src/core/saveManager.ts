@@ -41,6 +41,8 @@ export function createDefaultSaveState(nowTimestamp: number = Date.now()): SaveS
     bonds: {},
     duosFound: [],
     tales: {},
+    nemesis: null,
+    avenged: 0,
     asked: { at: 0, count: 0 },
     coop: { dayKey: '', wins: 0 },
     reactionsFound: [],
@@ -144,6 +146,12 @@ function toFiniteNonNegative(value: unknown, fallback = 0): number {
 function sanitizeCoop(raw: unknown): SaveState['coop'] {
   if (!isRecord(raw) || typeof raw['dayKey'] !== 'string') return { dayKey: '', wins: 0 };
   return { dayKey: raw['dayKey'], wins: Math.floor(toFiniteNonNegative(raw['wins'], 0)) };
+}
+
+function sanitizeNemesis(raw: unknown): SaveState['nemesis'] {
+  if (!isRecord(raw) || typeof raw['archetypeId'] !== 'string') return null;
+  const { nameId = 0, level = 1, wins = 1 } = sanitizeNumberMap(raw, { nameId: 0, level: 1, wins: 1 });
+  return { archetypeId: raw['archetypeId'], nameId, level: Math.max(1, level), wins, ...(typeof raw['scar'] === 'string' && { scar: raw['scar'] }) };
 }
 
 function sanitizeAsked(raw: unknown): SaveState['asked'] {
@@ -371,6 +379,8 @@ export function migrateSaveState(raw: unknown, nowTimestamp: number = Date.now()
     bonds: sanitizeNumberMap(raw['bonds'], {}),
     duosFound: sanitizeStrings(raw['duosFound']),
     tales: sanitizeTales(raw['tales']),
+    nemesis: sanitizeNemesis(raw['nemesis']),
+    avenged: Math.floor(toFiniteNonNegative(raw['avenged'], 0)),
     asked: sanitizeAsked(raw['asked']),
     coop: sanitizeCoop(raw['coop']),
     reactionsFound: sanitizeStrings(raw['reactionsFound']),

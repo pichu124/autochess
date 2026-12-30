@@ -12,6 +12,7 @@ import { CoopResult } from './CoopCard';
 import { HuntResult } from './HuntResult';
 import { VillainBar, VillainResult } from './VillainBar';
 import { ReplayButton } from './FightReplay';
+import { NemesisCard } from './NemesisCard';
 import { LossAdvice } from './LossAdvice';
 import { GemIcon } from './Gems';
 import React, { useEffect, useMemo, useState } from 'react';
@@ -694,6 +695,7 @@ export function HUD(): React.ReactElement {
                 {t('run.nextTier', { tier: nextTier })}
               </button>
             )}
+            {!runEnded.victory && !tower && !match && <NemesisCard after />}
             {!runEnded.victory && !tower && !match && <LossAdvice />}
             <AskCard />
             {!runEnded.victory && <ReplayButton />}

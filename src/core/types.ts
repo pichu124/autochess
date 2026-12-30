@@ -2752,6 +2752,10 @@ export interface SaveState {
   duosFound: string[];
   /** Wins with a friend on the last day there were any. */
   coop: { dayKey: string; wins: number };
+  /** The foe that beat the player and has not paid for it yet. */
+  nemesis: Nemesis | null;
+  /** How many of them did. */
+  avenged: number;
   /** Runs played when a question was last put, and how many were put so far. */
   asked: { at: number; count: number };
   /** Steps done and what counts towards the next, by hero. */
@@ -3321,6 +3325,36 @@ export interface CoopRun {
   stages: number;
   army: ArmyUnit[];
   mate: { commander: string; army: ArmyUnit[] };
+}
+
+export interface Nemesis {
+  archetypeId: string;
+  nameId: number;
+  level: number;
+  /** How often it beat the player. */
+  wins: number;
+  /** The hero that hurt it most, who hurts it more from then on. */
+  scar?: string;
+}
+
+/** Who struck the last blow of a lost fight. */
+export interface FelledBy {
+  archetypeId: string;
+  scar?: string | undefined;
+  isNemesis?: boolean;
+}
+
+export interface NemesisConfig {
+  fromStage: number;
+  maxLevel: number;
+  statBase: number;
+  statPerLevel: number;
+  scarPct: number;
+  names: number;
+  lines: number;
+  gems: number;
+  gemsPerLevel: number;
+  loot: Rarity;
 }
 
 export interface CoopConfig {

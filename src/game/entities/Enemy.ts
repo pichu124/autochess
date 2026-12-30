@@ -6,7 +6,7 @@ import { createBossPhaseState } from '../../core/bossPhase';
 import { type Facing, turnToward } from '../../core/facing';
 import { blowPush } from '../../core/impact';
 import { freezeSeconds } from '../../core/roles';
-import type { BossPart, BossPartState, GridCell, EnemyArchetype, EnemyBossConfig, MutationDefinition } from '../../core/types';
+import type { BossPart, BossPartState, GridCell, EnemyArchetype, EnemyBossConfig, MutationDefinition, Nemesis } from '../../core/types';
 import { BOSS_PARTS_CONFIG, CONTROL_CONFIG, IMPACT_CONFIG, RIG_CONFIG, VFX_CONFIG, t } from '../../data';
 import { TEXT_RESOLUTION } from '../renderScale';
 import { hexColor } from '../systems/VfxSystem';
@@ -25,6 +25,8 @@ const CURSE_TINT = 0xc9a0ff;
 const PART_COLOR = 0xfacc15;
 const PART_RADIUS = 11;
 const MIN_FLASH_GAP_MS = 350;
+
+const NEMESIS_SIZE = 1.3;
 
 export class Enemy {
   readonly archetype: EnemyArchetype;
@@ -90,6 +92,7 @@ export class Enemy {
   /** How many skills of the Commander it has turned around. */
   mimicked = 0;
   private restTint: number | null = null;
+  nemesis: Nemesis | null = null;
   /** Where it stands in the squad of a friend. */
   cell: GridCell | null = null;
   /** Counts toward the next use of its special behaviour. */
@@ -427,6 +430,18 @@ export class Enemy {
     this.restTint = tint;
     this.rig.setTint(tint);
     this.container.setAlpha(0.86);
+  }
+
+  /** One that has a score to settle with the player: bigger, glowing and with its name above it. */
+  becomeNemesis(nemesis: Nemesis, name: string): void {
+    this.nemesis = nemesis;
+    this.aura.setTint(0xdc2626).setVisible(true);
+    this.rig.view.setScale(this.rig.view.scaleX * NEMESIS_SIZE, this.rig.view.scaleY * NEMESIS_SIZE);
+    const sign = this.scene.add
+      .text(0, this.hpBack.y - 14, name, { resolution: TEXT_RESOLUTION, fontSize: '11px', fontStyle: 'bold', color: '#fecaca', stroke: '#450a0a', strokeThickness: 3 })
+      .setOrigin(0.5);
+    this.stunBadge.setY(sign.y - 14);
+    this.container.add(sign);
   }
 
   callOut(text: string, color: string): void {

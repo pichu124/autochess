@@ -1,0 +1,12 @@
+{
+  "fromStage": 2,
+  "maxLevel": 5,
+  "statBase": 1.35,
+  "statPerLevel": 0.2,
+  "scarPct": 30,
+  "names": 12,
+  "lines": 5,
+  "gems": 60,
+  "gemsPerLevel": 40,
+  "loot": "epic"
+}
