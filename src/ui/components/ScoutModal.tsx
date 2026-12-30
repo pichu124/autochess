@@ -73,6 +73,11 @@ export function ScoutModal(): React.ReactElement | null {
               <p className="mt-0.5 text-[11px] leading-snug text-slate-200">{t(`answer.${scout.habit}`)}</p>
             </div>
           )}
+          {scout.wary && (
+            <p id="scout-wary" className="text-[12px] font-semibold text-rose-200">
+              {t('answer.wary', { names: scout.wary.map(({ unitId, pct }) => `${t(UNIT_MAP[unitId]!.nameKey)} -${pct}%`).join(', ') })}
+            </p>
+          )}
           {scout.heatPct && <p id="scout-heat" className="text-[12px] font-semibold text-amber-300">{t('answer.heat', { pct: scout.heatPct })}</p>}
           {scout.mirror && (
             <p id="scout-mirror" className="rounded-xl border border-cyan-200/60 bg-[#0f172a] px-3 py-2 text-[12px] leading-snug text-cyan-100">

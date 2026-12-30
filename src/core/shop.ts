@@ -228,6 +228,8 @@ function copiesIn({ star, fed = 0 }: UnitInstance): number {
   return 3 ** (star - 1) + fed;
 }
 
+const FULL_STAR_COPIES = 9;
+
 /** What the next copy of a hero costs somebody with this roster. */
 export function priceOf(
   unitId: string,
@@ -236,7 +238,8 @@ export function priceOf(
   { priceRise }: ShopConfig,
 ): number {
   const owned = roster.filter(({ definitionId }) => definitionId === unitId).reduce((sum, unit) => sum + copiesIn(unit), 0);
-  return (unitDefs[unitId]?.cost ?? 0) + Math.floor(owned / priceRise.copies) * priceRise.gold;
+  const beyond = Math.max(0, Math.floor((owned - FULL_STAR_COPIES) / priceRise.copies) + 1);
+  return (unitDefs[unitId]?.cost ?? 0) + Math.floor(owned / priceRise.copies) * priceRise.gold + beyond * priceRise.fullStarGold;
 }
 
 export interface BuyShopUnitParams {

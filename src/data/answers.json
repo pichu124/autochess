@@ -3,6 +3,7 @@
   "campsAhead": 2,
   "leastUnits": 3,
   "heat": { "easyPct": 5, "hardPct": 40, "most": 10, "statPct": 15, "bossShare": 0.6 },
+  "wary": { "fromShare": 0.15, "starPct": 18, "awakePct": 32, "restPct": 12, "base": 20, "perTier": 7, "most": 70, "tellFrom": 20 },
   "habits": {
     "carry": { "from": 0.45, "foe": "chain_jailer" },
     "ranged": { "from": 0.6, "foe": "night_leaper" },

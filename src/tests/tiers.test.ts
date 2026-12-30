@@ -1,10 +1,28 @@
 import { describe, expect, it } from 'vitest';
 import { applyStageCompletion } from '../core/progression';
 import { createDefaultSaveState, migrateSaveState } from '../core/saveManager';
-import { getHighestSelectableTier, getIdleStageIndex, getTierModifiers } from '../core/tiers';
+import { getHighestSelectableTier, getIdleStageIndex, getTierModifiers, rageSteps } from '../core/tiers';
 import { IDLE_CONFIG, PROGRESSION_CONFIG, STAGES, TIER_CONFIG, vi } from '../data';
 
 const LAST = STAGES.length;
+
+describe('a boss who loses patience', () => {
+  const affix = TIER_CONFIG.affixes.find(({ bossRage }) => bossRage)!;
+  const rage = affix.bossRage!;
+
+  it('hits harder the longer the fight goes on, after a fair while', () => {
+    expect(rageSteps(rage.fromSec - 0.1, rage)).toBe(0);
+    expect(rageSteps(rage.fromSec, rage)).toBe(1);
+    expect(rageSteps(rage.fromSec + 2 * rage.everySec, rage)).toBe(3);
+  });
+
+  it('is only met on the higher tiers', () => {
+    expect(affix.minTier).toBeGreaterThan(2);
+    expect(getTierModifiers(affix.minTier - 1, TIER_CONFIG).bossRage).toBeUndefined();
+    expect(getTierModifiers(affix.minTier, TIER_CONFIG).bossRage).toEqual(rage);
+    expect(rageSteps(999, undefined)).toBe(0);
+  });
+});
 
 describe('difficulty tiers', () => {
   it('leaves tier 0 exactly as the base game', () => {

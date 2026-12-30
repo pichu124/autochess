@@ -30,6 +30,31 @@ export function heatStat(heat: number | undefined, { statPct }: Pick<AnswerConfi
   return 1 + ((heat ?? 0) * statPct * share) / 100;
 }
 
+export function waryMost(tier: number, { base, perTier, most }: AnswerConfig['wary']): number {
+  return Math.min(most, base + tier * perTier);
+}
+
+/** Foes get used to the blows of a famous hero, and forget whoever rests. */
+export function waryAfter(
+  wary: Readonly<Record<string, number>>,
+  rows: readonly FightReportRow[],
+  isAwake: (definitionId: string) => boolean,
+  most: number,
+  { fromShare, starPct, awakePct, restPct }: AnswerConfig['wary'],
+): Record<string, number> {
+  const heroes = rows.filter(({ id }) => id !== COMMANDER_ROW);
+  const all = Math.max(1, heroes.reduce((sum, { dealt }) => sum + dealt, 0));
+  const famous = new Set(heroes.filter(({ star }) => star === 3).map(({ definitionId }) => definitionId));
+  const next: Record<string, number> = {};
+  for (const id of new Set([...Object.keys(wary), ...famous])) {
+    const share = heroes.filter(({ definitionId }) => definitionId === id).reduce((sum, { dealt }) => sum + dealt, 0) / all;
+    const change = famous.has(id) && share >= fromShare ? (isAwake(id) ? awakePct : starPct) : -restPct;
+    const pct = Math.min(most, (wary[id] ?? 0) + change);
+    if (pct > 0) next[id] = pct;
+  }
+  return next;
+}
+
 /** Which habit to answer now. `given` are the answers so far, the last one at the end. */
 export function answerTo(habits: readonly HabitId[], given: readonly HabitId[]): HabitId | null {
   return habits.find((id) => id !== given[given.length - 1]) ?? habits[0] ?? null;

@@ -33,6 +33,7 @@ import type {
   Reaction,
   BossAbility,
   BossPart,
+  BossRage,
   ReplayActor,
   ReplayBlame,
   EnemyBehavior,
@@ -57,6 +58,7 @@ import { ARMY_CONFIG, ASSASSIN_CONFIG, BOSS_PARTS_CONFIG, BURN_CONFIG, COMMANDER
 import { EventBus } from '../EventBus';
 import { say, sfx, ultimateSound, weaponOf } from '../sfx';
 import { AutoUnit } from '../entities/AutoUnit';
+import { rageSteps } from '../../core/tiers';
 import type { Gate } from '../entities/Gate';
 import { MasterUltimates } from './MasterUltimates';
 import type { Commander } from '../entities/Commander';
@@ -134,6 +136,9 @@ export interface CombatCallbacks {
   onBlast: (x: number, y: number, radius: number, rawDamage: number, color: number) => void;
   /** What a song adds to every blow of the squad. */
   songDamagePct: () => number;
+  bossRage: () => BossRage | undefined;
+  /** How much less this hero hurts foes who know them, and how much more they hurt back. */
+  waryPct: (definitionId: string) => number;
   /** What the Commander can do, for a boss that does the same. */
   commanderSkills: () => readonly string[];
   spawnMinion: (archetypeId: string, x: number, y: number) => Enemy | null;
@@ -210,6 +215,8 @@ export class AutoChessCombatSystem {
   private arenaCenterY = 0;
   private statusTimer = 0;
   private fightSec = 0;
+  /** How often the bosses of this fight have lost their patience. */
+  private rage = 0;
   private limitSec?: number;
   private tally = new FightTally();
   private firstFallSec: number | undefined;
@@ -356,6 +363,7 @@ export class AutoChessCombatSystem {
     this.mapHeight = params.mapHeight;
     this.statusTimer = 0;
     this.fightSec = 0;
+    this.rage = 0;
     this.tally = new FightTally();
     this.firstFallSec = undefined;
     this.duoReadyAt = {};
@@ -496,6 +504,7 @@ export class AutoChessCombatSystem {
     }
     this.projectiles = remainingProj;
     this.fightSec += dtSec;
+    this.losePatience();
     if (this.recorder.isDue(this.fightSec)) this.recorder.watch(this.fightSec, this.actors());
     if (this.firstFallSec === undefined && this.squad.some((unit) => !unit.alive)) this.firstFallSec = this.fightSec;
     this.updateScheduled(dtSec);
@@ -848,6 +857,7 @@ export class AutoChessCombatSystem {
     let dealt =
       damage *
       (1 + this.callbacks.songDamagePct() / 100) *
+      (1 - this.callbacks.waryPct(by.definition.id) / 100) *
       damageDealtMult(this.callbacks.getRelicRules(), {
         hpShare: by.hp / Math.max(1, by.maxHp),
         fallen: this.squad.filter((unit) => !unit.alive).length,
@@ -882,6 +892,19 @@ export class AutoChessCombatSystem {
     }
     if (killed) this.callbacks.onEnemyKilled(enemy);
     return killed;
+  }
+
+  private losePatience(): void {
+    const config = this.callbacks.bossRage();
+    const steps = rageSteps(this.fightSec, config);
+    if (!config || steps <= this.rage) return;
+    this.rage = steps;
+    for (const boss of this.getAliveEnemies().filter(({ isBoss }) => isBoss)) {
+      boss.hitHarder(1 + (steps * config.pct) / 100);
+      boss.callOut(t('tier.rage'), '#fb7185');
+      this.vfx.ring(boss.x, boss.y, 110, 0xfb7185, 460);
+      sfx('roar', boss.x);
+    }
   }
 
   /** The whole part of a boss that a hero was sent to. */
@@ -968,7 +991,7 @@ export class AutoChessCombatSystem {
       unit.showDodge();
       return;
     }
-    const left = damage * (1 - this.guardPct(unit) / 100) * this.callbacks.damageTakenMult();
+    const left = damage * (1 - this.guardPct(unit) / 100) * this.callbacks.damageTakenMult() * (1 + this.callbacks.waryPct(unit.definition.id) / 100);
     this.wound(unit, left - this.shieldedByCommander(unit, left), isCrit);
   }
 

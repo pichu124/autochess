@@ -2156,6 +2156,12 @@
         "bossCooldownPct": -20
       },
       {
+        "id": "impatient_boss",
+        "minTier": 5,
+        "descriptionKey": "tier.affix.impatient_boss",
+        "bossRage": { "fromSec": 36, "everySec": 5, "pct": 25 }
+      },
+      {
         "id": "dry_shrines",
         "minTier": 6,
         "descriptionKey": "tier.affix.dry_shrines",

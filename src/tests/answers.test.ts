@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { answerTo, campsToAnswer, habitsOf, heatAfter, heatStat, withAnswer } from '../core/answers';
+import { answerTo, campsToAnswer, habitsOf, heatAfter, heatStat, waryAfter, waryMost, withAnswer } from '../core/answers';
 import type { FightReportRow } from '../core/types';
 import { ANSWER_CONFIG as C, ENEMY_MAP, STAGE_MAP } from '../data';
 
@@ -74,5 +74,37 @@ describe('the answer to it', () => {
 
   it('is somebody known for every habit', () => {
     for (const { foe } of Object.values(C.habits)) expect(ENEMY_MAP[foe]?.behavior).toBeDefined();
+  });
+});
+
+describe('foes who know the blows of a famous hero', () => {
+  const star = (id: string, dealt: number, stars: 1 | 2 | 3 = 3): FightReportRow => ({ ...row(id, dealt), star: stars });
+  const most = waryMost(9, C.wary);
+  const awake = (id: string) => id === 'a';
+
+  it('get used to heroes of three stars who do much of the work, sooner to one who woke up', () => {
+    const wary = waryAfter({}, [star('a', 300), star('b', 300), star('c', 300, 2), star('commander', 900)], awake, most, C.wary);
+    expect(wary).toEqual({ a: C.wary.awakePct, b: C.wary.starPct });
+  });
+
+  it('never know more than the tier allows, and tiers allow more and more', () => {
+    let wary = {};
+    for (let i = 0; i < 30; i += 1) wary = waryAfter(wary, [star('a', 500)], awake, most, C.wary);
+    expect(wary).toEqual({ a: most });
+    expect(waryMost(0, C.wary)).toBeLessThan(waryMost(3, C.wary));
+    expect(waryMost(99, C.wary)).toBe(C.wary.most);
+    expect(C.wary.most).toBeLessThan(80);
+  });
+
+  it('forget a hero who rests or leaves the work to others', () => {
+    const { restPct } = C.wary;
+    expect(waryAfter({ a: 40, b: 40 }, [star('a', 5), star('c', 500, 1)], awake, most, C.wary)).toEqual({ a: 40 - restPct, b: 40 - restPct });
+    expect(waryAfter({ a: 1 }, [star('c', 500, 1)], awake, most, C.wary)).toEqual({});
+  });
+
+  it('counts two of a kind together', () => {
+    const [half, rest] = [C.wary.fromShare * 60, 100 - C.wary.fromShare * 120];
+    const rows = [star('b', half), { ...star('b', half), id: 'b2' }, star('c', rest, 1)];
+    expect(waryAfter({}, rows, awake, most, C.wary)).toEqual({ b: C.wary.starPct });
   });
 });

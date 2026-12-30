@@ -1521,7 +1521,7 @@
   },
   "shopConfig": {
     "awakening": {
-      "copiesByCost": { "1": 8, "2": 7, "3": 6, "4": 4, "5": 3 },
+      "latePct": 75, "copiesByCost": { "1": 8, "2": 7, "3": 6, "4": 4, "5": 3 },
       "modifiers": { "hpPct": 35, "atkPct": 25, "attackSpeedPct": 12 },
       "powerMult": 1.25,
       "secondCastPct": 50,
@@ -1531,7 +1531,7 @@
     "slotsCount": 5,
     "rerollCost": 2,
     "rerollRise": { "every": 3, "most": 6 },
-    "priceRise": { "copies": 3, "gold": 1 },
+    "priceRise": { "copies": 3, "gold": 1, "fullStarGold": 4 },
     "sellRefundRatio": 0.7,
     "benchCapacity": 8,
     "ownedWeight": 2.8,

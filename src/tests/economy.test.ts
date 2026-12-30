@@ -50,8 +50,13 @@ describe('the price of a hero', () => {
     expect(priceOf('frost_fox', many.slice(1), UNIT_MAP, SHOP_CONFIG)).toBe(1);
     expect(priceOf('frost_fox', many, UNIT_MAP, SHOP_CONFIG)).toBe(1 + gold);
     expect(priceOf('iron_vanguard', many, UNIT_MAP, SHOP_CONFIG)).toBe(1);
-    const three = priceOf('frost_fox', [unit('frost_fox', { star: 3, fed: 3 })], UNIT_MAP, SHOP_CONFIG);
-    expect(three).toBe(1 + Math.floor(12 / copies) * gold);
+  });
+
+  it('goes up faster once the hero has three stars', () => {
+    const at = (fed: number) => priceOf('frost_fox', [unit('frost_fox', { star: 3, fed })], UNIT_MAP, SHOP_CONFIG);
+    const { fullStarGold } = SHOP_CONFIG.priceRise;
+    expect(at(0)).toBe(1 + Math.floor(9 / copies) * gold + fullStarGold);
+    expect(at(3)).toBe(1 + Math.floor(12 / copies) * gold + 2 * fullStarGold);
   });
 
   it('is what buying takes', () => {

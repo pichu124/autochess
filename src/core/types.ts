@@ -322,6 +322,8 @@ export interface UnitInstance {
   gear?: string[];
   /** Copies it took in at 3 stars, on the way to its awakening. */
   fed?: number;
+  /** How many others were awake while this one still took copies in; each makes it take longer. */
+  late?: number;
   /** The way it chose at 3 stars. */
   evolution?: string;
 }
@@ -436,6 +438,8 @@ export interface TierWeightEntry {
 /** What a unit of 3 stars becomes with enough spare copies. */
 export interface AwakeningConfig {
   copiesByCost: Record<UnitCost, number>;
+  /** More copies for each other hero who is awake already. */
+  latePct: number;
   modifiers: StatModifier;
   /** Of its ultimate. */
   powerMult: number;
@@ -452,7 +456,7 @@ export interface ShopConfig {
   /** Every so many rerolls the next ones cost 1 more, up to `most`; a won camp resets it. */
   rerollRise: { every: number; most: number };
   /** For every so many copies of a hero the player has, the next one costs `gold` more. */
-  priceRise: { copies: number; gold: number };
+  priceRise: { copies: number; gold: number; /** On top, for each step from three stars on. */ fullStarGold: number };
   sellRefundRatio: number;
   benchCapacity: number;
   /** How much likelier a unit the player already has is than another of its cost. */
@@ -1494,6 +1498,13 @@ export interface RunStage {
   eliteCampId: string | null;
 }
 
+/** From `fromSec` on, and again every `everySec`, a boss hits `pct` percent harder. */
+export interface BossRage {
+  fromSec: number;
+  everySec: number;
+  pct: number;
+}
+
 export interface TierAffix {
   id: string;
   minTier: number;
@@ -1501,6 +1512,7 @@ export interface TierAffix {
   enemyAttackSpeedPct?: number;
   bossCooldownPct?: number;
   shrineHealPct?: number;
+  bossRage?: BossRage;
 }
 
 export interface TierConfig {
@@ -1518,6 +1530,7 @@ export interface TierModifiers {
   enemyAttackSpeedPct: number;
   bossCooldownPct: number;
   shrineHealPct: number;
+  bossRage?: BossRage;
   affixes: TierAffix[];
 }
 
@@ -1719,6 +1732,8 @@ export interface RunState {
   answers?: Record<string, HabitId>;
   /** How easily the last camps were won. */
   heat?: number;
+  /** How much less each hero hurts foes who know them, and how much more they hurt back, in percent. */
+  wary?: Record<string, number>;
   /** The answers so far, the latest at the end. */
   given?: HabitId[];
   secret?: SecretProgress;
@@ -3504,6 +3519,11 @@ export interface AnswerConfig {
    * Each step makes the foes ahead stronger, and what they drop too.
    */
   heat: { easyPct: number; hardPct: number; most: number; statPct: number; bossShare: number };
+  /**
+   * How foes get used to heroes of three stars. `fromShare` is the share of the damage that makes a name, the
+   * Pct values are what one fight adds or takes away; `base`, `perTier` and `most` limit it.
+   */
+  wary: { fromShare: number; starPct: number; awakePct: number; restPct: number; base: number; perTier: number; most: number; tellFrom: number };
   /** `from` is the share from which on it is a habit. */
   habits: Record<HabitId, { from: number; foe: string }>;
 }
@@ -3517,6 +3537,8 @@ export interface ScoutReport {
   mutationId?: string;
   /** How much stronger it became because the player had it easy. */
   heatPct?: number;
+  /** Heroes the foes are used to, the best known first. */
+  wary?: Array<{ unitId: string; pct: number }>;
   /** What this camp has learned about the player. */
   habit?: HabitId;
 }

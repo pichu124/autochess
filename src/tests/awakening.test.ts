@@ -44,6 +44,23 @@ describe('awakening a unit of three stars', () => {
     for (const def of UNITS) expect(CONFIG.copiesByCost[`${def.cost}` as '1']).toBeGreaterThan(0);
   });
 
+  it('takes more copies for each hero who is awake already, and nobody falls asleep again', () => {
+    const others = UNITS.filter(({ id }) => id !== ranger).slice(0, 2);
+    const awake = others.map(({ id, cost: price }, i) => unit(`o${i}`, 3, { definitionId: id, fed: CONFIG.copiesByCost[`${price}` as '1'] }));
+    const neededWith = (friends: UnitInstance[]) => awakeningOf(feed([...friends, unit('top', 3), unit('a')]).roster.find(({ instanceId }) => instanceId === 'top')!, UNIT_MAP, CONFIG)!.needed;
+    expect(neededWith([])).toBe(needed);
+    expect(neededWith(awake.slice(0, 1))).toBeGreaterThan(needed);
+    expect(neededWith(awake)).toBeGreaterThan(neededWith(awake.slice(0, 1)));
+    const { roster } = feed([...awake, unit('top', 3), unit('a')]);
+    for (const friend of awake) expect(roster).toContainEqual(friend);
+  });
+
+  it('tells a hero of three stars about it before the next copy comes', () => {
+    const other = UNITS.find(({ id }) => id !== ranger)!;
+    const { roster } = feed([unit('o', 3, { definitionId: other.id, fed: 99 }), unit('top', 3)]);
+    expect(awakeningOf(roster[1]!, UNIT_MAP, CONFIG)!.needed).toBeGreaterThan(needed);
+  });
+
   it('is stronger, and shows it', () => {
     const awake = unit('top', 3, { fed: needed });
     expect(awakeModifiers(awake, UNIT_MAP, CONFIG).atkPct).toBeGreaterThan(0);

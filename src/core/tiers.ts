@@ -1,10 +1,11 @@
-import type { IdleConfig, SaveState, TierConfig, TierModifiers } from './types';
+import type { BossRage, IdleConfig, SaveState, TierConfig, TierModifiers } from './types';
 
 export function getTierModifiers(tier: number, config: TierConfig): TierModifiers {
   const affixes = config.affixes.filter((affix) => tier >= affix.minTier);
   const total = (key: 'enemyAttackSpeedPct' | 'bossCooldownPct' | 'shrineHealPct') =>
     affixes.reduce((sum, affix) => sum + (affix[key] ?? 0), 0);
 
+  const bossRage = affixes.find((affix) => affix.bossRage)?.bossRage;
   return {
     enemyStatMult: 1 + (tier * config.enemyStatPctPerTier) / 100,
     rewardMult: 1 + (tier * config.rewardPctPerTier) / 100,
@@ -12,8 +13,14 @@ export function getTierModifiers(tier: number, config: TierConfig): TierModifier
     enemyAttackSpeedPct: total('enemyAttackSpeedPct'),
     bossCooldownPct: total('bossCooldownPct'),
     shrineHealPct: total('shrineHealPct'),
+    ...(bossRage && { bossRage }),
     affixes,
   };
+}
+
+/** How often a boss has lost its patience after this many seconds. */
+export function rageSteps(sec: number, rage: BossRage | undefined): number {
+  return !rage || sec < rage.fromSec ? 0 : 1 + Math.floor((sec - rage.fromSec) / rage.everySec);
 }
 
 /** Tier 1 opens after the last stage is cleared, then each clear of it opens the next one. */

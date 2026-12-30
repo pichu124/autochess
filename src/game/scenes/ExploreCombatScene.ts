@@ -47,7 +47,7 @@ import { CoopSystem } from '../systems/CoopSystem';
 import { openedSkill } from '../../core/tales';
 import { offeredEvents } from '../../core/worldEvents';
 import { rollPick, savingsOf, streakAfter, streakGold, tradeUnit } from '../../core/economy';
-import { answerTo, campsToAnswer, habitsOf, heatAfter, heatStat, withAnswer } from '../../core/answers';
+import { answerTo, campsToAnswer, habitsOf, heatAfter, heatStat, waryAfter, waryMost, withAnswer } from '../../core/answers';
 import { dodgeStep, villainArchetype, villainMoves } from '../../core/villain';
 import { huntArchetype, huntFor, huntOf } from '../../core/hunt';
 import { homeOf, villageEffects } from '../../core/village';
@@ -256,7 +256,7 @@ import { Commander } from '../entities/Commander';
 import { Enemy, type EnemyScaling } from '../entities/Enemy';
 import { LootDrop } from '../entities/LootDrop';
 import { CommanderSpells } from '../systems/CommanderSpells';
-import { awakeModifiers } from '../../core/awakening';
+import { awakeModifiers, isAwake as hasWoken } from '../../core/awakening';
 import { VfxSystem, hexColor } from '../systems/VfxSystem';
 import { AoETelegraphSystem } from '../systems/AoETelegraphSystem';
 import { AutoChessCombatSystem, type SiegeFight } from '../systems/AutoChessCombatSystem';
@@ -749,6 +749,8 @@ export class ExploreCombatScene extends Phaser.Scene {
       damageTakenMult: () => damageTakenMult(this.relicRules, this.runState.gold, RELIC_CONFIG),
       getGust: () => this.gust,
       onBlast: (x, y, radius, rawDamage, color) => this.blast(x, y, radius, rawDamage, color),
+      bossRage: () => this.tierMods.bossRage,
+      waryPct: (id) => this.runState.wary?.[id] ?? 0,
       songDamagePct: () => songBonus(this.song, RHYTHM_CONFIG).damagePct,
       commanderSkills: () => this.leader.skills,
       spawnMinion: (archetypeId, x, y) => this.spawnMinion(archetypeId, x, y),
@@ -2039,6 +2041,10 @@ export class ExploreCombatScene extends Phaser.Scene {
     const squad = this.squad.map(({ effectiveStats }) => effectiveStats);
     const hardest = [...groups].sort((a, b) => fightPower(b) - fightPower(a))[0]!;
     const threat = mutation ? MUTATION_CONFIG.dangerMult : 1;
+    const known = Object.entries(this.runState.wary ?? {})
+      .filter(([id]) => this.runState.roster.some(({ definitionId }) => definitionId === id))
+      .map(([unitId, pct]) => ({ unitId, pct }))
+      .sort((a, b) => b.pct - a.pct);
     EventBus.emit('scout:opened', {
       report: {
         title,
@@ -2047,6 +2053,7 @@ export class ExploreCombatScene extends Phaser.Scene {
         mutationId: mutation?.id,
         mirror,
         habit,
+        ...(known.length > 0 && { wary: known }),
         ...(this.canAnswer && this.runState.heat && { heatPct: this.runState.heat * ANSWER_CONFIG.heat.statPct }),
       },
     });
@@ -2082,6 +2089,7 @@ export class ExploreCombatScene extends Phaser.Scene {
     const health = this.squad.reduce((sum, { maxHp }) => sum + maxHp, this.commander.maxHp);
     if (this.stage.index >= ANSWER_CONFIG.fromStage) {
       this.runState = { ...this.runState, heat: heatAfter(this.runState.heat ?? 0, (100 * taken) / health, ANSWER_CONFIG.heat) };
+      this.growWary();
     }
     const camps = campsToAnswer(this.stage, [...clearedCampIds, ...gone], answers, from, ANSWER_CONFIG);
     const habit = answerTo(habitsOf(this.lastRows, this.squad.map(({ effectiveStats }) => effectiveStats), ANSWER_CONFIG), given);
@@ -2099,6 +2107,17 @@ export class ExploreCombatScene extends Phaser.Scene {
       this.camps.splice(at, 1, this.camps.pop()!);
     }
     if (habit) EventBus.emit('world:toast', { text: t(this.siege ? `answer.${habit}` : 'answer.toast'), tone: 'warning' });
+  }
+
+  /** Whoever wins every fight alone is soon known everywhere. */
+  private growWary(): void {
+    const before = this.runState.wary ?? {};
+    const awake = new Set(this.runState.roster.filter((unit) => hasWoken(unit, UNIT_MAP, SHOP_CONFIG.awakening)).map(({ definitionId }) => definitionId));
+    const wary = waryAfter(before, this.lastRows, (id) => awake.has(id), waryMost(this.runState.tier, ANSWER_CONFIG.wary), ANSWER_CONFIG.wary);
+    this.runState = { ...this.runState, wary };
+    const { tellFrom } = ANSWER_CONFIG.wary;
+    const [news] = Object.entries(wary).filter(([id, pct]) => pct >= tellFrom && (before[id] ?? 0) < tellFrom);
+    if (news) EventBus.emit('world:toast', { text: t('answer.wary.toast', { name: t(UNIT_MAP[news[0]]!.nameKey), pct: news[1] }), tone: 'warning' });
   }
 
   private answersOf(def: CampDefinition): readonly CampEnemySpawn[] {

@@ -96,6 +96,8 @@ export class Enemy {
   behaviorTimer = 0;
   private lastBlockTextAt = -Infinity;
   private enraged = false;
+  /** Its strength before it lost its patience. */
+  private calmAtk?: number;
   private facing: Facing = -1;
   private readonly aura: Phaser.GameObjects.Image;
   private emberTimer = 0;
@@ -299,6 +301,13 @@ export class Enemy {
     this.maxHp = Math.round(this.maxHp * mult);
     this.hp = Math.round(this.hp * mult);
     this.atk = Math.round(this.atk * mult);
+  }
+
+  /** Out of patience. */
+  hitHarder(mult: number): void {
+    this.calmAtk ??= this.atk;
+    this.atk = Math.round(this.calmAtk * mult);
+    this.enrage();
   }
 
   /** Over everyone's heads. */
