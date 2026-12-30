@@ -2,20 +2,20 @@ import { describe, expect, it } from 'vitest';
 import { achievementProgress, claimAchievement, countClaimableAchievements, countFeats, newlyDone, winKey } from '../core/achievements';
 import { chooseOutfit, dye, isOutfitUnlocked, outfitOf } from '../core/outfits';
 import { createDefaultSaveState, migrateSaveState } from '../core/saveManager';
-import { ACHIEVEMENTS, COMMANDERS, FEAT_LIMITS, OUTFITS, SEASON_CONFIG, STAGES, vi } from '../data';
+import { ACHIEVEMENTS, COMMANDERS, FEAT_LIMITS, OUTFITS, MARKET_CONFIG, SEASON_CONFIG, STAGES, vi } from '../data';
 
 const save = () => createDefaultSaveState(1);
 const get = (id: string) => ACHIEVEMENTS.find((entry) => entry.id === id)!;
 
 describe('achievements', () => {
-  it('have texts, a target and a reward; every outfit but the first can be earned', () => {
+  it('have texts, a target and a reward; every outfit but the first can be earned or bought', () => {
     for (const entry of ACHIEVEMENTS) {
       expect(vi).toHaveProperty([entry.nameKey]);
       expect(vi).toHaveProperty([entry.descriptionKey]);
       expect(entry.target).toBeGreaterThan(0);
       expect(entry.rewardGold).toBeGreaterThan(0);
     }
-    const earned = [...ACHIEVEMENTS.flatMap((entry) => entry.outfitId ?? []), ...SEASON_CONFIG.seasons.map(({ outfitId }) => outfitId)];
+    const earned = [...ACHIEVEMENTS.flatMap((entry) => entry.outfitId ?? []), ...SEASON_CONFIG.seasons.map(({ outfitId }) => outfitId), ...MARKET_CONFIG.outfits.map(({ id }) => id)];
     expect([...earned].sort()).toEqual(OUTFITS.slice(1).map((o) => o.id).sort());
     expect(get('campaign').target).toBe(STAGES.length);
     expect(get('all_commanders').target).toBe(COMMANDERS.length);

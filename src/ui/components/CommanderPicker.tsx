@@ -44,7 +44,7 @@ function OutfitRow({ commanderId }: { commanderId: string }): React.ReactElement
         })}
       </div>
       <p className="text-[11px] text-slate-400">
-        {source ? t('outfit.locked', { name: t(source.nameKey) }) : season ? t('outfit.lockedSeason', { name: t(`season.${season.id}.name`) }) : t(worn.nameKey)}
+        {source ? t('outfit.locked', { name: t(source.nameKey) }) : season ? t('outfit.lockedSeason', { name: t(`season.${season.id}.name`) }) : lockedId ? t('outfit.lockedShop') : t(worn.nameKey)}
       </p>
     </div>
   );

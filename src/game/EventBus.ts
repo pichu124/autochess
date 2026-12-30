@@ -54,6 +54,7 @@ export interface GameEvents {
   /** The player arranged the squad; one cell per kind of unit. */
   /** An item was rolled. */
   'loot:luck': { luck: LuckState };
+  'feast:eaten': { feastId: string };
   'formation:changed': { formation: Record<string, GridCell> };
   'gear:equipRequested': { unitId: string; gearId: string };
   'gear:unequipRequested': { unitId: string; gearId: string };

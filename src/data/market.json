@@ -1,0 +1,45 @@
+{
+  "reforge": {
+    "minRarity": "rare",
+    "baseCost": 70,
+    "costStep": 35,
+    "maxCost": 420,
+    "rollPct": [50, 100],
+    "lines": [
+      { "stat": "flatAtk", "value": 9 },
+      { "stat": "flatHp", "value": 70 },
+      { "stat": "flatDef", "value": 7 },
+      { "stat": "attackSpeedPct", "value": 6 },
+      { "stat": "skillPowerPct", "value": 8 },
+      { "stat": "critChancePct", "value": 4 },
+      { "stat": "critDamagePct", "value": 10 },
+      { "stat": "manaRegenPct", "value": 8 }
+    ]
+  },
+  "goods": [
+    { "id": "epic", "rarity": "epic", "cost": 480 },
+    { "id": "legendary", "rarity": "legendary", "cost": 1500 },
+    { "id": "shard", "cost": 700 }
+  ],
+  "shardsForAncient": 4,
+  "feasts": [
+    { "id": "rice", "cost": 60, "gold": 5 },
+    { "id": "soup", "cost": 60, "squad": { "hpPct": 6 } },
+    { "id": "tea", "cost": 60, "squad": { "manaRegenPct": 10 } }
+  ],
+  "decor": [
+    { "id": "oak", "key": "prop_forest_oak", "stage": 1, "cost": 400, "x": 8, "y": 38, "size": 20 },
+    { "id": "brazier", "key": "prop_ruin_brazier", "stage": 2, "cost": 700, "x": 66, "y": 71, "size": 11 },
+    { "id": "crystals", "key": "prop_abyss_cluster", "stage": 3, "cost": 1100, "x": 93, "y": 38, "size": 14 },
+    { "id": "banner", "key": "prop_snow_banner", "stage": 4, "cost": 1500, "x": 31, "y": 18, "size": 12 },
+    { "id": "blossom", "key": "prop_sky_blossom", "stage": 5, "cost": 2000, "x": 11, "y": 75, "size": 22 },
+    { "id": "anchor", "key": "prop_sea_anchor", "stage": 6, "cost": 2500, "x": 67, "y": 12, "size": 14 },
+    { "id": "roses", "key": "prop_mirror_roses", "stage": 7, "cost": 3000, "x": 63, "y": 30, "size": 13 },
+    { "id": "nest", "key": "prop_volcano_nest", "stage": 8, "cost": 3600, "x": 6, "y": 96, "size": 14 }
+  ],
+  "outfits": [
+    { "id": "shop_crimson", "cost": 1200 },
+    { "id": "shop_ocean", "cost": 2000 },
+    { "id": "shop_sakura", "cost": 3000 }
+  ]
+}

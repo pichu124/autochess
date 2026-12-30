@@ -6,6 +6,7 @@ import { chooseCommander } from '../../core/commanders';
 import { foeDamagePct, recordFoe } from '../../core/bestiary';
 import { masteryOf } from '../../core/mastery';
 import { markSeen, sceneFor } from '../../core/story';
+import { answerReforge, buyDecor, buyFeast, buyGood, buyOutfit, openShards, reforge, takeFeast } from '../../core/market';
 import { chooseOutfit } from '../../core/outfits';
 import { recordItems, recordUnits } from '../../core/collection';
 import {
@@ -69,6 +70,8 @@ import type {
   UnitInstance,
 } from '../../core/types';
 import {
+  MARKET_CONFIG,
+  ITEM_TEMPLATES,
   ACHIEVEMENTS,
   BOND_CONFIG,
   CHALLENGE_CONFIG,
@@ -163,6 +166,7 @@ export type RunEndedSummary = GameEvents['run:ended'];
 const saveAdapter = new LocalStorageSaveAdapter();
 const runStorage = new RunStorage();
 const nextIdleItemId = createUniqueIdGenerator('idle');
+const nextMarketItemId = createUniqueIdGenerator('market');
 const nextFusedItemId = createUniqueIdGenerator('fused');
 const nextQuestItemId = createUniqueIdGenerator('quest');
 /** How far the Commander walks before the movement hint counts as understood. */
@@ -246,6 +250,15 @@ interface GameStoreState {
   closeHub: () => void;
   openVillage: () => void;
   closeVillage: () => void;
+  buyGood: (goodId: string) => void;
+  /** Keeps a purchase and names it; nothing happens when the save is the same. */
+  commitPurchase: (next: SaveState, name: string) => void;
+  openShards: () => void;
+  buyDecor: (decorId: string) => void;
+  buyOutfit: (outfitId: string) => void;
+  buyFeast: (feastId: string) => void;
+  reforge: (itemId: string) => void;
+  answerReforge: (take: boolean) => void;
   buildHouse: (houseId: string) => void;
   /** Takes a pet along, or leaves it home again. */
   takePet: (petId: string) => void;
@@ -457,6 +470,36 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
     set({ villageOpen: false });
     EventBus.emit('village:visited', { open: false });
   },
+
+  buyGood: (goodId) => {
+    const { saveState } = get();
+    const next = buyGood(saveState, goodId, weekKeyOf(getDayKey(Date.now())), MARKET_CONFIG, ITEM_TEMPLATES, nextMarketItemId);
+    const item = next.inventory.at(-1);
+    get().commitPurchase(next, next.market.shards > saveState.market.shards ? t('market.shard') : item ? t(ITEM_TEMPLATE_MAP[item.templateId]!.nameKey) : '');
+  },
+
+  openShards: () => {
+    const next = openShards(get().saveState, MARKET_CONFIG, ITEM_TEMPLATES, nextMarketItemId);
+    get().commitPurchase(next, t(ITEM_TEMPLATE_MAP[next.inventory.at(-1)?.templateId ?? '']?.nameKey ?? 'market.shard'));
+  },
+
+  buyDecor: (decorId) => get().commitPurchase(buyDecor(get().saveState, decorId, MARKET_CONFIG), t(`decor.${decorId}`)),
+  buyOutfit: (outfitId) => get().commitPurchase(buyOutfit(get().saveState, outfitId, MARKET_CONFIG), t(`outfit.${outfitId}`)),
+  buyFeast: (feastId) => get().commitPurchase(buyFeast(get().saveState, feastId, MARKET_CONFIG), t(`feast.${feastId}`)),
+
+  commitPurchase: (next, name) => {
+    const { saveState, commitSave, pushToast } = get();
+    if (next === saveState) return;
+    commitSave(next);
+    pushToast(t('market.bought', { name }), 'loot');
+  },
+
+  reforge: (itemId) => {
+    const { saveState, commitSave } = get();
+    const next = reforge(saveState, itemId, weekKeyOf(getDayKey(Date.now())), MARKET_CONFIG);
+    if (next !== saveState) commitSave(next);
+  },
+  answerReforge: (take) => get().commitSave(answerReforge(get().saveState, take)),
 
   takePet: (petId) => {
     const { saveState, commitSave } = get();
@@ -1068,6 +1111,13 @@ export function bindGameEvents(): () => void {
       const { saveState, commitSave } = useGameStore.getState();
       commitSave({ ...saveState, formation });
       teach('arranged');
+    }),
+    EventBus.on('feast:eaten', ({ feastId }) => {
+      const { saveState, commitSave, pushToast } = useGameStore.getState();
+      const eaten = takeFeast(saveState, MARKET_CONFIG);
+      if (!eaten || eaten.feast.id !== feastId) return;
+      commitSave(eaten.saveState);
+      pushToast(t('market.feast.eaten', { name: t(`feast.${feastId}`) }), 'loot');
     }),
     EventBus.on('loot:luck', ({ luck }) => {
       const { saveState, commitSave } = useGameStore.getState();

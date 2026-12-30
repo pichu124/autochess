@@ -1,4 +1,4 @@
-import { scaleStatModifier } from './synergy';
+import { mergeStatModifiers, scaleStatModifier } from './synergy';
 import type {
   EnhanceConfig,
   ItemInstance,
@@ -52,7 +52,8 @@ export function computeItemStats(
 ): StatModifier {
   const rarityMult = rarities[item.rarity].statMultiplier;
   const enhanceMult = 1 + (item.enhanceLevel * enhanceConfig.statBonusPerLevelPct) / 100;
-  return scaleStatModifier(template.baseStats, rarityMult * enhanceMult);
+  const base = scaleStatModifier(template.baseStats, rarityMult * enhanceMult);
+  return item.sub ? mergeStatModifiers(base, scaleStatModifier({ [item.sub.stat]: item.sub.value }, rarityMult)) : base;
 }
 
 export function getEnhanceCost(item: ItemInstance, enhanceConfig: EnhanceConfig): number {
@@ -203,12 +204,14 @@ export function fuseItems(
     ? Math.min(enhanceConfig.maxLevel, Math.max(...selected.map((item) => item.enhanceLevel)))
     : 0;
 
+  const sub = selected.find((item) => item.sub)?.sub;
   const fusedItem: ItemInstance = {
     instanceId: idGenerator(),
     templateId: first.templateId,
     rarity: nextRarity,
     enhanceLevel: highestEnhance,
     equippedBy: null,
+    ...(sub && { sub }),
   };
 
   const consumedIds = new Set(itemIds);

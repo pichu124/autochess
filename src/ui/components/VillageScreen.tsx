@@ -5,13 +5,14 @@ import type { VillageResident } from '../../core/types';
 import { petLevel, petsHome } from '../../core/pets';
 import { getDayKey } from '../../core/quests';
 import { activeSeason } from '../../core/seasons';
-import { ENEMY_MAP, PET_CONFIG, SEASON_CONFIG, VILLAGE_CONFIG, t } from '../../data';
+import { ENEMY_MAP, MARKET_CONFIG, PET_CONFIG, SEASON_CONFIG, VILLAGE_CONFIG, t } from '../../data';
 import { bakedUrl } from '../../game/art/baked';
 import { useGameStore } from '../store/useGameStore';
+import { MarketPanel, MarketTabs, type MarketTab } from './MarketPanel';
 import { SpriteArt } from './SpriteArt';
 
 /** What stands at one end of a path and who strolls about; also shown after some time away. */
-export function VillageView({ chosen, onHouse, onPet, talk }: { chosen?: string | null; onHouse?: (id: string) => void; onPet?: (id: string) => void; talk?: boolean }): React.ReactElement {
+export function VillageView({ preview, chosen, onHouse, onPet, talk }: { preview?: string | null; chosen?: string | null; onHouse?: (id: string) => void; onPet?: (id: string) => void; talk?: boolean }): React.ReactElement {
   const saveState = useGameStore((s) => s.saveState);
   const [said, setSaid] = useState<{ id: string; line: number } | null>(null);
   const people = residents(saveState, VILLAGE_CONFIG);
@@ -30,6 +31,19 @@ export function VillageView({ chosen, onHouse, onPet, talk }: { chosen?: string 
       {season?.def.village.map(({ key, x, y, size }) => (
         <img key={key} data-ornament src={bakedUrl(key) ?? ''} alt="" draggable={false} className="pointer-events-none absolute" style={{ left: `${x}%`, top: `${y}%`, width: `${size}%`, ...depth(y + size * 0.8) }} />
       ))}
+      {MARKET_CONFIG.decor
+        .filter(({ id }) => saveState.market.decor.includes(id) || id === preview)
+        .map(({ id, key, x, y, size }) => (
+          <img
+            key={id}
+            data-decor={id}
+            src={bakedUrl(key) ?? ''}
+            alt=""
+            draggable={false}
+            className={`pointer-events-none absolute ${saveState.market.decor.includes(id) ? '' : 'animate-pulse opacity-70'}`}
+            style={{ left: `${x}%`, top: `${y}%`, width: `${size}%`, transform: 'translate(-50%, -90%)', ...depth(y) }}
+          />
+        ))}
       {VILLAGE_CONFIG.houses.map(({ id, x, y }) => {
         const level = houseLevel(saveState, id);
         const picture = <img src={bakedUrl(level === 0 ? 'village_plot' : `village_${id}_${level}`) ?? ''} alt="" draggable={false} className="w-full" />;
@@ -190,6 +204,8 @@ export function VillageScreen(): React.ReactElement | null {
   const close = useGameStore((s) => s.closeVillage);
   const [houseId, setHouseId] = useState(VILLAGE_CONFIG.houses[0]!.id);
   const [petId, setPetId] = useState<string | null>(null);
+  const [tab, setTab] = useState<MarketTab>('houses');
+  const [preview, setPreview] = useState<string | null>(null);
   if (!open) return null;
 
   const house = VILLAGE_CONFIG.houses.find(({ id }) => id === houseId)!;
@@ -212,17 +228,23 @@ export function VillageScreen(): React.ReactElement | null {
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto">
         <VillageView
-          chosen={petId ?? houseId}
+          chosen={tab === 'houses' ? (petId ?? houseId) : null}
+          preview={tab === 'decor' ? preview : null}
           onHouse={(id) => {
+            setTab('houses');
             setPetId(null);
             setHouseId(id);
           }}
-          onPet={setPetId}
+          onPet={(id) => {
+            setTab('houses');
+            setPetId(id);
+          }}
           talk
         />
       </div>
       <div className="space-y-2 border-t-2 border-emerald-300/50 bg-[#0f172a] p-3">
-        {petId !== null ? <PetCard key={petId} petId={petId} /> : <>
+        <MarketTabs tab={tab} onTab={setTab} />
+        {tab !== 'houses' ? <MarketPanel tab={tab} preview={preview} onPreview={setPreview} /> : petId !== null ? <PetCard key={petId} petId={petId} /> : <>
         <div>
           <p className="text-sm font-bold text-slate-50">
             {t(`village.house.${houseId}.name`)}{' '}

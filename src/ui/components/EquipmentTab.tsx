@@ -8,8 +8,11 @@ import {
   getEquippedItemsForTarget,
   RARITY_ORDER,
 } from '../../core/equipment';
-import type { EquipmentSlot, ItemInstance } from '../../core/types';
-import { ENHANCE_CONFIG, IDLE_CONFIG, LOOT_CONFIG, VILLAGE_CONFIG, ITEM_RARITIES, ITEM_TEMPLATE_MAP, UNIT_MAP, t } from '../../data';
+import { weekKeyOf } from '../../core/journey';
+import { canReforge, reforgeCost } from '../../core/market';
+import { getDayKey } from '../../core/quests';
+import type { EquipmentSlot, ItemInstance, SubStat } from '../../core/types';
+import { ENHANCE_CONFIG, IDLE_CONFIG, LOOT_CONFIG, MARKET_CONFIG, VILLAGE_CONFIG, ITEM_RARITIES, ITEM_TEMPLATE_MAP, UNIT_MAP, t } from '../../data';
 import { formatStatBadges } from '../formatStats';
 import { describeEffects } from '../gearText';
 import { useGameStore } from '../store/useGameStore';
@@ -176,6 +179,44 @@ export function EquipmentTab(): React.ReactElement {
   );
 }
 
+const subLine = (item: ItemInstance, { stat, value }: SubStat) =>
+  formatStatBadges({ [stat]: Math.round(value * ITEM_RARITIES[item.rarity].statMultiplier * 10) / 10 }).join('');
+
+/** The second line of a piece: rolled as often as the gems reach, and nothing good is lost by trying. */
+function ReforgeRow({ item }: { item: ItemInstance }): React.ReactElement {
+  const market = useGameStore((s) => s.saveState.market);
+  const gems = useGameStore((s) => s.saveState.commander.gold);
+  const reforge = useGameStore((s) => s.reforge);
+  const answer = useGameStore((s) => s.answerReforge);
+  const cost = reforgeCost(market, weekKeyOf(getDayKey(Date.now())), MARKET_CONFIG);
+  const offer = market.offer?.itemId === item.instanceId ? market.offer.sub : null;
+  return (
+    <div id="reforge" className="space-y-1.5 border-t border-[#24324f] pt-2 text-[11px]">
+      {item.sub && <p className="font-semibold text-teal-200">{t('reforge.now', { line: subLine(item, item.sub) })}</p>}
+      {offer ? (
+        <>
+          <p className="font-bold text-amber-200">{t('reforge.new', { line: subLine(item, offer) })}</p>
+          <div className="grid grid-cols-2 gap-1.5">
+            <button type="button" id="btn-reforge-keep" onClick={() => answer(false)} className={`${ACTION_CLASS} border-slate-500 bg-slate-600/30 text-slate-100`}>
+              {t('reforge.keep')}
+            </button>
+            <button type="button" id="btn-reforge-take" onClick={() => answer(true)} className={`${ACTION_CLASS} border-amber-400/60 bg-amber-500/20 text-amber-100`}>
+              {t('reforge.take')}
+            </button>
+          </div>
+        </>
+      ) : (
+        <>
+          <button type="button" id="btn-reforge" disabled={gems < cost} onClick={() => reforge(item.instanceId)} className={`${ACTION_CLASS} w-full border-teal-400/60 bg-teal-500/20 text-teal-100`}>
+            {t('reforge.do', { cost })}
+          </button>
+          <p className="text-[10px] text-slate-400">{t('reforge.hint')}</p>
+        </>
+      )}
+    </div>
+  );
+}
+
 interface SelectedItemActionsProps {
   item: ItemInstance;
   inventory: readonly ItemInstance[];
@@ -260,6 +301,7 @@ function SelectedItemActions(props: SelectedItemActionsProps): React.ReactElemen
           {t('inventory.fuseCount', { count: Math.min(3, freeCopies) })}
         </button>
       </div>
+      {canReforge(item, MARKET_CONFIG) && <ReforgeRow item={item} />}
     </div>
   );
 }

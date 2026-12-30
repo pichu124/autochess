@@ -48,6 +48,7 @@ import { placeTactics } from '../../core/tactics';
 import { NO_RUN_EFFECTS, collectRunEffects } from '../../core/runEffects';
 import { chooseEvolution, evolutionOf, nextToEvolve, unitColor, unitEffects, unitModifiers } from '../../core/evolution';
 import { equipGear, reclaimLostGear, rollFragment, unequipGear, addEffects, NO_GEAR_EFFECTS } from '../../core/gear';
+import { takeFeast } from '../../core/market';
 import { RunnerSystem } from '../systems/RunnerSystem';
 import { brokenOf } from '../../core/bossParts';
 import { bonusPartSlots, chestUpgrades, comesRunner } from '../../core/surprises';
@@ -172,6 +173,7 @@ import {
   LOOT_CONFIG,
   LOOT_RULES,
   SURPRISE_CONFIG,
+  MARKET_CONFIG,
   PASSIVE_TALENTS,
   OUTFITS,
   PROGRESSION_CONFIG,
@@ -465,6 +467,7 @@ export class ExploreCombatScene extends Phaser.Scene {
   private landmarks: LandmarkSystem | null = null;
   private runner: RunnerSystem | null = null;
   private runnerCame = false;
+  private feastEaten: string | null = null;
   private sky: SkySystem | null = null;
   private gust = 0;
   private spells!: CommanderSpells;
@@ -862,6 +865,7 @@ export class ExploreCombatScene extends Phaser.Scene {
       seed: this.layoutSeed,
       isCampaign: !this.challenge && !this.journey && !this.quick && !this.workshop && !this.isDuelGround && !this.towerFloor,
     });
+    if (this.feastEaten && !this.resume) EventBus.emit('feast:eaten', { feastId: this.feastEaten });
     if (this.resume) {
       this.resume = null;
       this.openNextDraft();
@@ -879,11 +883,14 @@ export class ExploreCombatScene extends Phaser.Scene {
 
     const isTower = this.stage.id === TOWER_STAGE.id;
     const leader = commanderOf(this.saveState.commanderId, COMMANDERS);
+    // Ranked runs start the same for everyone.
+    const feast = this.isFair || isTower || this.first || this.hunt || this.journey ? undefined : takeFeast(this.saveState, MARKET_CONFIG)?.feast;
+    this.feastEaten = feast?.id ?? null;
     this.runState = {
       stageId: this.stage.id,
       commanderId: leader.id,
       tier: this.tier,
-      gold: this.rule?.startingGold ?? (isTower ? TOWER_CONFIG.startingGold : PROGRESSION_CONFIG.startingGold),
+      gold: (this.rule?.startingGold ?? (isTower ? TOWER_CONFIG.startingGold : PROGRESSION_CONFIG.startingGold)) + (feast?.gold ?? 0),
       runLevel: 1,
       runExp: 0,
       maxSquadSlots: PROGRESSION_CONFIG.startingMaxSquadSlots,
@@ -892,7 +899,7 @@ export class ExploreCombatScene extends Phaser.Scene {
       relics: [],
       shop: createInitialShop(1, this.unitPool, SHOP_CONFIG),
       skillLevels: this.isFair ? { ...createDefaultSaveState().commander.skillLevels } : { ...this.saveState.commander.skillLevels },
-      squadBuffs: mergeStatModifiers(resolveModifiers(this.resolve, PROGRESSION_CONFIG.resolve), leader.modifiers ?? {}, this.rule?.squad ?? {}),
+      squadBuffs: mergeStatModifiers(resolveModifiers(this.resolve, PROGRESSION_CONFIG.resolve), leader.modifiers ?? {}, this.rule?.squad ?? {}, feast?.squad),
       draftPickCounts: {},
       clearedCampIds: [],
       openedChestIds: [],

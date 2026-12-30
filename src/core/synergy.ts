@@ -11,7 +11,7 @@ import type {
 
 export const EMPTY_MODIFIER: Readonly<StatModifier> = {};
 
-const STAT_MODIFIER_KEYS: readonly (keyof StatModifier)[] = [
+export const STAT_MODIFIER_KEYS: readonly (keyof StatModifier)[] = [
   'flatHp',
   'hpPct',
   'flatAtk',

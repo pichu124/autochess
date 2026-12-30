@@ -716,6 +716,54 @@ export interface ItemInstance {
   rarity: Rarity;
   enhanceLevel: number;
   equippedBy: string | null;
+  /** A second line written by the smith. */
+  sub?: SubStat;
+}
+
+export interface SubStat {
+  stat: keyof StatModifier;
+  value: number;
+}
+
+/** What was spent at the market, and what is waiting there. */
+export interface MarketState {
+  /** The week `bought` and `rolls` belong to. */
+  weekKey: string;
+  bought: string[];
+  rolls: number;
+  /** Pieces of an ancient item. */
+  shards: number;
+  /** A new second line the player has not decided on yet. */
+  offer: { itemId: string; sub: SubStat } | null;
+  /** Eaten at the start of the next run. */
+  feast: string | null;
+  decor: string[];
+  outfits: string[];
+}
+
+export interface FeastDefinition {
+  id: string;
+  cost: number;
+  gold?: number;
+  squad?: StatModifier;
+}
+
+export interface MarketConfig {
+  reforge: {
+    minRarity: Rarity;
+    baseCost: number;
+    costStep: number;
+    maxCost: number;
+    /** A line is worth this much of its value. */
+    rollPct: [number, number];
+    lines: SubStat[];
+  };
+  /** One without a rarity is a shard. */
+  goods: Array<{ id: string; cost: number; rarity?: Rarity }>;
+  shardsForAncient: number;
+  feasts: FeastDefinition[];
+  decor: Array<{ id: string; key: string; stage: number; cost: number; x: number; y: number; size: number }>;
+  outfits: Array<{ id: string; cost: number }>;
 }
 
 export interface RarityConfigEntry {
@@ -2502,6 +2550,7 @@ export interface SaveState {
   /** The week whose start already paid for the one before. */
   ladder: { paidWeek: string };
   luck: LuckState;
+  market: MarketState;
   /** Scenes of the story already told. */
   storySeen: string[];
   /** Codes of the squads of past runs, the newest first. */

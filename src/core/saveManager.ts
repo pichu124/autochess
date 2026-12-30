@@ -1,3 +1,6 @@
+import { NO_MARKET } from './market';
+import { STAT_MODIFIER_KEYS } from './synergy';
+import type { MarketState, SubStat } from './types';
 import { knownScenes } from './story';
 import { RARITY_ORDER } from './equipment';
 import { NO_LUCK } from './loot';
@@ -69,6 +72,7 @@ export function createDefaultSaveState(nowTimestamp: number = Date.now()): SaveS
     hunt: sanitizeHunt(null),
     ladder: { paidWeek: '' },
     luck: { ...NO_LUCK },
+    market: { ...NO_MARKET },
     storySeen: [],
     armies: [],
     plans: [],
@@ -166,9 +170,30 @@ function sanitizeInventory(raw: unknown): ItemInstance[] {
       rarity: rarity as Rarity,
       enhanceLevel: Math.floor(toFiniteNonNegative(entry['enhanceLevel'], 0)),
       equippedBy: typeof entry['equippedBy'] === 'string' ? entry['equippedBy'] : null,
+      ...(isSub(entry['sub']) && { sub: { stat: entry['sub'].stat, value: entry['sub'].value } }),
     });
   }
   return items;
+}
+
+function isSub(raw: unknown): raw is SubStat {
+  return isRecord(raw) && (STAT_MODIFIER_KEYS as readonly unknown[]).includes(raw['stat']) && typeof raw['value'] === 'number' && Number.isFinite(raw['value']);
+}
+
+function sanitizeMarket(raw: unknown): MarketState {
+  if (!isRecord(raw)) return { ...NO_MARKET };
+  const names = (key: string) => (Array.isArray(raw[key]) ? raw[key].filter((entry): entry is string => typeof entry === 'string') : []);
+  const offer = raw['offer'];
+  return {
+    weekKey: typeof raw['weekKey'] === 'string' ? raw['weekKey'] : '',
+    bought: names('bought'),
+    rolls: Math.floor(toFiniteNonNegative(raw['rolls'], 0)),
+    shards: Math.floor(toFiniteNonNegative(raw['shards'], 0)),
+    offer: isRecord(offer) && typeof offer['itemId'] === 'string' && isSub(offer['sub']) ? { itemId: offer['itemId'], sub: offer['sub'] } : null,
+    feast: typeof raw['feast'] === 'string' ? raw['feast'] : null,
+    decor: names('decor'),
+    outfits: names('outfits'),
+  };
 }
 
 function sanitizeLuck(raw: unknown): LuckState {
@@ -359,6 +384,7 @@ export function migrateSaveState(raw: unknown, nowTimestamp: number = Date.now()
     pet: sanitizePet(raw['pet']),
     hunt: sanitizeHunt(raw['hunt']),
     luck: sanitizeLuck(raw['luck']),
+    market: sanitizeMarket(raw['market']),
     ladder: { paidWeek: isRecord(raw['ladder']) && typeof raw['ladder']['paidWeek'] === 'string' ? raw['ladder']['paidWeek'] : '' },
     storySeen:
       raw['storySeen'] === undefined

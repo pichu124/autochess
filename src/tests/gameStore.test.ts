@@ -4,7 +4,7 @@ import { createDefaultSaveState } from '../core/saveManager';
 import type { ItemInstance, RunState, SaveState } from '../core/types';
 import { getDailyQuests, getDayKey } from '../core/quests';
 import { challengeFor } from '../core/challenge';
-import { CHALLENGE_CONFIG, QUEST_CONFIG, STAGES, TOWER_STAGE, TUTORIAL_STEPS, FIRST_RUN_CONFIG } from '../data';
+import { CHALLENGE_CONFIG, IDLE_CONFIG, QUEST_CONFIG, STAGES, TOWER_STAGE, TUTORIAL_STEPS, FIRST_RUN_CONFIG } from '../data';
 import { EventBus } from '../game/EventBus';
 import { bindGameEvents, useGameStore } from '../ui/store/useGameStore';
 
@@ -92,13 +92,13 @@ describe('idle rewards flow', () => {
   it('offers rewards after an hour away and pays them once', () => {
     seed({ lastActiveTimestamp: NOW - HOUR });
     useGameStore.getState().checkIdleRewards();
-    expect(useGameStore.getState().idlePreview?.gold).toBe(240);
+    expect(useGameStore.getState().idlePreview?.gold).toBe(60 * IDLE_CONFIG.baseGoldPerMinute);
 
     useGameStore.getState().claimIdle();
     useGameStore.getState().claimIdle();
     const state = useGameStore.getState();
     expect(state.idlePreview).toBeNull();
-    expect(state.saveState.commander.gold).toBe(240);
+    expect(state.saveState.commander.gold).toBe(60 * IDLE_CONFIG.baseGoldPerMinute);
     expect(state.saveState.lastActiveTimestamp).toBe(NOW);
   });
 
