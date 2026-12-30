@@ -2634,6 +2634,8 @@ export interface SaveState {
   village: Record<string, number>;
   pet: PetState;
   hunt: HuntProgress;
+  /** The group of friends hunting together, and the last week it was paid for. */
+  pack: { code: string | null; paidWeek: string };
   /** Fights won as each boss. */
   villain: { wins: Record<string, number> };
   /** The week whose start already paid for the one before. */
@@ -2881,6 +2883,28 @@ export interface LadderApi {
   /** Counts as lost until it is won. */
   startLadder(code: string, week: string, foeId: string): Promise<{ points: number }>;
   winLadder(code: string, week: string): Promise<{ points: number; gained: number }>;
+}
+
+/** One of a group that wears down the boss of the week together. */
+export interface PackMember {
+  name: string;
+  /** Thousandths of their own boss. */
+  done: number;
+  isMe: boolean;
+}
+
+export interface PackConfig {
+  maxMembers: number;
+  /** The boss has health for this many even when fewer are there. */
+  minMembers: number;
+  hpPerMember: number;
+  gems: number;
+}
+
+export interface PackApi {
+  /** Joins or updates. `members` is null when the group is full; `last` is the group a week ago, if the player was in one. */
+  putPack(code: string, week: string, pack: string, name: string, done: number): Promise<{ members: PackMember[] | null; last?: PackMember[] | null }>;
+  leavePack(code: string, week: string, pack: string): Promise<void>;
 }
 
 export type MapSort = 'new' | 'top' | 'mine';

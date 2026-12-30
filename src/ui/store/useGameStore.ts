@@ -248,6 +248,7 @@ interface GameStoreState {
   tutorialSeen: TutorialSignal[];
   /** Code of a duel the player was invited to. */
   duelOffer: string | null;
+  packOffer: string | null;
   /** Skills used in the fight going on, or in the last one. */
   castsInFight: number;
   seeFeature: (id: FeatureId) => void;
@@ -319,6 +320,7 @@ interface GameStoreState {
   armyOffer: string | null;
   /** Shows an invitation to a duel. */
   offerDuel: (code: string) => void;
+  offerPack: (code: string) => void;
   chooseCommander: (id: string) => void;
   choosePath: (commanderId: string, pathId: string) => void;
   checkIdleRewards: () => void;
@@ -385,6 +387,7 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
   },
   runEnded: null,
   duelOffer: null,
+  packOffer: null,
   armyOffer: null,
   mapOffer: null,
   castsInFight: 0,
@@ -867,6 +870,11 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
   offerMap: (code) => {
     get().openHub('stages');
     set({ mapOffer: code });
+  },
+
+  offerPack: (code) => {
+    get().openHub('stages');
+    set({ packOffer: code });
   },
 
   offerDuel: (code) => {

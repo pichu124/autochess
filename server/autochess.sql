@@ -94,6 +94,20 @@ create table if not exists autochess.map_notes (
 );
 create index if not exists map_notes_owner on autochess.map_notes (owner);
 
+-- Groups of up to five friends who wear down the boss of the week together. `done` is what a member did to their
+-- own boss, in thousandths. Whoever knows the six letters may join.
+create table if not exists autochess.packs (
+  week date not null,
+  pack text not null check (pack ~ '^[2-9A-HJ-NP-Z]{6}$'),
+  owner text not null,
+  name text not null check (length(name) between 2 and 16),
+  done integer not null default 0 check (done between 0 and 1000),
+  joined_at timestamptz not null default now(),
+  primary key (week, pack, owner)
+);
+create index if not exists packs_owner on autochess.packs (owner);
+
+alter table autochess.packs enable row level security;
 alter table autochess.ladder enable row level security;
 alter table autochess.maps enable row level security;
 alter table autochess.map_notes enable row level security;
@@ -116,6 +130,7 @@ create or replace function autochess.used() returns bigint
 language sql volatile set search_path = '' as $$
   select pg_total_relation_size('autochess.saves') + pg_total_relation_size('autochess.scores') + pg_total_relation_size('autochess.ranks') + pg_total_relation_size('autochess.counts')
     + pg_total_relation_size('autochess.ladder') + pg_total_relation_size('autochess.maps') + pg_total_relation_size('autochess.map_notes')
+    + pg_total_relation_size('autochess.packs')
 $$;
 
 -- `p_base` is the revision the device last saw; null writes over whatever is there.
@@ -169,6 +184,7 @@ begin
   delete from autochess.scores where owner = v_owner;
   delete from autochess.ranks where owner = v_owner;
   delete from autochess.ladder where owner = v_owner;
+  delete from autochess.packs where owner = v_owner;
   delete from autochess.map_notes where owner = v_owner;
   delete from autochess.maps where owner = v_owner;
 end $$;
@@ -462,6 +478,45 @@ language sql security definer set search_path = '' as $$
   delete from autochess.maps where map = p_map and owner = autochess.owner_of(p_code)
 $$;
 
+-- Joins a group or hands in one's share, and tells who is in it. `members` is null when there is no place left.
+-- A player is in one group a week.
+create or replace function public.autochess_pack_put(p_code text, p_week date, p_pack text, p_name text, p_done integer) returns json
+language plpgsql security definer set search_path = '' as $$
+declare
+  v_owner text := autochess.owner_of(p_code);
+begin
+  perform autochess.check_week(p_week);
+  -- One at a time per group, so two who join at once cannot both take the last place.
+  perform pg_advisory_xact_lock(hashtext('autochess_pack' || p_week::text || p_pack));
+  if not exists (select 1 from autochess.packs where week = p_week and pack = p_pack and owner = v_owner) then
+    if (select count(*) from autochess.packs where week = p_week and pack = p_pack) >= 5 then
+      return json_build_object('members', null);
+    end if;
+    if (select count(*) from autochess.packs where week = p_week) >= 20000 or autochess.used() >= 100000000 then
+      raise exception 'busy' using errcode = '53400';
+    end if;
+    delete from autochess.packs where week = p_week and owner = v_owner;
+    delete from autochess.packs where week < p_week - 28;
+  end if;
+  insert into autochess.packs as mine (week, pack, owner, name, done) values (p_week, p_pack, v_owner, p_name, p_done)
+  on conflict (week, pack, owner) do update set name = excluded.name, done = greatest(mine.done, excluded.done);
+  return (
+    select json_build_object('members', json_agg(json_build_object('name', name, 'done', done, 'isMe', owner = v_owner) order by done desc, joined_at),
+      'last', (select json_agg(json_build_object('name', name, 'done', done, 'isMe', owner = v_owner)) from autochess.packs
+        where week = p_week - 7 and pack = (select pack from autochess.packs where week = p_week - 7 and owner = v_owner)))
+    from autochess.packs where week = p_week and pack = p_pack
+  );
+end $$;
+
+create or replace function public.autochess_pack_leave(p_code text, p_week date, p_pack text) returns void
+language sql security definer set search_path = '' as $$
+  delete from autochess.packs where week = p_week and pack = p_pack and owner = autochess.owner_of(p_code)
+$$;
+
+revoke all on function public.autochess_pack_put(text, date, text, text, integer) from public;
+grant execute on function public.autochess_pack_put(text, date, text, text, integer) to anon;
+revoke all on function public.autochess_pack_leave(text, date, text) from public;
+grant execute on function public.autochess_pack_leave(text, date, text) to anon;
 revoke all on function autochess.owner_of(text) from public;
 revoke all on function public.autochess_count(jsonb) from public;
 revoke all on function public.autochess_rank_put(text, text, date, text, integer) from public;

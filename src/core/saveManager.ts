@@ -1,3 +1,4 @@
+import { readPackCode } from './pack';
 import { NO_MARKET } from './market';
 import { STAT_MODIFIER_KEYS } from './synergy';
 import type { MarketState, SubStat } from './types';
@@ -71,6 +72,7 @@ export function createDefaultSaveState(nowTimestamp: number = Date.now()): SaveS
     pet: { chosen: null, love: {}, pattedOn: '' },
     hunt: sanitizeHunt(null),
     villain: { wins: {} },
+    pack: { code: null, paidWeek: '' },
     ladder: { paidWeek: '' },
     luck: { ...NO_LUCK },
     market: { ...NO_MARKET },
@@ -104,6 +106,11 @@ function sanitizeJourney(raw: unknown): JourneyProgress {
     won: count('won'),
     carry: isWhole ? (carry as unknown as JourneyCarry) : null,
   };
+}
+
+function sanitizePack(raw: unknown): SaveState['pack'] {
+  const { code, paidWeek } = isRecord(raw) ? raw : {};
+  return { code: typeof code === 'string' ? readPackCode(code) : null, paidWeek: typeof paidWeek === 'string' ? paidWeek : '' };
 }
 
 function sanitizeVillain(raw: unknown): SaveState['villain'] {
@@ -392,6 +399,7 @@ export function migrateSaveState(raw: unknown, nowTimestamp: number = Date.now()
     pet: sanitizePet(raw['pet']),
     hunt: sanitizeHunt(raw['hunt']),
     villain: sanitizeVillain(raw['villain']),
+    pack: sanitizePack(raw['pack']),
     luck: sanitizeLuck(raw['luck']),
     market: sanitizeMarket(raw['market']),
     ladder: { paidWeek: isRecord(raw['ladder']) && typeof raw['ladder']['paidWeek'] === 'string' ? raw['ladder']['paidWeek'] : '' },

@@ -9,9 +9,10 @@ import { getDayKey } from '../../core/quests';
 import { isStageUnlocked } from '../../core/progression';
 import { getHighestSelectableTier, getTierModifiers } from '../../core/tiers';
 import { resolveModifiers, resolveStacks } from '../../core/resolve';
-import { CHALLENGE_CONFIG, CLOUD_CONFIG, FEATURES, ENEMY_MAP, MODE_GROUPS, PROGRESSION_CONFIG, STAGE_MAP, STAGES, TIER_CONFIG, TOWER_CONFIG, TOWER_STAGE, t } from '../../data';
+import { CHALLENGE_CONFIG, CLOUD_CONFIG, FEATURES, HUNT_CONFIG, ENEMY_MAP, MODE_GROUPS, PROGRESSION_CONFIG, STAGE_MAP, STAGES, TIER_CONFIG, TOWER_CONFIG, TOWER_STAGE, t } from '../../data';
 import { ArmyCard } from './ArmyCard';
 import { HuntCard } from './HuntCard';
+import { PackCard } from './PackCard';
 import { VillainCard } from './VillainCard';
 import { LadderCard } from './LadderCard';
 import { JourneyCard } from './JourneyCard';
@@ -187,7 +188,7 @@ function useGroupPlayed(): ModeGroupId | null {
 
 /** Every way to play, in three groups: the adventure, what is new each day, and friends. */
 export function StageTab(): React.ReactElement {
-  const invited = useGameStore((s) => s.duelOffer !== null || s.armyOffer !== null || s.mapOffer !== null);
+  const invited = useGameStore((s) => s.duelOffer !== null || s.armyOffer !== null || s.mapOffer !== null || s.packOffer !== null);
   const modeShown = useGameStore((s) => s.modeShown);
   const played = useGroupPlayed();
   const [group, setGroup] = useState<ModeGroupId>(invited ? 'friends' : modeShown ? groupOfMode(modeShown, MODE_GROUPS) : (played ?? 'adventure'));
@@ -242,6 +243,7 @@ export function StageTab(): React.ReactElement {
       )}
       {group === 'friends' && (
         <>
+          {CLOUD_CONFIG.packs && saveState.highestStageCleared >= HUNT_CONFIG.unlockStage && <PackCard />}
           {CLOUD_CONFIG.ladder && <LadderCard />}
           <VillainCard />
           <DuelCard />

@@ -1,12 +1,13 @@
 import { encodeDuel } from '../core/duel';
 import type { Duel } from '../core/types';
-import { CHALLENGE_CONFIG, SHARE_LINK, STAGE_MAP, t } from '../data';
+import { CHALLENGE_CONFIG, CLOUD_CONFIG, SHARE_LINK, STAGE_MAP, t } from '../data';
 import { sendText } from './sendText';
 import { useGameStore } from './store/useGameStore';
 
 const LINK_KEY = 'thi';
 const ARMY_KEY = 'doi';
 const MAP_KEY = 'man';
+const PACK_KEY = 'san';
 
 async function send(text: string): Promise<void> {
   const result = await sendText(text);
@@ -21,6 +22,11 @@ export function inviteToMatch(code: string): Promise<void> {
 /** Sends a map for friends to play. */
 export function inviteToMap(code: string): Promise<void> {
   return send(t('workshop.invite', { code, link: `https://${SHARE_LINK}/#${MAP_KEY}=${code}` }));
+}
+
+/** Asks friends into the group that hunts together. */
+export function inviteToPack(code: string): Promise<void> {
+  return send(t('pack.inviteText', { code, link: `https://${SHARE_LINK}/#${PACK_KEY}=${code}` }));
 }
 
 /** Sends a duel to friends; its target is the score they have to beat. */
@@ -42,9 +48,11 @@ export function openDuelLink(): void {
   const code = link.get(LINK_KEY);
   const army = link.get(ARMY_KEY);
   const map = link.get(MAP_KEY);
-  if (!code && !army && !map) return;
+  const pack = CLOUD_CONFIG.packs ? link.get(PACK_KEY) : null;
+  if (!code && !army && !map && !pack) return;
   window.history.replaceState(null, '', window.location.pathname + window.location.search);
   if (code) useGameStore.getState().offerDuel(code);
   else if (army) useGameStore.getState().offerArmy(army);
-  else useGameStore.getState().offerMap(map!);
+  else if (map) useGameStore.getState().offerMap(map);
+  else useGameStore.getState().offerPack(pack!);
 }

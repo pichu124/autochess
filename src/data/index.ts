@@ -23,6 +23,7 @@ import voicesJson from './voices.json';
 import villageJson from './village.json';
 import huntJson from './hunt.json';
 import momentsJson from './moments.json';
+import packJson from './pack.json';
 import villainJson from './villain.json';
 import bestiaryJson from './bestiary.json';
 import comfortJson from './comfort.json';
@@ -136,6 +137,7 @@ import type {
   WeatherConfig,
   HuntConfig,
   MomentsConfig,
+  PackConfig,
   VillainConfig,
   PathConfig,
   ComfortConfig,
@@ -178,10 +180,11 @@ export const GEAR_CONFIG = gearJson as unknown as GearConfig;
 export const PATH_CONFIG = pathsJson as PathConfig;
 export const HUNT_CONFIG = huntJson as HuntConfig;
 export const MOMENTS_CONFIG = momentsJson as MomentsConfig;
+export const PACK_CONFIG = packJson as PackConfig;
 export const VILLAIN_CONFIG = villainJson as VillainConfig;
 /** Address and public key of the server; empty while there is none. */
 /** `boards` names those the server knows; `counts` says whether it takes the nameless totals. */
-export const CLOUD_CONFIG = cloudJson as { url: string; key: string; boards: BoardId[]; counts: boolean; ladder: boolean; maps: boolean };
+export const CLOUD_CONFIG = cloudJson as { url: string; key: string; boards: BoardId[]; counts: boolean; ladder: boolean; maps: boolean; packs: boolean };
 /** Where the Android app looks for new builds, and the oldest app build this code can run in. */
 export const UPDATE_CONFIG: { url: string; needs: number } = updateJson;
 export const PET_CONFIG = petsJson as PetConfig;

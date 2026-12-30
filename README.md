@@ -66,6 +66,7 @@ Bật một lần: Settings > Pages > Build and deployment > Source: **GitHub Ac
 - **Địa hình chiến thuật:** thùng nổ, bụi rậm để phục kích và tháp cổ bắn giúp phe chiếm được nó.
 - **Làng:** trùm ẩn được giải thoát dọn về làng. Dùng ngọc xây bốn căn nhà, mỗi nhà cho một lợi ích lâu dài.
 - **Thú đồng hành:** ba con thú dọn về làng, mỗi lượt dẫn theo một con: Cáo tha đồ rơi, Cú chỉ hướng rương, Rùa đỡ một đòn mỗi trận. Vuốt ve hằng ngày và đi cùng nhau để chúng giỏi hơn.
+- **Săn trùm chung:** một nhóm tối đa 5 bạn dùng một mã, mỗi người đánh Săn trùm tuần của mình và phần máu bào được cộng vào thanh máu chung. Bật bằng `packs` trong `src/data/cloud.json` sau khi máy chủ có bảng `packs` (`server/autochess.sql`); sức trùm và thưởng ở `src/data/pack.json`.
 - **Khoảnh khắc đẹp nhất:** game tự quay các trận đánh và giữ khoảng 10 giây hay nhất của lượt; cuối lượt bấm *Xem khoảnh khắc đẹp nhất* để xem, gửi hoặc lưu. Video chỉ nằm trong máy, tắt được trong Cài đặt.
 - **Đóng vai trùm:** chọn một trùm đã hạ, điều khiển nó bằng cần và ba, bốn nút chiêu, đánh đội hình của người chơi khác (nhóm Bạn bè). Trùm tự khỏe lên hay yếu đi theo đội gặp phải; càng thắng nhiều bằng một trùm, nó càng yếu và thưởng càng ít.
 - **Săn trùm tuần:** mỗi tuần một trùm quay lại với chiêu mới và máu rất lớn. Mỗi ngày đánh ba lượt, sát thương cộng dồn cả tuần, nhận quà theo năm mốc.
