@@ -96,6 +96,7 @@ import { decodeMap, mapSeed, mapStage } from '../../core/workshop';
 import { buildTowerFloor, prizeGold, rollDoor, slotsAfterFloor, towerFloorReward } from '../../core/tower';
 import type {
   EquipmentSlot,
+  MergeEvent,
   MutationDefinition,
   MutationRoll,
   WeatherDefinition,
@@ -233,6 +234,7 @@ import { Commander } from '../entities/Commander';
 import { Enemy, type EnemyScaling } from '../entities/Enemy';
 import { LootDrop } from '../entities/LootDrop';
 import { CommanderSpells } from '../systems/CommanderSpells';
+import { awakeModifiers } from '../../core/awakening';
 import { VfxSystem, hexColor } from '../systems/VfxSystem';
 import { AoETelegraphSystem } from '../systems/AoETelegraphSystem';
 import { AutoChessCombatSystem, type SiegeFight } from '../systems/AutoChessCombatSystem';
@@ -1293,6 +1295,7 @@ export class ExploreCombatScene extends Phaser.Scene {
           ...this.getMetaModifiers(inst.instanceId),
           this.isFair ? {} : bondModifiers(this.saveState.bonds[def.id] ?? 0, BOND_CONFIG),
           ...unitModifiers(inst, GEAR_MAP, EVOLUTIONS),
+          awakeModifiers(inst, UNIT_MAP, SHOP_CONFIG.awakening),
         ],
         runBuffModifiers: this.runState.squadBuffs,
       });
@@ -1347,6 +1350,23 @@ export class ExploreCombatScene extends Phaser.Scene {
     if (this.combat?.isActive) {
       this.combat.syncActiveSquad(this.squad);
     }
+  }
+
+  /** Copies went into a unit of three stars; with enough of them it wakes up. */
+  private announceAwakening(event: MergeEvent): void {
+    const { definitionId, resultInstanceId, awakening } = event;
+    const { fed, needed, isAwake } = awakening!;
+    const def = UNIT_MAP[definitionId]!;
+    EventBus.emit('shop:merged', { event });
+    EventBus.emit('world:toast', { text: t(isAwake ? 'awake.done' : 'awake.fed', { name: t(def.nameKey), fed, needed }), tone: 'loot' });
+    const unit = this.squad.find(({ instance }) => instance.instanceId === resultInstanceId);
+    const { x, y } = unit ?? this.commander;
+    if (!isAwake) return this.vfx.ring(x, y, 40, 0xfde68a, 420);
+    sfx('legendary');
+    say(definitionId, 'cast', x);
+    this.vfx.ring(x, y, 150, 0xfde68a, 900);
+    this.vfx.helperArrive(x, y, hexColor(def.visual.accentColor));
+    this.cameras.main.flash(260, 255, 244, 200);
   }
 
   private playBenchMergeBurst(newStar: StarLevel): void {
@@ -1404,6 +1424,10 @@ export class ExploreCombatScene extends Phaser.Scene {
 
     const mergedStars = new Map<string, StarLevel>();
     for (const evt of res.merges) {
+      if (evt.awakening) {
+        this.announceAwakening(evt);
+        continue;
+      }
       mergedStars.set(evt.resultInstanceId, evt.toStar);
       EventBus.emit('shop:merged', { event: evt });
       const def = UNIT_MAP[evt.definitionId];
@@ -2167,7 +2191,10 @@ export class ExploreCombatScene extends Phaser.Scene {
     }
     const nextRoster = autoDeployUpToLimit(joined.roster, maxSquadSlots);
     this.runState = { ...this.runState, roster: nextRoster, gearBag: reclaimLostGear(roster, nextRoster, this.runState.gearBag) };
-    for (const event of joined.merges) EventBus.emit('shop:merged', { event });
+    for (const event of joined.merges) {
+      if (event.awakening) this.announceAwakening(event);
+      else EventBus.emit('shop:merged', { event });
+    }
     EventBus.emit('world:toast', { text: t('event.joined', { name }), tone: 'loot' });
   }
 

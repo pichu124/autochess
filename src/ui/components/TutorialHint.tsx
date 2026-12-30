@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { getTutorialStep } from '../../core/tutorial';
 import { TUTORIAL_STEPS, t } from '../../data';
 import { useGameStore } from '../store/useGameStore';
@@ -12,7 +12,13 @@ export function TutorialHint(): React.ReactElement | null {
 
   const step = done ? null : getTutorialStep(TUTORIAL_STEPS, seen);
   // The squad board stays closed during a fight.
-  if (!step || (step.signal === 'arranged' && fighting)) return null;
+  const lesson = !step || (step.signal === 'arranged' && fighting) ? undefined : step.signal;
+  // The button the lesson is about lights up, see index.css.
+  useEffect(() => {
+    if (lesson) document.body.dataset['lesson'] = lesson;
+    return () => void delete document.body.dataset['lesson'];
+  }, [lesson]);
+  if (!step || !lesson) return null;
 
   return (
     <div

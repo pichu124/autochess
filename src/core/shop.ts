@@ -1,3 +1,4 @@
+import { feedCopies, hungryOf } from './awakening';
 import type {
   MergeEvent,
   ShopConfig,
@@ -203,6 +204,18 @@ export function resolveStarUpMerges(
   };
 }
 
+/** Merges first; then what is left over goes into units that already have all their stars. */
+function settle(roster: readonly UnitInstance[], unitDefs: Readonly<Record<string, UnitDefinition>>, { awakening }: ShopConfig): ResolveMergesResult {
+  const early = feedCopies(roster, unitDefs, awakening);
+  const merged = resolveStarUpMerges(early.roster, unitDefs);
+  const late = feedCopies(merged.roster, unitDefs, awakening);
+  return {
+    roster: late.roster,
+    merges: [...early.merges, ...merged.merges, ...late.merges],
+    reassignedEquipment: [...early.reassignedEquipment, ...merged.reassignedEquipment, ...late.reassignedEquipment],
+  };
+}
+
 export interface BuyShopUnitParams {
   shop: ShopState;
   slotIndex: number;
@@ -280,7 +293,7 @@ export function buyShopUnit(params: BuyShopUnitParams): BuyShopUnitResult {
   const sameOneStarCount = roster.filter(
     (unit) => unit.definitionId === slot.unitId && unit.star === 1,
   ).length;
-  const willMergeOnBuy = sameOneStarCount >= 2;
+  const willMergeOnBuy = sameOneStarCount >= 2 || hungryOf(roster, slot.unitId, unitDefs, shopConfig.awakening) !== null;
 
   if (benchCount >= shopConfig.benchCapacity && !willMergeOnBuy) {
     return {
@@ -302,7 +315,7 @@ export function buyShopUnit(params: BuyShopUnitParams): BuyShopUnitResult {
   };
 
   const nextRoster = [...roster, purchasedUnit];
-  const mergeResult = resolveStarUpMerges(nextRoster, unitDefs);
+  const mergeResult = settle(nextRoster, unitDefs, shopConfig);
 
   const nextShop: ShopState = {
     ...shop,
@@ -349,7 +362,7 @@ export function sellUnit(
 
   const def = unitDefs[target.definitionId];
   const baseCost = def ? def.cost : 1;
-  const copyCount = Math.pow(3, target.star - 1);
+  const copyCount = Math.pow(3, target.star - 1) + (target.fed ?? 0);
   const rawRefund = baseCost * copyCount * (target.star === 1 ? 1 : shopConfig.sellRefundRatio);
   const refundGold = Math.max(1, Math.floor(rawRefund));
 
@@ -461,10 +474,11 @@ export function recruitUnit(
   roster: readonly UnitInstance[],
   definitionId: string,
   unitDefs: Record<string, UnitDefinition>,
-  { benchCapacity }: ShopConfig,
+  shopConfig: ShopConfig,
   idGenerator: () => string,
 ): { roster: UnitInstance[]; merges: MergeEvent[] } | null {
   const alike = roster.filter((unit) => unit.definitionId === definitionId && unit.star === 1).length;
-  if (alike < 2 && roster.filter((unit) => !unit.deployed).length >= benchCapacity) return null;
-  return resolveStarUpMerges([...roster, { instanceId: idGenerator(), definitionId, star: 1, deployed: false }], unitDefs);
+  const hasRoom = roster.filter((unit) => !unit.deployed).length < shopConfig.benchCapacity;
+  if (alike < 2 && !hasRoom && !hungryOf(roster, definitionId, unitDefs, shopConfig.awakening)) return null;
+  return settle([...roster, { instanceId: idGenerator(), definitionId, star: 1, deployed: false }], unitDefs, shopConfig);
 }

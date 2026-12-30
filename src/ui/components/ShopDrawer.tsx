@@ -4,6 +4,8 @@ import { neededUnits } from '../../core/plans';
 import { allowedUnits } from '../../core/challenge';
 import { ARMY_LISTS, CHALLENGE_CONFIG, SHOP_CONFIG, SYNERGY_MAP, UNITS, UNIT_MAP, t } from '../../data';
 import { EventBus } from '../../game/EventBus';
+import { awakeningOf, hungryOf } from '../../core/awakening';
+import { marksOf } from '../marks';
 import { useGameStore } from '../store/useGameStore';
 import { SpriteArt } from './SpriteArt';
 import type { ChallengeRule } from '../../core/types';
@@ -155,7 +157,9 @@ export function ShopDrawer(): React.ReactElement | null {
             const def = slot.unitId ? UNIT_MAP[slot.unitId] : undefined;
             const ownedOneStar = slot.unitId ? oneStarCounts.get(slot.unitId) ?? 0 : 0;
             const mergeReady = !slot.sold && ownedOneStar >= 2;
-            const benchFullNonMerge = bench.length >= SHOP_CONFIG.benchCapacity && !mergeReady;
+            const eater = slot.unitId && hungryOf(roster, slot.unitId, UNIT_MAP, SHOP_CONFIG.awakening);
+            const hungry = eater ? awakeningOf(eater, UNIT_MAP, SHOP_CONFIG.awakening) : null;
+            const benchFullNonMerge = bench.length >= SHOP_CONFIG.benchCapacity && !mergeReady && !hungry;
             const isWanted = !slot.sold && slot.unitId !== null && pinned.includes(slot.unitId);
             const isPlanned = !slot.sold && slot.unitId !== null && planned.includes(slot.unitId);
             const canBuy = !slot.sold && !!def && gold >= slot.cost && !benchFullNonMerge;
@@ -198,7 +202,12 @@ export function ShopDrawer(): React.ReactElement | null {
                       {isPlanned && !isWanted && (
                         <span className="shrink-0 rounded bg-violet-400 px-1.5 py-0.5 text-[9px] font-extrabold text-slate-950">{t('plan.badge')}</span>
                       )}
-                      {!slot.sold && ownedOneStar > 0 && (
+                      {!slot.sold && hungry && (
+                        <span className="shrink-0 rounded bg-gradient-to-r from-amber-300 to-pink-300 px-1.5 py-0.5 text-[9px] font-extrabold text-slate-950">
+                          {hungry.fed + 1 >= hungry.needed ? t('awake.last') : t('awake.badge', { fed: hungry.fed, needed: hungry.needed })}
+                        </span>
+                      )}
+                      {!slot.sold && !hungry && ownedOneStar > 0 && (
                         <span
                           className={`rounded px-1.5 py-0.5 text-[9px] font-extrabold ${
                             mergeReady
@@ -271,7 +280,7 @@ export function ShopDrawer(): React.ReactElement | null {
                   >
                     <div className="min-w-0">
                       <div className="truncate font-semibold text-slate-100">{t(def.nameKey)}</div>
-                      <div className="text-amber-300">{'★'.repeat(unit.star)}</div>
+                      <div className="text-amber-300">{marksOf(unit)}</div>
                     </div>
                     <div className="flex shrink-0 gap-1">
                       <button
@@ -313,7 +322,7 @@ export function ShopDrawer(): React.ReactElement | null {
                     >
                       <div className="min-w-0">
                         <div className="truncate font-semibold text-slate-200">{t(def.nameKey)}</div>
-                        <div className="text-amber-300">{'★'.repeat(unit.star)}</div>
+                        <div className="text-amber-300">{marksOf(unit)}</div>
                       </div>
                       <div className="flex shrink-0 gap-1">
                         <button

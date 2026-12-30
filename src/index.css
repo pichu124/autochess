@@ -106,3 +106,23 @@ body,
     animation: none;
   }
 }
+
+/* The button that the current lesson is about. */
+[data-lesson='cast'] [id^='btn-skill-']:not(:disabled),
+[data-lesson='merged'] #btn-open-shop,
+[data-lesson='arranged'] #btn-open-formation {
+  outline: 3px solid #fde68a;
+  outline-offset: 2px;
+  animation: lesson-glow 1.1s ease-in-out infinite alternate;
+}
+@keyframes lesson-glow {
+  to {
+    outline-color: rgba(253, 230, 138, 0.35);
+    box-shadow: 0 0 18px 4px rgba(253, 230, 138, 0.55);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-lesson] button {
+    animation: none !important;
+  }
+}

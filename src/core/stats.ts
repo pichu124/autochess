@@ -10,6 +10,8 @@ export interface StatNotes {
   open: { place: string; camps: number; isBoss: boolean } | null;
   /** Steps of the first run that were already counted. */
   steps: string[];
+  /** The day (since 1970) of the first visit; missing for whoever played before visits were counted. */
+  since?: number | undefined;
 }
 
 export type StatEvent =
@@ -53,4 +55,18 @@ export function noteRun(notes: StatNotes, event: StatEvent): StatNotes {
   }
   const goesOn = open.place === place && camps > 0 && camps >= open.camps;
   return goesOn ? notes : addCount({ ...notes, open: null }, `quit.${open.place}.${spot(open)}`);
+}
+
+/** Whether people come back: counted once per device for the first visit, a later day and a later week. */
+export function noteVisit(notes: StatNotes, day: number, isNew = true): StatNotes {
+  if (notes.since === undefined && !isNew) return notes;
+  const since = notes.since ?? day;
+  const marks = [
+    { step: 'opened', after: 0 },
+    { step: 'nextday', after: 1 },
+    { step: 'nextweek', after: 7 },
+  ];
+  return marks
+    .filter(({ step, after }) => day - since >= after && !notes.steps.includes(step))
+    .reduce<StatNotes>((next, { step }) => addCount({ ...next, steps: [...next.steps, step] }, `step.first.${step}`), { ...notes, since });
 }

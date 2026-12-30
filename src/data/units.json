@@ -1305,6 +1305,14 @@
     "coverReductionPct": 30
   },
   "shopConfig": {
+    "awakening": {
+      "copiesByCost": { "1": 8, "2": 7, "3": 6, "4": 4 },
+      "modifiers": { "hpPct": 35, "atkPct": 25, "attackSpeedPct": 12 },
+      "powerMult": 1.25,
+      "secondCastPct": 50,
+      "secondCastDelaySec": 0.7,
+      "sizeMult": 1.14
+    },
     "slotsCount": 5,
     "rerollCost": 2,
     "sellRefundRatio": 0.7,

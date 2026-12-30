@@ -1,10 +1,11 @@
 import Phaser from 'phaser';
+import { isAwake, starMarks } from '../../core/awakening';
 import { computeManaGainOnHit } from '../../core/combat';
 import { evolutionOf, unitColor } from '../../core/evolution';
 import { NO_GEAR_EFFECTS } from '../../core/gear';
 import { type Facing, turnToward } from '../../core/facing';
 import type { UnitOrder, RelicRules, GearEffects, StarLevel, UnitDefinition, UnitEffectiveStats, UnitEvolution, UnitInstance } from '../../core/types';
-import { EVOLUTIONS, RIG_CONFIG, VFX_CONFIG, t } from '../../data';
+import { EVOLUTIONS, RIG_CONFIG, SHOP_CONFIG, UNIT_MAP, VFX_CONFIG, t } from '../../data';
 import { EventBus } from '../EventBus';
 import { TEXT_RESOLUTION } from '../renderScale';
 import { look } from '../look';
@@ -18,7 +19,43 @@ export function getStarSpriteSize(star: StarLevel): number {
   return VFX_CONFIG.sprites.unitByStar[star];
 }
 
-const starText = ({ star, evolution }: UnitInstance): string => (evolution ? `◆${'★'.repeat(star)}◆` : '★'.repeat(star));
+const starText = (unit: UnitInstance): string => {
+  const marks = starMarks(unit, UNIT_MAP, SHOP_CONFIG.awakening);
+  return unit.evolution ? `◆${marks}◆` : marks;
+};
+
+const WINGS_KEY = 'fx_wings';
+
+/** A pair of light wings, white so that each unit can have its own colour. */
+function wingsTexture(scene: Phaser.Scene): string {
+  if (scene.textures.exists(WINGS_KEY)) return WINGS_KEY;
+  const texture = scene.textures.createCanvas(WINGS_KEY, 256, 160)!;
+  const ctx = texture.getContext();
+  for (const side of [-1, 1]) {
+    ctx.save();
+    ctx.translate(128, 104);
+    ctx.scale(side, 1);
+    for (let i = 0; i < 6; i += 1) {
+      const length = 112 - i * 13;
+      ctx.save();
+      ctx.rotate(-1.02 + i * 0.27);
+      const shade = ctx.createLinearGradient(0, 0, length, 0);
+      shade.addColorStop(0, 'rgba(255,255,255,0.95)');
+      shade.addColorStop(0.7, 'rgba(255,255,255,0.7)');
+      shade.addColorStop(1, 'rgba(255,255,255,0.05)');
+      ctx.fillStyle = shade;
+      ctx.beginPath();
+      ctx.moveTo(8, 0);
+      ctx.quadraticCurveTo(length * 0.55, -17, length, 0);
+      ctx.quadraticCurveTo(length * 0.5, 12, 8, 5);
+      ctx.fill();
+      ctx.restore();
+    }
+    ctx.restore();
+  }
+  texture.refresh();
+  return WINGS_KEY;
+}
 
 function getStarColor(star: StarLevel): string {
   return star === 3 ? '#f472b6' : star === 2 ? '#fb923c' : '#fde047';
@@ -33,6 +70,7 @@ export class AutoUnit {
   /** Set for helpers called into a fight: their size, as they have no stars. */
   private readonly helperSize?: number;
   readonly rig: CharacterRig;
+  private readonly wings: Phaser.GameObjects.Image;
   private readonly starGlow: Phaser.GameObjects.Image;
   private readonly starCircle: Phaser.GameObjects.Image;
   private readonly starLabel: Phaser.GameObjects.Text;
@@ -96,8 +134,9 @@ export class AutoUnit {
       .setBlendMode(Phaser.BlendModes.ADD)
       .setVisible(false);
 
-    const size = helperSize ?? getStarSpriteSize(instance.star);
+    const size = this.restSize;
     this.rig = new CharacterRig(scene, definition.visual.textureKey, size, instance.star);
+    this.wings = scene.add.image(0, -6, wingsTexture(scene)).setOrigin(0.5, 0.62).setVisible(false);
     this.starGlow = scene.add.image(0, 0, 'fx_glow').setBlendMode(Phaser.BlendModes.ADD);
     this.starCircle = scene.add.image(0, 18, 'fx_circle').setBlendMode(Phaser.BlendModes.ADD).setAlpha(0.5);
     scene.tweens.add({ targets: this.starCircle, angle: 360, duration: 9000, repeat: -1 });
@@ -126,6 +165,7 @@ export class AutoUnit {
         this.starCircle,
         this.hasteRing,
         this.starGlow,
+        this.wings,
         this.rig.view,
         this.starLabel,
         hpBg,
@@ -141,6 +181,14 @@ export class AutoUnit {
 
   get x(): number {
     return this.container.x;
+  }
+
+  get isAwake(): boolean {
+    return !this.helperSize && isAwake(this.instance, UNIT_MAP, SHOP_CONFIG.awakening);
+  }
+
+  private get restSize(): number {
+    return this.helperSize ?? getStarSpriteSize(this.instance.star) * (this.isAwake ? SHOP_CONFIG.awakening.sizeMult : 1);
   }
 
   /** Of its skills, and of its aura once it has taken a way. */
@@ -164,6 +212,7 @@ export class AutoUnit {
     offsetY: number,
   ): void {
     const starredUp = instance.star > this.instance.star;
+    const wasAwake = this.isAwake;
     const prevRatio = this.maxHp > 0 ? this.hp / this.maxHp : 1;
 
     this.instance = instance;
@@ -172,7 +221,7 @@ export class AutoUnit {
     this.offsetY = offsetY;
     this.maxHp = newStats.hp;
 
-    if (starredUp) {
+    if (starredUp || (this.isAwake && !wasAwake)) {
       this.hp = this.maxHp;
       this.alive = true;
       this.standUp();
@@ -180,7 +229,7 @@ export class AutoUnit {
       this.hp = Math.max(1, Math.min(this.maxHp, Math.round(this.maxHp * prevRatio)));
     }
 
-    this.rig.setLook(getStarSpriteSize(instance.star), instance.star);
+    this.rig.setLook(this.restSize, instance.star);
     this.updateStarLook();
     this.starLabel.setText(starText(instance));
     this.starLabel.setColor(getStarColor(instance.star));
@@ -501,11 +550,14 @@ export class AutoUnit {
 
   private updateStarLook(): void {
     const { star } = this.instance;
-    const size = this.helperSize ?? getStarSpriteSize(star);
+    const size = this.restSize;
     const way = evolutionOf(this.instance, EVOLUTIONS);
     const color = Phaser.Display.Color.HexStringToColor(way?.color ?? getStarColor(star)).color;
     this.starGlow.setVisible(star > 1).setTint(color).setAlpha(way ? 0.7 : star === 3 ? 0.42 : 0.26).setDisplaySize(size * 1.7, size * 1.7);
     this.starCircle.setVisible(star === 3).setTint(color).setAlpha(way ? 0.85 : 0.5).setDisplaySize(size * 1.15, size * 1.15);
+    this.wings.setVisible(this.isAwake).setTint(color).setDisplaySize(size * 1.75, size * 1.1);
+    if (!this.isAwake || this.scene.tweens.isTweening(this.wings)) return;
+    this.scene.tweens.add({ targets: this.wings, scaleX: this.wings.scaleX * 0.84, scaleY: this.wings.scaleY * 1.06, duration: 900, yoyo: true, repeat: -1, ease: 'Sine.inOut' });
   }
 
   private spawnFloatingText(text: string, color: string, sizePx: number): void {

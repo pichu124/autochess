@@ -15,6 +15,7 @@ import type { EquipmentSlot, ItemInstance, SubStat } from '../../core/types';
 import { ENHANCE_CONFIG, IDLE_CONFIG, LOOT_CONFIG, MARKET_CONFIG, VILLAGE_CONFIG, ITEM_RARITIES, ITEM_TEMPLATE_MAP, UNIT_MAP, t } from '../../data';
 import { formatStatBadges } from '../formatStats';
 import { describeEffects } from '../gearText';
+import { marksOf } from '../marks';
 import { useGameStore } from '../store/useGameStore';
 
 const SLOTS: readonly EquipmentSlot[] = ['weapon', 'armor', 'accessory'];
@@ -45,7 +46,7 @@ export function EquipmentTab(): React.ReactElement {
     ...(roster ?? []).map((unit) => {
       const def = UNIT_MAP[unit.definitionId];
       const name = def ? t(def.nameKey) : unit.definitionId;
-      return { id: unit.instanceId, name: `${name} ${'★'.repeat(unit.star)}` };
+      return { id: unit.instanceId, name: `${name} ${marksOf(unit)}` };
     }),
   ];
   // A chosen unit can disappear when a new run starts, so fall back to the Commander.

@@ -49,7 +49,7 @@ import { buildSummon, jumpTargets, landBehind, pickLeapTarget, strongestTargets,
 import { touchElement } from '../../core/reactions';
 import { ParryWatch } from '../../core/parry';
 import { standOrder } from '../../core/orders';
-import { ARMY_CONFIG, ASSASSIN_CONFIG, BOSS_PARTS_CONFIG, BURN_CONFIG, COMMANDER_BASE_STATS, CONTROL_CONFIG, DUO_CONFIG, MIRROR_CONFIG, ORDERS_CONFIG, PARRY_CONFIG, REACTION_CONFIG, REPLAY_CONFIG, FORMATION_CONFIG, GEAR_CONFIG, RELIC_CONFIG, PROGRESSION_CONFIG, SKILL_MAP, STAR_SCALING, SOUND_MAP, SUMMON_MAP, VFX_CONFIG, t } from '../../data';
+import { ARMY_CONFIG, ASSASSIN_CONFIG, BOSS_PARTS_CONFIG, BURN_CONFIG, COMMANDER_BASE_STATS, CONTROL_CONFIG, DUO_CONFIG, MIRROR_CONFIG, ORDERS_CONFIG, PARRY_CONFIG, REACTION_CONFIG, REPLAY_CONFIG, FORMATION_CONFIG, GEAR_CONFIG, RELIC_CONFIG, SHOP_CONFIG, PROGRESSION_CONFIG, SKILL_MAP, STAR_SCALING, SOUND_MAP, SUMMON_MAP, VFX_CONFIG, t } from '../../data';
 import { EventBus } from '../EventBus';
 import { say, sfx, ultimateSound, weaponOf } from '../sfx';
 import { AutoUnit } from '../entities/AutoUnit';
@@ -987,9 +987,16 @@ export class AutoChessCombatSystem {
     }
   }
 
-  private castUnitUltimate(unit: AutoUnit, primaryTarget: Enemy, commander: Commander, isEcho = false): void {
+  private castUnitUltimate(unit: AutoUnit, primaryTarget: Enemy, commander: Commander, isEcho = false, share = 1): void {
+    const { awakening } = SHOP_CONFIG;
     if (!isEcho) {
       unit.consumeMana();
+      if (unit.isAwake) {
+        this.later(awakening.secondCastDelaySec, () => {
+          const target = primaryTarget.alive ? primaryTarget : this.getAliveEnemies()[0];
+          if (unit.alive && target) this.castUnitUltimate(unit, target, commander, true, awakening.secondCastPct / 100);
+        });
+      }
       if (Math.random() * 100 < this.callbacks.getRelicRules().echoPct) {
         this.scheduled.push({
           delaySec: RELIC_CONFIG.echoDelaySec,
@@ -1011,7 +1018,7 @@ export class AutoChessCombatSystem {
     const starKey = String(unit.instance.star) as '1' | '2' | '3';
     const starMult = STAR_SCALING[starKey].skillMult;
     const skillPowerMult = 1 + unit.effectiveStats.skillPowerPct / 100;
-    const basePower = unit.effectiveStats.atk * ult.powerMultiplier * starMult * skillPowerMult * (this.weather ? elementMult(this.weather, ult.element) : 1);
+    const basePower = unit.effectiveStats.atk * ult.powerMultiplier * starMult * skillPowerMult * share * (unit.isAwake ? awakening.powerMult : 1) * (this.weather ? elementMult(this.weather, ult.element) : 1);
 
     unit.showUltimateCallout(t(ult.nameKey));
     if (!unit.isHelper) this.recorder.said(this.fightSec, unit.instance.instanceId, t(ult.nameKey));

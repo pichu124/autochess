@@ -1277,6 +1277,7 @@ export function bindGameEvents(): () => void {
         ...saveState,
         inventory: transferEquipmentOnMerge(saveState.inventory, event, ITEM_TEMPLATE_MAP),
       });
+      if (event.awakening) return;
       track('unitsMerged');
       teach('merged');
       const unit = UNIT_MAP[event.definitionId];

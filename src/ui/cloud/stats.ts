@@ -1,4 +1,4 @@
-import { noteRun, startCounter, statPlace, type StatEvent, type StatNotes } from '../../core/stats';
+import { noteRun, noteVisit, startCounter, statPlace, type StatEvent, type StatNotes } from '../../core/stats';
 import { getDefaultBrowserStorage } from '../../core/saveManager';
 import type { StorageLike } from '../../core/types';
 import { CLOUD_CONFIG } from '../../data';
@@ -34,6 +34,9 @@ export function createStatSender(send: (counts: Record<string, number>) => Promi
     note(event: StatEvent): void {
       if (isOn()) keep(noteRun(notes, event));
       else if (Object.keys(notes.counts).length > 0) keep({ ...notes, counts: {}, open: null });
+    },
+    visit(isNew: boolean): void {
+      if (isOn()) keep(noteVisit(notes, Math.floor(Date.now() / 86_400_000), isNew));
     },
     async flush(): Promise<void> {
       if (!isOn()) return keep({ ...notes, counts: {}, open: null });
@@ -83,6 +86,8 @@ export function bindStats(): () => void {
     if (document.visibilityState === 'hidden') void sender.flush();
   };
   document.addEventListener('visibilitychange', onHide);
+  const { saveState } = useGameStore.getState();
+  sender.visit(saveState.totalRunsCompleted === 0 && !saveState.tutorialDone);
   void sender.flush();
   return () => {
     for (const off of offs) off();

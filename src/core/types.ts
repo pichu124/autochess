@@ -303,6 +303,8 @@ export interface UnitInstance {
   gridRow?: number;
   /** Fragments and finished gear it wears, for this run only. */
   gear?: string[];
+  /** Copies it took in at 3 stars, on the way to its awakening. */
+  fed?: number;
   /** The way it chose at 3 stars. */
   evolution?: string;
 }
@@ -414,7 +416,20 @@ export interface TierWeightEntry {
   weights: Record<UnitCost, number>;
 }
 
+/** What a unit of 3 stars becomes with enough spare copies. */
+export interface AwakeningConfig {
+  copiesByCost: Record<UnitCost, number>;
+  modifiers: StatModifier;
+  /** Of its ultimate. */
+  powerMult: number;
+  /** The ultimate comes a second time, with this share of its power. */
+  secondCastPct: number;
+  secondCastDelaySec: number;
+  sizeMult: number;
+}
+
 export interface ShopConfig {
+  awakening: AwakeningConfig;
   slotsCount: number;
   rerollCost: number;
   sellRefundRatio: number;
@@ -1560,6 +1575,8 @@ export interface MergeEvent {
   toStar: StarLevel;
   consumedInstanceIds: string[];
   resultInstanceId: string;
+  /** Set when a copy went into a unit of 3 stars. */
+  awakening?: { fed: number; needed: number; isAwake: boolean };
 }
 
 export interface RunState {

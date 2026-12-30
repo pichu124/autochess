@@ -8,6 +8,7 @@ import { evolutionOf } from '../../core/evolution';
 import { previewEquip } from '../../core/gear';
 import { ARMY_LISTS, DUO_CONFIG, EVOLUTIONS, FORMATION_CONFIG, GEAR_CONFIG, SHOP_CONFIG, UNIT_MAP, t, FEATURES } from '../../data';
 import { EventBus } from '../../game/EventBus';
+import { marksOf } from '../marks';
 import { useGameStore } from '../store/useGameStore';
 import { describeWay, gearName, wayName } from '../gearText';
 import { GearIcon, GearTray } from './GearTray';
@@ -195,7 +196,7 @@ export function FormationPanel(): React.ReactElement | null {
                   {unit && (
                     <>
                       <span className={ghost === unit ? 'opacity-30' : ''}>{face(unit, 'h-14 w-14')}</span>
-                      <span className="text-[10px] leading-none text-amber-300">{'★'.repeat(unit.star)}</span>
+                      <span className="text-[10px] leading-none text-amber-300">{marksOf(unit)}</span>
                       <span className="absolute right-1 top-1">{worn(unit)}</span>
                       {offer(unit)}
                       {covered(unit) && (
@@ -262,7 +263,7 @@ export function FormationPanel(): React.ReactElement | null {
               {face(unit, 'h-10 w-10')}
               <span className="absolute right-0.5 top-0.5">{worn(unit)}</span>
               {offer(unit)}
-              <span className="text-[9px] leading-none text-amber-300">{'★'.repeat(unit.star)}</span>
+              <span className="text-[9px] leading-none text-amber-300">{marksOf(unit)}</span>
             </button>
           ))}
         </div>

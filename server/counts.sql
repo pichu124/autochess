@@ -10,3 +10,7 @@ select place,
   coalesce(sum(n) filter (where kind = 'quit'), 0) as left_halfway,
   string_agg(kind || ' ' || spot || ': ' || n, ', ' order by n desc) filter (where spot <> '') as where_to
 from totals group by place order by place;
+
+-- Who comes back: first visits, visits on a later day, visits after a week.
+select key, sum(n) as devices from autochess.counts
+where key in ('step.first.opened', 'step.first.nextday', 'step.first.nextweek') group by key order by devices desc;

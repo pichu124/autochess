@@ -1,9 +1,10 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { addCount, noteRun, startCounter, statPlace, type StatNotes } from '../core/stats';
+import { addCount, noteRun, noteVisit, startCounter, statPlace, type StatNotes } from '../core/stats';
 import type { StorageLike } from '../core/types';
 import { createStatSender } from '../ui/cloud/stats';
 
-const KEY = /^(step|start|win|loss|quit)\.[a-z0-9_]{1,16}(\.[a-z0-9_]{1,12})?$/;
+// The same as in server/autochess.sql.
+const KEY = /^(step|start|win|loss|quit)\.(stage_[1-9]|first|quick|tower|challenge|journey|match|hunt|workshop)(\.(boss|camp_[0-9]{1,3}|[a-z]{3,10}))?$/;
 const at = (place: string, camps: number) => ({ place, camps });
 
 describe('where a run takes place', () => {
@@ -48,6 +49,27 @@ describe('counting runs', () => {
     for (let i = 0; i < 99; i += 1) notes = addCount(notes, `loss.stage_1.camp_${i}`);
     expect(Object.keys(notes.counts).length).toBeLessThanOrEqual(40);
     for (const key of Object.keys(notes.counts)) expect(key).toMatch(KEY);
+  });
+});
+
+describe('coming back', () => {
+  const visits = (...days: number[]) => days.reduce((notes, day) => noteVisit(notes, day), startCounter());
+
+  it('counts the first visit once, however often the game is opened that day', () => {
+    expect(visits(100, 100, 100).counts).toEqual({ 'step.first.opened': 1 });
+  });
+
+  it('counts whoever is back on a later day, and after a week', () => {
+    expect(visits(100, 101, 102).counts).toEqual({ 'step.first.opened': 1, 'step.first.nextday': 1 });
+    expect(visits(100, 109).counts).toEqual({ 'step.first.opened': 1, 'step.first.nextday': 1, 'step.first.nextweek': 1 });
+  });
+
+  it('does not take someone who played before this was counted for a newcomer', () => {
+    expect(noteVisit(startCounter(), 100, false).counts).toEqual({});
+  });
+
+  it('makes keys the server takes', () => {
+    for (const key of Object.keys(visits(1, 9).counts)) expect(key).toMatch(KEY);
   });
 });
 
