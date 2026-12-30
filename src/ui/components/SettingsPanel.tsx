@@ -88,6 +88,7 @@ export function SettingsPanel(): React.ReactElement | null {
           <p id="build-date" className="text-center text-[11px] text-slate-500">
             {t('update.build', { date: new Date(__BUILD__ * 1000).toLocaleString('vi-VN', { dateStyle: 'short', timeStyle: 'short' }) })}
           </p>
+          <p className="text-center text-[11px] text-slate-500">{t('settings.credit')}</p>
         </div>
         <div className="grid grid-cols-2 gap-2">
           <button type="button" id="btn-reset-stage" onClick={restartRun} className={plain}>

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { loudness, makeRoom, midShare, renderSound } from '../core/synth';
+import { loudness, makeRoom, midShare, renderSound, tuneRecording } from '../core/synth';
 import { createSeededRng } from '../core/rng';
 import type { SoundRecipe } from '../core/types';
 import { SOUNDS } from '../data';
@@ -88,5 +88,35 @@ describe('every sound of the game', () => {
       expect(midShare(samples, RATE)).toBeGreaterThan(0.12);
       expect(dB(loudness(samples, RATE))).toBeGreaterThan(def.level - 3);
     }
+  });
+});
+
+describe('a recorded sound', () => {
+  const RATE_HERE = 32000;
+  const knock = (gain: number, silence = 0, sec = 0.4) =>
+    Float32Array.from({ length: Math.round((silence + sec) * RATE_HERE) }, (_, i) => {
+      const at = i / RATE_HERE - silence;
+      return at < 0 ? 0 : gain * Math.exp(-at * 9) * Math.sin(2 * Math.PI * 900 * at);
+    });
+
+  it('starts at once, however long the file keeps quiet first', () => {
+    const tuned = tuneRecording(knock(0.5, 0.05), RATE_HERE, -24);
+    expect(tuned.findIndex((value) => Math.abs(value) > 0.01)).toBeLessThan(0.006 * RATE_HERE);
+    expect(tuned.length).toBeLessThan(0.41 * RATE_HERE);
+  });
+
+  it('is as loud as the recipe asks, whatever the file was', () => {
+    for (const gain of [0.05, 0.9]) expect(20 * Math.log10(loudness(tuneRecording(knock(gain), RATE_HERE, -24), RATE_HERE))).toBeCloseTo(-24, 0);
+  });
+
+  it('is never pushed until it breaks, and ends softly', () => {
+    const deep = Float32Array.from({ length: RATE_HERE }, (_, i) => 0.8 * Math.sin((2 * Math.PI * 40 * i) / RATE_HERE));
+    const tuned = tuneRecording(deep, RATE_HERE, -10);
+    expect(Math.max(...tuned.map(Math.abs))).toBeLessThan(1);
+    expect(Math.abs(tuned.at(-1)!)).toBeLessThan(0.01);
+  });
+
+  it('stays silent when the file is empty', () => {
+    expect([...tuneRecording(new Float32Array(100), RATE_HERE, -20)].every((value) => value === 0)).toBe(true);
   });
 });

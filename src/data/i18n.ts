@@ -489,6 +489,7 @@ export const vi = {
   'order.attack': 'Đánh!',
   'order.back': 'Về đây!',
   'settings.sound': 'Âm thanh',
+  'settings.credit': 'Tiếng đánh nhau: Powered by Stability AI',
   'settings.voices': 'Giọng nhân vật',
   'settings.voices.desc': 'Tướng và trùm cất tiếng khi được mua, tung chiêu và gục.',
   'settings.shake': 'Rung màn hình',

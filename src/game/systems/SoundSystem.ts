@@ -1,10 +1,11 @@
 import { audioOut } from './audioOut';
-import { makeRoom, renderSound } from '../../core/synth';
+import { makeRoom, renderSound, tuneRecording } from '../../core/synth';
 import { createSeededRng } from '../../core/rng';
 import { MUSIC_CONFIG, SOUND_MAP, SOUNDS, type SoundId, WEATHER_CONFIG } from '../../data';
 import { trackFor } from '../../core/music';
 import type { GameSettings, MusicMood } from '../../core/types';
 import { EventBus } from '../EventBus';
+import { RECORDINGS } from '../recordings';
 import { AmbienceSystem } from './AmbienceSystem';
 import { MusicSystem } from './MusicSystem';
 import SynthWorker from './synth.worker?worker&inline';
@@ -18,7 +19,7 @@ interface Voice {
   endsAt: number;
 }
 
-/** Makes every sound from `sounds.json`, so the game ships without audio files, and mixes them. */
+/** Makes every sound from `sounds.json`, puts the recordings of the fight over them once they are here, and mixes them. */
 export class SoundSystem {
   private audio: AudioContext | null = null;
   private mix: { out: AudioNode; send: GainNode; room: ConvolverNode | null; roomLevel: GainNode } | null = null;
@@ -39,6 +40,8 @@ export class SoundSystem {
     private readonly now: () => number = () => performance.now(),
     /** Asks the music to step back. */
     private readonly duck: (share: number, sec: number) => void = () => undefined,
+    private readonly recordings: Readonly<Record<string, string>> = RECORDINGS,
+    private readonly load: (url: string) => Promise<ArrayBuffer> = async (url) => (await fetch(url)).arrayBuffer(),
   ) {}
 
   /** Null until the first touch. */
@@ -62,6 +65,7 @@ export class SoundSystem {
         this.mix = this.buildMix(this.audio);
         this.furnish();
         this.prepare();
+        void this.fetchRecordings(this.audio);
       }
       if (this.audio.state === 'suspended') void this.audio.resume();
     } catch {
@@ -188,6 +192,23 @@ export class SoundSystem {
       worker.postMessage({ jobs: jobs.map(({ key, take, recipe }) => ({ key, take, recipe })), rate: RATE });
     } catch {
       oneByOne();
+    }
+  }
+
+  /** One after the other, first takes first, so the game keeps the line and the phone its breath. */
+  private async fetchRecordings(audio: AudioContext): Promise<void> {
+    const files = Object.entries(this.recordings).sort(([a], [b]) => Number(a.split('.')[1]) - Number(b.split('.')[1]));
+    for (const [key, url] of files) {
+      if (this.audio !== audio) return;
+      try {
+        const file = await audio.decodeAudioData(await this.load(url));
+        const samples = tuneRecording(file.getChannelData(0), file.sampleRate, SOUNDS[key.split('.')[0] as SoundId].level);
+        const buffer = audio.createBuffer(1, samples.length, file.sampleRate);
+        buffer.copyToChannel(samples, 0);
+        this.takes.set(key, buffer);
+      } catch {
+        // The made sound stays.
+      }
     }
   }
 

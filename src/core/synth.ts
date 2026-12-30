@@ -9,6 +9,10 @@ import type { RoomDefinition, SoundMaterial, SoundPart, SoundRecipe } from './ty
 const FALL = 6.9;
 const FADE_OUT_SEC = 0.012;
 const PEAK = 0.96;
+/** How far above full strength a deep recording may be pushed before it is softened. */
+const MOST_PUSH = 1.5;
+/** Below this share of its peak a recording has not begun yet. */
+const BEGIN_SHARE = 0.02;
 /** What a phone's speaker leaves out. */
 const PHONE_CUTOFF = 400;
 const WINDOW_SEC = 0.05;
@@ -240,13 +244,27 @@ export function renderSound({ parts, drive = 1, level }: SoundRecipe, rate: numb
   for (const value of out) peak = Math.max(peak, Math.abs(value));
   // Saturation makes a blow dense and warm.
   for (let i = 0; i < out.length; i += 1) out[i] = Math.tanh((out[i]! / peak) * drive);
-  const scale = 10 ** (level / 20) / Math.max(1e-9, loudness(out, rate));
+  return settle(out, 10 ** (level / 20) / Math.max(1e-9, loudness(out, rate)), rate);
+}
+
+/** Brings a sound to its loudness in place, rounds off what is too strong and fades the end. */
+function settle(out: Float32Array<ArrayBuffer>, scale: number, rate: number): Float32Array<ArrayBuffer> {
   const fade = Math.floor(FADE_OUT_SEC * rate);
   for (let i = 0; i < out.length; i += 1) {
     const value = out[i]! * scale * Math.min(1, (out.length - 1 - i) / fade);
     out[i] = Math.abs(value) < 0.6 ? value : Math.sign(value) * (0.6 + (PEAK - 0.6) * Math.tanh((Math.abs(value) - 0.6) / (PEAK - 0.6)));
   }
   return out;
+}
+
+/** Makes a recording start on the blow and as loud as the recipe it stands in for. */
+export function tuneRecording(samples: Float32Array, rate: number, level: number): Float32Array<ArrayBuffer> {
+  let peak = 0;
+  for (const value of samples) peak = Math.max(peak, Math.abs(value));
+  if (peak === 0) return new Float32Array(samples.length);
+  const begin = samples.findIndex((value) => Math.abs(value) > peak * BEGIN_SHARE);
+  const out = new Float32Array(samples.subarray(Math.max(0, begin - Math.floor(0.002 * rate))));
+  return settle(out, Math.min(10 ** (level / 20) / Math.max(1e-9, loudness(out, rate)), MOST_PUSH / peak), rate);
 }
 
 /** What a place answers to a single clap, for the left and the right ear. */

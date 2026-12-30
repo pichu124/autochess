@@ -94,6 +94,7 @@ Bật một lần: Settings > Pages > Build and deployment > Source: **GitHub Ac
 - **Đóng vai trùm:** chọn một trùm đã hạ, điều khiển nó bằng cần và ba, bốn nút chiêu, đánh đội hình của người chơi khác (nhóm Bạn bè). Trùm tự khỏe lên hay yếu đi theo đội gặp phải; càng thắng nhiều bằng một trùm, nó càng yếu và thưởng càng ít.
 - **Săn trùm tuần:** mỗi tuần một trùm quay lại với chiêu mới và máu rất lớn. Mỗi ngày đánh ba lượt, sát thương cộng dồn cả tuần, nhận quà theo năm mốc.
 - **Sổ tay quái và trùm:** gặp con nào thì mở trang con đó, có cách đánh từng chiêu của trùm.
+- **Tiếng đánh nhau:** đòn đánh, chiêu lớn, nổ và tiếng trùm gầm dùng tiếng tạo bằng Stable Audio 3 (`src/game/audio/`, Powered by Stability AI). Đòn ngắn được trộn với tiếng tổng hợp trong `sounds.json` cho gọn và nảy. File chưa tải xong thì game tự dùng tiếng tổng hợp. Cách làm lại nằm trong `art/sound/`: `prompts.json` là mô tả từng tiếng, chạy lần lượt `generate.py`, `made.mjs`, `finish.py`.
 - **Âm nhạc:** mỗi vùng đất có nhạc đi đường và nhạc trận, mỗi trùm có nhạc riêng, thêm tiếng gió, chim, than nổ và băng nứt.
 - **Dễ nhìn, dễ chơi:** trong phần Cài đặt có chữ to, màu dễ phân biệt, giảm chớp sáng và chế độ chơi bằng tay trái.
 - **Cho người khác chơi từ đầu:** nút trong Cài đặt bắt đầu game mới tinh, cất tiến trình của bạn trên máy và cho lấy lại sau.

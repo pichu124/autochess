@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { FEEL_CONFIG, ENEMY_MAP, SOUND_MAP, SOUNDS, STAGES, SUMMONS, UNITS, ACTIVE_SKILLS } from '../data';
 import { MELEE_RANGE } from '../core/formation';
+import { RECORDINGS } from '../game/recordings';
 import { SoundSystem } from '../game/systems/SoundSystem';
 import { setListener, sideOf, ultimateSound, weaponOf } from '../game/sfx';
 
@@ -174,5 +175,38 @@ describe('feel data', () => {
     const { light, medium, heavy } = FEEL_CONFIG.shake;
     expect(light.intensity).toBeLessThan(medium.intensity);
     expect(medium.intensity).toBeLessThan(heavy.intensity);
+  });
+});
+
+describe('recordings', () => {
+  const file = (length: number) => ({ numberOfChannels: 1, sampleRate: 32000, length, duration: length / 32000, getChannelData: () => Float32Array.from({ length }, (_, i) => Math.sin(i / 6) * Math.exp(-i / 900)) });
+  const withFiles = (load: (url: string) => Promise<ArrayBuffer>) => {
+    const speaker = Object.assign(new FakeAudio(), { decodeAudioData: () => Promise.resolve(file(7000)) });
+    const made = new SoundSystem(() => speaker as unknown as AudioContext, () => now, () => undefined, { 'boom.0': 'a', 'boom.1': 'b', 'boom.2': 'c' }, load);
+    made.unlock();
+    return { speaker, made };
+  };
+
+  it('are played instead of the made sound once they are here', async () => {
+    const { speaker, made } = withFiles(() => Promise.resolve(new ArrayBuffer(4)));
+    await new Promise((done) => setTimeout(done, 20));
+    made.play('boom');
+    expect(speaker.started[0]!.length).toBeGreaterThan(6900);
+    expect(speaker.started[0]!.length).toBeLessThanOrEqual(7000);
+  });
+
+  it('are missed by nobody when they cannot be fetched', async () => {
+    const { speaker, made } = withFiles(() => Promise.reject(new Error('offline')));
+    await new Promise((done) => setTimeout(done, 20));
+    made.play('boom');
+    expect(speaker.started).toHaveLength(1);
+  });
+
+  it('exist for every take of a sound that has any', () => {
+    const names = Object.keys(RECORDINGS);
+    expect(names.length).toBeGreaterThan(0);
+    const ids = new Set(names.map((name) => name.split('.')[0]!)) as Set<keyof typeof SOUNDS>;
+    const all = [...ids].flatMap((id) => Array.from({ length: SOUNDS[id].takes ?? 1 }, (_, take) => `${id}.${take}`));
+    expect(names.sort()).toEqual(all.sort());
   });
 });
