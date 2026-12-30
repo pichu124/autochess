@@ -1140,7 +1140,36 @@ export interface StageDefinition {
 }
 
 /** Rules for rearranging a stage at the start of a run. Distances are in world pixels. */
+export interface PacingConfig {
+  /** Maps that fit and are compared before one is taken. */
+  candidates: number;
+  /** Something of another kind should come this often. */
+  everySec: number;
+  fightSec: number;
+  stopSec: number;
+  speed: number;
+  clumpPx: number;
+  repeatCost: number;
+  clumpCost: number;
+}
+
+export type MarkKind = 'boss' | 'camp' | 'chest' | 'shrine' | 'event';
+
+export interface LandmarkConfig {
+  /** Part of the view that the panels cover, in pixels of the page. */
+  edgeInset: { top: number; right: number; bottom: number; left: number };
+  edgeFadePx: number;
+  edgeSize: number;
+  edgeIcon: number;
+  /** How much the lair grows there while the player comes closer. */
+  edgeLair: number;
+  lairSize: number;
+  /** `reach` is how far off it can be seen. */
+  looks: Record<MarkKind, { color: string; reach: number; glow: number }>;
+}
+
 export interface RunVariationConfig {
+  rhythm: PacingConfig;
   terrain: TerrainConfig;
   eventsPerRun: number;
   layoutTries: number;
@@ -1481,6 +1510,8 @@ export interface SavedLoot {
 
 /** An unfinished run between two fights, so it survives the app being closed. */
 export interface RunSnapshot {
+  /** How the map was laid out; without it, the first one that fitted. */
+  layout?: number;
   version: 1;
   /** Rebuilds the same map. */
   seed: number;
@@ -2305,6 +2336,8 @@ export interface SceneryKind {
 }
 
 export interface StageScenery {
+  /** The huge thing the boss lives under, seen from afar. */
+  lair?: { key: string; color: string };
   ground: {
     base: string;
     patches: string[];

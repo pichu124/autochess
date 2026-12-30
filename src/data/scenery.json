@@ -1,5 +1,6 @@
 {
   "stage_1": {
+    "lair": { "key": "prop_forest_oak", "color": "#7ef0b0" },
     "ground": { "base": "#17352a", "patches": ["#1c3f31", "#13291f", "#214a37"], "path": ["#2b2418", "#4a3b28", "#a08457"], "pebble": "#6b5a42", "tiles": { "floor": "ground_forest", "path": "ground_forest_path" } },
     "motes": { "count": 16, "color": "#d9f99d", "size": [5, 11], "speed": 14, "rise": 0 },
     "mist": { "count": 5, "color": "#8fd3c0", "alpha": 0.07 },
@@ -15,6 +16,7 @@
     ]
   },
   "stage_2": {
+    "lair": { "key": "prop_ruin_pillar", "color": "#ffcf7a" },
     "ground": { "base": "#2b241e", "patches": ["#332a22", "#231d18", "#3a3027"], "path": ["#3a3129", "#4d4137", "#5e5145"], "pebble": "#75675a", "tiles": { "floor": "ground_ruin", "path": "ground_ruin_path" } },
     "motes": { "count": 18, "color": "#fdba74", "size": [4, 9], "speed": 10, "rise": 22 },
     "mist": { "count": 4, "color": "#d6a878", "alpha": 0.05 },
@@ -29,6 +31,7 @@
     ]
   },
   "stage_3": {
+    "lair": { "key": "prop_abyss_spire", "color": "#9c8bff" },
     "ground": { "base": "#1e1b38", "patches": ["#2a2550", "#171430", "#2d2c5c"], "path": ["#17152c", "#4a4870", "#8583b4"], "pebble": "#6f6ca0", "tiles": { "floor": "ground_abyss", "path": "ground_abyss_path" } },
     "motes": { "count": 22, "color": "#b9a2ff", "size": [4, 10], "speed": 9, "rise": 12 },
     "mist": { "count": 5, "color": "#6f7bff", "alpha": 0.06 },
@@ -42,6 +45,7 @@
     ]
   },
   "stage_4": {
+    "lair": { "key": "prop_snow_pine", "color": "#bfe6ff" },
     "ground": { "base": "#8fa6c6", "patches": ["#9cb1cd", "#8299bb", "#a9bcd6"], "path": ["#566580", "#66758f", "#93a4bf"], "pebble": "#6c7f9e", "tiles": { "floor": "ground_snow", "path": "ground_snow_path" } },
     "motes": { "count": 34, "color": "#ffffff", "size": [4, 9], "speed": 16, "rise": -34 },
     "mist": { "count": 4, "color": "#dbeafe", "alpha": 0.06 },
@@ -55,6 +59,7 @@
     ]
   },
   "stage_5": {
+    "lair": { "key": "prop_sky_column", "color": "#fff0b8" },
     "ground": { "base": "#3f8f77", "patches": ["#4aa586", "#36806a", "#58b594"], "path": ["#6d7f9d", "#93a6c4", "#d9c48a"], "pebble": "#b9c6da", "tiles": { "floor": "ground_sky", "path": "ground_sky_path" } },
     "sky": { "top": "#2f5fa8", "bottom": "#8fc4ee", "clouds": 34, "islets": 14, "rock": ["#7d72a8", "#3d3666"] },
     "motes": { "count": 20, "color": "#ffffff", "size": [4, 9], "speed": 20, "rise": 6 },
@@ -81,6 +86,7 @@
     ]
   },
   "stage_6": {
+    "lair": { "key": "prop_sea_wreck", "color": "#6ff0e6" },
     "ground": { "base": "#c9b483", "patches": ["#d8c698", "#bda876", "#8fb3a4"], "path": ["#8d7b57", "#b5a27a", "#e6d8b6"], "pebble": "#efe3c8", "tiles": { "floor": "ground_sea", "path": "ground_sea_path" } },
     "motes": { "count": 22, "color": "#d5fbff", "size": [4, 9], "speed": 9, "rise": 20 },
     "mist": { "count": 4, "color": "#9fe6ea", "alpha": 0.06 },
@@ -96,7 +102,8 @@
       { "key": "prop_sea_starfish", "count": 44, "size": [16, 24], "pathGap": 10, "gap": 0 }
     ]
   },
-    "stage_7": {"ground": {"base": "#5d5796", "patches": ["#6a64a6", "#534d88", "#7a70b8"], "path": ["#6d2550", "#9c3a70", "#e3b752"], "pebble": "#cfe6ff", "tiles": {"floor": "ground_mirror", "path": "ground_mirror_path"}}, "motes": {"count": 26, "color": "#d8f6ff", "size": [3, 8], "speed": 7, "rise": 14}, "mist": {"count": 4, "color": "#a99bff", "alpha": 0.06}, "props": [
+    "stage_7": {
+    "lair": { "key": "prop_mirror_tall", "color": "#d6a8ff" },"ground": {"base": "#5d5796", "patches": ["#6a64a6", "#534d88", "#7a70b8"], "path": ["#6d2550", "#9c3a70", "#e3b752"], "pebble": "#cfe6ff", "tiles": {"floor": "ground_mirror", "path": "ground_mirror_path"}}, "motes": {"count": 26, "color": "#d8f6ff", "size": [3, 8], "speed": 7, "rise": 14}, "mist": {"count": 4, "color": "#a99bff", "alpha": 0.06}, "props": [
         {"key": "prop_mirror_tall", "count": 18, "size": [104, 136], "solid": true, "tall": true, "pathGap": 84, "gap": 110, "glow": "#bff3ff"},
         {"key": "prop_mirror_pillar", "count": 26, "size": [104, 136], "solid": true, "tall": true, "pathGap": 80, "gap": 100},
         {"key": "prop_mirror_crystal", "count": 20, "size": [70, 104], "solid": true, "tall": true, "pathGap": 72, "gap": 78, "glow": "#c9b8ff"},
@@ -106,7 +113,8 @@
         {"key": "prop_mirror_pawn", "count": 14, "size": [56, 76], "solid": true, "pathGap": 56, "gap": 80},
         {"key": "prop_mirror_shards", "count": 60, "size": [22, 36], "pathGap": 24, "gap": 0},
         {"key": "prop_mirror_petals", "count": 70, "size": [20, 32], "pathGap": 10, "gap": 0}]},
-    "stage_8": {"ground": {"base": "#463a42", "patches": ["#52444c", "#3c3139", "#5c4d54"], "path": ["#5e5156", "#85777a", "#a3969a"], "pebble": "#94838a", "tiles": {"floor": "ground_volcano", "path": "ground_volcano_path"}}, "motes": {"count": 34, "color": "#ffb060", "size": [3, 7], "speed": 12, "rise": 26}, "mist": {"count": 5, "color": "#7a5a5a", "alpha": 0.07}, "props": [
+    "stage_8": {
+    "lair": { "key": "prop_volcano_vent", "color": "#ff6a2a" },"ground": {"base": "#463a42", "patches": ["#52444c", "#3c3139", "#5c4d54"], "path": ["#5e5156", "#85777a", "#a3969a"], "pebble": "#94838a", "tiles": {"floor": "ground_volcano", "path": "ground_volcano_path"}}, "motes": {"count": 34, "color": "#ffb060", "size": [3, 7], "speed": 12, "rise": 26}, "mist": {"count": 5, "color": "#7a5a5a", "alpha": 0.07}, "props": [
         {"key": "prop_volcano_obsidian", "count": 26, "size": [90, 130], "solid": true, "tall": true, "pathGap": 80, "gap": 90},
         {"key": "prop_volcano_rock", "count": 22, "size": [84, 118], "solid": true, "tall": true, "pathGap": 78, "gap": 90, "glow": "#ff8a3a"},
         {"key": "prop_volcano_vent", "count": 12, "size": [96, 128], "solid": true, "tall": true, "pathGap": 86, "gap": 130, "glow": "#ff9a4a"},

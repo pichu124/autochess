@@ -11,7 +11,8 @@
     "propMargin": 80,
     "propJitterY": 260,
     "propZoneGap": 30,
-    "propGap": 110
+    "propGap": 110,
+    "rhythm": { "candidates": 12, "everySec": 40, "fightSec": 22, "stopSec": 2, "speed": 210, "clumpPx": 190, "repeatCost": 6, "clumpCost": 4 }
   },
   "events": [
     {

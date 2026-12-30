@@ -48,6 +48,7 @@ import { placeTactics } from '../../core/tactics';
 import { NO_RUN_EFFECTS, collectRunEffects } from '../../core/runEffects';
 import { chooseEvolution, evolutionOf, nextToEvolve, unitColor, unitEffects, unitModifiers } from '../../core/evolution';
 import { equipGear, reclaimLostGear, rollFragment, unequipGear, addEffects, NO_GEAR_EFFECTS } from '../../core/gear';
+import { LandmarkSystem, type Place } from '../systems/LandmarkSystem';
 import { ancientEffects, rollLoot } from '../../core/loot';
 import { islandAt, secretIsland } from '../../core/islands';
 import { elementMult, pctMult, rollWeather } from '../../core/weather';
@@ -234,6 +235,9 @@ const MARCH_FROM = 330;
 const MARCH_GAP = 62;
 const SIEGE_LIGHT_RADIUS = 420;
 
+/** Goes up when the same seed gives another map. */
+const LAYOUT_VERSION = 2;
+
 interface CampRuntime {
   def: CampDefinition;
   name: string;
@@ -405,6 +409,7 @@ export class ExploreCombatScene extends Phaser.Scene {
   private hunt: HuntRun | null = null;
   private rule: ChallengeRule | null = null;
   private layoutSeed = 0;
+  private layoutVersion: number | undefined = LAYOUT_VERSION;
   private tier = 0;
   private tierMods: TierModifiers = getTierModifiers(0, TIER_CONFIG);
   private runState!: RunState;
@@ -452,6 +457,7 @@ export class ExploreCombatScene extends Phaser.Scene {
   private skills: ActiveSkillDefinition[] = [];
   private fallen: EnemyArchetype[] = [];
   /** Only above the clouds. */
+  private landmarks: LandmarkSystem | null = null;
   private sky: SkySystem | null = null;
   private gust = 0;
   private spells!: CommanderSpells;
@@ -542,7 +548,18 @@ export class ExploreCombatScene extends Phaser.Scene {
     const { stage, eventPoints, eliteCampId, terrain } =
       base === TOWER_STAGE || base === ARENA_STAGE || base === HUNT_STAGE || made || this.first
         ? { stage: base, eventPoints: [], eliteCampId: null, terrain: [] }
-        : generateRunStage(base, WORLD_EVENTS, this.quick ? { ...RUN_VARIATION_CONFIG, ...QUICK_CONFIG.variation } : RUN_VARIATION_CONFIG, createSeededRng(this.layoutSeed));
+        : generateRunStage(
+            base,
+            WORLD_EVENTS,
+            {
+              ...RUN_VARIATION_CONFIG,
+              ...(this.quick && QUICK_CONFIG.variation),
+              // A run saved before maps were compared goes on in the map it began with.
+              ...(this.resume && !this.resume.layout && { rhythm: { ...RUN_VARIATION_CONFIG.rhythm, candidates: 1 } }),
+            },
+            createSeededRng(this.layoutSeed),
+          );
+    this.layoutVersion = this.resume ? this.resume.layout : LAYOUT_VERSION;
     this.stage = stage;
     this.eventPoints = eventPoints;
     this.terrainPatches = terrain;
@@ -734,6 +751,7 @@ export class ExploreCombatScene extends Phaser.Scene {
     if (this.siege) this.fog.lightArea(this.stage.boss.x, this.stage.boss.y, SIEGE_LIGHT_RADIUS);
     if (this.resume) this.restoreRun(this.resume);
     this.placeTactics();
+    this.landmarks = this.placeLandmarks();
     this.updatePropVisibility();
 
     this.joystick = new VirtualJoystick(this, ({ worldX, worldY }) => this.handleTap(worldX, worldY), (pointer) => this.orders.grab(pointer));
@@ -1014,6 +1032,7 @@ export class ExploreCombatScene extends Phaser.Scene {
       snapshot: {
         version: 1,
         seed: this.layoutSeed,
+        layout: this.layoutVersion,
         runState: this.runState,
         commander: { x, y, hpPct: (hp / maxHp) * 100 },
         unitHp: Object.fromEntries(this.squad.map((unit) => [unit.instance.instanceId, (unit.hp / unit.maxHp) * 100])),
@@ -2350,6 +2369,12 @@ export class ExploreCombatScene extends Phaser.Scene {
     this.updateShrines(dtSec);
     this.updateLootDrops(dtSec);
     this.updateWorldEvents();
+    this.landmarks?.update(dtSec, {
+      from: this.commander,
+      isOn: !this.combat.isActive && !this.bossIntro,
+      isGone: (place) => this.isPlaceGone(place),
+      isExplored: (x, y) => this.fog.isExplored(x, y),
+    });
 
     this.checkpointIn -= dtSec;
     if (this.checkpointIn <= 0 && !this.isDuelGround && !this.combat.isActive && !this.runState.tower?.fighting) this.checkpoint();
@@ -3637,6 +3662,33 @@ export class ExploreCombatScene extends Phaser.Scene {
       this.bossZone.enemy.setVisible(bossExplored);
       this.bossZone.dangerRing.setVisible(bossExplored);
     }
+  }
+
+  /** Only where there is a map to explore. */
+  private placeLandmarks(): LandmarkSystem | null {
+    const lair = SCENERY_CONFIG[this.stage.id]?.lair;
+    if (!lair || this.isDuelGround || this.siege || this.runState.tower || this.workshop) return null;
+    const { boss, camps, chests, shrines } = this.stage;
+    return new LandmarkSystem(
+      this,
+      [
+        { id: boss.id, kind: 'boss', x: boss.x, y: boss.y, icon: lair.key },
+        ...camps.map(({ id, x, y }) => ({ id, kind: 'camp' as const, x, y, icon: 'fx_sword' })),
+        ...chests.map(({ id, x, y }) => ({ id, kind: 'chest' as const, x, y, icon: 'world_chest_closed' })),
+        ...shrines.map(({ id, x, y }) => ({ id, kind: 'shrine' as const, x, y, icon: 'world_shrine' })),
+        ...this.eventPoints.map(({ id, eventId, x, y }) => ({ id, kind: 'event' as const, x, y, icon: `event_${eventId}` })),
+      ],
+      lair,
+    );
+  }
+
+  private isPlaceGone({ id, kind }: Place): boolean {
+    if (kind === 'boss') return this.bossZone?.defeated === true;
+    if (kind === 'camp') return this.camps.find(({ def }) => def.id === id)?.cleared !== false;
+    if (kind === 'event') return this.worldEvents.find(({ point }) => point.id === id)?.resolved !== false;
+    if (kind === 'shrine') return (this.shrines.find(({ def }) => def.id === id)?.remainingCooldown ?? 1) > 0;
+    const chest = this.chests.find(({ def }) => def.id === id);
+    return !chest || chest.opened || chest.locked;
   }
 
   private emitSkillCooldowns(): void {

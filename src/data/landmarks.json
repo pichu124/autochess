@@ -1,0 +1,15 @@
+{
+  "edgeInset": { "top": 150, "right": 26, "bottom": 215, "left": 26 },
+  "edgeFadePx": 1500,
+  "edgeSize": 78,
+  "edgeIcon": 26,
+  "edgeLair": 110,
+  "lairSize": 300,
+  "looks": {
+    "boss": { "color": "#ff8a5c", "reach": 99999, "glow": 420 },
+    "camp": { "color": "#ff5a5a", "reach": 950, "glow": 120 },
+    "shrine": { "color": "#34d399", "reach": 900, "glow": 90 },
+    "chest": { "color": "#fde047", "reach": 700, "glow": 70 },
+    "event": { "color": "#a78bfa", "reach": 800, "glow": 90 }
+  }
+}

@@ -1,6 +1,7 @@
 import { mirrorIslands } from './islands';
 import { mirrorCoast } from './tide';
 import { placeTerrain } from './terrain';
+import { layoutPace } from './pacing';
 import { offeredEvents } from './worldEvents';
 import type {
   RunStage,
@@ -139,6 +140,20 @@ function tryLayout(
   return { stage, eventPoints, eliteCampId, terrain };
 }
 
+/** Islands and coasts are mirrored rather than moved. */
+function fixedLayout(base: StageDefinition, events: readonly WorldEventDefinition[], config: RunVariationConfig, rng: () => number): RunStage {
+  const stage = base.islands ? mirrorIslands(base, rng) : mirrorCoast(base, rng);
+  const picked = pickWeighted(offeredEvents(events), config.eventsPerRun, rng);
+  const spots = pickWeighted((stage.islands ?? stage.tide)!.eventSpots.map((spot) => ({ ...spot, weight: 1 })), picked.length, rng);
+  const eventPoints = spots.map(({ x, y }, i) => ({ id: `event_${picked[i]!.id}`, eventId: picked[i]!.id, x, y }));
+  return { stage, eventPoints, eliteCampId: rollEliteCamp(stage, rng), terrain: [] };
+}
+
+function bestPaced(layouts: readonly RunStage[], { rhythm }: RunVariationConfig): RunStage {
+  const scored = layouts.map((layout) => ({ layout, score: layoutPace(layout.stage, layout.eventPoints, rhythm).score }));
+  return scored.reduce((best, one) => (one.score < best.score ? one : best)).layout;
+}
+
 /** Rearranges a stage for one run. Falls back to the hand-made layout if nothing fits. */
 export function generateRunStage(
   base: StageDefinition,
@@ -146,17 +161,17 @@ export function generateRunStage(
   config: RunVariationConfig,
   rng: () => number = Math.random,
 ): RunStage {
+  const { candidates } = config.rhythm;
   if (base.islands || base.tide) {
-    const stage = base.islands ? mirrorIslands(base, rng) : mirrorCoast(base, rng);
-    const picked = pickWeighted(offeredEvents(events), config.eventsPerRun, rng);
-    const spots = pickWeighted((stage.islands ?? stage.tide)!.eventSpots.map((spot) => ({ ...spot, weight: 1 })), picked.length, rng);
-    const eventPoints = spots.map(({ x, y }, i) => ({ id: `event_${picked[i]!.id}`, eventId: picked[i]!.id, x, y }));
-    return { stage, eventPoints, eliteCampId: rollEliteCamp(stage, rng), terrain: [] };
+    return bestPaced(Array.from({ length: candidates }, () => fixedLayout(base, events, config, rng)), config);
   }
-  for (let i = 0; i < config.layoutTries; i += 1) {
+  const layouts: RunStage[] = [];
+  for (let i = 0; i < config.layoutTries * candidates && layouts.length < candidates; i += 1) {
     const layout = tryLayout(base, events, config, rng);
-    if (layout) return layout;
+    if (layout) layouts.push(layout);
+    else if (layouts.length === 0 && i >= config.layoutTries) break;
   }
+  if (layouts.length > 0) return bestPaced(layouts, config);
   const eliteCampId = rollEliteCamp(base, rng);
   const terrain = placeTerrain(base, [...base.chests, ...base.shrines], config.terrain, rng);
   return { stage: base, eventPoints: [], eliteCampId, terrain };
