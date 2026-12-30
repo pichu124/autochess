@@ -1,0 +1,24 @@
+{
+  "opensAtRank": 1,
+  "gems": 300,
+  "tales": [
+    { "unitId": "iron_vanguard", "steps": [ { "kind": "taken", "count": 6000 }, { "kind": "beside", "with": "bark_guardian", "count": 5 }, { "kind": "flawless", "count": 3 } ],
+      "look": "iron_vanguard", "everySec": 14, "firstSec": 6,
+      "skill": { "id": "twelve_shields", "effect": "shield_bash", "powerMultiplier": 1.0, "radius": 110, "durationSec": 0.8, "extra": { "squadShieldPct": 9 } } },
+    { "unitId": "forest_ranger", "steps": [ { "kind": "win", "count": 12 }, { "kind": "best", "count": 5 }, { "kind": "boss", "count": 3 } ],
+      "look": "mush_shaman", "everySec": 16, "firstSec": 5,
+      "skill": { "id": "seed_arrow", "effect": "summon", "powerMultiplier": 1, "radius": 80, "count": 1, "summonId": "sprout" } },
+    { "unitId": "frost_fox", "steps": [ { "kind": "stand", "count": 12 }, { "kind": "dealt", "count": 20000 }, { "kind": "boss", "count": 3 } ],
+      "look": "frost_oracle", "everySec": 15, "firstSec": 7,
+      "skill": { "id": "full_moon", "element": "ice", "effect": "freeze_nova", "powerMultiplier": 1.2, "radius": 105, "durationSec": 1.1 } },
+    { "unitId": "shadow_stalker", "steps": [ { "kind": "best", "count": 6 }, { "kind": "stand", "count": 12 }, { "kind": "boss", "count": 4 } ],
+      "look": "steel_duelist", "everySec": 14, "firstSec": 4,
+      "skill": { "id": "lost_name", "effect": "assassinate", "powerMultiplier": 2.6, "radius": 70, "count": 1, "prey": "strongest", "bleedPct": 40 } },
+    { "unitId": "moss_colossus", "steps": [ { "kind": "healed", "count": 6000 }, { "kind": "beside", "with": "frost_fox", "count": 5 }, { "kind": "boss", "count": 3 } ],
+      "look": "moss_colossus", "everySec": 16, "firstSec": 7,
+      "skill": { "id": "hill_stomp", "effect": "shield_bash", "powerMultiplier": 1.2, "radius": 130, "durationSec": 1 } },
+    { "unitId": "phoenix", "steps": [ { "kind": "win", "count": 12 }, { "kind": "dealt", "count": 40000 }, { "kind": "flawless", "count": 3 } ],
+      "look": "bark_guardian", "everySec": 16, "firstSec": 8,
+      "skill": { "id": "warm_ash", "effect": "aoe_heal", "powerMultiplier": 0.8, "radius": 400 } }
+  ]
+}

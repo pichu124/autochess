@@ -47,7 +47,7 @@ export interface GameEvents {
   'run:checkpoint': { snapshot: RunSnapshot | null };
   'combat:started': { campId: string; isBoss: boolean; bossId?: string };
   /** `fallen` and `squadSize` count the squad, not the helpers it called. */
-  'combat:ended': { campId: string; victory: boolean; isBoss: boolean; fallen: number; squadSize: number };
+  'combat:ended': { campId: string; victory: boolean; isBoss: boolean; fallen: number; squadSize: number; standing?: string[] };
   'shop:buyRequested': { slotIndex: number };
   'shop:rerollRequested': undefined;
   'shop:lockToggled': { slotIndex: number };

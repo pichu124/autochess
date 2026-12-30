@@ -11,6 +11,7 @@ import { IdleModal } from './components/IdleModal';
 import { ResumeModal } from './components/ResumeModal';
 import { EvolutionModal } from './components/EvolutionModal';
 import { PickModal } from './components/PickModal';
+import { TaleModal } from './components/TalePanel';
 import { RouteModal } from './components/RouteModal';
 import { RelicModal } from './components/RelicModal';
 import { LevelUpModal } from './components/LevelUpModal';
@@ -92,6 +93,7 @@ export function App(): React.ReactElement {
         <FightReportModal />
         <FightReplayModal />
         <HubModal />
+        <TaleModal />
         <RouteModal />
         <VillageScreen />
         <SettingsPanel />

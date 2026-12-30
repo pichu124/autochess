@@ -27,6 +27,7 @@ import { FightRecorder } from '../../core/replay';
 import { masteryOf } from '../../core/mastery';
 import { borrowUltimate, goldPowerMult } from '../../core/ruleBreakers';
 import type {
+  HeroTale,
   ElementMarks,
   MarkElement,
   Reaction,
@@ -119,6 +120,8 @@ const FX = PROGRESSION_CONFIG.runEffectTuning;
 export interface CombatCallbacks {
   getEffects: () => RunEffects;
   getRelicRules: () => RelicRules;
+  /** What a hero learned at the end of their tale. */
+  secondSkill: (unitId: string) => HeroTale | null;
   /** What relics do to every blow the squad takes. */
   damageTakenMult: () => number;
   /** Which way a gust blows, 0 for none. */
@@ -181,6 +184,7 @@ export class AutoChessCombatSystem {
   private readonly masters: MasterUltimates;
   /** When each pair may join forces again, in seconds of the fight. */
   private duoReadyAt: Record<string, number> = {};
+  private secondAt = new Map<string, number>();
   /** Set while the player is the boss: where the stick points, and the move asked for. */
   private villain: { dir: { x: number; y: number }; angle: number; next: VillainMove | null } | null = null;
   /** Whose ultimate a thief would repeat. */
@@ -355,6 +359,7 @@ export class AutoChessCombatSystem {
     this.tally = new FightTally();
     this.firstFallSec = undefined;
     this.duoReadyAt = {};
+    this.secondAt.clear();
     this.lastCast = null;
     this.recorder = new FightRecorder(REPLAY_CONFIG);
     this.foeIds.clear();
@@ -543,7 +548,7 @@ export class AutoChessCombatSystem {
 
         if (unit.mana >= unit.maxMana) {
           this.castUnitUltimate(unit, target, commander);
-        } else {
+        } else if (!this.castSecond(unit, target, commander)) {
           this.performUnitBasicAttack(unit, target);
         }
       }
@@ -1132,6 +1137,26 @@ export class AutoChessCombatSystem {
       });
     }
     if (!isEcho) this.joinIn(unit, primaryTarget, basePower);
+  }
+
+  /** The skill from the end of a tale comes in place of a blow, every so often. */
+  private castSecond(unit: AutoUnit, target: Enemy, commander: Commander): boolean {
+    const tale = unit.isHelper ? null : this.callbacks.secondSkill(unit.definition.id);
+    if (!tale || this.fightSec < (this.secondAt.get(unit.instance.instanceId) ?? tale.firstSec)) return false;
+    this.secondAt.set(unit.instance.instanceId, this.fightSec + tale.everySec);
+    const { extra, ...skill } = tale.skill;
+    const name = t(`tale.skill.${skill.id}.name`);
+    const { atk, skillPowerPct } = unit.effectiveStats;
+    const power = atk * skill.powerMultiplier * STAR_SCALING[`${unit.instance.star}`].skillMult * (1 + skillPowerPct / 100) * (this.weather ? elementMult(this.weather, skill.element) : 1);
+    unit.showUltimateCallout(name);
+    this.recorder.said(this.fightSec, unit.instance.instanceId, name);
+    say(unit.definition.id, 'cast', unit.x);
+    const voice = ultimateSound(tale.look);
+    if (voice) sfx(voice, unit.x);
+    const look = VFX_CONFIG.ultimates[tale.look];
+    this.landUltimate(unit, target, commander, { ...skill, nameKey: '', descriptionKey: '' }, power, look, null);
+    if (extra) this.masters.follow(extra, { caster: unit, target: { x: target.x, y: target.y }, power, look });
+    return true;
   }
 
   /** The unit beside may answer an ultimate with their shared move. */
@@ -2302,6 +2327,7 @@ export class AutoChessCombatSystem {
     this.commander?.dropShield();
     const squadSize = this.squad.length;
     const fallen = this.squad.filter((unit) => !unit.alive).length;
+    const standing = this.squad.filter((unit) => unit.alive).map(({ instance }) => instance.instanceId);
     for (const unit of this.squad) {
       unit.closeFight();
       unit.setHasteAura(false);
@@ -2318,7 +2344,7 @@ export class AutoChessCombatSystem {
       enemiesAlive: 0,
       enemiesTotal: 0,
     });
-    EventBus.emit('combat:ended', { campId, victory, isBoss, fallen, squadSize });
+    EventBus.emit('combat:ended', { campId, victory, isBoss, fallen, squadSize, standing });
     this.callbacks.onCombatEnded(campId, victory, isBoss);
   }
 

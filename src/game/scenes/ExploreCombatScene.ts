@@ -44,6 +44,7 @@ import { twistSkill, twistsFor } from '../../core/skillTwists';
 import { guardStat } from '../../core/ladder';
 import { placeCurrents } from '../../core/nature';
 import { CoopSystem } from '../systems/CoopSystem';
+import { openedSkill } from '../../core/tales';
 import { offeredEvents } from '../../core/worldEvents';
 import { rollPick, savingsOf, streakAfter, streakGold, tradeUnit } from '../../core/economy';
 import { answerTo, campsToAnswer, habitsOf, heatAfter, heatStat, withAnswer } from '../../core/answers';
@@ -221,6 +222,7 @@ import {
   ECONOMY_CONFIG,
   ROUTE_CONFIG,
   COOP_CONFIG,
+  TALE_CONFIG,
   HUNT_CONFIG,
   NATURE_CONFIG,
   VILLAIN_CONFIG,
@@ -733,6 +735,7 @@ export class ExploreCombatScene extends Phaser.Scene {
     this.combat = new AutoChessCombatSystem(this, this.telegraphs, this.vfx, {
       getEffects: () => this.runEffects,
       getRelicRules: () => this.relicRules,
+      secondSkill: (unitId) => (this.isFair ? null : openedSkill(this.saveState, unitId, TALE_CONFIG)),
       goldHeld: () => this.runState.gold,
       hastenCommander: (seconds) => {
         for (const { id } of this.skills) this.skillCooldowns[id] = Math.max(0, (this.skillCooldowns[id] ?? 0) - seconds);

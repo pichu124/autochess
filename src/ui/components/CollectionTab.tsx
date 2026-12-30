@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { bondRank } from '../../core/bonds';
-import { BOND_CONFIG, ITEM_RARITIES, ITEM_TEMPLATES, SYNERGY_MAP, UNITS, UNIT_MAP, t } from '../../data';
+import { BOND_CONFIG, TALE_CONFIG, ITEM_RARITIES, ITEM_TEMPLATES, SYNERGY_MAP, UNITS, UNIT_MAP, t } from '../../data';
 import { useGameStore } from '../store/useGameStore';
 import type { StarLevel } from '../../core/types';
 import { BestiaryPanel } from './BestiaryPanel';
@@ -90,6 +90,7 @@ function Collection(): React.ReactElement {
               <UnitPortrait unit={unit} star={Math.min(star, 3) as StarLevel} className="mx-auto mb-1 block h-12 w-12" />
               <span className="block leading-tight">{t(unit.nameKey)}</span>
               <span className="text-amber-300">{'★'.repeat(star)}</span>
+              {TALE_CONFIG.tales.some(({ unitId }) => unitId === unit.id) && <span className="ml-1 text-sky-300">✎</span>}
               {bondRank(bonds[unit.id] ?? 0, BOND_CONFIG) > 0 && (
                 <span className="ml-1 text-rose-300">♥{bondRank(bonds[unit.id] ?? 0, BOND_CONFIG)}</span>
               )}

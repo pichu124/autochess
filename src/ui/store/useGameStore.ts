@@ -1,3 +1,4 @@
+import { afterTaleFight, type TaleNews } from '../../core/tales';
 import { canStep, isWhole, rollRoute, stopsOf } from '../../core/route';
 import { isFeatureOpen } from '../../core/features';
 import { create } from 'zustand';
@@ -78,6 +79,7 @@ import type {
 } from '../../core/types';
 import {
   ROUTE_CONFIG,
+  TALE_CONFIG,
   FEATURES,
   MARKET_CONFIG,
   ITEM_TEMPLATES,
@@ -254,6 +256,9 @@ interface GameStoreState {
   tutorialSeen: TutorialSignal[];
   /** Code of a duel the player was invited to. */
   duelOffer: string | null;
+  /** Steps of tales to be told once the run is over. */
+  taleNews: TaleNews[];
+  closeTale: () => void;
   /** The map shown before a run, with the lanes chosen so far. */
   routeOffer: { stageId: string; tier: number; map: RouteMap; path: number[] } | null;
   /** Goes to a lane, on the next rung unless told which. Choosing a rung again forgets those after it. */
@@ -402,6 +407,8 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
   runEnded: null,
   duelOffer: null,
   routeOffer: null,
+  taleNews: [],
+  closeTale: () => set(({ taleNews }) => ({ taleNews: taleNews.slice(1) })),
   packOffer: null,
   armyOffer: null,
   mapOffer: null,
@@ -1036,6 +1043,10 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
       state.skipStory();
       return true;
     }
+    if (state.runEnded && state.taleNews.length > 0) {
+      state.closeTale();
+      return true;
+    }
     if (state.routeOffer) {
       state.closeRoute();
       return true;
@@ -1222,6 +1233,14 @@ export function bindGameEvents(): () => void {
           commitSave(learned.saveState);
           if (learned.opened !== null) pushToast(t('path.opened', { step: learned.opened, name: t(`commander.${runState.commanderId}.name`) }), 'loot');
         }
+        const rows = useGameStore.getState().fightReport?.rows ?? [];
+        const heroes = rows
+          .filter(({ definitionId }) => fought.includes(definitionId))
+          .map(({ id, definitionId: unitId, dealt, taken, healed }) => ({ unitId, isStanding: outcome.standing?.includes(id) ?? false, dealt, taken, healed }));
+        const told = afterTaleFight(useGameStore.getState().saveState, { isBoss, heroes }, TALE_CONFIG, BOND_CONFIG);
+        if (told.saveState !== useGameStore.getState().saveState) commitSave(told.saveState);
+        for (const { unitId, step } of told.news) pushToast(t('tale.toast', { name: t(UNIT_MAP[unitId]!.nameKey), step }), 'loot');
+        if (told.news.length > 0) useGameStore.setState(({ taleNews }) => ({ taleNews: [...taleNews, ...told.news] }));
         for (const { unitId, rank } of grown.raised) pushToast(t('bond.raised', { name: t(UNIT_MAP[unitId]!.nameKey), rank }), 'loot');
       }
       for (const feat of countFeats(outcome, FEAT_LIMITS)) useGameStore.getState().addStat(feat);

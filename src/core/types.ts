@@ -2735,6 +2735,8 @@ export interface SaveState {
   collection: CollectionState;
   /** Pairs whose shared move the player has seen. */
   duosFound: string[];
+  /** Steps done and what counts towards the next, by hero. */
+  tales: Record<string, { step: number; count: number }>;
   /** Reactions of two elements the player has seen. */
   reactionsFound: string[];
   /** Where the player last put each kind of unit. */
@@ -3253,6 +3255,29 @@ export interface VillainRun {
 export interface HuntRun extends HuntPlace {
   bossId: string;
   army: ArmyUnit[];
+}
+
+export type TaleStep =
+  | { kind: 'win' | 'boss' | 'stand' | 'flawless' | 'best' | 'dealt' | 'taken' | 'healed'; count: number }
+  /** Won with this other hero in the squad. */
+  | { kind: 'beside'; with: string; count: number };
+
+/** Three steps with a hero, then a second skill that comes by itself. */
+export interface HeroTale {
+  unitId: string;
+  steps: TaleStep[];
+  /** The hero whose effects are drawn. */
+  look: string;
+  everySec: number;
+  firstSec: number;
+  skill: Omit<UnitUltimateConfig, 'nameKey' | 'descriptionKey' | 'mastery'> & { extra?: Omit<UltimateMastery, 'nameKey' | 'descriptionKey'> };
+}
+
+export interface TaleConfig {
+  /** Rank of friendship that starts the tale. */
+  opensAtRank: number;
+  gems: number;
+  tales: HeroTale[];
 }
 
 /** Two phones against one boss. */

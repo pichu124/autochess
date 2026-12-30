@@ -4,6 +4,7 @@ import type { BondRank, StarLevel, UnitDefinition, UnitLookId } from '../../core
 import { BOND_CONFIG, t } from '../../data';
 import { useDyedPortrait } from '../dye';
 import { useGameStore } from '../store/useGameStore';
+import { TalePanel } from './TalePanel';
 import { SpriteArt } from './SpriteArt';
 
 const { ranks, looks, units } = BOND_CONFIG;
@@ -88,6 +89,7 @@ export function BondPanel({ unit, star }: { unit: UnitDefinition; star: StarLeve
         </p>
       ))}
       <p className="text-slate-400">{t('bond.how')}</p>
+      <TalePanel unitId={unit.id} />
     </div>
   );
 }

@@ -40,6 +40,7 @@ export function createDefaultSaveState(nowTimestamp: number = Date.now()): SaveS
     workshop: { draft: null, maps: [] },
     bonds: {},
     duosFound: [],
+    tales: {},
     reactionsFound: [],
     outfits: {},
     losses: {},
@@ -136,6 +137,14 @@ function sanitizeMatches(raw: unknown): MatchRecord[] {
 function toFiniteNonNegative(value: unknown, fallback = 0): number {
   if (typeof value !== 'number' || !Number.isFinite(value)) return fallback;
   return Math.max(0, value);
+}
+
+function sanitizeTales(raw: unknown): SaveState['tales'] {
+  if (!isRecord(raw)) return {};
+  const isCount = (value: unknown): value is number => typeof value === 'number' && Number.isFinite(value) && value >= 0;
+  return Object.fromEntries(
+    Object.entries(raw).flatMap(([id, tale]) => (isRecord(tale) && isCount(tale['step']) && isCount(tale['count']) ? [[id, { step: Math.floor(tale['step']), count: tale['count'] }]] : [])),
+  );
 }
 
 function sanitizeNumberMap(
@@ -349,6 +358,7 @@ export function migrateSaveState(raw: unknown, nowTimestamp: number = Date.now()
     workshop: sanitizeWorkshop(raw['workshop']),
     bonds: sanitizeNumberMap(raw['bonds'], {}),
     duosFound: sanitizeStrings(raw['duosFound']),
+    tales: sanitizeTales(raw['tales']),
     reactionsFound: sanitizeStrings(raw['reactionsFound']),
     outfits: sanitizeTextMap(raw['outfits']),
     losses: sanitizeNumberMap(raw['losses'], {}, 1),
