@@ -56,6 +56,7 @@ import { huntArchetype, huntFor, huntOf } from '../../core/hunt';
 import { homeOf, villageEffects } from '../../core/village';
 import { placeTactics } from '../../core/tactics';
 import { NO_RUN_EFFECTS, collectRunEffects } from '../../core/runEffects';
+import { campfireAt, campfireModifiers, sitDown } from '../../core/campfire';
 import { fuse, fusionMates, fusionModifiers } from '../../core/fusion';
 import { chooseEvolution, evolutionOf, nextToEvolve, unitColor, unitEffects, unitModifiers } from '../../core/evolution';
 import { equipGear, reclaimLostGear, rollFragment, unequipGear, addEffects, NO_GEAR_EFFECTS } from '../../core/gear';
@@ -165,6 +166,7 @@ import type {
   UnitDefinition,
   UnitInstance,
   SecretMetric,
+  CampfireChoice,
   WorldEventChoice,
   WorldEventDefinition,
   WorldEventPoint,
@@ -241,6 +243,9 @@ import {
   NATURE_CONFIG,
   VILLAIN_CONFIG,
   FORGE_CONFIG,
+  PUZZLE_CONFIG,
+  DUO_CONFIG,
+  CAMPFIRE_CONFIG,
   HUNT_STAGE,
   VILLAGE_CONFIG,
   ARMY_LISTS,
@@ -882,7 +887,7 @@ export class ExploreCombatScene extends Phaser.Scene {
     this.joystick = new VirtualJoystick(this, ({ worldX, worldY }) => this.handleTap(worldX, worldY), (pointer) => this.orders.grab(pointer));
     this.input.keyboard?.on('keydown-SPACE', () => this.handleTap());
     this.orders = new OrderSystem(this, this.vfx, {
-      squad: () => (!this.villain && this.combat.isActive && !this.isPaused && !this.runEnded ? this.squad : []),
+      squad: () => (!this.villain && !this.isPuzzle && this.combat.isActive && !this.isPaused && !this.runEnded ? this.squad : []),
       foes: () => this.combat.getAliveEnemies().filter((enemy) => !enemy.isVeiled),
       onTap: () => this.handleTap(),
     });
@@ -954,6 +959,7 @@ export class ExploreCombatScene extends Phaser.Scene {
       EventBus.on('fx:shake', ({ strength }) => {
         this.playShake(strength);
       }),
+      EventBus.on('campfire:chosen', ({ choice }) => this.sitByFire(choice)),
       EventBus.on('event:choiceSelected', ({ choiceId }) => {
         this.handleEventChoice(choiceId);
       }),
@@ -1010,7 +1016,8 @@ export class ExploreCombatScene extends Phaser.Scene {
     );
 
     const isTower = this.stage.id === TOWER_STAGE.id;
-    const leader = commanderOf(this.saveState.commanderId, COMMANDERS);
+    const isCampaign = !isTower && !this.isDuelGround && !this.workshop && !this.first && !this.quick && !this.challenge && !this.journey;
+    const leader = this.isPuzzle ? COMMANDERS[0]! : commanderOf(this.saveState.commanderId, COMMANDERS);
     // Ranked runs start the same for everyone.
     const feast = this.isFair || isTower || this.first || this.hunt || this.coop || this.villain || this.forge || this.journey ? undefined : takeFeast(this.saveState, MARKET_CONFIG)?.feast;
     this.feastEaten = feast?.id ?? null;
@@ -1046,10 +1053,11 @@ export class ExploreCombatScene extends Phaser.Scene {
       ...(this.first && { first: true }),
       ...(this.workshop && { workshop: this.workshop }),
       ...this.matchState(),
-      ...(this.route && {
-        route: this.route,
-        followUps: this.route.flatMap(({ kind, after }, i) => (kind === 'event' ? [{ id: `route_${i}`, eventId: luckyEvents[i]!.id, dueAtCamps: after }] : [])),
-      }),
+      ...(this.route && { route: this.route }),
+      followUps: [
+        ...(this.route ?? []).flatMap(({ kind, after }, i) => (kind === 'event' ? [{ id: `route_${i}`, eventId: luckyEvents[i]!.id, dueAtCamps: after }] : [])),
+        ...(isCampaign ? [{ id: CAMPFIRE_CONFIG.eventId, eventId: CAMPFIRE_CONFIG.eventId, dueAtCamps: campfireAt(this.stage.camps.length) }] : []),
+      ],
       ...(isTower && {
         tower: { floor: 1, bossId: null, fighting: false, bestBefore: this.saveState.towerBest, gold: 0, exp: 0 },
       }),
@@ -1086,6 +1094,11 @@ export class ExploreCombatScene extends Phaser.Scene {
   /** One fight with a finished squad: no shop, no way to explore, nothing to go back to. */
   private get isDuelGround(): boolean {
     return this.match !== null || this.hunt !== null || this.coop !== null || this.villain !== null || this.forge !== null;
+  }
+
+  /** Everything was decided by who stands where. */
+  private get isPuzzle(): boolean {
+    return this.match?.puzzle !== undefined;
   }
 
   /** The boss that was brought to an arena which has none of its own. */
@@ -1185,6 +1198,8 @@ export class ExploreCombatScene extends Phaser.Scene {
 
   /** What moves the Commander: the player's thumb, or a mind of its own while the player is the boss. */
   private commanderStick(dtSec: number): { x: number; y: number } {
+    // Over a puzzle the Commander only leads the squad in.
+    if (this.isPuzzle) return { x: 0, y: this.combat.isActive || this.runEnded ? 0 : -1 };
     const stick = this.joystick.getDirection();
     if (this.first && this.runState.clearedCampIds.length === 0 && !this.combat.isActive) {
       this.idleSec = stick.x === 0 && stick.y === 0 ? this.idleSec + dtSec : 0;
@@ -1197,7 +1212,7 @@ export class ExploreCombatScene extends Phaser.Scene {
     return dodgeStep(this.commander, this.bossZone.enemy, middle, { width: this.stage.mapWidth, height: this.stage.mapHeight }, this.worldTime, VILLAIN_CONFIG);
   }
 
-  private spawnFoes({ foe, ladder, cup }: SquadMatch): void {
+  private spawnFoes({ foe, ladder, cup, puzzle }: SquadMatch): void {
     const roster = rosterOf(decodeArmy(foe, ARMY_LISTS) ?? [], 'foe');
     const synergies = calculateSynergies(roster, UNIT_MAP, SYNERGIES, 0);
     const { x, y, aggroRadius } = this.stage.boss;
@@ -1217,7 +1232,7 @@ export class ExploreCombatScene extends Phaser.Scene {
       };
       const cell = { col: unit.gridCol!, row: unit.gridRow! };
       const at = computeGridSlotPosition(x, y, 'enemy', cell.col, cell.row);
-      const enemy = new Enemy(this, archetype, at.x, at.y, { stat: ladder ? guardStat(ladder.points, LADDER_CONFIG) : cup ? CUP_CONFIG.foeStat : 1, reward: 0, attackSpeedPct: 0, cooldownPct: 0 }, i * 1.4, false);
+      const enemy = new Enemy(this, archetype, at.x, at.y, { stat: ladder ? guardStat(ladder.points, LADDER_CONFIG) : cup ? CUP_CONFIG.foeStat : puzzle ? PUZZLE_CONFIG.foeStat : 1, reward: 0, attackSpeedPct: 0, cooldownPct: 0 }, i * 1.4, false);
       enemy.cell = cell;
       return enemy;
     });
@@ -1465,6 +1480,7 @@ export class ExploreCombatScene extends Phaser.Scene {
       roster: arrangeFormation(this.runState.roster, UNIT_MAP, this.saveState.formation),
     };
     const deployed = this.runState.roster.filter((u) => u.deployed);
+    const onField = deployed.map(({ definitionId }) => definitionId);
     const deployedIds = new Set(deployed.map((u) => u.instanceId));
     this.relicRules = collectRelicRules(this.runState.relics, RELIC_MAP);
     this.commander.canHeal = this.relicRules.commanderNoHeal <= 0;
@@ -1506,6 +1522,7 @@ export class ExploreCombatScene extends Phaser.Scene {
           ...this.getMetaModifiers(inst.instanceId),
           this.isFair ? {} : bondModifiers(this.saveState.bonds[def.id] ?? 0, BOND_CONFIG),
           ...unitModifiers(inst, GEAR_MAP, EVOLUTIONS),
+          campfireModifiers(this.runState.campfire, def.id, onField, CAMPFIRE_CONFIG),
           fusionModifiers(inst, UNION_CONFIG),
           awakeModifiers(inst, UNIT_MAP, SHOP_CONFIG.awakening),
         ],
@@ -2087,6 +2104,7 @@ export class ExploreCombatScene extends Phaser.Scene {
   }
 
   private handleTap(x?: number, y?: number): void {
+    if (this.isPuzzle) return;
     if (this.combat.isActive && !this.isPaused && !this.runEnded) this.combat.tapParry();
     else if (x !== undefined && y !== undefined) {
       if (!this.isPaused && !this.runEnded && this.signs.isWagonAt(x, y)) EventBus.emit('shop:visited', {});
@@ -2551,6 +2569,29 @@ export class ExploreCombatScene extends Phaser.Scene {
     this.settleEvent(event, choice);
   }
 
+  /** What the squad does with its one evening by the fire. */
+  private sitByFire(choice: CampfireChoice): void {
+    const event = this.openEvent;
+    if (event?.def.id !== CAMPFIRE_CONFIG.eventId) return;
+    const seat = sitDown(choice, this.runState.roster, DUO_CONFIG.duos);
+    if (!seat) return;
+    this.openEvent = null;
+    this.syncTweenPause();
+    EventBus.emit('event:closed');
+    this.closeWorldEvent(event);
+    this.runState = { ...this.runState, campfire: seat, resolvedEventIds: [...this.runState.resolvedEventIds, event.point.id] };
+    if (seat.kind === 'rest') {
+      for (const one of [this.commander, ...this.squad]) one.heal((one.maxHp * CAMPFIRE_CONFIG.healPct) / 100);
+    }
+    this.syncSquadVisuals();
+    for (const unit of this.squad) if (seat.unitIds.includes(unit.definition.id)) this.vfx.helperArrive(unit.x, unit.y, 0xfb923c);
+    const [one = '', other = ''] = seat.unitIds.map((id) => t(UNIT_MAP[id]!.nameKey));
+    EventBus.emit('world:toast', { text: t(`fire.done.${seat.kind}`, { one, other }), tone: 'heal' });
+    EventBus.emit('quest:progress', { metric: 'eventsResolved' });
+    this.emitRunState();
+    this.emitTelemetry(null, false);
+  }
+
   /** The reward waits until these enemies are beaten; until then the event stays open. */
   private startEventFight(event: EventRuntime, choice: WorldEventChoice, spawns: readonly CampEnemySpawn[]): void {
     const { x, y } = event.point;
@@ -2661,7 +2702,7 @@ export class ExploreCombatScene extends Phaser.Scene {
     for (const point of arrived) {
       this.placeWorldEvent(point);
       this.vfx.helperArrive(point.x, point.y, 0xfbbf24);
-      EventBus.emit('world:toast', { text: t('event.arrived', { name: t(WORLD_EVENT_MAP[point.eventId]!.nameKey) }), tone: 'loot' });
+      EventBus.emit('world:toast', { text: point.eventId === CAMPFIRE_CONFIG.eventId ? t('fire.arrived') : t('event.arrived', { name: t(WORLD_EVENT_MAP[point.eventId]!.nameKey) }), tone: 'loot' });
     }
   }
 
@@ -3135,6 +3176,7 @@ export class ExploreCombatScene extends Phaser.Scene {
       squad: this.squad,
       enemies: camp.enemies,
       siege,
+      ...(this.isPuzzle && { limitSec: PUZZLE_CONFIG.fightSec }),
     });
     this.bringTamed();
   }
@@ -3950,7 +3992,7 @@ export class ExploreCombatScene extends Phaser.Scene {
   }
 
   private tryCastSkill(skillId: string): void {
-    if (this.runEnded || this.isPaused || this.bossIntro || !this.commander.alive) return;
+    if (this.isPuzzle || this.runEnded || this.isPaused || this.bossIntro || !this.commander.alive) return;
     const skill = this.skills.find(({ id }) => id === skillId);
     if (!skill) return;
     if (NEEDS_FIGHT.has(skill.effect) && !this.combat.isActive) {

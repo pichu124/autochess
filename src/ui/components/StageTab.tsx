@@ -20,6 +20,7 @@ import { LadderCard } from './LadderCard';
 import { JourneyCard } from './JourneyCard';
 import { DuelCard } from './DuelCard';
 import { CupCard } from './CupCard';
+import { PuzzleCard } from './PuzzleCard';
 import { NemesisCard } from './NemesisCard';
 import { CommanderPicker } from './CommanderPicker';
 import { Shelf, type ShelfItem } from './Shelf';
@@ -183,6 +184,7 @@ function useGroupPlayed(): ModeGroupId | null {
   const mode = useGameStore((s): FeatureId | null => {
     const run = s.runState;
     if (!run) return null;
+    if (run.match?.puzzle) return 'puzzle';
     if (run.match || run.villain || run.forge || run.coop || run.workshop || run.challenge?.duel) return 'friends';
     if (run.challenge) return 'challenge';
     if (run.hunt) return 'hunt';
@@ -259,7 +261,7 @@ export function StageTab(): React.ReactElement {
         </>
       )}
       {group === 'daily' && (
-        <Shelf shown={modeShown ?? 'challenge'} items={shelf(['challenge', isOpen('challenge'), <ChallengeCard />], ['hunt', isOpen('hunt'), <HuntCard />])} />
+        <Shelf shown={modeShown ?? 'challenge'} items={shelf(['challenge', isOpen('challenge'), <ChallengeCard />], ['puzzle', isOpen('puzzle'), <PuzzleCard />], ['hunt', isOpen('hunt'), <HuntCard />])} />
       )}
       {group === 'friends' && (
         <Shelf

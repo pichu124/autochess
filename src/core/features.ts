@@ -6,7 +6,7 @@ export const VETERAN_FIGHTS = 1000;
 type Progress = Pick<SaveState, 'fightsWon' | 'highestStageCleared' | 'featuresSeen'>;
 
 /** Features that once opened together under one name; whoever had it keeps them all. */
-const ONCE_TOGETHER: Record<string, readonly FeatureId[]> = { modes: ['quick', 'challenge', 'tower', 'friends', 'journey'] };
+const ONCE_TOGETHER: Record<string, readonly FeatureId[]> = { modes: ['quick', 'challenge', 'puzzle', 'tower', 'friends', 'journey'] };
 
 export function splitFeatures(seen: readonly string[]): string[] {
   return [...new Set(seen.flatMap((id): readonly string[] => ONCE_TOGETHER[id] ?? [id]))];

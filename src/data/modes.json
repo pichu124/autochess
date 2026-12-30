@@ -1,5 +1,5 @@
 [
   { "id": "adventure", "modes": ["quick", "tower", "journey"] },
-  { "id": "daily", "modes": ["challenge", "hunt"] },
+  { "id": "daily", "modes": ["challenge", "puzzle", "hunt"] },
   { "id": "friends", "modes": ["friends"] }
 ]

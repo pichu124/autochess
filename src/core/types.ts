@@ -1745,6 +1745,7 @@ export interface RunState {
   openedChestIds: string[];
   resolvedEventIds: string[];
   followUps?: FollowUp[];
+  campfire?: CampfireSeat;
   /** Camps that prepared for the way the player fights. */
   answers?: Record<string, HabitId>;
   /** How easily the last camps were won. */
@@ -2781,6 +2782,8 @@ export interface SaveState {
   duosFound: string[];
   /** Wins with a friend on the last day there were any. */
   coop: { dayKey: string; wins: number };
+  /** The tries at the puzzle of a day, and how many days in a row were solved. */
+  puzzle: { dayKey: string; marks: boolean[]; streak: number; solvedOn: string };
   /** The boss being built, the best times against built ones, and the day that was paid. */
   forge: { draft: BossDesign | null; beaten: Record<string, number>; paidDay: string };
   /** The cup being played, and how the ones before went. */
@@ -3018,6 +3021,8 @@ export interface SquadMatch {
   ladder?: { week: string; points: number };
   /** A round of a cup, and once it is over how many foes still stood. */
   cup?: boolean;
+  /** The puzzle of this day: no skills, no luck, only places. */
+  puzzle?: string;
   foesLeft?: number;
 }
 
@@ -3546,7 +3551,7 @@ export interface ArmyConfig {
   volleyTargets: number;
 }
 
-export type FeatureId = 'synergy' | 'gear' | 'savings' | 'route' | 'relics' | 'hub' | 'goals' | 'village' | 'quick' | 'challenge' | 'tower' | 'friends' | 'hunt' | 'journey';
+export type FeatureId = 'synergy' | 'gear' | 'savings' | 'route' | 'relics' | 'hub' | 'goals' | 'village' | 'quick' | 'challenge' | 'puzzle' | 'tower' | 'friends' | 'hunt' | 'journey';
 
 export type ModeGroupId = 'adventure' | 'daily' | 'friends';
 
@@ -3706,6 +3711,63 @@ export interface ComicPanel {
   heroes: string[];
   foe?: string;
   relicId?: string;
+}
+
+export interface Point {
+  x: number;
+  y: number;
+}
+
+export type GestureShape = 'circle' | 'bolt' | 'vee' | 'line';
+
+export interface DrawnGrade {
+  id: 'great' | 'good' | 'rough';
+  fromScore: number;
+  /** Added to the power of the skill. */
+  powerPct: number;
+}
+
+/** Skills that are drawn on the screen. */
+export interface GestureConfig {
+  /** Anything shorter is a tap, in pixels. */
+  minLength: number;
+  minScore: number;
+  /** The shape of the first skill, the second and so on. */
+  order: GestureShape[];
+  /** Corners of the shapes made of straight strokes. */
+  shapes: Record<string, Array<[number, number]>>;
+  /** The best first. */
+  grades: DrawnGrade[];
+}
+
+/** The evening in the middle of a run. */
+export interface CampfireConfig {
+  eventId: string;
+  healPct: number;
+  train: StatModifier;
+  /** For each of two friends while both are on the field. */
+  pals: StatModifier;
+}
+
+export type CampfireChoice = { kind: 'rest' | 'pals' } | { kind: 'train'; unitId: string };
+
+/** What was done there, and who it is about. */
+export interface CampfireSeat {
+  kind: CampfireChoice['kind'];
+  unitIds: string[];
+}
+
+/** Two squads that meet once a day: the player only decides who stands where. */
+export interface PuzzleConfig {
+  unlockStage: number;
+  tries: number;
+  fightSec: number;
+  /** Strength of the foes, who have no Commander to share the blows with. */
+  foeStat: number;
+  /** Paid for solving it at the first, second or third try. */
+  gems: number[];
+  /** Weeks of seven, from Monday to Sunday. `winPct` is how often a random setup wins. */
+  puzzles: Array<{ foe: string; answer: string; winPct: number }>;
 }
 
 /** A boss put together by a player. */

@@ -1,17 +1,18 @@
 import React from 'react';
 import { playNow, type PlayPick } from '../../core/playNow';
 import { getDayKey } from '../../core/quests';
-import { CHALLENGE_CONFIG, FEATURES, HUNT_CONFIG, JOURNEY_CONFIG, STAGE_MAP, STAGES, TIER_CONFIG, VILLAGE_CONFIG, nemesisName, t } from '../../data';
+import { CHALLENGE_CONFIG, FEATURES, HUNT_CONFIG, JOURNEY_CONFIG, PUZZLE_CONFIG, STAGE_MAP, STAGES, TIER_CONFIG, VILLAGE_CONFIG, nemesisName, t } from '../../data';
 import { useGameStore } from '../store/useGameStore';
 
-const CONFIG = { stages: STAGES, tiers: TIER_CONFIG, features: FEATURES, today: { challenge: CHALLENGE_CONFIG, hunt: HUNT_CONFIG, journey: JOURNEY_CONFIG, village: VILLAGE_CONFIG } };
+const CONFIG = { stages: STAGES, tiers: TIER_CONFIG, features: FEATURES, today: { challenge: CHALLENGE_CONFIG, hunt: HUNT_CONFIG, journey: JOURNEY_CONFIG, village: VILLAGE_CONFIG, puzzle: PUZZLE_CONFIG } };
 
 function go(pick: PlayPick): void {
-  const { closeVillage, startStage, startChallenge, startJourney, openMode, openCup } = useGameStore.getState();
+  const { closeVillage, startStage, startChallenge, startJourney, openMode, openCup, openPuzzle } = useGameStore.getState();
   useGameStore.setState({ hubInVillage: false });
   closeVillage();
   if (pick.kind === 'resume') useGameStore.getState().closeHub();
   else if (pick.kind === 'cup') openCup();
+  else if (pick.kind === 'puzzle') openPuzzle();
   else if (pick.kind === 'stage') startStage(pick.stageId, pick.tier);
   else if (pick.kind === 'challenge') startChallenge();
   else if (pick.kind === 'journey') startJourney();

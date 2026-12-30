@@ -10,6 +10,7 @@
   { "id": "village", "fights": 7, "stage": 1 },
   { "id": "challenge", "fights": 9, "stage": 1 },
   { "id": "tower", "fights": 12, "stage": 1 },
+  { "id": "puzzle", "fights": 14, "stage": 1 },
   { "id": "friends", "fights": 15, "stage": 1 },
   { "id": "hunt", "fights": 0, "stage": 2 },
   { "id": "journey", "fights": 18, "stage": 2 }

@@ -461,6 +461,14 @@
       ]
     },
     {
+      "id": "campfire",
+      "nameKey": "event.campfire.name",
+      "descriptionKey": "event.campfire.desc",
+      "color": "#fb923c",
+      "weight": 0,
+      "choices": [{ "id": "later", "labelKey": "fire.later", "leaves": true }]
+    },
+    {
       "id": "merchant_returns",
       "nameKey": "event.merchant_returns.name",
       "descriptionKey": "event.merchant_returns.desc",

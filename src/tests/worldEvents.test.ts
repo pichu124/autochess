@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { arriveFollowUps, canAffordChoice, offeredEvents, resolveEventChoice } from '../core/worldEvents';
 import type { WorldEventChoice } from '../core/types';
 import { recruitUnit } from '../core/shop';
-import { ENEMY_MAP, SHOP_CONFIG, UNIT_MAP, UNITS, WORLD_EVENTS, WORLD_EVENT_MAP, vi } from '../data';
+import { CAMPFIRE_CONFIG, ENEMY_MAP, SHOP_CONFIG, UNIT_MAP, UNITS, WORLD_EVENTS, WORLD_EVENT_MAP, vi } from '../data';
 
 const choice = (overrides: Partial<WorldEventChoice>): WorldEventChoice => ({
   id: 'x',
@@ -64,9 +64,9 @@ describe('events that lead to others', () => {
     expect(arrived[0]!.x).not.toBe(arrived[1]!.x);
   });
 
-  it('are never found by chance, and always follow from some choice', () => {
+  it('are never found by chance, and always follow from some choice or the way itself', () => {
     const offered = offeredEvents(WORLD_EVENTS);
-    const promised = WORLD_EVENTS.flatMap(({ choices }) => choices.flatMap(({ reward }) => reward?.followUp?.eventId ?? []));
+    const promised = WORLD_EVENTS.flatMap(({ choices }) => choices.flatMap(({ reward }) => reward?.followUp?.eventId ?? [])).concat(CAMPFIRE_CONFIG.eventId);
     for (const id of promised) {
       expect(WORLD_EVENT_MAP[id], id).toBeDefined();
       expect(offered.some((event) => event.id === id), id).toBe(false);

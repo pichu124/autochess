@@ -1,0 +1,14 @@
+{
+  "minLength": 60,
+  "minScore": 0.55,
+  "order": ["circle", "bolt", "vee", "line"],
+  "shapes": {
+    "bolt": [[1, 0], [0.15, 0.46], [0.85, 0.46], [0, 1]],
+    "vee": [[0, 0], [0.5, 1], [1, 0]]
+  },
+  "grades": [
+    { "id": "great", "fromScore": 0.88, "powerPct": 30 },
+    { "id": "good", "fromScore": 0.74, "powerPct": 15 },
+    { "id": "rough", "fromScore": 0, "powerPct": 0 }
+  ]
+}

@@ -7,7 +7,7 @@ import type { FeatureDefinition, SaveState, StageDefinition, TierConfig } from '
 export type PlayWhy = 'resume' | 'cup' | 'next' | 'nemesis' | 'rest' | 'today' | 'tier';
 
 export type PlayPick = { why: PlayWhy } & (
-  | { kind: 'resume' | 'cup' | 'challenge' | 'hunt' | 'journey' }
+  | { kind: 'resume' | 'cup' | 'challenge' | 'puzzle' | 'hunt' | 'journey' }
   | { kind: 'stage'; stageId: string; tier: number }
 );
 

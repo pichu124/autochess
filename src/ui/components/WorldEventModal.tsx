@@ -1,7 +1,7 @@
 import React from 'react';
 import { canAffordChoice } from '../../core/worldEvents';
 import type { WorldEventChoice } from '../../core/types';
-import { ENEMY_MAP, WORLD_EVENT_MAP, t } from '../../data';
+import { CAMPFIRE_CONFIG, ENEMY_MAP, WORLD_EVENT_MAP, t } from '../../data';
 import { EventBus } from '../../game/EventBus';
 import { SpriteArt } from './SpriteArt';
 import { useGameStore } from '../store/useGameStore';
@@ -28,7 +28,7 @@ export function WorldEventModal(): React.ReactElement | null {
   );
 
   const event = eventId ? WORLD_EVENT_MAP[eventId] : undefined;
-  if (!event) return null;
+  if (!event || eventId === CAMPFIRE_CONFIG.eventId) return null;
 
   return (
     <div className="pointer-events-auto absolute inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm">

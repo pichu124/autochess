@@ -134,6 +134,7 @@ export function FormationPanel(): React.ReactElement | null {
   const pickedUnit = runState.roster.find((unit) => unit.instanceId === picked);
   const pickedWay = pickedUnit && evolutionOf(pickedUnit, EVOLUTIONS);
   const nameOf = (unit: UnitInstance) => t(UNIT_MAP[unit.definitionId]?.nameKey ?? unit.definitionId);
+  const seatNames = (runState.campfire?.unitIds ?? []).map((id) => t(UNIT_MAP[id]!.nameKey));
   const ghost = drag?.moved ? runState.roster.find((unit) => unit.instanceId === drag.unitId) : undefined;
 
   return (
@@ -221,6 +222,12 @@ export function FormationPanel(): React.ReactElement | null {
         {readyDuos.length > 0 && (
           <p id="ready-duos" className="rounded-lg bg-violet-500/15 px-2.5 py-1.5 text-[11px] font-semibold text-violet-100">
             {t('duo.beside', { names: readyDuos.map(({ id }) => t(`duo.${id}.name`)).join(', ') })}
+          </p>
+        )}
+
+        {runState.campfire && runState.campfire.kind !== 'rest' && (
+          <p id="campfire-seat" className="rounded-lg bg-orange-500/15 px-2.5 py-1.5 text-[11px] font-semibold text-orange-100">
+            {t(`fire.${runState.campfire.kind === 'pals' ? 'palsNow' : 'trainedNow'}`, { one: seatNames[0] ?? '', other: seatNames[1] ?? '' })}
           </p>
         )}
 

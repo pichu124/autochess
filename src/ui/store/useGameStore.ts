@@ -22,6 +22,7 @@ import {
   transferEquipmentOnMerge,
   unequipItem,
 } from '../../core/equipment';
+import { puzzleFor, recordPuzzle, triesLeftFor } from '../../core/puzzle';
 import { cupArmy, cupPrize, finishRound, startCup } from '../../core/cup';
 import { avenge, nemesisAfterLoss } from '../../core/nemesis';
 import { choosePet, patPet, petLevel, walkPet } from '../../core/pets';
@@ -129,6 +130,7 @@ import {
   FORGE_CONFIG,
   TOWER_STAGE,
   ARENA_STAGE,
+  PUZZLE_CONFIG,
   JOURNEY_CONFIG,
   DUO_CONFIG,
   PLAN_CONFIG,
@@ -146,7 +148,7 @@ import {
 import { EventBus, type GameEvents } from '../../game/EventBus';
 
 export type MobileDrawerTab = 'none' | 'synergy' | 'inventory';
-export type ModeId = 'challenge' | 'hunt' | 'journey' | 'friends';
+export type ModeId = 'challenge' | 'puzzle' | 'hunt' | 'journey' | 'friends';
 export type HubTab = 'equipment' | 'talents' | 'stages' | 'quests' | 'collection';
 
 export interface ToastMessage {
@@ -338,6 +340,12 @@ interface GameStoreState {
   /** Goes on with the journey of this week, or begins it. */
   startJourney: () => void;
   startMatch: (match: SquadMatch) => void;
+  puzzleOpen: boolean;
+  /** What the last try at the puzzle paid. */
+  puzzleGems: number;
+  openPuzzle: () => void;
+  closePuzzle: () => void;
+  tryPuzzle: (dayKey: string, army: ArmyUnit[]) => void;
   cupOpen: boolean;
   /** What the cup that just ended paid. */
   cupGems: number;
@@ -927,6 +935,18 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
     commitSave({ ...saveState, workshop: { ...saveState.workshop, draft } });
   },
 
+  puzzleOpen: false,
+  puzzleGems: 0,
+  openPuzzle: () => set({ puzzleOpen: true, puzzleGems: 0, hubTab: null, selectedItemId: null, runEnded: null, resumeOffer: null }),
+  closePuzzle: () => {
+    set({ puzzleOpen: false });
+    get().openHub('stages');
+  },
+  tryPuzzle: (dayKey, army) => {
+    if (triesLeftFor(get().saveState, dayKey, PUZZLE_CONFIG) === 0) return;
+    set({ puzzleOpen: false });
+    get().startMatch({ mine: encodeArmy(army, ARMY_LISTS), foe: puzzleFor(dayKey, PUZZLE_CONFIG, ARMY_LISTS).foe, puzzle: dayKey });
+  },
   cupOpen: false,
   cupGems: 0,
 
@@ -1364,6 +1384,12 @@ export function bindGameEvents(): () => void {
         const paid = next.place !== null && cupPrize(ended.saveState, next.place, getDayKey(Date.now()), CUP_CONFIG);
         ended.commitSave({ ...(paid ? paid.saveState : ended.saveState), cup: next });
         useGameStore.setState({ runEnded: null, cupOpen: true, cupGems: paid ? paid.gems : 0 });
+        return;
+      }
+      if (summary.match?.puzzle) {
+        const { saveState, gems } = recordPuzzle(ended.saveState, summary.match.puzzle, summary.victory, PUZZLE_CONFIG);
+        ended.commitSave(saveState);
+        useGameStore.setState({ runEnded: null, puzzleOpen: true, puzzleGems: gems });
         return;
       }
       if (summary.match) {

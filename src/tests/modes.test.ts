@@ -10,7 +10,7 @@ describe('three groups of ways to play', () => {
   it('put every mode in exactly one group, each with a name', () => {
     const all = MODE_GROUPS.flatMap(({ modes }) => modes);
     expect(new Set(all).size).toBe(all.length);
-    expect([...all].sort()).toEqual(['challenge', 'friends', 'hunt', 'journey', 'quick', 'tower']);
+    expect([...all].sort()).toEqual(['challenge', 'friends', 'hunt', 'journey', 'puzzle', 'quick', 'tower']);
     expect(MODE_GROUPS.map(({ id }) => id)).toEqual(['adventure', 'daily', 'friends']);
     for (const { id } of MODE_GROUPS) expect(t(`stage.group.${id}`)).not.toBe(`stage.group.${id}`);
   });

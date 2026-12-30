@@ -2,13 +2,14 @@ import React from 'react';
 import { isFeatureOpen } from '../../core/features';
 import { getDayKey } from '../../core/quests';
 import { type TodayId, type TodayRow, todayList } from '../../core/today';
-import { CHALLENGE_CONFIG, FEATURES, HUNT_CONFIG, JOURNEY_CONFIG, VILLAGE_CONFIG, t } from '../../data';
+import { CHALLENGE_CONFIG, FEATURES, HUNT_CONFIG, JOURNEY_CONFIG, PUZZLE_CONFIG, VILLAGE_CONFIG, t } from '../../data';
 import { useGameStore } from '../store/useGameStore';
 
-const CONFIG = { challenge: CHALLENGE_CONFIG, hunt: HUNT_CONFIG, journey: JOURNEY_CONFIG, village: VILLAGE_CONFIG };
+const CONFIG = { challenge: CHALLENGE_CONFIG, hunt: HUNT_CONFIG, journey: JOURNEY_CONFIG, village: VILLAGE_CONFIG, puzzle: PUZZLE_CONFIG };
 
 const EDGE: Record<TodayId, string> = {
   challenge: 'border-l-cyan-400',
+  puzzle: 'border-l-sky-400',
   hunt: 'border-l-purple-400',
   journey: 'border-l-emerald-400',
   village: 'border-l-amber-300',

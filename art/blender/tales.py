@@ -331,13 +331,30 @@ def old_battlefield(s, m):
     s.tube([(-0.02, -0.75, -0.66), (0.15, -0.6, -0.42), (0.42, -0.5, -0.5)], [0.08, 0.13, 0.03], m["red"], line=0.045)
 
 
+@tale(14)
+def campfire(s, m):
+    for i, (x, y, z) in enumerate(_ring(9, 0.98, -1.1, 0.2)):
+        s.rock((x, y * 0.85, z), (0.3, 0.28, 0.24), m["stone"] if i % 2 else m["dark"], i)
+    s.lathe([(0.85, 0), (0.004, 0.06)], m["ink"], (0, 0, -1.2), line=0)
+    for a in (-52, 52, 8):
+        t = math.radians(a)
+        s.limb((-0.72 * math.cos(t), -0.62 * math.sin(t), -1.02), (0.5 * math.cos(t), 0.45 * math.sin(t), -0.62), 0.13, 0.12, m["bark"], line=0.06)
+    s.lathe([(0.3, 0), (0.58, 0.32), (0.5, 0.75), (0.24, 1.3), (0.004, 1.85)], m["red"], (0, 0.12, -0.9), (0, 6, 0))
+    s.lathe([(0.26, 0), (0.46, 0.28), (0.38, 0.62), (0.16, 1.05), (0.004, 1.42)], m["fire"], (0.02, -0.28, -0.88), (0, -5, 0), line=0.04)
+    s.lathe([(0.16, 0), (0.28, 0.2), (0.2, 0.46), (0.004, 0.85)], m["ember"], (0, -0.62, -0.84), line=0)
+    s.lathe([(0.12, 0), (0.24, 0.2), (0.12, 0.55), (0.004, 0.9)], m["fire"], (-0.5, -0.1, -0.85), (0, -16, 0), line=0.04)
+    s.lathe([(0.12, 0), (0.22, 0.2), (0.1, 0.5), (0.004, 0.8)], m["fire"], (0.52, -0.1, -0.85), (0, 18, 0), line=0.04)
+    for x, z, r in ((-0.62, 0.62, 0.06), (0.6, 0.85, 0.07), (0.28, 1.25, 0.05), (-0.3, 1.1, 0.045)):
+        s.ball((x, -0.2, z), r, m["ember"], line=0)
+
+
 PICTURES = {
     f"event_{build}": make
     for build, make in {
         name: globals()[name]
         for name in (
             "blood_altar cursed_chest war_drum merchant old_sage mana_spring trapped_merchant merchant_returns lost_cub wolf_mother "
-            "strange_egg egg_hatched rival_captain rival_friend gambler fallen_star magic_mirror wandering_smith old_battlefield"
+            "strange_egg egg_hatched rival_captain rival_friend gambler fallen_star magic_mirror wandering_smith old_battlefield campfire"
         ).split()
     }.items()
 }  # fmt: skip

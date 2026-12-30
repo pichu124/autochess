@@ -41,6 +41,7 @@ export function createDefaultSaveState(nowTimestamp: number = Date.now()): SaveS
     bonds: {},
     duosFound: [],
     tales: {},
+    puzzle: { dayKey: '', marks: [], streak: 0, solvedOn: '' },
     forge: { draft: null, beaten: {}, paidDay: '' },
     cup: null,
     cups: { dayKey: '', paid: 0, best: 0, wins: 0 },
@@ -156,6 +157,12 @@ function sanitizeCup(raw: unknown): SaveState['cup'] {
   const isTeam = (team: unknown) => isRecord(team) && typeof team['hp'] === 'number' && Array.isArray(team['roster']);
   const isWhole = isRecord(raw) && typeof raw['round'] === 'number' && isTeam(raw['me']) && Array.isArray(raw['rivals']) && raw['rivals'].every(isTeam) && isRecord(raw['shop']) && Array.isArray(raw['shop']['slots']);
   return isWhole ? (raw as unknown as SaveState['cup']) : null;
+}
+
+function sanitizePuzzle(raw: unknown): SaveState['puzzle'] {
+  const { dayKey, marks, streak, solvedOn } = isRecord(raw) ? raw : {};
+  if (typeof dayKey !== 'string' || !Array.isArray(marks)) return { dayKey: '', marks: [], streak: 0, solvedOn: '' };
+  return { dayKey, marks: marks.map(Boolean), streak: Number.isFinite(streak) ? Number(streak) : 0, solvedOn: typeof solvedOn === 'string' ? solvedOn : '' };
 }
 
 function sanitizeForge(raw: unknown): SaveState['forge'] {
@@ -406,6 +413,7 @@ export function migrateSaveState(raw: unknown, nowTimestamp: number = Date.now()
     bonds: sanitizeNumberMap(raw['bonds'], {}),
     duosFound: sanitizeStrings(raw['duosFound']),
     tales: sanitizeTales(raw['tales']),
+    puzzle: sanitizePuzzle(raw['puzzle']),
     forge: sanitizeForge(raw['forge']),
     cup: sanitizeCup(raw['cup']),
     cups: sanitizeCups(raw['cups']),

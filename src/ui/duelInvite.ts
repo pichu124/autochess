@@ -20,6 +20,12 @@ export function inviteToMatch(code: string): Promise<void> {
   return send(t('army.invite', { code, link: `https://${SHARE_LINK}/#${ARMY_KEY}=${code}` }));
 }
 
+/** Tells friends how the puzzle of the day went, without giving it away. */
+export function sharePuzzle(dayKey: string, marks: readonly boolean[]): Promise<void> {
+  const [, month, day] = dayKey.split('-');
+  return send(t('puzzle.share', { day: `${Number(day)}/${Number(month)}`, marks: marks.map((won) => (won ? '🟩' : '🟥')).join(''), link: `https://${SHARE_LINK}/` }));
+}
+
 /** Sends a map for friends to play. */
 export function inviteToMap(code: string): Promise<void> {
   return send(t('workshop.invite', { code, link: `https://${SHARE_LINK}/#${MAP_KEY}=${code}` }));

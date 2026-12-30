@@ -120,6 +120,7 @@ export function HUD(): React.ReactElement {
   const latestArmy = saveState.armies[0];
   const tower = runState?.tower;
   const match = runState?.match;
+  const isPuzzle = match?.puzzle !== undefined;
   const ladderResult = useLadderStore((s) => s.result);
   const openMode = useGameStore((s) => s.openMode);
   const hunt = runState?.hunt;
@@ -330,7 +331,7 @@ export function HUD(): React.ReactElement {
               {t(match ? 'army.fight' : 'hud.combat.camp', {
                 camp: tower
                   ? t('tower.floor', { floor: tower.floor })
-                  : t(match ? 'army.foe' : campNumber === 0 ? 'hud.combat.extra' : stage.siege ? 'siege.wave' : 'world.camp.label', {
+                  : t(isPuzzle ? 'puzzle.foe' : match ? 'army.foe' : campNumber === 0 ? 'hud.combat.extra' : stage.siege ? 'siege.wave' : 'world.camp.label', {
                       num: campNumber,
                       wave: campNumber,
                       total: stage.camps.length,
@@ -462,7 +463,7 @@ export function HUD(): React.ReactElement {
 
           <div className="hidden lg:block" />
 
-          {!isFighting && (<button
+          {!isFighting && !isPuzzle && (<button
             type="button"
             id="btn-open-formation"
             onClick={() => setFormationOpen(true)}
@@ -495,7 +496,8 @@ export function HUD(): React.ReactElement {
         {/* Commander HP + 4 Active Skill Buttons */}
         <div className="pointer-events-auto rounded-xl border border-[#24324f]/90 bg-[#0b101d]/88 p-2 backdrop-blur-sm">
           {villain && <VillainBar />}
-          {numbers && !villain && (
+          {isPuzzle && <p id="puzzle-watch" className="py-2 text-center text-xs font-semibold text-sky-100">{t('puzzle.watch')}</p>}
+          {numbers && !villain && !isPuzzle && (
             <div id="commander-hp">
               <div className="mb-1 flex items-center justify-between text-[10px]">
                 <span className="font-semibold text-emerald-300">{t('hud.commanderHp')}</span>
@@ -512,8 +514,8 @@ export function HUD(): React.ReactElement {
             </div>
           )}
 
-          {!villain && commanderOf(commanderId, COMMANDERS).rhythm && <BeatBar />}
-          <div className={`grid-cols-4 gap-1.5 ${villain ? 'hidden' : 'grid'}`} style={{ direction: lefty ? 'rtl' : 'ltr' }}>
+          {!villain && !isPuzzle && commanderOf(commanderId, COMMANDERS).rhythm && <BeatBar />}
+          <div className={`grid-cols-4 gap-1.5 ${villain || isPuzzle ? 'hidden' : 'grid'}`} style={{ direction: lefty ? 'rtl' : 'ltr' }}>
             {skills.map((skill, idx) => {
               const cd = skillCooldowns[skill.id];
               const remaining = cd?.remainingSec ?? 0;

@@ -1,5 +1,5 @@
 import type { CoopMate, CoopPulse } from '../core/coop';
-import type { ForgeRun, Wager, CoopRun, FelledBy, PickOffer, RouteStop,
+import type { CampfireChoice, ForgeRun, Wager, CoopRun, FelledBy, PickOffer, RouteStop,
   BeatVerdict,
   LuckState,
   Duel,
@@ -95,6 +95,7 @@ export interface GameEvents {
   'fx:shake': { strength: ShakeStrength };
   'game:pauseChanged': { paused: boolean };
   'event:opened': { eventId: string };
+  'campfire:chosen': { choice: CampfireChoice };
   'event:choiceSelected': { choiceId: string };
   'event:closed': undefined;
   'scout:requested': undefined;
