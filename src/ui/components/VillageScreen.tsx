@@ -7,7 +7,8 @@ import { getDayKey } from '../../core/quests';
 import { activeSeason } from '../../core/seasons';
 import { ENEMY_MAP, MARKET_CONFIG, PET_CONFIG, SEASON_CONFIG, VILLAGE_CONFIG, t } from '../../data';
 import { bakedUrl } from '../../game/art/baked';
-import { useGameStore } from '../store/useGameStore';
+import { hubBadges } from '../hubBadges';
+import { type HubTab, useGameStore } from '../store/useGameStore';
 import { MarketPanel, MarketTabs, type MarketTab } from './MarketPanel';
 import { SpriteArt } from './SpriteArt';
 
@@ -196,11 +197,46 @@ function PetCard({ petId }: { petId: string }): React.ReactElement {
   );
 }
 
+/** Houses with a page of their own behind the door. */
+const LEADS_TO: Partial<Record<string, HubTab>> = { forge: 'equipment', yard: 'talents' };
+const SIGNS: ReadonlyArray<{ tab: HubTab; icon: string }> = [
+  { tab: 'stages', icon: 'M4 21V9l3-3 3 3v3h4V9l3-3 3 3v12h-6v-4a2 2 0 0 0-4 0v4z' },
+  { tab: 'quests', icon: 'M5 3h14v14H5zM8 7h8M8 10h8M8 13h5M8 17v4M16 17v4' },
+  { tab: 'equipment', icon: 'M4 8h13a4 4 0 0 1-4 5v3h3v3H7v-3h3v-3C7 13 4 11 4 8z' },
+  { tab: 'talents', icon: 'M12 3l2.6 5.6 6 .7-4.4 4.2 1.2 6L12 16.5l-5.4 3 1.2-6L3.4 9.300l6-.7z' },
+  { tab: 'collection', icon: 'M4 5c3-1 6-1 8 1 2-2 5-2 8-1v14c-3-1-6-1-8 1-2-2-5-2-8-1zM12 6v14' },
+];
+
+/** Wooden signs that hang over the road: where to go from here. */
+function VillageSigns(): React.ReactElement {
+  const enter = useGameStore((s) => s.enterFromVillage);
+  const saveState = useGameStore((s) => s.saveState);
+  const badges = hubBadges(saveState, Date.now());
+  return (
+    <nav className="relative z-10 grid grid-cols-5 gap-1.5 border-b-4 border-[#3b2412] bg-[#24552f] px-2 pb-2">
+      {SIGNS.map(({ tab, icon }) => (
+        <button key={tab} type="button" id={`btn-place-${tab}`} onClick={() => enter(tab)} className="relative flex flex-col items-center pt-2 active:translate-y-0.5">
+          <span className="absolute left-[22%] top-0 h-2.5 w-0.5 bg-[#3b2412]" />
+          <span className="absolute right-[22%] top-0 h-2.5 w-0.5 bg-[#3b2412]" />
+          <span className="flex w-full flex-col items-center gap-0.5 rounded-lg border-2 border-[#3b2412] bg-[#a86b35] px-0.5 py-1 text-[#fff4dc] shadow-[inset_0_-4px_0_rgba(59,36,18,0.35)]">
+            <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" aria-hidden>
+              <path d={icon} />
+            </svg>
+            <span className="whitespace-nowrap text-[11px] font-bold">{t(`village.place.${tab}`)}</span>
+          </span>
+          {(badges[tab] ?? 0) > 0 && <span className="absolute -right-0.5 top-0.5 rounded-full bg-amber-300 px-1.5 text-[10px] font-bold text-slate-950">{badges[tab]}</span>}
+        </button>
+      ))}
+    </nav>
+  );
+}
+
 /** Where the freed bosses live. Houses cost gems and each gives a small, lasting advantage. */
 export function VillageScreen(): React.ReactElement | null {
   const open = useGameStore((s) => s.villageOpen);
   const saveState = useGameStore((s) => s.saveState);
   const buildHouse = useGameStore((s) => s.buildHouse);
+  const enter = useGameStore((s) => s.enterFromVillage);
   const close = useGameStore((s) => s.closeVillage);
   const [houseId, setHouseId] = useState(VILLAGE_CONFIG.houses[0]!.id);
   const [petId, setPetId] = useState<string | null>(null);
@@ -226,6 +262,7 @@ export function VillageScreen(): React.ReactElement | null {
           {t('hub.close')}
         </button>
       </div>
+      <VillageSigns />
       <div className="min-h-0 flex-1 overflow-y-auto">
         <VillageView
           chosen={tab === 'houses' ? (petId ?? houseId) : null}
@@ -254,6 +291,11 @@ export function VillageScreen(): React.ReactElement | null {
           {level > 0 && <p className="mt-1 text-xs font-semibold text-emerald-300">{t('village.now', { gain: gain(level - 1) })}</p>}
           {state !== 'max' && <p className="mt-0.5 text-xs text-sky-200">{t('village.next', { gain: gain(level) })}</p>}
         </div>
+        {level > 0 && LEADS_TO[houseId] && (
+          <button type="button" id="btn-village-enter" onClick={() => enter(LEADS_TO[houseId]!)} className="w-full rounded-xl border border-emerald-300/60 bg-emerald-500/20 py-2.5 text-sm font-bold text-emerald-50">
+            {t(`village.enter.${LEADS_TO[houseId]}`)}
+          </button>
+        )}
         <button
           type="button"
           id="btn-village-build"

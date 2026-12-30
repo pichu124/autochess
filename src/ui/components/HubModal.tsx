@@ -1,13 +1,11 @@
 import { GemCount } from './Gems';
 import React from 'react';
-import { countClaimableAchievements } from '../../core/achievements';
 import { isFeatureOpen } from '../../core/features';
 import type { FeatureId } from '../../core/types';
 import { getCommanderExpForNextLevel } from '../../core/progression';
-import { countClaimableQuests, getDayKey } from '../../core/quests';
-import { countSeasonRewards } from '../../core/seasons';
-import { ACHIEVEMENTS, FEATURES, PROGRESSION_CONFIG, SEASON_CONFIG, QUEST_CONFIG, t } from '../../data';
+import { FEATURES, PROGRESSION_CONFIG, t } from '../../data';
 import { type HubTab, useGameStore } from '../store/useGameStore';
+import { hubBadges } from '../hubBadges';
 import { CollectionTab } from './CollectionTab';
 import { EquipmentTab } from './EquipmentTab';
 import { QuestTab } from './QuestTab';
@@ -23,20 +21,16 @@ export function HubModal(): React.ReactElement | null {
   const hubTab = useGameStore((s) => s.hubTab);
   const openHub = useGameStore((s) => s.openHub);
   const closeHub = useGameStore((s) => s.closeHub);
+  const inVillage = useGameStore((s) => s.hubInVillage);
   const saveState = useGameStore((s) => s.saveState);
   const { commander } = saveState;
-  const claimable = useGameStore((s) => countClaimableQuests(s.saveState.daily, QUEST_CONFIG) + countSeasonRewards(s.saveState, getDayKey(Date.now()), SEASON_CONFIG));
-  const goals = useGameStore((s) => countClaimableAchievements(s.saveState, ACHIEVEMENTS));
   const setSettingsOpen = useGameStore((s) => s.setSettingsOpen);
 
   if (!hubTab) return null;
 
   const tabs = TABS.filter((tab) => tab === hubTab || isFeatureOpen(TAB_FEATURE[tab] ?? 'hub', saveState, FEATURES));
 
-  const badges: Partial<Record<HubTab, number>> = {
-    talents: commander.talentPoints,
-    quests: claimable + goals,
-  };
+  const badges = hubBadges(saveState, Date.now());
 
   const expNeeded = getCommanderExpForNextLevel(commander.level, PROGRESSION_CONFIG);
   const expPct = expNeeded > 0 ? Math.min(100, (commander.exp / expNeeded) * 100) : 100;
@@ -67,7 +61,7 @@ export function HubModal(): React.ReactElement | null {
           onClick={closeHub}
           className="rounded-lg border border-[#334155] bg-[#162038] px-3 py-1.5 text-xs font-semibold text-slate-200 hover:bg-[#1e2c4d]"
         >
-          {t('hub.close')}
+          {t(inVillage ? 'hub.toVillage' : 'hub.close')}
         </button>
       </div>
 

@@ -50,6 +50,7 @@ import { chooseEvolution, evolutionOf, nextToEvolve, unitColor, unitEffects, uni
 import { equipGear, reclaimLostGear, rollFragment, unequipGear, addEffects, NO_GEAR_EFFECTS } from '../../core/gear';
 import { takeFeast } from '../../core/market';
 import { placeGround } from '../../core/ground';
+import { DiegeticSystem } from '../systems/DiegeticSystem';
 import { GroundSystem } from '../systems/GroundSystem';
 import { RunnerSystem } from '../systems/RunnerSystem';
 import { brokenOf } from '../../core/bossParts';
@@ -469,6 +470,7 @@ export class ExploreCombatScene extends Phaser.Scene {
   /** Only above the clouds. */
   private landmarks: LandmarkSystem | null = null;
   private runner: RunnerSystem | null = null;
+  private signs!: DiegeticSystem;
   private ground: GroundSystem | null = null;
   /** The breeze of this run, which carries fire along. */
   private breeze = { x: 0, y: 0 };
@@ -733,6 +735,14 @@ export class ExploreCombatScene extends Phaser.Scene {
     // Entities
     const clothes = dressCharacter(this, this.leader.textureKey, this.leader.cloth, outfitOf(this.saveState, this.leader.id, OUTFITS));
     this.commander = new Commander(this, this.stage.spawnPoint.x, this.stage.spawnPoint.y, this.computeCommanderStats(), clothes);
+    this.signs = new DiegeticSystem({
+      scene: this,
+      commander: this.commander,
+      skills: this.skills,
+      cooldown: (skill) => ({ left: this.skillCooldowns[skill.id] ?? 0, total: this.cooldownOf(skill) }),
+      onReady: (x, y, color) => this.vfx.ring(x, y, 18, color, 300),
+      hasShop: !this.isDuelGround,
+    });
     this.commander.onFatal = () => this.usePhoenix();
     // Where scores are compared, everyone goes alone.
     const companion = this.challenge || this.workshop || this.isDuelGround ? null : petTalent(this.saveState, PET_CONFIG);
@@ -1718,7 +1728,10 @@ export class ExploreCombatScene extends Phaser.Scene {
 
   private handleTap(x?: number, y?: number): void {
     if (this.combat.isActive && !this.isPaused && !this.runEnded) this.combat.tapParry();
-    else if (x !== undefined && y !== undefined) this.scoutAt(x, y);
+    else if (x !== undefined && y !== undefined) {
+      if (!this.isPaused && !this.runEnded && this.signs.isWagonAt(x, y)) EventBus.emit('shop:visited', {});
+      else this.scoutAt(x, y);
+    }
   }
 
   /** Tapping a camp that can be seen shows what waits there. */
@@ -2302,6 +2315,7 @@ export class ExploreCombatScene extends Phaser.Scene {
     this.trample(dtSec);
     this.updateTerrain(dtSec);
     this.ground?.update(dtSec);
+    this.signs.update(dtSec, this.combat.isActive);
     this.updateSky(dtSec);
     this.updateTide(dtSec);
     this.updateLava(dtSec);

@@ -1,0 +1,14 @@
+{
+  "lantern": {
+    "steps": [
+      { "fromPct": 0, "color": "#ff3b30" },
+      { "fromPct": 30, "color": "#ff8a3d" },
+      { "fromPct": 60, "color": "#ffd479" }
+    ],
+    "glowPx": [84, 170],
+    "glowAlpha": [0.62, 0.62],
+    "weakPct": 30
+  },
+  "orbs": { "radius": 50, "squash": 0.5, "turnSec": 7, "size": 17, "coolSize": 0.42, "coolAlpha": 0.45 },
+  "wagon": { "gapPx": 150, "size": 84, "tapPx": 52, "stepPx": 10 }
+}

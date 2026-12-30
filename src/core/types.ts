@@ -708,6 +708,14 @@ export interface GroundConfig {
   stages: Record<string, { grass?: GroundPatches; water?: GroundPatches }>;
 }
 
+export interface DiegeticConfig {
+  /** The light of the Commander's lantern; pairs are for no health and full health. */
+  lantern: { steps: Array<{ fromPct: number; color: string }>; glowPx: [number, number]; glowAlpha: [number, number]; weakPct: number };
+  /** One orb for each skill, on an ellipse around the Commander. */
+  orbs: { radius: number; squash: number; turnSec: number; size: number; coolSize: number; coolAlpha: number };
+  wagon: { gapPx: number; size: number; tapPx: number; stepPx: number };
+}
+
 export interface SurpriseConfig {
   /** A chest that is opened may turn into a better one, step by step. */
   chest: { stepSec: number; steps: Array<{ chancePct: number; rarity: Rarity }> };
@@ -2056,6 +2064,8 @@ export interface GameSettings {
   clear: boolean;
   /** Fewer and softer flashes. */
   calm: boolean;
+  /** Health as a bar with numbers, besides the lantern. */
+  numbers: boolean;
   /** Buttons mirrored for the left thumb. */
   lefty: boolean;
   /** Fewer pictures a second and fewer sparks, for the battery. */

@@ -14,6 +14,7 @@ import ladderJson from './ladder.json';
 import landmarksJson from './landmarks.json';
 import marketJson from './market.json';
 import groundJson from './ground.json';
+import diegeticJson from './diegetic.json';
 import surprisesJson from './surprises.json';
 import lootJson from './loot.json';
 import ordersJson from './orders.json';
@@ -118,6 +119,7 @@ import type {
   LandmarkConfig,
   LootConfig,
   SurpriseConfig,
+  DiegeticConfig,
   GroundConfig,
   MarketConfig,
   OrdersConfig,
@@ -243,6 +245,7 @@ export const ITEM_RARITIES = ITEMS_CONFIG.rarities;
 export const LANDMARK_CONFIG: LandmarkConfig = landmarksJson;
 export const MARKET_CONFIG = marketJson as MarketConfig;
 export const GROUND_CONFIG = groundJson as unknown as GroundConfig;
+export const DIEGETIC_CONFIG = diegeticJson as unknown as DiegeticConfig;
 export const SURPRISE_CONFIG = surprisesJson as SurpriseConfig;
 export const LOOT_CONFIG = lootJson as unknown as LootConfig;
 export const LOOT_RULES: LootRules = { templates: ITEM_TEMPLATES, rarities: ITEM_RARITIES, pity: LOOT_CONFIG.pity };

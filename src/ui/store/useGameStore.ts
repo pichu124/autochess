@@ -1,3 +1,4 @@
+import { isFeatureOpen } from '../../core/features';
 import { create } from 'zustand';
 import { addStat, claimAchievement, countFeats, newlyDone, winKey } from '../../core/achievements';
 import { challengeFor, recordChallenge } from '../../core/challenge';
@@ -70,6 +71,7 @@ import type {
   UnitInstance,
 } from '../../core/types';
 import {
+  FEATURES,
   MARKET_CONFIG,
   ITEM_TEMPLATES,
   ACHIEVEMENTS,
@@ -248,6 +250,11 @@ interface GameStoreState {
   modeShown: ModeId | null;
   openMode: (mode: ModeId) => void;
   closeHub: () => void;
+  /** Back to the village once the page is closed. */
+  hubInVillage: boolean;
+  /** The way into the camp: the village, or the plain pages before there is one. */
+  goHome: () => void;
+  enterFromVillage: (tab: HubTab) => void;
   openVillage: () => void;
   closeVillage: () => void;
   buyGood: (goodId: string) => void;
@@ -386,6 +393,7 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
   settingsOpen: false,
   perf: null,
   villageOpen: false,
+  hubInVillage: false,
   choosingSave: false,
   activeEventId: null,
   scout: null,
@@ -449,6 +457,8 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
   openHub: (tab, itemId) =>
     set((state) => ({
       hubTab: tab,
+      // Going from page to page keeps the way back.
+      hubInVillage: state.hubTab !== null && state.hubInVillage,
       modeShown: null,
       selectedItemId: itemId ?? state.selectedItemId,
       shopOpen: false,
@@ -460,7 +470,23 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
     set({ modeShown: mode });
   },
 
-  closeHub: () => set({ hubTab: null, selectedItemId: null }),
+  closeHub: () => {
+    const { hubInVillage, openVillage } = get();
+    set({ hubTab: null, selectedItemId: null, hubInVillage: false });
+    if (hubInVillage) openVillage();
+  },
+
+  goHome: () => {
+    const { saveState, openHub, openVillage } = get();
+    if (isFeatureOpen('village', saveState, FEATURES)) openVillage();
+    else openHub(isFeatureOpen('goals', saveState, FEATURES) ? 'quests' : 'equipment');
+  },
+
+  enterFromVillage: (tab) => {
+    get().closeVillage();
+    get().openHub(tab);
+    set({ hubInVillage: true });
+  },
 
   openVillage: () => {
     set({ villageOpen: true });
@@ -1112,6 +1138,7 @@ export function bindGameEvents(): () => void {
       commitSave({ ...saveState, formation });
       teach('arranged');
     }),
+    EventBus.on('shop:visited', () => useGameStore.getState().setShopOpen(true)),
     EventBus.on('feast:eaten', ({ feastId }) => {
       const { saveState, commitSave, pushToast } = useGameStore.getState();
       const eaten = takeFeast(saveState, MARKET_CONFIG);

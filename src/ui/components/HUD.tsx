@@ -84,7 +84,8 @@ export function HUD(): React.ReactElement {
   const setSettingsOpen = useGameStore((s) => s.setSettingsOpen);
   const setReportOpen = useGameStore((s) => s.setReportOpen);
   const hasReport = useGameStore((s) => s.fightReport !== null);
-  const openHub = useGameStore((s) => s.openHub);
+  const goHome = useGameStore((s) => s.goHome);
+  const numbers = useGameStore((s) => s.saveState.settings.numbers);
   const saveState = useGameStore((s) => s.saveState);
   const newFeature = nextNewFeature(saveState, FEATURES);
   const isOpen = (id: FeatureId) => isFeatureOpen(id, saveState, FEATURES);
@@ -240,7 +241,7 @@ export function HUD(): React.ReactElement {
             {isOpen('hub') && !isFighting && (<button
               type="button"
               id="btn-open-hub"
-              onClick={() => openHub(isOpen('goals') ? 'quests' : 'equipment')}
+              onClick={goHome}
               className="flex items-center gap-1 rounded-lg border border-violet-400/60 bg-violet-500/20 px-2 py-1.5 text-[10px] font-bold text-violet-100 transition hover:bg-violet-500/30"
             >
               <span>{t('hub.open')}</span>
@@ -479,18 +480,22 @@ export function HUD(): React.ReactElement {
 
         {/* Commander HP + 4 Active Skill Buttons */}
         <div className="pointer-events-auto rounded-xl border border-[#24324f]/90 bg-[#0b101d]/88 p-2 backdrop-blur-sm">
-          <div className="mb-1 flex items-center justify-between text-[10px]">
-            <span className="font-semibold text-emerald-300">{t('hud.commanderHp')}</span>
-            <span className="text-slate-200">
-              {telemetry.commanderHp}/{telemetry.commanderMaxHp}
-            </span>
-          </div>
-          <div className="mb-2 h-2 w-full overflow-hidden rounded-full bg-slate-900">
-            <div
-              className="h-full bg-emerald-500 transition-all duration-150"
-              style={{ width: `${hpPct}%` }}
-            />
-          </div>
+          {numbers && (
+            <div id="commander-hp">
+              <div className="mb-1 flex items-center justify-between text-[10px]">
+                <span className="font-semibold text-emerald-300">{t('hud.commanderHp')}</span>
+                <span className="text-slate-200">
+                  {telemetry.commanderHp}/{telemetry.commanderMaxHp}
+                </span>
+              </div>
+              <div className="mb-2 h-2 w-full overflow-hidden rounded-full bg-slate-900">
+                <div
+                  className="h-full bg-emerald-500 transition-all duration-150"
+                  style={{ width: `${hpPct}%` }}
+                />
+              </div>
+            </div>
+          )}
 
           {commanderOf(commanderId, COMMANDERS).rhythm && <BeatBar />}
           <div className="grid grid-cols-4 gap-1.5" style={{ direction: lefty ? 'rtl' : 'ltr' }}>
@@ -745,7 +750,7 @@ export function HUD(): React.ReactElement {
             {isOpen('hub') && (<button
               type="button"
               id="btn-run-hub"
-              onClick={() => openHub(isOpen('goals') ? 'quests' : 'equipment')}
+              onClick={goHome}
               className="w-full rounded-xl border border-violet-400/50 bg-violet-500/15 py-2 text-sm font-bold text-violet-100 transition hover:bg-violet-500/25"
             >
               {t('hub.title')}

@@ -54,6 +54,8 @@ export interface GameEvents {
   /** The player arranged the squad; one cell per kind of unit. */
   /** An item was rolled. */
   'loot:luck': { luck: LuckState };
+  /** The player tapped the merchant's wagon. */
+  'shop:visited': Record<string, never>;
   'feast:eaten': { feastId: string };
   'formation:changed': { formation: Record<string, GridCell> };
   'gear:equipRequested': { unitId: string; gearId: string };
