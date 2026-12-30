@@ -41,6 +41,8 @@ export function createDefaultSaveState(nowTimestamp: number = Date.now()): SaveS
     bonds: {},
     duosFound: [],
     tales: {},
+    cup: null,
+    cups: { dayKey: '', paid: 0, best: 0, wins: 0 },
     nemesis: null,
     avenged: 0,
     asked: { at: 0, count: 0 },
@@ -146,6 +148,18 @@ function toFiniteNonNegative(value: unknown, fallback = 0): number {
 function sanitizeCoop(raw: unknown): SaveState['coop'] {
   if (!isRecord(raw) || typeof raw['dayKey'] !== 'string') return { dayKey: '', wins: 0 };
   return { dayKey: raw['dayKey'], wins: Math.floor(toFiniteNonNegative(raw['wins'], 0)) };
+}
+
+/** A cup is only kept whole; half of one could not be played on. */
+function sanitizeCup(raw: unknown): SaveState['cup'] {
+  const isTeam = (team: unknown) => isRecord(team) && typeof team['hp'] === 'number' && Array.isArray(team['roster']);
+  const isWhole = isRecord(raw) && typeof raw['round'] === 'number' && isTeam(raw['me']) && Array.isArray(raw['rivals']) && raw['rivals'].every(isTeam) && isRecord(raw['shop']) && Array.isArray(raw['shop']['slots']);
+  return isWhole ? (raw as unknown as SaveState['cup']) : null;
+}
+
+function sanitizeCups(raw: unknown): SaveState['cups'] {
+  const { paid = 0, best = 0, wins = 0 } = sanitizeNumberMap(raw, { paid: 0, best: 0, wins: 0 });
+  return { dayKey: isRecord(raw) && typeof raw['dayKey'] === 'string' ? raw['dayKey'] : '', paid, best, wins };
 }
 
 function sanitizeNemesis(raw: unknown): SaveState['nemesis'] {
@@ -379,6 +393,8 @@ export function migrateSaveState(raw: unknown, nowTimestamp: number = Date.now()
     bonds: sanitizeNumberMap(raw['bonds'], {}),
     duosFound: sanitizeStrings(raw['duosFound']),
     tales: sanitizeTales(raw['tales']),
+    cup: sanitizeCup(raw['cup']),
+    cups: sanitizeCups(raw['cups']),
     nemesis: sanitizeNemesis(raw['nemesis']),
     avenged: Math.floor(toFiniteNonNegative(raw['avenged'], 0)),
     asked: sanitizeAsked(raw['asked']),

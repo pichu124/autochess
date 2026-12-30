@@ -1,0 +1,29 @@
+{
+  "unlockStage": 1,
+  "hp": 100,
+  "foeStat": 0.75,
+  "startGold": 6,
+  "income": { "base": 6, "win": 1, "per": 10, "mostInterest": 3 },
+  "levels": [
+    { "slots": 3, "shopLevel": 1, "price": 0 },
+    { "slots": 4, "shopLevel": 3, "price": 6 },
+    { "slots": 5, "shopLevel": 5, "price": 10 },
+    { "slots": 6, "shopLevel": 7, "price": 15 },
+    { "slots": 7, "shopLevel": 9, "price": 20 },
+    { "slots": 8, "shopLevel": 9, "price": 24 }
+  ],
+  "levelDrop": 2,
+  "damage": { "base": 6, "perRound": 2, "perSurvivor": 2 },
+  "power": { "perCost": 0.35, "star": [1, 1.9, 3.6], "traitPct": 9, "exponent": 3 },
+  "prizes": [150, 90, 60, 40, 20, 20, 10, 10],
+  "paidPerDay": 3,
+  "rivals": [
+    { "id": "granny", "face": "mush_shaman", "likes": ["rung_sau", "trieu_hoi"], "saves": 0 },
+    { "id": "smith", "face": "forge_smith", "likes": ["liet_hoa", "do_don"], "saves": 10 },
+    { "id": "twins", "face": "shadow_stalker", "likes": ["hu_khong", "sat_thu"], "saves": 0 },
+    { "id": "captain", "face": "steel_gunner", "likes": ["thiet_giap", "xa_thu"], "saves": 10 },
+    { "id": "scholar", "face": "frost_oracle", "likes": ["bang_tinh", "phap_su"], "saves": 20 },
+    { "id": "miser", "face": "fortune_god", "likes": ["thiet_giap", "phap_su"], "saves": 30 },
+    { "id": "kid", "face": "frost_fox", "likes": ["bang_tinh", "sat_thu"], "saves": 0 }
+  ]
+}

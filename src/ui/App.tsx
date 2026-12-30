@@ -5,6 +5,7 @@ import { FightReplayModal } from './components/FightReplay';
 import { FightReportModal } from './components/FightReport';
 import { FormationPanel } from './components/FormationPanel';
 import { BossIntro } from './components/BossIntro';
+import { CupScreen } from './components/CupScreen';
 import { HubModal } from './components/HubModal';
 import { HUD } from './components/HUD';
 import { IdleModal } from './components/IdleModal';
@@ -93,6 +94,7 @@ export function App(): React.ReactElement {
         <FightReportModal />
         <FightReplayModal />
         <HubModal />
+        <CupScreen />
         <TaleModal />
         <RouteModal />
         <VillageScreen />

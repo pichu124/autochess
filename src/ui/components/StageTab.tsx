@@ -18,6 +18,7 @@ import { VillainCard } from './VillainCard';
 import { LadderCard } from './LadderCard';
 import { JourneyCard } from './JourneyCard';
 import { DuelCard } from './DuelCard';
+import { CupCard } from './CupCard';
 import { NemesisCard } from './NemesisCard';
 import { CommanderPicker } from './CommanderPicker';
 import { useGameStore } from '../store/useGameStore';
@@ -232,6 +233,7 @@ export function StageTab(): React.ReactElement {
       {group === 'adventure' && (
         <>
           <Campaign />
+          <CupCard />
           {isOpen('quick') && <QuickCard />}
           {isOpen('tower') && <TowerCard />}
           {isOpen('journey') && <JourneyCard />}

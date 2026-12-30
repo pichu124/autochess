@@ -10,6 +10,7 @@ import cloudJson from './cloud.json';
 import talesJson from './tales.json';
 import askJson from './ask.json';
 import coopJson from './coop.json';
+import cupJson from './cup.json';
 import tameJson from './tame.json';
 import nemesisJson from './nemesis.json';
 import routeJson from './route.json';
@@ -80,7 +81,7 @@ import storyJson from './story.json';
 import towerJson from './tower.json';
 import vfxJson from './vfx.json';
 import { encodeArmy } from '../core/army';
-import type { TameConfig, NemesisConfig, AskConfig, CoopConfig, TaleConfig, EconomyConfig, RouteConfig, PictureConfig,
+import type { CupConfig, CupContent, TameConfig, NemesisConfig, AskConfig, CoopConfig, TaleConfig, EconomyConfig, RouteConfig, PictureConfig,
   AdviceConfig,
   ArmyConfig,
   JourneyConfig,
@@ -371,6 +372,9 @@ export const WORLD_EVENT_MAP: Record<string, WorldEventDefinition> = Object.from
 );
 
 export const RARITY_LIST: Rarity[] = [...RARITY_ORDER];
+
+export const CUP_CONFIG = cupJson as CupConfig;
+export const CUP_CONTENT: CupContent = { config: CUP_CONFIG, units: UNIT_MAP, synergies: SYNERGIES, shop: SHOP_CONFIG };
 
 export { vi, t } from './i18n';
 export type { I18nKey } from './i18n';

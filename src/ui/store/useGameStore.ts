@@ -22,6 +22,7 @@ import {
   transferEquipmentOnMerge,
   unequipItem,
 } from '../../core/equipment';
+import { cupArmy, cupPrize, finishRound, startCup } from '../../core/cup';
 import { avenge, nemesisAfterLoss } from '../../core/nemesis';
 import { choosePet, patPet, petLevel, walkPet } from '../../core/pets';
 import { build, houseLevel, withVillage } from '../../core/village';
@@ -55,6 +56,7 @@ import { getTutorialStep } from '../../core/tutorial';
 import type {
   Duel,
   SquadMatch,
+  CupState,
   ArmyUnit,
   VillainRun,
   FeatureId,
@@ -112,6 +114,8 @@ import {
   TOWER_CONFIG,
   VILLAGE_CONFIG,
   PET_CONFIG,
+  CUP_CONFIG,
+  CUP_CONTENT,
   NEMESIS_CONFIG,
   WEATHER_CONFIG,
   HUNT_CONFIG,
@@ -327,6 +331,15 @@ interface GameStoreState {
   /** Goes on with the journey of this week, or begins it. */
   startJourney: () => void;
   startMatch: (match: SquadMatch) => void;
+  cupOpen: boolean;
+  /** What the cup that just ended paid. */
+  cupGems: number;
+  startCup: () => void;
+  openCup: () => void;
+  /** Keeps the cup for later. */
+  leaveCup: () => void;
+  changeCup: (cup: CupState) => void;
+  fightCup: () => void;
   /** Plays a map somebody made. */
   startMap: (code: string) => void;
   keepDraft: (code: string) => void;
@@ -898,6 +911,31 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
     commitSave({ ...saveState, workshop: { ...saveState.workshop, draft } });
   },
 
+  cupOpen: false,
+  cupGems: 0,
+
+  startCup: () => {
+    get().changeCup(startCup(Math.random, CUP_CONTENT));
+    get().openCup();
+  },
+
+  openCup: () => set({ cupOpen: true, hubTab: null, selectedItemId: null, runEnded: null, resumeOffer: null }),
+
+  leaveCup: () => {
+    set({ cupOpen: false });
+    get().openHub('stages');
+  },
+
+  changeCup: (cup) => get().commitSave({ ...get().saveState, cup }),
+
+  fightCup: () => {
+    const { cup } = get().saveState;
+    const foe = cup?.rivals.find(({ id }) => id === cup.foe);
+    if (!cup || !foe || cup.place !== null) return;
+    set({ cupOpen: false });
+    get().startMatch({ mine: encodeArmy(cupArmy(cup.me, CUP_CONTENT), ARMY_LISTS), foe: encodeArmy(cupArmy(foe, CUP_CONTENT), ARMY_LISTS), cup: true });
+  },
+
   startMatch: (match) => {
     set({ hubTab: null, selectedItemId: null, runEnded: null, resumeOffer: null, armyOffer: null });
     EventBus.emit('game:resetStage', { stageId: ARENA_STAGE.id, tier: 0, match });
@@ -1287,6 +1325,15 @@ export function bindGameEvents(): () => void {
     EventBus.on('run:ended', (summary) => {
       useGameStore.setState({ runEnded: summary, shopOpen: false, draftOptions: null, relicOptions: null, pickOffers: null, evolving: null });
       const ended = useGameStore.getState();
+      if (summary.match?.cup) {
+        const { cup } = ended.saveState;
+        if (!cup || cup.place !== null) return;
+        const next = finishRound(cup, summary.victory, summary.match.foesLeft ?? 0, Math.random, CUP_CONTENT);
+        const paid = next.place !== null && cupPrize(ended.saveState, next.place, getDayKey(Date.now()), CUP_CONFIG);
+        ended.commitSave({ ...(paid ? paid.saveState : ended.saveState), cup: next });
+        useGameStore.setState({ runEnded: null, cupOpen: true, cupGems: paid ? paid.gems : 0 });
+        return;
+      }
       if (summary.match) {
         if (!summary.match.ladder) ended.commitSave(recordMatch(ended.saveState, summary.match.foe, summary.victory, ARMY_CONFIG));
         return;

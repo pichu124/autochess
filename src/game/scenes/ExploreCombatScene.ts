@@ -168,6 +168,7 @@ import type {
 import { arriveFollowUps, canAffordChoice, resolveEventChoice } from '../../core/worldEvents';
 import {
   PET_CONFIG,
+  CUP_CONFIG,
   CHALLENGE_CONFIG,
   COMMANDERS,
   COMMANDER_BASE_STATS,
@@ -1160,7 +1161,7 @@ export class ExploreCombatScene extends Phaser.Scene {
     return dodgeStep(this.commander, this.bossZone.enemy, middle, { width: this.stage.mapWidth, height: this.stage.mapHeight }, this.worldTime, VILLAIN_CONFIG);
   }
 
-  private spawnFoes({ foe, ladder }: SquadMatch): void {
+  private spawnFoes({ foe, ladder, cup }: SquadMatch): void {
     const roster = rosterOf(decodeArmy(foe, ARMY_LISTS) ?? [], 'foe');
     const synergies = calculateSynergies(roster, UNIT_MAP, SYNERGIES, 0);
     const { x, y, aggroRadius } = this.stage.boss;
@@ -1180,7 +1181,7 @@ export class ExploreCombatScene extends Phaser.Scene {
       };
       const cell = { col: unit.gridCol!, row: unit.gridRow! };
       const at = computeGridSlotPosition(x, y, 'enemy', cell.col, cell.row);
-      const enemy = new Enemy(this, archetype, at.x, at.y, { stat: ladder ? guardStat(ladder.points, LADDER_CONFIG) : 1, reward: 0, attackSpeedPct: 0, cooldownPct: 0 }, i * 1.4, false);
+      const enemy = new Enemy(this, archetype, at.x, at.y, { stat: ladder ? guardStat(ladder.points, LADDER_CONFIG) : cup ? CUP_CONFIG.foeStat : 1, reward: 0, attackSpeedPct: 0, cooldownPct: 0 }, i * 1.4, false);
       enemy.cell = cell;
       return enemy;
     });
@@ -3599,7 +3600,7 @@ export class ExploreCombatScene extends Phaser.Scene {
         ...this.journeyResult(false),
         ...(this.quick && { quick: true }),
         ...(this.workshop && { workshop: this.workshop }),
-        ...(this.match && { match: this.match }),
+        ...(this.match && { match: { ...this.match, foesLeft: this.minions.filter(({ alive }) => alive).length } }),
         gold: this.runState.gold,
         commanderExp: 0,
         campsCleared: this.runState.clearedCampIds.length,

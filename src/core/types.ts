@@ -2755,6 +2755,9 @@ export interface SaveState {
   duosFound: string[];
   /** Wins with a friend on the last day there were any. */
   coop: { dayKey: string; wins: number };
+  /** The cup being played, and how the ones before went. */
+  cup: CupState | null;
+  cups: { dayKey: string; paid: number; best: number; wins: number };
   /** The foe that beat the player and has not paid for it yet. */
   nemesis: Nemesis | null;
   /** How many of them did. */
@@ -2985,6 +2988,9 @@ export interface SquadMatch {
   foe: string;
   /** Set for a ranked fight: the week it counts for and the points of the other squad. */
   ladder?: { week: string; points: number };
+  /** A round of a cup, and once it is over how many foes still stood. */
+  cup?: boolean;
+  foesLeft?: number;
 }
 
 /** A squad of the ranked table to fight. */
@@ -3328,6 +3334,54 @@ export interface CoopRun {
   stages: number;
   army: ArmyUnit[];
   mate: { commander: string; army: ArmyUnit[] };
+}
+
+/** One of the eight teams of a cup. */
+export interface CupTeam {
+  id: string;
+  hp: number;
+  gold: number;
+  level: number;
+  /** Rounds since the last level, which make the next one cheaper. */
+  waited: number;
+  roster: UnitInstance[];
+}
+
+export interface CupState {
+  round: number;
+  me: CupTeam;
+  rivals: CupTeam[];
+  shop: ShopState;
+  /** The rival to fight next. */
+  foe: string;
+  last: { foe: string; won: boolean; damage: number } | null;
+  /** Where the player ended up; null while the cup goes on. */
+  place: number | null;
+  bought: number;
+}
+
+export interface CupConfig {
+  unlockStage: number;
+  hp: number;
+  /** How strong the squads of the rivals are in a fight; 1 is as strong as the player's. */
+  foeStat: number;
+  startGold: number;
+  income: { base: number; win: number; per: number; mostInterest: number };
+  levels: Array<{ slots: number; shopLevel: number; price: number }>;
+  levelDrop: number;
+  damage: { base: number; perRound: number; perSurvivor: number };
+  power: { perCost: number; star: number[]; traitPct: number; exponent: number };
+  prizes: number[];
+  paidPerDay: number;
+  rivals: Array<{ id: string; face: string; likes: string[]; saves: number }>;
+}
+
+/** What a cup is played with. */
+export interface CupContent {
+  config: CupConfig;
+  units: Readonly<Record<string, UnitDefinition>>;
+  synergies: readonly SynergyDefinition[];
+  shop: ShopConfig;
 }
 
 export type TameSkillId = 'shield' | 'healer' | 'jailer' | 'leaper' | 'plague' | 'melee' | 'ranged' | 'tank';
