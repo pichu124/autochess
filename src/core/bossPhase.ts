@@ -14,7 +14,7 @@ export function createBossPhaseState(): BossPhaseState {
 /**
  * Advances a boss through its phases. Moves come in random order without repeating the last one.
  * `entered` is the phase that just began.
- * `cooldownMult` below 1 makes the boss act more often.
+ * `cooldownMult` below 1 makes the boss act more often. Moves in `lost` never come.
  */
 export function tickBossPhase(
   state: BossPhaseState,
@@ -23,6 +23,7 @@ export function tickBossPhase(
   hpPct: number,
   cooldownMult = 1,
   rng: () => number = Math.random,
+  lost: ReadonlySet<BossAbility['kind']> = new Set(),
 ): { entered: number | null; ability: BossAbility | null } {
   const reached = phases.reduce((last, phase, index) => (hpPct <= phase.hpPct ? index : last), -1);
   if (reached > state.phase) {
@@ -38,11 +39,12 @@ export function tickBossPhase(
   if (state.nextMoveSec > 0) return { entered: null, ability: null };
   state.nextMoveSec += config.intervalSec * cooldownMult;
 
-  const choices = config.abilities
-    .map((_, index) => index)
-    .filter((index) => index !== state.lastIndex || config.abilities.length === 1);
-  state.lastIndex = choices[Math.min(choices.length - 1, Math.floor(rng() * choices.length))] ?? 0;
-  return { entered: null, ability: config.abilities[state.lastIndex] ?? null };
+  const left = config.abilities.map((_, index) => index).filter((index) => !lost.has(config.abilities[index]!.kind));
+  const choices = left.filter((index) => index !== state.lastIndex || left.length === 1);
+  const chosen = choices[Math.min(choices.length - 1, Math.floor(rng() * choices.length))];
+  if (chosen === undefined) return { entered: null, ability: null };
+  state.lastIndex = chosen;
+  return { entered: null, ability: config.abilities[chosen]! };
 }
 
 /** Directions a beam passes through, one after the other, with `middle` halfway. */

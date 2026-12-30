@@ -837,6 +837,8 @@ export interface EnemyArchetype {
   color: string;
   radius: number;
   bossConfig?: EnemyBossConfig;
+  /** Health its parts are measured by, when its own is out of proportion. */
+  partsHp?: number;
   behavior?: EnemyBehavior;
   /** Drawn like this instead of by its id. */
   textureKey?: string;
@@ -2718,6 +2720,8 @@ export interface HuntProgress extends HuntPlace {
 }
 
 export interface HuntConfig {
+  /** Share of its health that its parts are measured by. */
+  partsHpPct: number;
   unlockStage: number;
   triesPerDay: number;
   fightSec: number;
@@ -2877,12 +2881,46 @@ export interface ScoutReport {
 }
 
 /** What the player told one hero to do. */
-export type UnitOrder<Foe> = { kind: 'attack'; foe: Foe } | { kind: 'back'; leftSec: number };
+export type UnitOrder<Foe> = { kind: 'attack'; foe: Foe; partId?: string } | { kind: 'back'; leftSec: number };
+
+/** Something on a boss that heroes can be sent to break. */
+export interface BossPart {
+  id: string;
+  /** Its health, as a share of the boss's. */
+  hpPct: number;
+  /** Where it sits, in shares of the boss's size from its middle, while the boss faces right. */
+  x: number;
+  y: number;
+  /** Moves that are gone once it is broken. */
+  stops?: BossAbility['kind'][];
+  /** How much more every blow hurts from then on. */
+  weakPct?: number;
+}
+
+export interface BossPartState {
+  part: BossPart;
+  hp: number;
+  maxHp: number;
+}
+
+export interface BossPartsConfig {
+  /** What the body still takes of a blow that is aimed at a part. */
+  orderedBodyPct: number;
+  /** What a part takes of all other blows. */
+  strayPct: number;
+  /** A broken part stuns the boss for so long. */
+  stunSec: number;
+  /** More gold from the boss for each broken part. */
+  goldPct: number;
+  parts: Record<string, BossPart[]>;
+}
 
 export interface OrdersConfig {
   /** How close to a hero a finger must land, and how close to a foe it must let go. */
   grabRadius: number;
   aimRadius: number;
+  /** The same for a part of a boss. */
+  partRadius: number;
   /** Less movement than this is a hold. */
   dragPx: number;
   holdSec: number;

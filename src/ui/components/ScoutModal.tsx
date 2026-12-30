@@ -3,6 +3,7 @@ import { dangersOf } from '../../core/scout';
 import type { ClassId, FightRating } from '../../core/types';
 import { ENEMY_MAP, MUTATION_MAP, SCOUTING_CONFIG, SYNERGY_MAP, UNIT_MAP, t } from '../../data';
 import { useGameStore } from '../store/useGameStore';
+import { PartList } from './PartList';
 import { SpriteArt } from './SpriteArt';
 
 const RATING_LOOK: Record<FightRating, string> = {
@@ -70,6 +71,9 @@ export function ScoutModal(): React.ReactElement | null {
               {t('mirror.copies', { count: scout.mirror })}
             </p>
           )}
+          {enemies.map(({ enemy }) => (
+            <PartList key={enemy.id} bossId={enemy.id} />
+          ))}
           <h3 className="text-xs font-bold text-rose-200">{t('scout.dangers')}</h3>
           {dangers.length === 0 && <p className="-mt-2 text-xs text-slate-300">{t('scout.none')}</p>}
           <ul className="-mt-1.5 space-y-1.5">

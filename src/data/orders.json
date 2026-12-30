@@ -1,6 +1,7 @@
 {
   "grabRadius": 28,
   "aimRadius": 52,
+  "partRadius": 30,
   "dragPx": 16,
   "holdSec": 0.4,
   "slowScale": 0.25,

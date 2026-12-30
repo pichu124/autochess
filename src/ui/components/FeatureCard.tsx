@@ -3,12 +3,13 @@ import { nextNewFeature } from '../../core/features';
 import { FEATURES, t } from '../../data';
 import { useGameStore } from '../store/useGameStore';
 
-/** Introduces what has just opened. It waits for a tap but does not stop the game. */
+/** Introduces what has just opened. It waits for a tap but does not stop the game. Fights come first. */
 export function FeatureCard(): React.ReactElement | null {
   const saveState = useGameStore((s) => s.saveState);
   const seeFeature = useGameStore((s) => s.seeFeature);
+  const isFighting = useGameStore((s) => s.combatStatus.active);
   const feature = nextNewFeature(saveState, FEATURES);
-  if (!feature) return null;
+  if (!feature || isFighting) return null;
 
   return (
     <div

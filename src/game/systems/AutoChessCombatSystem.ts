@@ -13,6 +13,7 @@ import {
   gridColumnFor,
 } from '../../core/combat';
 import { MELEE_RANGE, isCovered, pickCrowdedRow } from '../../core/formation';
+import { hitParts, lostMoves } from '../../core/bossParts';
 import { type Lane, isInsideLane, ringAngles, sweepAngles, tickBossPhase } from '../../core/bossPhase';
 import { isVeiled, reflected } from '../../core/mutation';
 import { type Burn, catchFire, tickBurn } from '../../core/burn';
@@ -29,6 +30,7 @@ import type {
   MarkElement,
   Reaction,
   BossAbility,
+  BossPart,
   ReplayActor,
   ReplayBlame,
   EnemyBehavior,
@@ -47,7 +49,7 @@ import { buildSummon, jumpTargets, landBehind, pickLeapTarget, strongestTargets,
 import { touchElement } from '../../core/reactions';
 import { ParryWatch } from '../../core/parry';
 import { standOrder } from '../../core/orders';
-import { ARMY_CONFIG, ASSASSIN_CONFIG, BURN_CONFIG, COMMANDER_BASE_STATS, CONTROL_CONFIG, DUO_CONFIG, MIRROR_CONFIG, ORDERS_CONFIG, PARRY_CONFIG, REACTION_CONFIG, REPLAY_CONFIG, FORMATION_CONFIG, GEAR_CONFIG, RELIC_CONFIG, PROGRESSION_CONFIG, SKILL_MAP, STAR_SCALING, SOUND_MAP, SUMMON_MAP, VFX_CONFIG, t } from '../../data';
+import { ARMY_CONFIG, ASSASSIN_CONFIG, BOSS_PARTS_CONFIG, BURN_CONFIG, COMMANDER_BASE_STATS, CONTROL_CONFIG, DUO_CONFIG, MIRROR_CONFIG, ORDERS_CONFIG, PARRY_CONFIG, REACTION_CONFIG, REPLAY_CONFIG, FORMATION_CONFIG, GEAR_CONFIG, RELIC_CONFIG, PROGRESSION_CONFIG, SKILL_MAP, STAR_SCALING, SOUND_MAP, SUMMON_MAP, VFX_CONFIG, t } from '../../data';
 import { EventBus } from '../EventBus';
 import { say, sfx, ultimateSound, weaponOf } from '../sfx';
 import { AutoUnit } from '../entities/AutoUnit';
@@ -533,6 +535,7 @@ export class AutoChessCombatSystem {
     for (const enemy of this.enemies) {
       if (!enemy.alive) continue;
       enemy.updateVfx(dtSec, this.vfx);
+      enemy.drawParts();
       if (enemy.mutation?.veil) enemy.setVeiled(isVeiled(enemy.mutation, this.fightSec));
       if (enemy.dashRemainingSec > 0) {
         enemy.dashRemainingSec -= dtSec;
@@ -547,7 +550,7 @@ export class AutoChessCombatSystem {
       const phases = enemy.bossConfig?.phases;
       if (phases) {
         const hpPct = (enemy.hp / enemy.maxHp) * 100;
-        const step = tickBossPhase(enemy.phaseState, phases, dtSec, hpPct, enemy.cooldownMult);
+        const step = tickBossPhase(enemy.phaseState, phases, dtSec, hpPct, enemy.cooldownMult, Math.random, lostMoves(enemy.parts));
         if (step.entered !== null) this.announceEnrage(enemy, step.entered === phases.length - 1 && step.entered > 0);
         if (step.ability) {
           const ability = this.unmask(enemy, step.ability);
@@ -672,7 +675,9 @@ export class AutoChessCombatSystem {
       );
     } else {
       unit.lungeToward(target.x, target.y);
-      this.vfx.slash(target.x, target.y, Math.atan2(target.y - unit.y, target.x - unit.x), color, 58);
+      const part = this.aimedPart(unit, target);
+      const at = part ? target.partSpot(part) : target;
+      this.vfx.slash(at.x, at.y, Math.atan2(at.y - unit.y, at.x - unit.x), color, 58);
       dealHit();
     }
   }
@@ -759,10 +764,13 @@ export class AutoChessCombatSystem {
     }
     if (enemy.isFrozen && dealt >= enemy.hp) sfx('shatter', enemy.x);
     if (enemy.isFrozen) dealt *= 1 + this.callbacks.getEffects().shatterPct / 100;
+    const { bodyMult, broken } = hitParts(enemy.parts, dealt, this.aimedPart(by, enemy)?.id ?? null, BOSS_PARTS_CONFIG);
+    dealt *= bodyMult;
     const { executePct, lifestealPct } = by.gear;
     if (lifestealPct > 0) this.credit(by, 'healed', by.drain((Math.min(dealt, enemy.hp) * lifestealPct) / 100));
     const hpBefore = enemy.hp;
     let killed = enemy.takeDamage(dealt, isCrit, by);
+    if (broken && !killed) this.breakPart(enemy, broken);
     if (!killed && (isCrit || hpBefore - enemy.hp >= enemy.maxHp * MIGHTY_SHARE)) this.callbacks.onHeavyBlow(hpBefore - enemy.hp >= enemy.maxHp * MIGHTY_SHARE ? 'mighty' : 'crit');
     if (!killed && !enemy.isBoss && (enemy.hp / enemy.maxHp) * 100 < executePct) {
       this.vfx.crossCut(enemy.x, enemy.y, 0xef4444);
@@ -776,6 +784,26 @@ export class AutoChessCombatSystem {
     }
     if (killed) this.callbacks.onEnemyKilled(enemy);
     return killed;
+  }
+
+  /** The whole part of a boss that a hero was sent to. */
+  private aimedPart({ order }: AutoUnit, enemy: Enemy): BossPart | null {
+    if (order?.kind !== 'attack' || order.foe !== enemy) return null;
+    return enemy.parts.find(({ part, hp }) => part.id === order.partId && hp > 0)?.part ?? null;
+  }
+
+  /** Off it comes: the boss reels, and whatever it was up to is over. */
+  private breakPart(boss: Enemy, part: BossPart): void {
+    const { x, y } = boss.partSpot(part);
+    boss.drawParts();
+    boss.applyStun(BOSS_PARTS_CONFIG.stunSec);
+    boss.goldReward += Math.round((boss.archetype.goldReward * BOSS_PARTS_CONFIG.goldPct) / 100);
+    boss.callOut(t('part.broken', { name: t(`part.${boss.archetype.id}.${part.id}`).toUpperCase() }), '#fde047');
+    this.vfx.crossCut(x, y, 0xfacc15);
+    this.vfx.ring(x, y, 90, 0xfde047, 420);
+    this.vfx.burst(x, y, [hexColor(boss.archetype.color), 0xfde047, 0xffffff], 26, { speed: 280, lifeMs: 650, scale: 1.3 });
+    EventBus.emit('fx:shake', { strength: 'heavy' });
+    sfx('shatter', x);
   }
 
   private bounceCrit(by: AutoUnit, from: Enemy, damage: number): void {

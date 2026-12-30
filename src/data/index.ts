@@ -9,6 +9,7 @@ import petsJson from './pets.json';
 import parryJson from './parry.json';
 import reactionsJson from './reactions.json';
 import ordersJson from './orders.json';
+import bossPartsJson from './bossParts.json';
 import voicesJson from './voices.json';
 import villageJson from './village.json';
 import huntJson from './hunt.json';
@@ -104,6 +105,7 @@ import type {
   PetConfig,
   VillageConfig,
   VoiceConfig,
+  BossPartsConfig,
   OrdersConfig,
   BoardId,
   WorkshopConfig,
@@ -190,6 +192,8 @@ const { sounds: recipes, ...soundMap } = soundsJson;
 export const PARRY_CONFIG: ParryConfig = parryJson;
 export const REACTION_CONFIG = reactionsJson as ReactionConfig;
 export const ORDERS_CONFIG: OrdersConfig = ordersJson;
+/** What can be broken off a boss, by the id of its archetype. */
+export const BOSS_PARTS_CONFIG = bossPartsJson as BossPartsConfig;
 export const VOICE_CONFIG: VoiceConfig = voicesJson;
 const voices = Object.entries(VOICE_CONFIG.who).flatMap(([id, who]) =>
   (Object.keys(who.say) as VoiceMood[]).map((mood) => [`voice_${id}_${mood}`, voiceRecipe(who, mood, VOICE_CONFIG, id.startsWith('boss_'))] as const),

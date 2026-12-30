@@ -68,6 +68,7 @@ Bật một lần: Settings > Pages > Build and deployment > Source: **GitHub Ac
 - **Xem lại trận thua:** tua lại 10 giây cuối, chỉ rõ ai gục trước, lúc nào và vì chiêu nào.
 - **Chế độ mở dần:** qua màn 1 rồi các chế độ mới lần lượt hiện ra; ai chơi từ trước giữ nguyên mọi thứ.
 - **Màn hình gọn:** mọi cách chơi nằm trong ba nhóm Phiêu lưu, Mỗi ngày và Bạn bè (`src/data/modes.json`); trong trận chỉ còn tốc độ, cửa hàng và kỹ năng.
+- **Bẻ bộ phận trùm:** mỗi trùm có hai điểm ◎. Kéo tướng vào đó: bẻ cánh, vũ khí thì trùm mất đòn; bẻ giáp thì hở điểm yếu; trùm choáng và rơi thêm vàng (`src/data/bossParts.json`, `src/core/bossParts.ts`).
 - **Tiết kiệm pin:** trong Cài đặt; hình 30 khung một giây lúc đi đường, bớt hiệu ứng.
 - **Bảng Hôm nay:** gom mọi việc nên làm trong ngày vào một chỗ.
 - **Đo độ mượt:** trong Cài đặt có nút đo tốc độ khung hình ngay trên máy của bạn.

@@ -4,6 +4,7 @@ import { dangersOf } from '../../core/scout';
 import type { EnemyArchetype } from '../../core/types';
 import { BESTIARY_CONFIG, ENEMY_ARCHETYPES, SCOUTING_CONFIG, STAGES, SYNERGY_MAP, t } from '../../data';
 import { useGameStore } from '../store/useGameStore';
+import { PartList } from './PartList';
 import { SpriteArt } from './SpriteArt';
 
 const RANKS = BESTIARY_CONFIG.ranks.crowd.length;
@@ -30,6 +31,7 @@ function FoeCard({ foe, kills }: { foe: EnemyArchetype; kills: number }): React.
       <p>
         {t('bestiary.where')} {places.length > 0 ? places.map((id) => t(`stage.${id}.name`)).join(', ') : t('bestiary.elsewhere')}
       </p>
+      <PartList bossId={foe.id} />
       {dangers.map((id) => {
         const { nameKey, tipKey, counters } = SCOUTING_CONFIG.dangers[id];
         return (

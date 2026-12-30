@@ -1,5 +1,6 @@
 import type Phaser from 'phaser';
 import { nearestWithin, readGesture, slowFor } from '../../core/orders';
+import type { BossPart } from '../../core/types';
 import { ORDERS_CONFIG, t } from '../../data';
 import type { AutoUnit } from '../entities/AutoUnit';
 import type { Enemy } from '../entities/Enemy';
@@ -8,6 +9,7 @@ import type { VfxSystem } from './VfxSystem';
 
 const LINE_COLOR = 0xfde68a;
 const AIMED_COLOR = 0xf87171;
+const PART_RING = 18;
 const BACK_COLOR = 0x7dd3fc;
 
 interface Aim {
@@ -63,13 +65,13 @@ export class OrderSystem {
       this.lines.lineStyle(4, BACK_COLOR, 0.9).beginPath().arc(unit.x, unit.y, 30, -Math.PI / 2, -Math.PI / 2 + share * Math.PI * 2).strokePath();
       return;
     }
-    const foe = this.foeAt(at);
-    const to = foe ?? at;
-    const color = foe ? AIMED_COLOR : LINE_COLOR;
+    const target = this.targetAt(at);
+    const to = target?.at ?? at;
+    const color = target ? AIMED_COLOR : LINE_COLOR;
     this.lines.lineStyle(9, 0x0b1220, 0.45).lineBetween(unit.x, unit.y, to.x, to.y);
     this.lines.lineStyle(4, color, 0.95).lineBetween(unit.x, unit.y, to.x, to.y);
     this.lines.strokeCircle(unit.x, unit.y, 24);
-    this.lines.strokeCircle(to.x, to.y, foe ? foe.archetype.radius + 12 : 10);
+    this.lines.strokeCircle(to.x, to.y, target ? (target.part ? PART_RING : target.foe.archetype.radius + 12) : 10);
   }
 
   destroy(): void {
@@ -84,23 +86,35 @@ export class OrderSystem {
     this.aim = null;
     const { unit } = aim;
     if (!unit.alive) return;
-    const foe = this.foeAt(this.spot(aim));
-    const kind = readGesture({ draggedPx: this.dragged(aim), heldSec: aim.heldSec, overFoe: foe !== null }, ORDERS_CONFIG);
+    const target = this.targetAt(this.spot(aim));
+    const kind = readGesture({ draggedPx: this.dragged(aim), heldSec: aim.heldSec, overFoe: target !== null }, ORDERS_CONFIG);
     if (!kind) {
       if (this.dragged(aim) < ORDERS_CONFIG.dragPx) this.field.onTap();
       return;
     }
-    if (kind === 'attack' && foe) {
-      unit.order = { kind, foe };
-      this.vfx.ring(foe.x, foe.y, foe.archetype.radius + 26, AIMED_COLOR, 420);
+    let words = t(`order.${kind}`);
+    if (kind === 'attack' && target) {
+      const { foe, part, at } = target;
+      unit.order = { kind, foe, ...(part && { partId: part.id }) };
+      if (part) words = t(`part.${foe.archetype.id}.${part.id}`);
+      this.vfx.ring(at.x, at.y, (part ? PART_RING : foe.archetype.radius) + 26, AIMED_COLOR, 420);
     } else if (kind === 'back') {
       unit.order = { kind, leftSec: ORDERS_CONFIG.backSec };
       this.vfx.ring(unit.x, unit.y, 40, BACK_COLOR, 420);
     }
-    unit.callOut(t(`order.${kind}`));
+    unit.callOut(words);
     sfx('tap');
     say(unit.definition.id, 'hire', unit.x);
   };
+
+  /** A part of a boss comes before the boss it is on. */
+  private targetAt(at: { x: number; y: number }): { foe: Enemy; part?: BossPart; at: { x: number; y: number } } | null {
+    const parts = this.field.foes().flatMap((foe) =>
+      foe.parts.map(({ part, hp }) => ({ foe, part, at: foe.partSpot(part), ...foe.partSpot(part), alive: foe.alive && hp > 0 })),
+    );
+    const foe = this.foeAt(at);
+    return nearestWithin(at, parts, ORDERS_CONFIG.partRadius) ?? (foe && { foe, at: foe });
+  }
 
   /** A big foe is easier to hit with a finger. */
   private foeAt(at: { x: number; y: number }): Enemy | null {

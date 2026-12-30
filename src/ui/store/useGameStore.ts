@@ -87,6 +87,7 @@ import {
   RUN_CONTENT,
   ENEMY_MAP,
   BESTIARY_CONFIG,
+  BOSS_PARTS_CONFIG,
   ORDERS_CONFIG,
   REACTION_CONFIG,
   PARRY_CONFIG,
@@ -1039,9 +1040,12 @@ export function bindGameEvents(): () => void {
     EventBus.on('skill:buffUpdated', (activeBuffs) => {
       useGameStore.setState({ activeBuffs });
     }),
-    EventBus.on('combat:started', ({ isBoss }) => {
+    EventBus.on('combat:started', ({ isBoss, bossId }) => {
       teach(isBoss ? 'boss' : 'fought');
       if (isBoss && useGameStore.getState().saveState.fightsWon < PARRY_CONFIG.hintBelowWins) useGameStore.getState().pushToast(t('parry.hint'), 'info');
+      const { saveState, runState, pushToast } = useGameStore.getState();
+      const parts = (bossId && !runState?.first && !saveState.foes[bossId] && BOSS_PARTS_CONFIG.parts[bossId]) || [];
+      if (parts.length > 0) pushToast(t('part.hint', { parts: parts.map(({ id }) => t(`part.${bossId}.${id}`)).join(', ') }), 'info');
       if (ORDERS_CONFIG.hintAtWins.includes(useGameStore.getState().saveState.fightsWon)) useGameStore.getState().pushToast(t('order.hint'), 'info');
     }),
     EventBus.on('combat:ended', (outcome) => {

@@ -39,6 +39,7 @@ export function huntArchetype(boss: EnemyArchetype, { moves }: HuntBoss, stages:
   return {
     ...boss,
     hp: maxHp,
+    partsHp: Math.round((maxHp * config.partsHpPct) / 100),
     atk: grown(config.baseAtk, config.atkPctPerStage, config.atkPctPerTier, strength, config),
     def: config.def,
     goldReward: 0,

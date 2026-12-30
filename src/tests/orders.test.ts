@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { nearestWithin, readGesture, slowFor, standOrder } from '../core/orders';
 import { ORDERS_CONFIG } from '../data';
 
-const config = { grabRadius: 30, aimRadius: 50, dragPx: 14, holdSec: 0.4, slowScale: 0.25, slowMaxSec: 3, backSec: 5, backGap: 50, hintAtWins: [2] };
+const config = { grabRadius: 30, aimRadius: 50, partRadius: 30, dragPx: 14, holdSec: 0.4, slowScale: 0.25, slowMaxSec: 3, backSec: 5, backGap: 50, hintAtWins: [2] };
 
 describe('nearestWithin', () => {
   const list = [{ x: 0, y: 0, alive: true }, { x: 20, y: 0, alive: true }, { x: 11, y: 0, alive: false }];

@@ -3,6 +3,7 @@
   "triesPerDay": 3,
   "fightSec": 60,
   "baseHp": 260000,
+  "partsHpPct": 12,
   "hpPctPerStage": 100,
   "hpPctPerTier": 60,
   "baseAtk": 150,

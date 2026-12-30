@@ -1,12 +1,13 @@
 import { look } from '../look';
 import { getStarSpriteSize } from './AutoUnit';
 import Phaser from 'phaser';
+import { bossParts, weakPct } from '../../core/bossParts';
 import { createBossPhaseState } from '../../core/bossPhase';
 import { type Facing, turnToward } from '../../core/facing';
 import { blowPush } from '../../core/impact';
 import { freezeSeconds } from '../../core/roles';
-import type { GridCell, EnemyArchetype, EnemyBossConfig, MutationDefinition } from '../../core/types';
-import { CONTROL_CONFIG, IMPACT_CONFIG, RIG_CONFIG, VFX_CONFIG, t } from '../../data';
+import type { BossPart, BossPartState, GridCell, EnemyArchetype, EnemyBossConfig, MutationDefinition } from '../../core/types';
+import { BOSS_PARTS_CONFIG, CONTROL_CONFIG, IMPACT_CONFIG, RIG_CONFIG, VFX_CONFIG, t } from '../../data';
 import { TEXT_RESOLUTION } from '../renderScale';
 import { hexColor } from '../systems/VfxSystem';
 import type { VfxSystem } from '../systems/VfxSystem';
@@ -21,6 +22,8 @@ export interface EnemyScaling {
 }
 
 const CURSE_TINT = 0xc9a0ff;
+const PART_COLOR = 0xfacc15;
+const PART_RADIUS = 11;
 const MIN_FLASH_GAP_MS = 350;
 
 export class Enemy {
@@ -56,7 +59,7 @@ export class Enemy {
   readonly attackSpeed: number;
   readonly range: number;
   readonly moveSpeed: number;
-  readonly goldReward: number;
+  goldReward: number;
   readonly expReward: number;
   /** Multiplies the wait between special moves; below 1 means more often. */
   readonly cooldownMult: number;
@@ -74,6 +77,10 @@ export class Enemy {
   frozen = false;
   private freezeImmuneSec = 0;
   readonly phaseState = createBossPhaseState();
+  /** What heroes can be sent to break. */
+  readonly parts: readonly BossPartState[];
+  private readonly badge: Phaser.GameObjects.Text | null = null;
+  private readonly partMarks: Phaser.GameObjects.Graphics | null = null;
   /** Time left in a charge; the enemy does nothing else meanwhile. */
   dashRemainingSec = 0;
   /** Time left standing still while a special move is announced. */
@@ -120,6 +127,7 @@ export class Enemy {
     const { hpPct = 0, attackSpeedPct = 0, movePct = 0 } = this.mutation ?? {};
     this.maxHp = Math.max(1, Math.round(archetype.hp * scaling.stat * (1 + hpPct / 100)));
     this.hp = this.maxHp;
+    this.parts = isBoss ? bossParts(archetype.id, archetype.partsHp ? archetype.partsHp * scaling.stat : this.maxHp, BOSS_PARTS_CONFIG) : [];
     this.atk = Math.max(1, Math.round(archetype.atk * scaling.stat));
     this.def = Math.max(0, Math.round(archetype.def * scaling.stat));
     this.attackSpeed = archetype.attackSpeed * (1 + (scaling.attackSpeedPct + attackSpeedPct) / 100);
@@ -163,6 +171,10 @@ export class Enemy {
 
     const children: Phaser.GameObjects.GameObject[] = [shadow, this.aura, this.rig.view, this.hpBack, this.hpFill, this.stunBadge];
 
+    if (this.parts.length > 0) {
+      this.partMarks = scene.add.graphics();
+      children.push(this.partMarks);
+    }
     if (this.bubblesLeft > 0) {
       this.bubble = scene.add.circle(0, 0, size * 0.55, 0x67e8f9, 0.14).setStrokeStyle(2, 0xcffafe, 0.85);
       children.push(this.bubble);
@@ -186,7 +198,7 @@ export class Enemy {
       );
     }
     if (isBoss) {
-      const badge = scene.add
+      this.badge = scene.add
         .text(0, barY - 22, `${t('world.boss.label')}: ${t(archetype.nameKey)}`, {
           resolution: TEXT_RESOLUTION,
           fontSize: '12px',
@@ -196,7 +208,7 @@ export class Enemy {
           padding: { x: 6, y: 2 },
         })
         .setOrigin(0.5);
-      children.push(badge);
+      children.push(this.badge);
     }
 
     this.container = scene.add.container(x, y, children).setDepth(isBoss ? 32 : 26);
@@ -218,6 +230,29 @@ export class Enemy {
   setAlpha(alpha: number): void {
     if (!this.alive) return;
     this.container.setAlpha(alpha);
+  }
+
+  /** Where a part is on the field right now. */
+  partSpot({ x, y }: Pick<BossPart, 'x' | 'y'>): { x: number; y: number } {
+    return { x: this.x + x * this.rig.size * this.facing, y: this.y + y * this.rig.size };
+  }
+
+  /** In a fight the bar at the top has the name. A ring goes around every whole part, with what is left of it. */
+  drawParts(): void {
+    this.badge?.setVisible(false);
+    if (!this.partMarks) return;
+    this.partMarks.clear();
+    const swell = look().calm ? 0 : Math.sin(this.scene.time.now / 220);
+    for (const { part, hp, maxHp } of this.parts) {
+      if (hp <= 0) continue;
+      const at = this.partSpot(part);
+      const x = at.x - this.x;
+      const y = at.y - this.y;
+      this.partMarks.fillStyle(0x0b1220, 0.5).fillCircle(x, y, PART_RADIUS);
+      this.partMarks.fillStyle(PART_COLOR, 0.95).fillCircle(x, y, 3.5 + swell);
+      this.partMarks.lineStyle(3, 0x0b1220, 0.8).strokeCircle(x, y, PART_RADIUS);
+      this.partMarks.lineStyle(3, PART_COLOR, 1).beginPath().arc(x, y, PART_RADIUS, -Math.PI / 2, -Math.PI / 2 + (hp / maxHp) * Math.PI * 2).strokePath();
+    }
   }
 
   /** Out of sight, and nobody can aim at it. */
@@ -470,7 +505,7 @@ export class Enemy {
       this.bubble?.setVisible(this.bubblesLeft > 0).setScale(0.8 + this.bubblesLeft * 0.07);
       return false;
     }
-    const dealt = Math.max(1, Math.round(amount * (1 + (this.cursePct + this.knownPct) / 100)));
+    const dealt = Math.max(1, Math.round(amount * (1 + (this.cursePct + this.knownPct + weakPct(this.parts)) / 100)));
     this.hp = Math.max(0, this.hp - dealt);
     this.updateHpBar();
     const push = blowPush({ dealt, isCrit }, { radius: this.archetype.radius, maxHp: this.maxHp, isBoss: this.isBoss }, IMPACT_CONFIG.push);
@@ -495,6 +530,7 @@ export class Enemy {
 
     if (this.hp <= 0) {
       this.alive = false;
+      this.partMarks?.clear();
       this.stunBadge.setVisible(false);
       this.aura.setVisible(false);
       this.hpBack.setVisible(false);

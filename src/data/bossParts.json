@@ -1,0 +1,72 @@
+{
+  "orderedBodyPct": 60,
+  "strayPct": 20,
+  "stunSec": 1.5,
+  "goldPct": 10,
+  "parts": {
+    "boss_mist_treant": [
+      {"id": "canopy", "hpPct": 14, "x": 0.25, "y": -0.33, "stops": ["summon"]},
+      {"id": "core", "hpPct": 18, "x": 0.05, "y": 0.17, "weakPct": 25}
+    ],
+    "boss_ruin_warden": [
+      {"id": "axe", "hpPct": 14, "x": 0.36, "y": -0.19, "stops": ["charge", "row_strike"]},
+      {"id": "plate", "hpPct": 18, "x": 0.05, "y": 0.12, "weakPct": 25}
+    ],
+    "boss_mushroom_king": [
+      {"id": "cap", "hpPct": 14, "x": 0.0, "y": -0.21, "stops": ["bullet_ring"]},
+      {"id": "stem", "hpPct": 18, "x": 0.03, "y": 0.25, "weakPct": 25}
+    ],
+    "boss_crystal_dragon": [
+      {"id": "wing", "hpPct": 14, "x": -0.33, "y": -0.16, "stops": ["charge", "bullet_ring"]},
+      {"id": "scales", "hpPct": 18, "x": 0.03, "y": 0.19, "weakPct": 25}
+    ],
+    "boss_mimic_king": [
+      {"id": "lid", "hpPct": 14, "x": -0.02, "y": -0.19, "stops": ["charge"]},
+      {"id": "lock", "hpPct": 18, "x": 0.0, "y": 0.25, "weakPct": 25}
+    ],
+    "boss_frost_giant": [
+      {"id": "axe", "hpPct": 14, "x": 0.37, "y": -0.12, "stops": ["charge", "row_strike"]},
+      {"id": "belt", "hpPct": 18, "x": 0.03, "y": 0.21, "weakPct": 25}
+    ],
+    "boss_shade_knight": [
+      {"id": "sword", "hpPct": 14, "x": 0.37, "y": -0.08, "stops": ["charge"]},
+      {"id": "gem", "hpPct": 18, "x": 0.03, "y": 0.11, "weakPct": 25}
+    ],
+    "boss_storm_lord": [
+      {"id": "bolt", "hpPct": 14, "x": 0.32, "y": 0.03, "stops": ["row_strike", "bullet_ring"]},
+      {"id": "armor", "hpPct": 18, "x": 0.02, "y": 0.22, "weakPct": 25}
+    ],
+    "boss_snow_owl": [
+      {"id": "wing", "hpPct": 14, "x": -0.39, "y": 0.09, "stops": ["charge"]},
+      {"id": "plume", "hpPct": 18, "x": 0.02, "y": 0.23, "weakPct": 25}
+    ],
+    "boss_sun_lion": [
+      {"id": "mane", "hpPct": 14, "x": -0.21, "y": -0.21, "stops": ["eruption"]},
+      {"id": "belly", "hpPct": 18, "x": 0.02, "y": 0.25, "weakPct": 25}
+    ],
+    "boss_kraken": [
+      {"id": "arm", "hpPct": 14, "x": 0.31, "y": 0.03, "stops": ["whirlpool", "row_strike"]},
+      {"id": "crown", "hpPct": 18, "x": 0.0, "y": -0.22, "weakPct": 25}
+    ],
+    "boss_moon_jelly": [
+      {"id": "arm", "hpPct": 14, "x": 0.33, "y": -0.08, "stops": ["bullet_ring"]},
+      {"id": "dome", "hpPct": 18, "x": -0.02, "y": -0.12, "weakPct": 25}
+    ],
+    "boss_mirror_queen": [
+      {"id": "mirror", "hpPct": 14, "x": 0.29, "y": -0.06, "stops": ["mimic"]},
+      {"id": "frame", "hpPct": 18, "x": -0.25, "y": -0.23, "weakPct": 25}
+    ],
+    "boss_clock_rabbit": [
+      {"id": "clock", "hpPct": 14, "x": 0.33, "y": 0.23, "stops": ["bullet_ring", "chase"]},
+      {"id": "coat", "hpPct": 18, "x": -0.03, "y": 0.23, "weakPct": 25}
+    ],
+    "boss_ancient_dragon": [
+      {"id": "wing", "hpPct": 14, "x": -0.31, "y": -0.08, "stops": ["charge", "bullet_ring"]},
+      {"id": "scales", "hpPct": 18, "x": 0.03, "y": 0.25, "weakPct": 25}
+    ],
+    "boss_spring_turtle": [
+      {"id": "staff", "hpPct": 14, "x": 0.34, "y": 0.02, "stops": ["mend", "row_strike"]},
+      {"id": "shell", "hpPct": 18, "x": -0.19, "y": 0.16, "weakPct": 25}
+    ]
+  }
+}

@@ -2569,6 +2569,7 @@ export class ExploreCombatScene extends Phaser.Scene {
     this.fightSec = 0;
     this.stepOutOfMirrors(camp);
     this.fog.lightArea(camp.def.x, camp.def.y, ARENA_LIGHT_RADIUS);
+    this.updatePropVisibility();
     if (!siege && !camp.def.mirror) EventBus.emit('world:toast', { text: t('combat.startCamp'), tone: 'warning' });
     this.pet?.fightStarted();
     this.combat.startCombat({
@@ -2598,6 +2599,7 @@ export class ExploreCombatScene extends Phaser.Scene {
     if (!zone) return;
     if (zone === this.bossZone) this.bossIntroSeen = true;
     this.fog.lightArea(zone.x, zone.y, ARENA_LIGHT_RADIUS);
+    this.updatePropVisibility();
     this.bossIntro = { zone, elapsedSec: 0, roared: false };
     this.zoomTarget = VFX_CONFIG.cinematic.zoom;
     this.cameras.main.startFollow(zone.enemy.container, false, 0.09, 0.09);
