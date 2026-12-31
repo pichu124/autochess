@@ -12,6 +12,7 @@ import time
 import torch
 from common import MODEL, PAINTED, SCENES, WORK, is_ground, looks, old_picture
 from diffusers import AutoencoderKL, FlowMatchEulerDiscreteScheduler, ZImageImg2ImgPipeline, ZImagePipeline, ZImageTransformer2DModel
+from PIL import Image
 from transformers import AutoModel, AutoTokenizer
 
 ask = argparse.ArgumentParser()
@@ -19,6 +20,7 @@ ask.add_argument('names', nargs='*')
 ask.add_argument('--seed', type=int, default=7)
 ask.add_argument('--strength', type=float, default=0.75, help='higher is freer; from about 0.85 on the pose no longer fits the joints')
 ask.add_argument('--again', action='store_true')
+ask.add_argument('--over', help='start from this 512 px picture instead of the old one, for two pictures that must match')
 ask.add_argument('--share', default='1/1')
 args = ask.parse_args()
 
@@ -55,7 +57,7 @@ pipe = ZImageImg2ImgPipeline(
 pipe.set_progress_bar_config(disable=True)
 for n, name in enumerate(todo, 1):
     began = time.time()
-    old = old_picture(name)[0]
+    old = Image.open(args.over).convert('RGB') if args.over else old_picture(name)[0]
     # A whole scene keeps its composition; a ground has none to keep.
     strength = 0.92 if is_ground(name) else min(args.strength, 0.68) if name in SCENES else args.strength
     with torch.inference_mode():
