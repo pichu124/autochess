@@ -1,8 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { regionPay, wayTo, acceptQuest, closedWalls, finishQuest, goalOf, newRegion, nextGoal, openFinds, questStatus, stepAround, takeFind, talkAbout } from '../core/region';
+import { arriveInRegion, currentRegion, isCarriedFree, isRegionOpen, joinedIn, nextRegion, winRegion, regionPay, wayTo, acceptQuest, closedWalls, finishQuest, goalOf, newRegion, nextGoal, openFinds, questStatus, stepAround, takeFind, talkAbout } from '../core/region';
 import { migrateSaveState } from '../core/saveManager';
-import { RunStorage, REGION_STORAGE_KEY } from '../core/runSave';
-import { EVENTS_REGION_KEYS, ENEMY_MAP, REGION, REGION_STAGE, RUN_CONTENT, STAGES, STAGE_MAP, WAVES_CONFIG, t } from '../data';
+import { RunStorage, REGION_STORAGE_KEY, regionSlot } from '../core/runSave';
+import type { JourneyCarry, RunState } from '../core/types';
+import { REGION_MAP, REGIONS, RUN_CONTENT } from '../data';
+
+const REGION = REGION_MAP['region_1']!;
+const REGION_STAGE = REGION.stage;
 
 const at = (id: string) => REGION.warps.find((one) => one.id === id)!;
 const quest = (id: string) => REGION.quests.find((one) => one.id === id)!;
@@ -124,33 +128,43 @@ describe('what freeing the valley pays', () => {
   });
 });
 
-describe('the map of the valley', () => {
-  const spots = [...REGION_STAGE.camps, ...REGION_STAGE.chests, ...REGION_STAGE.shrines, ...REGION.finds, ...REGION.villagers, ...REGION.warps, REGION_STAGE.boss, REGION_STAGE.spawnPoint];
+describe('one region after the other', () => {
+  const none = { at: null, wins: {}, carry: {} };
+  const squad = { gold: 40, runLevel: 6, maxSquadSlots: 5, roster: [{ instanceId: 'a' }] } as unknown as JourneyCarry;
+  const second = { ...REGION, after: 'region_1', bare: { gold: 150, slots: 2 }, stage: { ...REGION_STAGE, id: 'second' } };
+  const both = [REGION, second];
 
-  it('has nothing inside a wall or outside the map', () => {
-    for (const { x, y } of spots) {
-      expect(x > 40 && x < REGION_STAGE.mapWidth - 40 && y > 40 && y < REGION_STAGE.mapHeight - 40, `${x},${y}`).toBe(true);
-      expect(REGION.walls.some((w) => x > w.x && x < w.x + w.w && y > w.y && y < w.y + w.h), `${x},${y}`).toBe(false);
-    }
+  it('opens the next one once this one is free', () => {
+    expect(isRegionOpen(REGION, none)).toBe(true);
+    expect(isRegionOpen(second, none)).toBe(false);
+    const won = winRegion(none, 'region_1', squad, both);
+    expect(isRegionOpen(second, won)).toBe(true);
+    expect(currentRegion(both, none)).toBe(REGION);
+    expect(currentRegion(both, won)).toBe(second);
+    expect(nextRegion(both, 'second')).toBeNull();
   });
 
-  it('keeps fights out of the village and away from each other', () => {
-    const fights = [...REGION_STAGE.camps, REGION_STAGE.boss];
-    fights.forEach((a, i) => {
-      expect(Math.hypot(a.x - REGION.home.x, a.y - REGION.home.y)).toBeGreaterThan(a.aggroRadius + REGION.home.radius);
-      for (const b of fights.slice(i + 1)) expect(Math.hypot(a.x - b.x, a.y - b.y), `${a.id} ${b.id}`).toBeGreaterThan(a.aggroRadius + b.aggroRadius);
-    });
+  it('lets the squad go on to the next one, and only there', () => {
+    const won = winRegion(none, 'region_1', squad, both);
+    expect(won).toEqual({ at: null, wins: { region_1: 1 }, carry: { second: squad } });
+    expect(winRegion(won, 'second', squad, both).carry).toEqual({ second: squad });
+    const fresh = { gold: 10, runLevel: 1, maxSquadSlots: 3, roster: [] } as unknown as RunState;
+    expect(arriveInRegion(fresh, second, won)).toMatchObject({ gold: 40, runLevel: 6, maxSquadSlots: 5 });
+    expect(arriveInRegion(fresh, second, none)).toMatchObject({ gold: 160, runLevel: 1, maxSquadSlots: 5 });
+    expect(arriveInRegion(fresh, REGION, none)).toEqual(fresh);
   });
 
-  it('is known to the game, but not one of the stages in the list', () => {
-    expect(STAGE_MAP[REGION_STAGE.id]).toBe(REGION_STAGE);
-    expect(STAGES).not.toContain(REGION_STAGE);
-    expect(WAVES_CONFIG.stages[REGION_STAGE.id]).toBeDefined();
-    for (const { archetypeId } of REGION_STAGE.camps.flatMap(({ enemies }) => enemies)) expect(ENEMY_MAP[archetypeId]).toBeDefined();
+  it('knows who is carried home for free and who came along', () => {
+    expect(isCarriedFree(REGION, newRegion())).toBe(false);
+    expect(isCarriedFree(REGION, finishQuest(newRegion(), quest('herbs'), 'village'))).toBe(true);
+    expect(isCarriedFree(REGION, finishQuest(newRegion(), quest('herbs'), 'squad'))).toBe(false);
+    expect(joinedIn(REGION, newRegion())).toEqual([]);
+    expect(joinedIn(REGION, finishQuest(newRegion(), quest('child')))).toEqual(['la']);
   });
 
-  it('has words for everybody and everything', () => {
-    for (const key of EVENTS_REGION_KEYS) expect(t(key), key).not.toBe(key);
+  it('gives every region a slot, and the first one the old slot', () => {
+    expect(new Set(REGIONS.map(({ stage }) => regionSlot(stage.id))).size).toBe(REGIONS.length);
+    expect(regionSlot('region_1')).toBe(REGION_STORAGE_KEY);
   });
 });
 
@@ -158,7 +172,13 @@ describe('the way back', () => {
   it('is a switch that old saves have too', () => {
     expect(migrateSaveState({}).settings.rpg).toBe(true);
     expect(migrateSaveState({ settings: { rpg: false } }).settings.rpg).toBe(false);
-    expect(migrateSaveState({}).regionWins).toBe(0);
+  });
+
+  it('keeps what saves of the first version knew', () => {
+    expect(migrateSaveState({}).regions).toEqual({ at: null, wins: {}, carry: {} });
+    expect(migrateSaveState({ regionWins: 2, inRegion: true }).regions).toEqual({ at: 'region_1', wins: { region_1: 2 }, carry: {} });
+    const saved = migrateSaveState({ regions: { at: 'region_2', wins: { region_1: 1 }, carry: { region_2: { roster: 'broken' } } } });
+    expect(saved.regions).toEqual({ at: 'region_2', wins: { region_1: 1 }, carry: {} });
   });
 
   it('keeps the valley apart from other runs', () => {

@@ -30,6 +30,7 @@ import { SettingsPanel } from './components/SettingsPanel';
 import { ShopDrawer } from './components/ShopDrawer';
 import { SynergyPanel } from './components/SynergyPanel';
 import { WorldEventModal } from './components/WorldEventModal';
+import { CompanionModal } from './components/CompanionModal';
 import { RegionTalkModal } from './components/RegionTalkModal';
 import { openDuelLink } from './duelInvite';
 import { bindBuzz } from './buzz';
@@ -95,6 +96,7 @@ export function App(): React.ReactElement {
         <EvolutionModal />
         <WorldEventModal />
         <RegionTalkModal />
+        <CompanionModal />
         <CampfireModal />
         <ScoutModal />
         <StatSheet />

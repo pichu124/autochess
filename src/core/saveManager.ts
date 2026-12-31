@@ -1,3 +1,4 @@
+import { noCompanions, sanitizeCompanions } from './companions';
 import { readPackCode } from './pack';
 import { NO_MARKET } from './market';
 import { STAT_MODIFIER_KEYS } from './synergy';
@@ -13,6 +14,7 @@ import type {
   MatchRecord,
   PetState,
   JourneyCarry,
+  RegionsSave,
   HuntProgress, JourneyProgress, ChallengeState, CollectionState, DuelRecord, GridCell, ItemInstance, LuckState, Rarity, RunKind, RunRecord, SaveAdapter, SaveState, StarLevel, StorageLike } from './types';
 
 export const SAVE_SCHEMA_VERSION = 2;
@@ -67,8 +69,8 @@ export function createDefaultSaveState(nowTimestamp: number = Date.now()): SaveS
     },
     inventory: [],
     totalRunsCompleted: 0,
-    regionWins: 0,
-    inRegion: false,
+    regions: { at: null, wins: {}, carry: {} },
+    companions: noCompanions(),
     settings: { epic: true, rpg: true, sound: true, voices: true, music: true, shake: true, sharp: true, fast: false, large: false, clear: false, calm: false, lefty: false, numbers: false, saver: false, count: true, clips: true, buzz: true, remind: false },
     daily: { dayKey: '', progress: {}, claimed: [] },
     collection: { units: {}, items: {} },
@@ -100,22 +102,40 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
-/** A squad that cannot be read sends the player back to the first place of the journey. */
-function sanitizeJourney(raw: unknown): JourneyProgress {
-  const from = isRecord(raw) ? raw : {};
-  const count = (key: string) => Math.floor(toFiniteNonNegative(from[key]));
-  const carry = from['carry'];
+function sanitizeCarry(carry: unknown): JourneyCarry | null {
   const isWhole =
     isRecord(carry) &&
     ['hpPct', 'gold', 'runLevel', 'runExp', 'maxSquadSlots'].every((key) => Number.isFinite(carry[key])) &&
     ['roster', 'gearBag', 'relics'].every((key) => Array.isArray(carry[key])) &&
     ['shop', 'skillLevels', 'squadBuffs', 'draftPickCounts'].every((key) => isRecord(carry[key]));
+  return isWhole ? (carry as unknown as JourneyCarry) : null;
+}
+
+/** A squad that cannot be read sends the player back to the first place of the journey. */
+function sanitizeJourney(raw: unknown): JourneyProgress {
+  const from = isRecord(raw) ? raw : {};
+  const count = (key: string) => Math.floor(toFiniteNonNegative(from[key]));
+  const carry = sanitizeCarry(from['carry']);
   return {
     weekKey: typeof from['weekKey'] === 'string' ? from['weekKey'] : '',
-    leg: isWhole ? count('leg') : 0,
+    leg: carry ? count('leg') : 0,
     paid: count('paid'),
     won: count('won'),
-    carry: isWhole ? (carry as unknown as JourneyCarry) : null,
+    carry,
+  };
+}
+
+/** The first version knew one region only. */
+const FIRST_REGION = 'region_1';
+
+function sanitizeRegions(raw: Record<string, unknown>): RegionsSave {
+  const old = Math.floor(toFiniteNonNegative(raw['regionWins']));
+  if (!isRecord(raw['regions'])) return { at: raw['inRegion'] === true ? FIRST_REGION : null, wins: old > 0 ? { [FIRST_REGION]: old } : {}, carry: {} };
+  const { at, wins, carry } = raw['regions'];
+  return {
+    at: typeof at === 'string' ? at : null,
+    wins: sanitizeNumberMap(wins, {}, 0),
+    carry: Object.fromEntries(Object.entries(isRecord(carry) ? carry : {}).flatMap(([id, squad]) => (sanitizeCarry(squad) ? [[id, sanitizeCarry(squad)!]] : []))),
   };
 }
 
@@ -436,8 +456,8 @@ export function migrateSaveState(raw: unknown, nowTimestamp: number = Date.now()
     },
     inventory,
     totalRunsCompleted,
-    inRegion: raw['inRegion'] === true,
-    regionWins: Math.max(0, Math.floor(Number(raw['regionWins']) || 0)),
+    regions: sanitizeRegions(raw),
+    companions: sanitizeCompanions(raw['companions']),
     settings: {
       epic: rawSettings['epic'] !== false,
       rpg: rawSettings['rpg'] !== false,

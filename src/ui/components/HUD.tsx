@@ -36,6 +36,7 @@ import {
   PROGRESSION_CONFIG,
   SEASON_CONFIG, QUEST_CONFIG,
   STAGE_MAP,
+  REGIONS,
   STAGES,
   TIER_CONFIG,
   t,
@@ -50,6 +51,8 @@ import { WagerPill } from './WagerBox';
 import { RelicIcon } from './RelicModal';
 import { ClipButton } from './ClipButton';
 import { ShareModal } from './ShareModal';
+import { nextRegion } from '../../core/region';
+import { CompanionChip } from './CompanionChip';
 import { QuestTracker } from './QuestTracker';
 import { SiegePanel } from './SiegePanel';
 import { TowerDoors } from './TowerDoors';
@@ -107,6 +110,8 @@ export function HUD(): React.ReactElement {
     countClaimableAchievements(saveState, ACHIEVEMENTS);
 
   const region = runState?.region;
+  const follow = region && nextRegion(REGIONS, runState.stageId);
+  const startRegion = useGameStore((s) => s.startRegion);
   const stageId = runState?.stageId ?? 'stage_1';
   const known = STAGE_MAP[stageId] ?? STAGE_MAP['stage_1']!;
   const quick = runState?.quick === true;
@@ -353,7 +358,12 @@ export function HUD(): React.ReactElement {
             </div>
           )}
 
-          {region && !runEnded && !bossIntro && !combatStatus.active && <QuestTracker />}
+          {region && !runEnded && !bossIntro && !combatStatus.active && (
+            <div className="flex flex-wrap items-center justify-center gap-1.5">
+              <QuestTracker />
+              <CompanionChip />
+            </div>
+          )}
 
           <WagerPill />
 
@@ -635,7 +645,7 @@ export function HUD(): React.ReactElement {
                 : first
                 ? t(runEnded.victory ? 'first.won' : 'first.lost', { boss: bossName })
                 : region
-                ? t('region.won')
+                ? t(`region.${stageId}.won`)
                 : runEnded.victory
                 ? t('run.victory.desc', { boss: bossName, stage: t(stage.nameKey) })
                 : t(runEnded.gateLost ? 'siege.lost' : 'run.defeat.desc', { stage: t(stage.nameKey) })}
@@ -700,6 +710,16 @@ export function HUD(): React.ReactElement {
                 {t('journey.goOn')}
               </button>
             )}
+            {runEnded.region && follow && (
+              <button
+                type="button"
+                id="btn-run-region"
+                onClick={() => startRegion(follow.stage.id)}
+                className="w-full rounded-xl bg-emerald-400 py-2 text-sm font-bold text-slate-950 transition hover:bg-emerald-300"
+              >
+                {t('regions.goOn', { name: t(follow.stage.nameKey) })}
+              </button>
+            )}
             {runEnded.victory && nextStage && (
               <button
                 type="button"
@@ -739,7 +759,7 @@ export function HUD(): React.ReactElement {
               id="btn-run-retry"
               onClick={restartRun}
               className={`w-full rounded-xl py-2 text-sm font-bold transition ${
-                runEnded.victory && (nextStage || nextTier !== null)
+                runEnded.victory && (follow || nextStage || nextTier !== null)
                   ? 'border border-[#334155] bg-[#162038] text-slate-100 hover:bg-[#1e2c4d]'
                   : 'bg-amber-400 text-slate-950 hover:bg-amber-300'
               }`}

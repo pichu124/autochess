@@ -1,4 +1,5 @@
-import type { RegionConfig, RegionFind, RegionProgress, RegionQuest, RegionWall, StageDefinition } from './types';
+import { continueRun } from './journey';
+import type { JourneyCarry, RegionConfig, RegionFind, RegionProgress, RegionQuest, RegionWall, RegionsSave, RunState, StageDefinition } from './types';
 
 interface Point {
   x: number;
@@ -113,4 +114,37 @@ export function wayTo<T extends Point>(config: RegionConfig, region: RegionProgr
 export function regionPay(wins: number, { winGold, winExp, againPct }: RegionConfig): { gold: number; exp: number } {
   const share = wins > 0 ? againPct / 100 : 1;
   return { gold: Math.round(winGold * share), exp: Math.round(winExp * share) };
+}
+
+/** Whether whoever falls is carried home for free. */
+export const isCarriedFree = ({ quests }: RegionConfig, { choices }: RegionProgress): boolean =>
+  quests.some((quest) => quest.choices?.some(({ id, safe }) => safe && choices[quest.id] === id));
+
+/** Companions who should be here by now: also those of a run that began before they existed. */
+export const joinedIn = ({ quests }: RegionConfig, region: RegionProgress): string[] =>
+  quests.flatMap(({ id, companion }) => (companion && region.quests[id] === 'done' ? [companion] : []));
+
+export const isRegionOpen = ({ after }: RegionConfig, { wins }: RegionsSave): boolean => !after || (wins[after] ?? 0) > 0;
+
+/** The region that comes next, or null after the last one. */
+export const nextRegion = (regions: readonly RegionConfig[], id: string): RegionConfig | null => regions.find(({ after }) => after === id) ?? null;
+
+/** The first region not freed yet, or the last one. */
+export const currentRegion = (regions: readonly RegionConfig[], { wins }: RegionsSave): RegionConfig => regions.find(({ stage }) => !wins[stage.id]) ?? regions[regions.length - 1]!;
+
+/** Notes a freed region. The squad goes on to the next one. */
+export function winRegion(save: RegionsSave, id: string, carry: JourneyCarry | null, regions: readonly RegionConfig[]): RegionsSave {
+  const next = nextRegion(regions, id);
+  return {
+    ...save,
+    wins: { ...save.wins, [id]: (save.wins[id] ?? 0) + 1 },
+    ...(next && carry && { carry: { ...save.carry, [next.stage.id]: carry } }),
+  };
+}
+
+/** A run as it begins in a region: with the squad that came here, or with a purse to buy one. */
+export function arriveInRegion(fresh: RunState, { stage, bare }: RegionConfig, { carry }: RegionsSave): RunState {
+  const squad = carry[stage.id];
+  if (squad) return continueRun(fresh, squad);
+  return bare ? { ...fresh, gold: fresh.gold + bare.gold, maxSquadSlots: fresh.maxSquadSlots + bare.slots } : fresh;
 }

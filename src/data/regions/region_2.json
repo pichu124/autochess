@@ -1,0 +1,791 @@
+{
+ "after": "region_1",
+ "art": {
+  "house": "region_house_snow",
+  "cliff": "region_cliff_ice"
+ },
+ "bare": {
+  "gold": 150,
+  "slots": 2
+ },
+ "stage": {
+  "id": "region_2",
+  "index": 4,
+  "nameKey": "region.region_2.name",
+  "descriptionKey": "region.region_2.hint",
+  "recommendedPower": 650,
+  "mapWidth": 2400,
+  "mapHeight": 3200,
+  "tileSize": 48,
+  "spawnPoint": {
+   "x": 620,
+   "y": 2830
+  },
+  "camps": [
+   {
+    "id": "r2_camp_1",
+    "x": 1160,
+    "y": 2800,
+    "aggroRadius": 180,
+    "enemies": [
+     {
+      "archetypeId": "ember_imp",
+      "count": 2
+     },
+     {
+      "archetypeId": "spore_bomb",
+      "count": 1
+     }
+    ],
+    "lootChance": 0.6
+   },
+   {
+    "id": "r2_camp_2",
+    "x": 560,
+    "y": 2180,
+    "aggroRadius": 180,
+    "enemies": [
+     {
+      "archetypeId": "crystal_crab",
+      "count": 1
+     },
+     {
+      "archetypeId": "ember_imp",
+      "count": 2
+     }
+    ],
+    "lootChance": 0.6
+   },
+   {
+    "id": "r2_camp_3",
+    "x": 1180,
+    "y": 2250,
+    "aggroRadius": 185,
+    "enemies": [
+     {
+      "archetypeId": "crystal_crab",
+      "count": 2
+     },
+     {
+      "archetypeId": "spore_bomb",
+      "count": 1
+     }
+    ],
+    "lootChance": 0.6
+   },
+   {
+    "id": "r2_camp_4",
+    "x": 1750,
+    "y": 2900,
+    "aggroRadius": 185,
+    "enemies": [
+     {
+      "archetypeId": "forest_wolf",
+      "count": 2
+     },
+     {
+      "archetypeId": "moss_witch",
+      "count": 1
+     },
+     {
+      "archetypeId": "ember_imp",
+      "count": 1
+     }
+    ],
+    "lootChance": 0.6
+   },
+   {
+    "id": "r2_camp_5",
+    "x": 2120,
+    "y": 2420,
+    "aggroRadius": 190,
+    "enemies": [
+     {
+      "archetypeId": "stone_golem",
+      "count": 1
+     },
+     {
+      "archetypeId": "void_wraith",
+      "count": 2
+     }
+    ],
+    "lootChance": 0.75
+   },
+   {
+    "id": "r2_camp_6",
+    "x": 250,
+    "y": 330,
+    "aggroRadius": 180,
+    "enemies": [
+     {
+      "archetypeId": "shield_guard",
+      "count": 2
+     },
+     {
+      "archetypeId": "void_wraith",
+      "count": 1
+     }
+    ],
+    "lootChance": 0.8
+   },
+   {
+    "id": "r2_camp_7",
+    "x": 1740,
+    "y": 1960,
+    "aggroRadius": 180,
+    "enemies": [
+     {
+      "archetypeId": "boss_crystal_dragon",
+      "count": 1
+     }
+    ],
+    "lootChance": 1
+   },
+   {
+    "id": "r2_camp_8",
+    "x": 1750,
+    "y": 1380,
+    "aggroRadius": 190,
+    "enemies": [
+     {
+      "archetypeId": "forest_wolf",
+      "count": 3
+     },
+     {
+      "archetypeId": "shield_guard",
+      "count": 1
+     }
+    ],
+    "lootChance": 0.75
+   },
+   {
+    "id": "r2_camp_9",
+    "x": 2080,
+    "y": 860,
+    "aggroRadius": 190,
+    "enemies": [
+     {
+      "archetypeId": "crystal_crab",
+      "count": 2
+     },
+     {
+      "archetypeId": "moss_witch",
+      "count": 1
+     },
+     {
+      "archetypeId": "void_wraith",
+      "count": 1
+     }
+    ],
+    "lootChance": 0.75
+   },
+   {
+    "id": "r2_camp_10",
+    "x": 1180,
+    "y": 1230,
+    "aggroRadius": 195,
+    "enemies": [
+     {
+      "archetypeId": "stone_golem",
+      "count": 1
+     },
+     {
+      "archetypeId": "shield_guard",
+      "count": 1
+     },
+     {
+      "archetypeId": "void_wraith",
+      "count": 2
+     }
+    ],
+    "lootChance": 0.85
+   },
+   {
+    "id": "r2_camp_11",
+    "x": 1330,
+    "y": 640,
+    "aggroRadius": 195,
+    "enemies": [
+     {
+      "archetypeId": "shield_guard",
+      "count": 2
+     },
+     {
+      "archetypeId": "stone_golem",
+      "count": 1
+     },
+     {
+      "archetypeId": "void_wraith",
+      "count": 1
+     }
+    ],
+    "lootChance": 1
+   }
+  ],
+  "chests": [
+   {
+    "id": "r2_chest_1",
+    "x": 200,
+    "y": 2980,
+    "gold": 40,
+    "exp": 35,
+    "guaranteedItem": true,
+    "locked": false
+   },
+   {
+    "id": "r2_chest_2",
+    "x": 1450,
+    "y": 3060,
+    "gold": 48,
+    "exp": 42,
+    "guaranteedItem": true,
+    "locked": false
+   },
+   {
+    "id": "r2_chest_3",
+    "x": 2250,
+    "y": 2690,
+    "gold": 56,
+    "exp": 49,
+    "guaranteedItem": true,
+    "locked": false
+   },
+   {
+    "id": "r2_chest_4",
+    "x": 950,
+    "y": 1990,
+    "gold": 64,
+    "exp": 56,
+    "guaranteedItem": true,
+    "locked": false
+   },
+   {
+    "id": "r2_chest_5",
+    "x": 2260,
+    "y": 1480,
+    "gold": 72,
+    "exp": 63,
+    "guaranteedItem": true,
+    "locked": true
+   },
+   {
+    "id": "r2_chest_6",
+    "x": 150,
+    "y": 1050,
+    "gold": 80,
+    "exp": 70,
+    "guaranteedItem": true,
+    "locked": false
+   },
+   {
+    "id": "r2_chest_7",
+    "x": 120,
+    "y": 110,
+    "gold": 88,
+    "exp": 77,
+    "guaranteedItem": true,
+    "locked": false
+   },
+   {
+    "id": "r2_chest_8",
+    "x": 2280,
+    "y": 300,
+    "gold": 96,
+    "exp": 84,
+    "guaranteedItem": true,
+    "locked": true
+   }
+  ],
+  "shrines": [
+   {
+    "id": "r2_shrine_1",
+    "x": 620,
+    "y": 2710,
+    "healPct": 100,
+    "cooldownSec": 15
+   },
+   {
+    "id": "r2_shrine_2",
+    "x": 1500,
+    "y": 2520,
+    "healPct": 55,
+    "cooldownSec": 40
+   },
+   {
+    "id": "r2_shrine_3",
+    "x": 1550,
+    "y": 1000,
+    "healPct": 60,
+    "cooldownSec": 40
+   }
+  ],
+  "boss": {
+   "id": "r2_boss",
+   "archetypeId": "boss_frost_giant",
+   "x": 1850,
+   "y": 270,
+   "aggroRadius": 230,
+   "goldReward": 320,
+   "expReward": 560,
+   "guaranteedRarityMin": "epic"
+  },
+  "themeColor": "#1b1838",
+  "fogColor": "#080916",
+  "enemyStatScale": 1.55,
+  "campRamp": [
+   0.85,
+   1.6
+  ],
+  "bossStatMult": 0.95,
+  "elite": {
+   "archetypeId": "gold_champion",
+   "chancePct": 0
+  },
+  "trails": [
+   [
+    {
+     "x": 620,
+     "y": 2830
+    },
+    {
+     "x": 620,
+     "y": 2600
+    },
+    {
+     "x": 560,
+     "y": 2180
+    }
+   ],
+   [
+    {
+     "x": 620,
+     "y": 2830
+    },
+    {
+     "x": 900,
+     "y": 2840
+    },
+    {
+     "x": 1160,
+     "y": 2800
+    },
+    {
+     "x": 1500,
+     "y": 2820
+    },
+    {
+     "x": 1750,
+     "y": 2900
+    },
+    {
+     "x": 2080,
+     "y": 2700
+    },
+    {
+     "x": 2120,
+     "y": 2420
+    },
+    {
+     "x": 1950,
+     "y": 2150
+    },
+    {
+     "x": 1740,
+     "y": 1960
+    }
+   ],
+   [
+    {
+     "x": 1160,
+     "y": 2800
+    },
+    {
+     "x": 1240,
+     "y": 2520
+    },
+    {
+     "x": 1180,
+     "y": 2250
+    },
+    {
+     "x": 1450,
+     "y": 2080
+    },
+    {
+     "x": 1740,
+     "y": 1960
+    },
+    {
+     "x": 1740,
+     "y": 1700
+    },
+    {
+     "x": 1750,
+     "y": 1380
+    },
+    {
+     "x": 1980,
+     "y": 1120
+    },
+    {
+     "x": 2080,
+     "y": 860
+    },
+    {
+     "x": 1980,
+     "y": 560
+    },
+    {
+     "x": 1850,
+     "y": 270
+    }
+   ],
+   [
+    {
+     "x": 1750,
+     "y": 1380
+    },
+    {
+     "x": 1450,
+     "y": 1290
+    },
+    {
+     "x": 1180,
+     "y": 1230
+    },
+    {
+     "x": 1280,
+     "y": 940
+    },
+    {
+     "x": 1330,
+     "y": 640
+    },
+    {
+     "x": 1600,
+     "y": 420
+    },
+    {
+     "x": 1850,
+     "y": 270
+    }
+   ],
+   [
+    {
+     "x": 1330,
+     "y": 640
+    },
+    {
+     "x": 1080,
+     "y": 520
+    },
+    {
+     "x": 870,
+     "y": 440
+    }
+   ],
+   [
+    {
+     "x": 1180,
+     "y": 1230
+    },
+    {
+     "x": 700,
+     "y": 1400
+    },
+    {
+     "x": 325,
+     "y": 1540
+    },
+    {
+     "x": 325,
+     "y": 1700
+    },
+    {
+     "x": 420,
+     "y": 1950
+    },
+    {
+     "x": 560,
+     "y": 2180
+    }
+   ]
+  ],
+  "north": {
+   "untilY": 1700,
+   "lookOf": "stage_4"
+  }
+ },
+ "home": {
+  "x": 620,
+  "y": 2700,
+  "radius": 230
+ },
+ "fallGoldPct": 25,
+ "winGold": 520,
+ "winExp": 640,
+ "againPct": 40,
+ "houses": [
+  {
+   "x": 405,
+   "y": 2590,
+   "size": 150
+  },
+  {
+   "x": 835,
+   "y": 2590,
+   "size": 150
+  },
+  {
+   "x": 420,
+   "y": 2810,
+   "size": 136,
+   "flip": true
+  }
+ ],
+ "villagers": [
+  {
+   "id": "guide",
+   "x": 620,
+   "y": 2540
+  },
+  {
+   "id": "miner",
+   "x": 805,
+   "y": 2720
+  },
+  {
+   "id": "weaver",
+   "x": 455,
+   "y": 2690
+  }
+ ],
+ "walls": [
+  {
+   "id": "cliff_west",
+   "x": 0,
+   "y": 1660,
+   "w": 250,
+   "h": 80
+  },
+  {
+   "id": "shortcut",
+   "x": 250,
+   "y": 1670,
+   "w": 150,
+   "h": 60,
+   "opensWith": {
+    "find": "lever"
+   },
+   "art": "region_gate"
+  },
+  {
+   "id": "cliff_mid",
+   "x": 400,
+   "y": 1660,
+   "w": 1250,
+   "h": 80
+  },
+  {
+   "id": "gate_2",
+   "x": 1650,
+   "y": 1670,
+   "w": 180,
+   "h": 60,
+   "opensWith": {
+    "quest": "icegate"
+   },
+   "art": "region_gate"
+  },
+  {
+   "id": "cliff_east",
+   "x": 1830,
+   "y": 1660,
+   "w": 570,
+   "h": 80
+  },
+  {
+   "id": "cave_side",
+   "x": 700,
+   "y": 0,
+   "w": 70,
+   "h": 690
+  },
+  {
+   "id": "cave_floor",
+   "x": 0,
+   "y": 620,
+   "w": 770,
+   "h": 70
+  }
+ ],
+ "warps": [
+  {
+   "id": "cave_in",
+   "x": 850,
+   "y": 430,
+   "to": {
+    "x": 560,
+    "y": 200
+   }
+  },
+  {
+   "id": "cave_out",
+   "x": 620,
+   "y": 350,
+   "to": {
+    "x": 940,
+    "y": 480
+   }
+  }
+ ],
+ "finds": [
+  {
+   "id": "shard_1",
+   "x": 180,
+   "y": 2280,
+   "art": "region_shard"
+  },
+  {
+   "id": "shard_2",
+   "x": 1470,
+   "y": 2660,
+   "art": "region_shard"
+  },
+  {
+   "id": "shard_3",
+   "x": 2280,
+   "y": 2050,
+   "art": "region_shard"
+  },
+  {
+   "id": "horn",
+   "x": 2270,
+   "y": 2950,
+   "art": "region_horn"
+  },
+  {
+   "id": "ice",
+   "x": 130,
+   "y": 540,
+   "art": "region_ice"
+  },
+  {
+   "id": "lever",
+   "x": 150,
+   "y": 1560,
+   "art": "region_lever"
+  }
+ ],
+ "quests": [
+  {
+   "id": "mineroad",
+   "giver": "miner",
+   "goal": {
+    "camps": [
+     "r2_camp_1",
+     "r2_camp_2"
+    ]
+   },
+   "reward": {
+    "gold": 45,
+    "exp": 90,
+    "fragments": 1
+   }
+  },
+  {
+   "id": "shards",
+   "giver": "weaver",
+   "goal": {
+    "finds": [
+     "shard_1",
+     "shard_2",
+     "shard_3"
+    ]
+   },
+   "reward": {
+    "exp": 90
+   },
+   "choices": [
+    {
+     "id": "lamps",
+     "safe": true,
+     "reward": {
+      "gold": 50
+     }
+    },
+    {
+     "id": "cloaks",
+     "reward": {
+      "squadBuffs": {
+       "hpPct": 12,
+       "atkPct": 8
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "icegate",
+   "giver": "guide",
+   "after": [
+    "mineroad"
+   ],
+   "goal": {
+    "finds": [
+     "horn"
+    ],
+    "camps": [
+     "r2_camp_7"
+    ]
+   },
+   "reward": {
+    "gold": 45,
+    "exp": 130,
+    "fragments": 2
+   }
+  },
+  {
+   "id": "frozen",
+   "giver": "weaver",
+   "after": [
+    "shards",
+    "icegate"
+   ],
+   "goal": {
+    "finds": [
+     "ice"
+    ]
+   },
+   "reward": {
+    "exp": 150
+   },
+   "companion": "bang"
+  },
+  {
+   "id": "giant",
+   "giver": "guide",
+   "after": [
+    "icegate",
+    "frozen"
+   ],
+   "goal": {
+    "boss": true
+   },
+   "reward": {}
+  }
+ ],
+ "rooms": [
+  {
+   "x": 0,
+   "y": 0,
+   "w": 700,
+   "h": 620,
+   "way": "cave_in",
+   "out": "cave_out"
+  }
+ ],
+ "talkPx": 62,
+ "body": 16,
+ "checkPx": 46
+}

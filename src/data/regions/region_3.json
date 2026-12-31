@@ -1,0 +1,786 @@
+{
+ "after": "region_2",
+ "art": {
+  "house": "region_house_sea",
+  "cliff": "region_cliff_sea"
+ },
+ "bare": {
+  "gold": 150,
+  "slots": 2
+ },
+ "stage": {
+  "id": "region_3",
+  "index": 6,
+  "nameKey": "region.region_3.name",
+  "descriptionKey": "region.region_3.hint",
+  "recommendedPower": 950,
+  "mapWidth": 2400,
+  "mapHeight": 3200,
+  "tileSize": 48,
+  "spawnPoint": {
+   "x": 1780,
+   "y": 2480
+  },
+  "camps": [
+   {
+    "id": "r3_camp_1",
+    "x": 1760,
+    "y": 2920,
+    "aggroRadius": 180,
+    "enemies": [
+     {
+      "archetypeId": "shell_hermit",
+      "count": 1
+     },
+     {
+      "archetypeId": "reef_shark",
+      "count": 2
+     }
+    ],
+    "lootChance": 0.6
+   },
+   {
+    "id": "r3_camp_2",
+    "x": 1200,
+    "y": 2480,
+    "aggroRadius": 180,
+    "enemies": [
+     {
+      "archetypeId": "reef_shark",
+      "count": 2
+     },
+     {
+      "archetypeId": "spore_bomb",
+      "count": 1
+     }
+    ],
+    "lootChance": 0.6
+   },
+   {
+    "id": "r3_camp_3",
+    "x": 620,
+    "y": 2120,
+    "aggroRadius": 185,
+    "enemies": [
+     {
+      "archetypeId": "shell_hermit",
+      "count": 2
+     },
+     {
+      "archetypeId": "moss_witch",
+      "count": 1
+     }
+    ],
+    "lootChance": 0.6
+   },
+   {
+    "id": "r3_camp_4",
+    "x": 1230,
+    "y": 2980,
+    "aggroRadius": 185,
+    "enemies": [
+     {
+      "archetypeId": "crystal_crab",
+      "count": 1
+     },
+     {
+      "archetypeId": "reef_shark",
+      "count": 2
+     }
+    ],
+    "lootChance": 0.6
+   },
+   {
+    "id": "r3_camp_5",
+    "x": 2130,
+    "y": 1830,
+    "aggroRadius": 190,
+    "enemies": [
+     {
+      "archetypeId": "shell_hermit",
+      "count": 1
+     },
+     {
+      "archetypeId": "wind_hawk",
+      "count": 2
+     }
+    ],
+    "lootChance": 0.75
+   },
+   {
+    "id": "r3_camp_6",
+    "x": 260,
+    "y": 2880,
+    "aggroRadius": 180,
+    "enemies": [
+     {
+      "archetypeId": "crystal_crab",
+      "count": 2
+     },
+     {
+      "archetypeId": "reef_shark",
+      "count": 1
+     }
+    ],
+    "lootChance": 0.8
+   },
+   {
+    "id": "r3_camp_7",
+    "x": 1200,
+    "y": 1700,
+    "aggroRadius": 180,
+    "enemies": [
+     {
+      "archetypeId": "boss_kraken",
+      "count": 1
+     }
+    ],
+    "lootChance": 1
+   },
+   {
+    "id": "r3_camp_8",
+    "x": 1180,
+    "y": 1140,
+    "aggroRadius": 190,
+    "enemies": [
+     {
+      "archetypeId": "cloud_ram",
+      "count": 1
+     },
+     {
+      "archetypeId": "wind_hawk",
+      "count": 2
+     }
+    ],
+    "lootChance": 0.75
+   },
+   {
+    "id": "r3_camp_9",
+    "x": 1900,
+    "y": 1080,
+    "aggroRadius": 190,
+    "enemies": [
+     {
+      "archetypeId": "cloud_ram",
+      "count": 2
+     },
+     {
+      "archetypeId": "wind_hawk",
+      "count": 1
+     }
+    ],
+    "lootChance": 0.75
+   },
+   {
+    "id": "r3_camp_10",
+    "x": 470,
+    "y": 1010,
+    "aggroRadius": 195,
+    "enemies": [
+     {
+      "archetypeId": "cloud_ram",
+      "count": 1
+     },
+     {
+      "archetypeId": "shield_guard",
+      "count": 1
+     },
+     {
+      "archetypeId": "wind_hawk",
+      "count": 2
+     }
+    ],
+    "lootChance": 0.85
+   },
+   {
+    "id": "r3_camp_11",
+    "x": 1640,
+    "y": 520,
+    "aggroRadius": 195,
+    "enemies": [
+     {
+      "archetypeId": "cloud_ram",
+      "count": 2
+     },
+     {
+      "archetypeId": "void_wraith",
+      "count": 1
+     },
+     {
+      "archetypeId": "moss_witch",
+      "count": 1
+     }
+    ],
+    "lootChance": 1
+   }
+  ],
+  "chests": [
+   {
+    "id": "r3_chest_1",
+    "x": 2250,
+    "y": 2600,
+    "gold": 50,
+    "exp": 45,
+    "guaranteedItem": true,
+    "locked": false
+   },
+   {
+    "id": "r3_chest_2",
+    "x": 1500,
+    "y": 2700,
+    "gold": 58,
+    "exp": 52,
+    "guaranteedItem": true,
+    "locked": false
+   },
+   {
+    "id": "r3_chest_3",
+    "x": 300,
+    "y": 2400,
+    "gold": 66,
+    "exp": 59,
+    "guaranteedItem": true,
+    "locked": false
+   },
+   {
+    "id": "r3_chest_4",
+    "x": 130,
+    "y": 2680,
+    "gold": 74,
+    "exp": 66,
+    "guaranteedItem": true,
+    "locked": false
+   },
+   {
+    "id": "r3_chest_5",
+    "x": 2280,
+    "y": 1560,
+    "gold": 82,
+    "exp": 73,
+    "guaranteedItem": true,
+    "locked": true
+   },
+   {
+    "id": "r3_chest_6",
+    "x": 780,
+    "y": 1650,
+    "gold": 90,
+    "exp": 80,
+    "guaranteedItem": true,
+    "locked": false
+   },
+   {
+    "id": "r3_chest_7",
+    "x": 2230,
+    "y": 700,
+    "gold": 98,
+    "exp": 87,
+    "guaranteedItem": true,
+    "locked": false
+   },
+   {
+    "id": "r3_chest_8",
+    "x": 1050,
+    "y": 170,
+    "gold": 106,
+    "exp": 94,
+    "guaranteedItem": true,
+    "locked": true
+   }
+  ],
+  "shrines": [
+   {
+    "id": "r3_shrine_1",
+    "x": 1780,
+    "y": 2360,
+    "healPct": 100,
+    "cooldownSec": 15
+   },
+   {
+    "id": "r3_shrine_2",
+    "x": 860,
+    "y": 1880,
+    "healPct": 55,
+    "cooldownSec": 40
+   },
+   {
+    "id": "r3_shrine_3",
+    "x": 1130,
+    "y": 700,
+    "healPct": 60,
+    "cooldownSec": 40
+   }
+  ],
+  "boss": {
+   "id": "r3_boss",
+   "archetypeId": "boss_storm_lord",
+   "x": 600,
+   "y": 330,
+   "aggroRadius": 230,
+   "goldReward": 400,
+   "expReward": 700,
+   "guaranteedRarityMin": "epic"
+  },
+  "themeColor": "#1f7f8c",
+  "fogColor": "#06202b",
+  "enemyStatScale": 1.8,
+  "campRamp": [
+   0.85,
+   1.6
+  ],
+  "bossStatMult": 0.95,
+  "elite": {
+   "archetypeId": "gold_champion",
+   "chancePct": 0
+  },
+  "trails": [
+   [
+    {
+     "x": 1780,
+     "y": 2480
+    },
+    {
+     "x": 1780,
+     "y": 2700
+    },
+    {
+     "x": 1760,
+     "y": 2920
+    },
+    {
+     "x": 1500,
+     "y": 3000
+    },
+    {
+     "x": 1230,
+     "y": 2980
+    },
+    {
+     "x": 1180,
+     "y": 2700
+    },
+    {
+     "x": 1200,
+     "y": 2480
+    },
+    {
+     "x": 1500,
+     "y": 2460
+    },
+    {
+     "x": 1780,
+     "y": 2480
+    }
+   ],
+   [
+    {
+     "x": 1230,
+     "y": 2980
+    },
+    {
+     "x": 1050,
+     "y": 2950
+    },
+    {
+     "x": 870,
+     "y": 2910
+    }
+   ],
+   [
+    {
+     "x": 1200,
+     "y": 2480
+    },
+    {
+     "x": 900,
+     "y": 2300
+    },
+    {
+     "x": 620,
+     "y": 2120
+    },
+    {
+     "x": 900,
+     "y": 1900
+    },
+    {
+     "x": 1200,
+     "y": 1700
+    },
+    {
+     "x": 1200,
+     "y": 1450
+    },
+    {
+     "x": 1180,
+     "y": 1140
+    }
+   ],
+   [
+    {
+     "x": 1780,
+     "y": 2480
+    },
+    {
+     "x": 1780,
+     "y": 2200
+    },
+    {
+     "x": 2000,
+     "y": 2020
+    },
+    {
+     "x": 2130,
+     "y": 1830
+    },
+    {
+     "x": 2125,
+     "y": 1600
+    },
+    {
+     "x": 2125,
+     "y": 1450
+    },
+    {
+     "x": 2120,
+     "y": 1250
+    },
+    {
+     "x": 1900,
+     "y": 1080
+    },
+    {
+     "x": 1540,
+     "y": 1130
+    },
+    {
+     "x": 1180,
+     "y": 1140
+    }
+   ],
+   [
+    {
+     "x": 1900,
+     "y": 1080
+    },
+    {
+     "x": 1800,
+     "y": 780
+    },
+    {
+     "x": 1640,
+     "y": 520
+    },
+    {
+     "x": 1100,
+     "y": 420
+    },
+    {
+     "x": 600,
+     "y": 330
+    }
+   ],
+   [
+    {
+     "x": 1180,
+     "y": 1140
+    },
+    {
+     "x": 800,
+     "y": 1060
+    },
+    {
+     "x": 470,
+     "y": 1010
+    },
+    {
+     "x": 500,
+     "y": 680
+    },
+    {
+     "x": 600,
+     "y": 330
+    }
+   ]
+  ],
+  "north": {
+   "untilY": 1450,
+   "lookOf": "stage_5"
+  }
+ },
+ "home": {
+  "x": 1780,
+  "y": 2350,
+  "radius": 230
+ },
+ "fallGoldPct": 25,
+ "winGold": 720,
+ "winExp": 820,
+ "againPct": 40,
+ "houses": [
+  {
+   "x": 1555,
+   "y": 2230,
+   "size": 150
+  },
+  {
+   "x": 2005,
+   "y": 2230,
+   "size": 150
+  },
+  {
+   "x": 1580,
+   "y": 2460,
+   "size": 136,
+   "flip": true
+  }
+ ],
+ "villagers": [
+  {
+   "id": "keeper",
+   "x": 1780,
+   "y": 2190
+  },
+  {
+   "id": "captain",
+   "x": 1965,
+   "y": 2370
+  },
+  {
+   "id": "fisher",
+   "x": 1610,
+   "y": 2335
+  }
+ ],
+ "walls": [
+  {
+   "id": "cliff_west",
+   "x": 0,
+   "y": 1410,
+   "w": 1110,
+   "h": 80
+  },
+  {
+   "id": "gate_3",
+   "x": 1110,
+   "y": 1420,
+   "w": 180,
+   "h": 60,
+   "opensWith": {
+    "quest": "bridge"
+   },
+   "art": "region_gate"
+  },
+  {
+   "id": "cliff_mid",
+   "x": 1290,
+   "y": 1410,
+   "w": 760,
+   "h": 80
+  },
+  {
+   "id": "shortcut",
+   "x": 2050,
+   "y": 1420,
+   "w": 150,
+   "h": 60,
+   "opensWith": {
+    "find": "lever"
+   },
+   "art": "region_gate"
+  },
+  {
+   "id": "cliff_east",
+   "x": 2200,
+   "y": 1410,
+   "w": 200,
+   "h": 80
+  },
+  {
+   "id": "cave_side",
+   "x": 700,
+   "y": 2560,
+   "w": 70,
+   "h": 640
+  },
+  {
+   "id": "cave_top",
+   "x": 0,
+   "y": 2560,
+   "w": 770,
+   "h": 70
+  }
+ ],
+ "warps": [
+  {
+   "id": "cave_in",
+   "x": 850,
+   "y": 2910,
+   "to": {
+    "x": 560,
+    "y": 3060
+   }
+  },
+  {
+   "id": "cave_out",
+   "x": 630,
+   "y": 3130,
+   "to": {
+    "x": 950,
+    "y": 2980
+   }
+  }
+ ],
+ "finds": [
+  {
+   "id": "pearl_1",
+   "x": 220,
+   "y": 1700,
+   "art": "region_pearl"
+  },
+  {
+   "id": "pearl_2",
+   "x": 2230,
+   "y": 3010,
+   "art": "region_pearl"
+  },
+  {
+   "id": "pearl_3",
+   "x": 660,
+   "y": 2430,
+   "art": "region_pearl"
+  },
+  {
+   "id": "anchor",
+   "x": 110,
+   "y": 3110,
+   "art": "region_anchor"
+  },
+  {
+   "id": "drum",
+   "x": 170,
+   "y": 560,
+   "art": "region_drum"
+  },
+  {
+   "id": "lever",
+   "x": 2290,
+   "y": 1310,
+   "art": "region_lever"
+  }
+ ],
+ "quests": [
+  {
+   "id": "nets",
+   "giver": "fisher",
+   "goal": {
+    "camps": [
+     "r3_camp_1",
+     "r3_camp_2"
+    ]
+   },
+   "reward": {
+    "gold": 60,
+    "exp": 120,
+    "fragments": 1
+   }
+  },
+  {
+   "id": "pearls",
+   "giver": "keeper",
+   "goal": {
+    "finds": [
+     "pearl_1",
+     "pearl_2",
+     "pearl_3"
+    ]
+   },
+   "reward": {
+    "exp": 120
+   },
+   "choices": [
+    {
+     "id": "lighthouse",
+     "safe": true,
+     "reward": {
+      "gold": 65
+     }
+    },
+    {
+     "id": "necklace",
+     "reward": {
+      "squadBuffs": {
+       "attackSpeedPct": 10,
+       "hpPct": 10
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "bridge",
+   "giver": "captain",
+   "after": [
+    "nets"
+   ],
+   "goal": {
+    "finds": [
+     "anchor"
+    ],
+    "camps": [
+     "r3_camp_7"
+    ]
+   },
+   "reward": {
+    "gold": 60,
+    "exp": 160,
+    "fragments": 2
+   }
+  },
+  {
+   "id": "drum",
+   "giver": "captain",
+   "after": [
+    "pearls",
+    "bridge"
+   ],
+   "goal": {
+    "finds": [
+     "drum"
+    ],
+    "camps": [
+     "r3_camp_10"
+    ]
+   },
+   "reward": {
+    "exp": 180
+   },
+   "companion": "sam"
+  },
+  {
+   "id": "storm",
+   "giver": "keeper",
+   "after": [
+    "bridge",
+    "drum"
+   ],
+   "goal": {
+    "boss": true
+   },
+   "reward": {}
+  }
+ ],
+ "rooms": [
+  {
+   "x": 0,
+   "y": 2630,
+   "w": 700,
+   "h": 570,
+   "way": "cave_in",
+   "out": "cave_out"
+  }
+ ],
+ "talkPx": 62,
+ "body": 16,
+ "checkPx": 46
+}

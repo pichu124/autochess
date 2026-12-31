@@ -1,5 +1,5 @@
 import React from 'react';
-import { REGION, t } from '../../data';
+import { REGION_MAP, t } from '../../data';
 import { EventBus } from '../../game/EventBus';
 import { SpriteArt } from './SpriteArt';
 import { useGameStore } from '../store/useGameStore';
@@ -11,9 +11,10 @@ const SIDE = 'w-full rounded-xl border border-[#334155] bg-[#162038] py-2.5 text
 /** Somebody in the valley speaks, at the bottom of the screen so the village stays in view. */
 export function RegionTalkModal(): React.ReactElement | null {
   const talk = useGameStore((s) => s.regionTalk);
+  const stageId = useGameStore((s) => s.runState?.stageId ?? '');
   if (!talk) return null;
   const { villagerId, questId, status } = talk;
-  const quest = REGION.quests.find(({ id }) => id === questId);
+  const quest = REGION_MAP[stageId]?.quests.find(({ id }) => id === questId);
   const words = quest ? t(`region.quest.${quest.id}.${status === 'ready' ? 'done' : status}`) : t(`region.chat.${villagerId}`);
   const choices = status === 'ready' ? quest?.choices : undefined;
 

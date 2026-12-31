@@ -4,6 +4,8 @@ import type { RunContent, RunSnapshot, RunState, StorageLike } from './types';
 const RUN_STORAGE_KEY = 'autochess_explorer_run_v1';
 /** The valley waits here while other runs are played. */
 export const REGION_STORAGE_KEY = 'autochess_explorer_region_v1';
+/** Every region waits in a slot of its own; the first one keeps the slot it always had. */
+export const regionSlot = (regionId: string): string => (regionId === 'region_1' ? REGION_STORAGE_KEY : `${REGION_STORAGE_KEY}_${regionId}`);
 
 /** Whether this version still has everything the squad consists of. */
 export function isSquadKnown({ roster, relics, gearBag }: Pick<RunState, 'roster' | 'relics' | 'gearBag'>, content: RunContent): boolean {

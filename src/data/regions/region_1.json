@@ -1,9 +1,13 @@
 {
+ "art": {
+  "house": "region_house",
+  "cliff": "region_cliff"
+ },
  "stage": {
   "id": "region_1",
   "index": 2,
-  "nameKey": "region.title",
-  "descriptionKey": "region.hint",
+  "nameKey": "region.region_1.name",
+  "descriptionKey": "region.region_1.hint",
   "recommendedPower": 300,
   "mapWidth": 2400,
   "mapHeight": 3200,
@@ -516,7 +520,8 @@
    "id": "child",
    "x": 1300,
    "y": 1960,
-   "needsFind": "child"
+   "needsFind": "child",
+   "size": 58
   }
  ],
  "walls": [
@@ -670,7 +675,8 @@
      "id": "village",
      "reward": {
       "gold": 35
-     }
+     },
+     "safe": true
     },
     {
      "id": "squad",
@@ -716,15 +722,16 @@
     ]
    },
    "reward": {
-    "exp": 120,
-    "unitCost": 4
-   }
+    "exp": 120
+   },
+   "companion": "la"
   },
   {
    "id": "warden",
    "giver": "elder",
    "after": [
-    "hammer"
+    "hammer",
+    "child"
    ],
    "goal": {
     "boss": true

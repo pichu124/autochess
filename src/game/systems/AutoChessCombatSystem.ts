@@ -43,6 +43,7 @@ import type {
   UltimateLook,
   UltimateMastery,
   UnitDefinition,
+  StarLevel,
   UnitEffectiveStats,
   VillainMove,
   UnitUltimateConfig,
@@ -1555,9 +1556,11 @@ export class AutoChessCombatSystem {
   }
 
   /** The foe that changed sides fights along, and is there again in the next fight even if it falls. */
-  joinTamed({ definition, stats }: { definition: UnitDefinition; stats: UnitEffectiveStats }, size: number): void {
-    const { x, y } = this.helperRow;
-    const instance = { instanceId: `helper_${this.nextHelperId++}`, definitionId: definition.id, star: 1 as const, deployed: true };
+  joinTamed({ definition, stats }: { definition: UnitDefinition; stats: UnitEffectiveStats }, size: number, star: StarLevel = 1): void {
+    const row = this.helperRow;
+    const x = row.x + (this.helpers.length % 2 === 0 ? 1 : -1) * Math.ceil(this.helpers.length / 2) * 52;
+    const { y } = row;
+    const instance = { instanceId: `helper_${this.nextHelperId++}`, definitionId: definition.id, star, deployed: true };
     this.helpers.push({ unit: new AutoUnit(this.scene, instance, definition, stats, x, y, 0, 0, size), ownerId: COMMANDER_ROW });
   }
 

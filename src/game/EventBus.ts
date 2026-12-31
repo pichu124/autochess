@@ -154,6 +154,10 @@ export interface GameEvents {
   'world:chestOpened': { chestId: string; gold: number; exp: number; item?: ItemInstance };
   'world:shrineUsed': { shrineId: string; healAmount: number };
   /** Somebody in the valley speaks; null when the talk is over. */
+  /** Somebody joined for good. */
+  'companion:joined': { id: string };
+  /** Companions who fought along learned something. */
+  'companion:learned': { exp: number };
   'region:talk': { talk: RegionTalk | null };
   /** `choiceId` is null when the player only leaves. */
   'region:answered': { choiceId: string | null };
@@ -188,7 +192,8 @@ export interface GameEvents {
     felledBy?: FelledBy;
     quick?: boolean;
     /** The valley is free. */
-    region?: boolean;
+    /** The region that was freed, and the squad that goes on from it. */
+    region?: { id: string; carry: JourneyCarry };
     /** The code of a map somebody made. */
     workshop?: string;
     /** `dayKey` is empty for a duel; `duel` lets friends play the same. */

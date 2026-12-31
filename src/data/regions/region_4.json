@@ -1,0 +1,786 @@
+{
+ "after": "region_3",
+ "art": {
+  "house": "region_house_mirror",
+  "cliff": "region_cliff_fire"
+ },
+ "bare": {
+  "gold": 150,
+  "slots": 2
+ },
+ "stage": {
+  "id": "region_4",
+  "index": 8,
+  "nameKey": "region.region_4.name",
+  "descriptionKey": "region.region_4.hint",
+  "recommendedPower": 1300,
+  "mapWidth": 2400,
+  "mapHeight": 3200,
+  "tileSize": 48,
+  "spawnPoint": {
+   "x": 1200,
+   "y": 2930
+  },
+  "camps": [
+   {
+    "id": "r4_camp_1",
+    "x": 650,
+    "y": 2700,
+    "aggroRadius": 180,
+    "enemies": [
+     {
+      "archetypeId": "mirror_guard",
+      "count": 1
+     },
+     {
+      "archetypeId": "ember_imp",
+      "count": 2
+     }
+    ],
+    "lootChance": 0.6
+   },
+   {
+    "id": "r4_camp_2",
+    "x": 1750,
+    "y": 2700,
+    "aggroRadius": 180,
+    "enemies": [
+     {
+      "archetypeId": "glass_sprite",
+      "count": 1
+     },
+     {
+      "archetypeId": "mirror_guard",
+      "count": 1
+     }
+    ],
+    "lootChance": 0.6
+   },
+   {
+    "id": "r4_camp_3",
+    "x": 250,
+    "y": 2960,
+    "aggroRadius": 185,
+    "enemies": [
+     {
+      "archetypeId": "glass_sprite",
+      "count": 2
+     },
+     {
+      "archetypeId": "ember_imp",
+      "count": 1
+     }
+    ],
+    "lootChance": 0.6
+   },
+   {
+    "id": "r4_camp_4",
+    "x": 1200,
+    "y": 2240,
+    "aggroRadius": 185,
+    "enemies": [
+     {
+      "archetypeId": "mirror_guard",
+      "count": 2
+     },
+     {
+      "archetypeId": "moss_witch",
+      "count": 1
+     }
+    ],
+    "lootChance": 0.6
+   },
+   {
+    "id": "r4_camp_5",
+    "x": 2080,
+    "y": 2230,
+    "aggroRadius": 190,
+    "enemies": [
+     {
+      "archetypeId": "glass_sprite",
+      "count": 2
+     },
+     {
+      "archetypeId": "mirror_guard",
+      "count": 1
+     }
+    ],
+    "lootChance": 0.75
+   },
+   {
+    "id": "r4_camp_6",
+    "x": 2160,
+    "y": 1190,
+    "aggroRadius": 180,
+    "enemies": [
+     {
+      "archetypeId": "basalt_beetle",
+      "count": 2
+     },
+     {
+      "archetypeId": "ember_imp",
+      "count": 1
+     }
+    ],
+    "lootChance": 0.8
+   },
+   {
+    "id": "r4_camp_7",
+    "x": 650,
+    "y": 2170,
+    "aggroRadius": 180,
+    "enemies": [
+     {
+      "archetypeId": "boss_mirror_queen",
+      "count": 1
+     }
+    ],
+    "lootChance": 1
+   },
+   {
+    "id": "r4_camp_8",
+    "x": 650,
+    "y": 1560,
+    "aggroRadius": 190,
+    "enemies": [
+     {
+      "archetypeId": "basalt_beetle",
+      "count": 2
+     },
+     {
+      "archetypeId": "cinder_bat",
+      "count": 1
+     }
+    ],
+    "lootChance": 0.75
+   },
+   {
+    "id": "r4_camp_9",
+    "x": 1240,
+    "y": 1500,
+    "aggroRadius": 190,
+    "enemies": [
+     {
+      "archetypeId": "cinder_bat",
+      "count": 3
+     },
+     {
+      "archetypeId": "basalt_beetle",
+      "count": 1
+     }
+    ],
+    "lootChance": 0.75
+   },
+   {
+    "id": "r4_camp_10",
+    "x": 450,
+    "y": 980,
+    "aggroRadius": 195,
+    "enemies": [
+     {
+      "archetypeId": "basalt_beetle",
+      "count": 2
+     },
+     {
+      "archetypeId": "cinder_bat",
+      "count": 2
+     }
+    ],
+    "lootChance": 0.85
+   },
+   {
+    "id": "r4_camp_11",
+    "x": 1120,
+    "y": 800,
+    "aggroRadius": 195,
+    "enemies": [
+     {
+      "archetypeId": "basalt_beetle",
+      "count": 2
+     },
+     {
+      "archetypeId": "cinder_bat",
+      "count": 2
+     },
+     {
+      "archetypeId": "ember_imp",
+      "count": 1
+     }
+    ],
+    "lootChance": 1
+   }
+  ],
+  "chests": [
+   {
+    "id": "r4_chest_1",
+    "x": 120,
+    "y": 2560,
+    "gold": 60,
+    "exp": 55,
+    "guaranteedItem": true,
+    "locked": false
+   },
+   {
+    "id": "r4_chest_2",
+    "x": 1750,
+    "y": 3080,
+    "gold": 68,
+    "exp": 62,
+    "guaranteedItem": true,
+    "locked": false
+   },
+   {
+    "id": "r4_chest_3",
+    "x": 1560,
+    "y": 2080,
+    "gold": 76,
+    "exp": 69,
+    "guaranteedItem": true,
+    "locked": false
+   },
+   {
+    "id": "r4_chest_4",
+    "x": 120,
+    "y": 2030,
+    "gold": 84,
+    "exp": 76,
+    "guaranteedItem": true,
+    "locked": true
+   },
+   {
+    "id": "r4_chest_5",
+    "x": 2300,
+    "y": 1330,
+    "gold": 92,
+    "exp": 83,
+    "guaranteedItem": true,
+    "locked": false
+   },
+   {
+    "id": "r4_chest_6",
+    "x": 120,
+    "y": 1400,
+    "gold": 100,
+    "exp": 90,
+    "guaranteedItem": true,
+    "locked": false
+   },
+   {
+    "id": "r4_chest_7",
+    "x": 1900,
+    "y": 560,
+    "gold": 108,
+    "exp": 97,
+    "guaranteedItem": true,
+    "locked": false
+   },
+   {
+    "id": "r4_chest_8",
+    "x": 2250,
+    "y": 200,
+    "gold": 116,
+    "exp": 104,
+    "guaranteedItem": true,
+    "locked": true
+   }
+  ],
+  "shrines": [
+   {
+    "id": "r4_shrine_1",
+    "x": 1200,
+    "y": 2810,
+    "healPct": 100,
+    "cooldownSec": 15
+   },
+   {
+    "id": "r4_shrine_2",
+    "x": 930,
+    "y": 2440,
+    "healPct": 55,
+    "cooldownSec": 40
+   },
+   {
+    "id": "r4_shrine_3",
+    "x": 820,
+    "y": 1200,
+    "healPct": 60,
+    "cooldownSec": 40
+   }
+  ],
+  "boss": {
+   "id": "r4_boss",
+   "archetypeId": "boss_ancient_dragon",
+   "x": 1250,
+   "y": 280,
+   "aggroRadius": 230,
+   "goldReward": 480,
+   "expReward": 840,
+   "guaranteedRarityMin": "epic"
+  },
+  "themeColor": "#5d56a0",
+  "fogColor": "#120d2a",
+  "enemyStatScale": 2.1,
+  "campRamp": [
+   0.85,
+   1.6
+  ],
+  "bossStatMult": 0.95,
+  "elite": {
+   "archetypeId": "gold_champion",
+   "chancePct": 0
+  },
+  "trails": [
+   [
+    {
+     "x": 1200,
+     "y": 2930
+    },
+    {
+     "x": 920,
+     "y": 2850
+    },
+    {
+     "x": 650,
+     "y": 2700
+    },
+    {
+     "x": 440,
+     "y": 2860
+    },
+    {
+     "x": 250,
+     "y": 2960
+    }
+   ],
+   [
+    {
+     "x": 650,
+     "y": 2700
+    },
+    {
+     "x": 640,
+     "y": 2430
+    },
+    {
+     "x": 650,
+     "y": 2170
+    },
+    {
+     "x": 650,
+     "y": 1900
+    },
+    {
+     "x": 650,
+     "y": 1560
+    },
+    {
+     "x": 520,
+     "y": 1260
+    },
+    {
+     "x": 450,
+     "y": 980
+    },
+    {
+     "x": 750,
+     "y": 860
+    },
+    {
+     "x": 1120,
+     "y": 800
+    },
+    {
+     "x": 1200,
+     "y": 520
+    },
+    {
+     "x": 1250,
+     "y": 280
+    }
+   ],
+   [
+    {
+     "x": 1200,
+     "y": 2930
+    },
+    {
+     "x": 1480,
+     "y": 2860
+    },
+    {
+     "x": 1750,
+     "y": 2700
+    },
+    {
+     "x": 1980,
+     "y": 2480
+    },
+    {
+     "x": 2080,
+     "y": 2230
+    },
+    {
+     "x": 1975,
+     "y": 2050
+    },
+    {
+     "x": 1975,
+     "y": 1900
+    },
+    {
+     "x": 1960,
+     "y": 1700
+    },
+    {
+     "x": 1600,
+     "y": 1560
+    },
+    {
+     "x": 1240,
+     "y": 1500
+    }
+   ],
+   [
+    {
+     "x": 1200,
+     "y": 2930
+    },
+    {
+     "x": 1200,
+     "y": 2600
+    },
+    {
+     "x": 1200,
+     "y": 2240
+    },
+    {
+     "x": 900,
+     "y": 2190
+    },
+    {
+     "x": 650,
+     "y": 2170
+    }
+   ],
+   [
+    {
+     "x": 650,
+     "y": 1560
+    },
+    {
+     "x": 940,
+     "y": 1560
+    },
+    {
+     "x": 1240,
+     "y": 1500
+    },
+    {
+     "x": 1430,
+     "y": 1330
+    },
+    {
+     "x": 1560,
+     "y": 1180
+    }
+   ],
+   [
+    {
+     "x": 1240,
+     "y": 1500
+    },
+    {
+     "x": 1180,
+     "y": 1150
+    },
+    {
+     "x": 1120,
+     "y": 800
+    }
+   ]
+  ],
+  "north": {
+   "untilY": 1900,
+   "lookOf": "stage_8"
+  }
+ },
+ "home": {
+  "x": 1200,
+  "y": 2800,
+  "radius": 230
+ },
+ "fallGoldPct": 25,
+ "winGold": 840,
+ "winExp": 980,
+ "againPct": 40,
+ "houses": [
+  {
+   "x": 975,
+   "y": 2690,
+   "size": 150
+  },
+  {
+   "x": 1425,
+   "y": 2690,
+   "size": 150
+  },
+  {
+   "x": 990,
+   "y": 2920,
+   "size": 136,
+   "flip": true
+  }
+ ],
+ "villagers": [
+  {
+   "id": "cook",
+   "x": 1200,
+   "y": 2640
+  },
+  {
+   "id": "butler",
+   "x": 1390,
+   "y": 2820
+  },
+  {
+   "id": "scholar",
+   "x": 1030,
+   "y": 2790
+  }
+ ],
+ "walls": [
+  {
+   "id": "cliff_west",
+   "x": 0,
+   "y": 1860,
+   "w": 560,
+   "h": 80
+  },
+  {
+   "id": "gate_4",
+   "x": 560,
+   "y": 1870,
+   "w": 180,
+   "h": 60,
+   "opensWith": {
+    "quest": "castle"
+   },
+   "art": "region_gate"
+  },
+  {
+   "id": "cliff_mid",
+   "x": 740,
+   "y": 1860,
+   "w": 1160,
+   "h": 80
+  },
+  {
+   "id": "shortcut",
+   "x": 1900,
+   "y": 1870,
+   "w": 150,
+   "h": 60,
+   "opensWith": {
+    "find": "lever"
+   },
+   "art": "region_gate"
+  },
+  {
+   "id": "cliff_east",
+   "x": 2050,
+   "y": 1860,
+   "w": 350,
+   "h": 80
+  },
+  {
+   "id": "cave_side",
+   "x": 1680,
+   "y": 830,
+   "w": 70,
+   "h": 640
+  },
+  {
+   "id": "cave_top",
+   "x": 1680,
+   "y": 830,
+   "w": 720,
+   "h": 70
+  },
+  {
+   "id": "cave_floor",
+   "x": 1680,
+   "y": 1400,
+   "w": 720,
+   "h": 70
+  }
+ ],
+ "warps": [
+  {
+   "id": "cave_in",
+   "x": 1590,
+   "y": 1160,
+   "to": {
+    "x": 1880,
+    "y": 1000
+   }
+  },
+  {
+   "id": "cave_out",
+   "x": 1830,
+   "y": 1110,
+   "to": {
+    "x": 1490,
+    "y": 1220
+   }
+  }
+ ],
+ "finds": [
+  {
+   "id": "glass_1",
+   "x": 240,
+   "y": 2330,
+   "art": "region_glass"
+  },
+  {
+   "id": "glass_2",
+   "x": 1570,
+   "y": 2440,
+   "art": "region_glass"
+  },
+  {
+   "id": "glass_3",
+   "x": 2260,
+   "y": 3040,
+   "art": "region_glass"
+  },
+  {
+   "id": "key",
+   "x": 2280,
+   "y": 2560,
+   "art": "region_key"
+  },
+  {
+   "id": "ember",
+   "x": 2310,
+   "y": 960,
+   "art": "region_ember"
+  },
+  {
+   "id": "lever",
+   "x": 2270,
+   "y": 1700,
+   "art": "region_lever"
+  }
+ ],
+ "quests": [
+  {
+   "id": "feast",
+   "giver": "cook",
+   "goal": {
+    "camps": [
+     "r4_camp_1",
+     "r4_camp_2"
+    ]
+   },
+   "reward": {
+    "gold": 75,
+    "exp": 150,
+    "fragments": 1
+   }
+  },
+  {
+   "id": "mirrors",
+   "giver": "scholar",
+   "goal": {
+    "finds": [
+     "glass_1",
+     "glass_2",
+     "glass_3"
+    ]
+   },
+   "reward": {
+    "exp": 150
+   },
+   "choices": [
+    {
+     "id": "windows",
+     "safe": true,
+     "reward": {
+      "gold": 80
+     }
+    },
+    {
+     "id": "shields",
+     "reward": {
+      "squadBuffs": {
+       "hpPct": 10,
+       "critChancePct": 8
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "castle",
+   "giver": "butler",
+   "after": [
+    "feast"
+   ],
+   "goal": {
+    "finds": [
+     "key"
+    ],
+    "camps": [
+     "r4_camp_7"
+    ]
+   },
+   "reward": {
+    "gold": 75,
+    "exp": 190,
+    "fragments": 2
+   }
+  },
+  {
+   "id": "ember",
+   "giver": "cook",
+   "after": [
+    "mirrors",
+    "castle"
+   ],
+   "goal": {
+    "finds": [
+     "ember"
+    ]
+   },
+   "reward": {
+    "exp": 210
+   },
+   "companion": "than"
+  },
+  {
+   "id": "dragon",
+   "giver": "scholar",
+   "after": [
+    "castle",
+    "ember"
+   ],
+   "goal": {
+    "boss": true
+   },
+   "reward": {}
+  }
+ ],
+ "rooms": [
+  {
+   "x": 1750,
+   "y": 900,
+   "w": 650,
+   "h": 500,
+   "way": "cave_in",
+   "out": "cave_out"
+  }
+ ],
+ "talkPx": 62,
+ "body": 16,
+ "checkPx": 46
+}

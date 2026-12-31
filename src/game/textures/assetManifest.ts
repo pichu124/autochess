@@ -6,7 +6,8 @@ import {
   ITEM_TEMPLATES,
   ITEM_RARITIES,
   RARITY_LIST,
-  REGION_ART,
+  REGIONS,
+  regionArt,
   SCENERY_CONFIG, SEASON_CONFIG,
   PET_CONFIG,
   SUMMONS,
@@ -155,7 +156,7 @@ const eventEntries: AssetManifestEntry[] = WORLD_EVENTS.map(({ id, color }) => (
   fallbackColor: color,
 }));
 
-const regionEntries: AssetManifestEntry[] = REGION_ART.map((key) => ({ key, category: 'world', width: 64, height: 64, fallbackColor: '#8b7355' }));
+const regionEntries: AssetManifestEntry[] = [...new Set(REGIONS.flatMap(regionArt))].map((key) => ({ key, category: 'world', width: 64, height: 64, fallbackColor: '#8b7355' }));
 
 const enemyEntries: AssetManifestEntry[] = ENEMY_ARCHETYPES.map((enemy) => ({
   key: `enemy_${enemy.id}`,

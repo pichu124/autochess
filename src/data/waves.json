@@ -494,6 +494,563 @@
           ]
         ]
       ]
+    },
+    "region_2": {
+      "bossHpPct": 95,
+      "bossAtkPct": -15,
+      "guards": [
+        {
+          "archetypeId": "shield_guard",
+          "count": 2
+        },
+        {
+          "archetypeId": "moss_witch",
+          "count": 1
+        }
+      ],
+      "camps": [
+        [
+          [
+            {
+              "archetypeId": "forest_wolf",
+              "count": 3
+            }
+          ]
+        ],
+        [
+          [
+            {
+              "archetypeId": "ember_imp",
+              "count": 2
+            },
+            {
+              "archetypeId": "spore_bomb",
+              "count": 1
+            }
+          ]
+        ],
+        [
+          [
+            {
+              "archetypeId": "spore_bomb",
+              "count": 2
+            }
+          ],
+          [
+            {
+              "archetypeId": "crystal_crab",
+              "count": 1
+            },
+            {
+              "archetypeId": "ember_imp",
+              "count": 1
+            }
+          ]
+        ],
+        [
+          [
+            {
+              "archetypeId": "forest_wolf",
+              "count": 2
+            },
+            {
+              "archetypeId": "ember_imp",
+              "count": 1
+            }
+          ]
+        ],
+        [
+          [
+            {
+              "archetypeId": "spore_bomb",
+              "count": 2
+            },
+            {
+              "archetypeId": "forest_wolf",
+              "count": 1
+            }
+          ],
+          [
+            {
+              "archetypeId": "crystal_crab",
+              "count": 1
+            },
+            {
+              "archetypeId": "void_wraith",
+              "count": 1
+            }
+          ]
+        ],
+        [
+          [
+            {
+              "archetypeId": "void_wraith",
+              "count": 2
+            }
+          ],
+          [
+            {
+              "archetypeId": "crystal_crab",
+              "count": 2
+            }
+          ]
+        ],
+        [],
+        [
+          [
+            {
+              "archetypeId": "forest_wolf",
+              "count": 3
+            }
+          ],
+          [
+            {
+              "archetypeId": "stone_golem",
+              "count": 1
+            },
+            {
+              "archetypeId": "void_wraith",
+              "count": 1
+            }
+          ]
+        ],
+        [
+          [
+            {
+              "archetypeId": "ember_imp",
+              "count": 2
+            },
+            {
+              "archetypeId": "forest_wolf",
+              "count": 1
+            }
+          ],
+          [
+            {
+              "archetypeId": "crystal_crab",
+              "count": 1
+            },
+            {
+              "archetypeId": "void_wraith",
+              "count": 2
+            }
+          ]
+        ],
+        [
+          [
+            {
+              "archetypeId": "forest_wolf",
+              "count": 3
+            }
+          ],
+          [
+            {
+              "archetypeId": "shield_guard",
+              "count": 1
+            },
+            {
+              "archetypeId": "void_wraith",
+              "count": 1
+            },
+            {
+              "archetypeId": "moss_witch",
+              "count": 1
+            }
+          ]
+        ],
+        [
+          [
+            {
+              "archetypeId": "void_wraith",
+              "count": 2
+            },
+            {
+              "archetypeId": "moss_witch",
+              "count": 1
+            }
+          ],
+          [
+            {
+              "archetypeId": "crystal_crab",
+              "count": 1
+            },
+            {
+              "archetypeId": "stone_golem",
+              "count": 1
+            }
+          ]
+        ]
+      ]
+    },
+    "region_3": {
+      "bossHpPct": 95,
+      "bossAtkPct": -15,
+      "guards": [
+        {
+          "archetypeId": "cloud_ram",
+          "count": 2
+        },
+        {
+          "archetypeId": "moss_witch",
+          "count": 1
+        }
+      ],
+      "camps": [
+        [
+          [
+            {
+              "archetypeId": "reef_shark",
+              "count": 3
+            }
+          ]
+        ],
+        [
+          [
+            {
+              "archetypeId": "shell_hermit",
+              "count": 1
+            },
+            {
+              "archetypeId": "reef_shark",
+              "count": 1
+            }
+          ]
+        ],
+        [
+          [
+            {
+              "archetypeId": "reef_shark",
+              "count": 2
+            }
+          ],
+          [
+            {
+              "archetypeId": "shell_hermit",
+              "count": 1
+            },
+            {
+              "archetypeId": "wind_hawk",
+              "count": 1
+            }
+          ]
+        ],
+        [
+          [
+            {
+              "archetypeId": "shell_hermit",
+              "count": 1
+            },
+            {
+              "archetypeId": "reef_shark",
+              "count": 2
+            }
+          ]
+        ],
+        [
+          [
+            {
+              "archetypeId": "wind_hawk",
+              "count": 2
+            },
+            {
+              "archetypeId": "reef_shark",
+              "count": 1
+            }
+          ],
+          [
+            {
+              "archetypeId": "shell_hermit",
+              "count": 1
+            },
+            {
+              "archetypeId": "crystal_crab",
+              "count": 1
+            }
+          ]
+        ],
+        [
+          [
+            {
+              "archetypeId": "reef_shark",
+              "count": 2
+            }
+          ],
+          [
+            {
+              "archetypeId": "shell_hermit",
+              "count": 1
+            },
+            {
+              "archetypeId": "moss_witch",
+              "count": 1
+            }
+          ]
+        ],
+        [],
+        [
+          [
+            {
+              "archetypeId": "wind_hawk",
+              "count": 3
+            }
+          ],
+          [
+            {
+              "archetypeId": "cloud_ram",
+              "count": 1
+            },
+            {
+              "archetypeId": "void_wraith",
+              "count": 1
+            }
+          ]
+        ],
+        [
+          [
+            {
+              "archetypeId": "wind_hawk",
+              "count": 2
+            },
+            {
+              "archetypeId": "cloud_ram",
+              "count": 1
+            }
+          ],
+          [
+            {
+              "archetypeId": "shield_guard",
+              "count": 1
+            },
+            {
+              "archetypeId": "void_wraith",
+              "count": 2
+            }
+          ]
+        ],
+        [
+          [
+            {
+              "archetypeId": "wind_hawk",
+              "count": 3
+            }
+          ],
+          [
+            {
+              "archetypeId": "cloud_ram",
+              "count": 1
+            },
+            {
+              "archetypeId": "void_wraith",
+              "count": 1
+            },
+            {
+              "archetypeId": "moss_witch",
+              "count": 1
+            }
+          ]
+        ],
+        [
+          [
+            {
+              "archetypeId": "wind_hawk",
+              "count": 2
+            },
+            {
+              "archetypeId": "moss_witch",
+              "count": 1
+            }
+          ],
+          [
+            {
+              "archetypeId": "cloud_ram",
+              "count": 1
+            },
+            {
+              "archetypeId": "shield_guard",
+              "count": 1
+            }
+          ]
+        ]
+      ]
+    },
+    "region_4": {
+      "bossHpPct": 95,
+      "bossAtkPct": -15,
+      "guards": [
+        {
+          "archetypeId": "basalt_beetle",
+          "count": 2
+        },
+        {
+          "archetypeId": "moss_witch",
+          "count": 1
+        }
+      ],
+      "camps": [
+        [
+          [
+            {
+              "archetypeId": "ember_imp",
+              "count": 3
+            }
+          ]
+        ],
+        [
+          [
+            {
+              "archetypeId": "glass_sprite",
+              "count": 1
+            },
+            {
+              "archetypeId": "ember_imp",
+              "count": 1
+            }
+          ]
+        ],
+        [
+          [
+            {
+              "archetypeId": "ember_imp",
+              "count": 2
+            }
+          ],
+          [
+            {
+              "archetypeId": "mirror_guard",
+              "count": 1
+            },
+            {
+              "archetypeId": "glass_sprite",
+              "count": 1
+            }
+          ]
+        ],
+        [
+          [
+            {
+              "archetypeId": "glass_sprite",
+              "count": 1
+            },
+            {
+              "archetypeId": "mirror_guard",
+              "count": 1
+            }
+          ]
+        ],
+        [
+          [
+            {
+              "archetypeId": "ember_imp",
+              "count": 3
+            }
+          ],
+          [
+            {
+              "archetypeId": "mirror_guard",
+              "count": 1
+            },
+            {
+              "archetypeId": "glass_sprite",
+              "count": 1
+            }
+          ]
+        ],
+        [
+          [
+            {
+              "archetypeId": "cinder_bat",
+              "count": 2
+            }
+          ],
+          [
+            {
+              "archetypeId": "basalt_beetle",
+              "count": 1
+            },
+            {
+              "archetypeId": "moss_witch",
+              "count": 1
+            }
+          ]
+        ],
+        [],
+        [
+          [
+            {
+              "archetypeId": "cinder_bat",
+              "count": 3
+            }
+          ],
+          [
+            {
+              "archetypeId": "basalt_beetle",
+              "count": 1
+            },
+            {
+              "archetypeId": "ember_imp",
+              "count": 1
+            }
+          ]
+        ],
+        [
+          [
+            {
+              "archetypeId": "ember_imp",
+              "count": 2
+            },
+            {
+              "archetypeId": "cinder_bat",
+              "count": 1
+            }
+          ],
+          [
+            {
+              "archetypeId": "basalt_beetle",
+              "count": 2
+            }
+          ]
+        ],
+        [
+          [
+            {
+              "archetypeId": "cinder_bat",
+              "count": 3
+            }
+          ],
+          [
+            {
+              "archetypeId": "basalt_beetle",
+              "count": 1
+            },
+            {
+              "archetypeId": "ember_imp",
+              "count": 1
+            },
+            {
+              "archetypeId": "moss_witch",
+              "count": 1
+            }
+          ]
+        ],
+        [
+          [
+            {
+              "archetypeId": "cinder_bat",
+              "count": 2
+            },
+            {
+              "archetypeId": "moss_witch",
+              "count": 1
+            }
+          ],
+          [
+            {
+              "archetypeId": "basalt_beetle",
+              "count": 2
+            }
+          ]
+        ]
+      ]
     }
   }
 }

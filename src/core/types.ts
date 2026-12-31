@@ -1392,8 +1392,10 @@ export interface RegionQuest {
   after?: string[];
   goal: { camps?: string[]; finds?: string[]; boss?: boolean };
   reward: WorldEventReward & { gold?: number };
+  /** Who walks along from then on. */
+  companion?: string;
   /** Two ways to end it, each with a reward of its own on top. */
-  choices?: Array<{ id: string; reward: WorldEventReward & { gold?: number } }>;
+  choices?: Array<{ id: string; reward: WorldEventReward & { gold?: number }; /** Whoever falls is carried home for free. */ safe?: boolean }>;
 }
 
 /** How far the player is in the open valley. */
@@ -1401,6 +1403,68 @@ export interface RegionProgress {
   quests: Record<string, 'active' | 'done'>;
   finds: string[];
   choices: Record<string, string>;
+}
+
+/** What stays of the regions between runs. */
+export interface RegionsSave {
+  /** Where the last run was, so the game opens there again. */
+  at: string | null;
+  /** How often each was freed. */
+  wins: Record<string, number>;
+  /** The squad that arrived in each. */
+  carry: Record<string, JourneyCarry>;
+}
+
+/** One of two things a companion learns at a level. */
+export interface CompanionTalent {
+  id: string;
+  /** For the companion. */
+  own?: StatModifier;
+  /** For every hero of the squad. */
+  squad?: StatModifier;
+  /** Its skill hits harder, in percent. */
+  skillPct?: number;
+  /** Its skill reaches further, in percent. */
+  reachPct?: number;
+}
+
+export interface CompanionDefinition {
+  id: string;
+  /** The hero whose body, basic numbers and skill it has. */
+  unitId: string;
+  /** Colour of its clothes, so it is not taken for that hero. */
+  dye: OutfitDye;
+  /** By level: at each of these levels one of two is chosen. */
+  talents: Array<{ level: number; options: CompanionTalent[] }>;
+  /** Levels at which it tells more of its story. */
+  tales: number[];
+}
+
+export interface CompanionConfig {
+  /** How many walk along at once. */
+  most: number;
+  size: number;
+  levelCap: number;
+  /** Experience from each level to the next. */
+  expCurve: number[];
+  campExp: number;
+  bossExp: number;
+  /** Somebody who already knows the player learns this instead of joining again. */
+  againExp: number;
+  /** Growth of health and attack per level after the first, in percent. */
+  perLevelPct: number;
+  /** Health and attack at level 1, in percent of the hero with one star. */
+  basePct: number;
+  /** From these levels on it looks like a hero of two and three stars. */
+  starLevels: [number, number];
+  companions: CompanionDefinition[];
+}
+
+export interface CompanionsSave {
+  /** Everybody who joined, with all experience ever and the talents chosen. */
+  known: Record<string, { exp: number; talents: string[] }>;
+  /** Who walks along now. */
+  along: string[];
 }
 
 /** What a villager says now. `chat` when there is nothing to do for them. */
@@ -1412,6 +1476,12 @@ export interface RegionTalk {
 
 /** One large map with a village, quests, a cave and ways that open later. */
 export interface RegionConfig {
+  /** The one that has to be freed first. */
+  after?: string;
+  /** Pictures of its houses and cliffs. */
+  art: { house: string; cliff: string };
+  /** What somebody brings who comes without a squad from the region before. */
+  bare?: { gold: number; slots: number };
   stage: StageDefinition;
   home: { x: number; y: number; radius: number };
   /** Gold lost when the squad is carried home. */
@@ -1421,7 +1491,7 @@ export interface RegionConfig {
   /** What beating it again pays, compared to the first time. */
   againPct: number;
   houses: Array<{ x: number; y: number; size: number; flip?: boolean }>;
-  villagers: Array<{ id: string; x: number; y: number; needsFind?: string }>;
+  villagers: Array<{ id: string; x: number; y: number; needsFind?: string; size?: number }>;
   walls: RegionWall[];
   warps: Array<{ id: string; x: number; y: number; to: { x: number; y: number } }>;
   /** Closed off from the rest: `way` and `out` are the warps in and out. */
@@ -2855,10 +2925,8 @@ export interface VfxConfig {
 }
 
 export interface SaveState {
-  /** The last run was in the valley, so the game opens there again. */
-  inRegion: boolean;
-  /** How often the valley was freed. */
-  regionWins: number;
+  regions: RegionsSave;
+  companions: CompanionsSave;
   schemaVersion: number;
   lastActiveTimestamp: number;
   highestStageCleared: number;

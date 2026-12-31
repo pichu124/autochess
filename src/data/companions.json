@@ -1,0 +1,295 @@
+{
+  "most": 2,
+  "size": 50,
+  "levelCap": 10,
+  "expCurve": [
+    60,
+    90,
+    130,
+    180,
+    240,
+    310,
+    390,
+    480,
+    580
+  ],
+  "campExp": 12,
+  "bossExp": 70,
+  "againExp": 60,
+  "perLevelPct": 22,
+  "basePct": 130,
+  "starLevels": [
+    4,
+    8
+  ],
+  "companions": [
+    {
+      "id": "la",
+      "unitId": "forest_ranger",
+      "dye": {
+        "hue": 28,
+        "saturation": 1.2,
+        "lightness": 1.1
+      },
+      "talents": [
+        {
+          "level": 3,
+          "options": [
+            {
+              "id": "la_quick",
+              "own": {
+                "attackSpeedPct": 25
+              }
+            },
+            {
+              "id": "la_sharp",
+              "own": {
+                "critChancePct": 15,
+                "critDamagePct": 40
+              }
+            }
+          ]
+        },
+        {
+          "level": 6,
+          "options": [
+            {
+              "id": "la_song",
+              "squad": {
+                "atkPct": 8
+              }
+            },
+            {
+              "id": "la_herbs",
+              "squad": {
+                "hpRegenPctPerSec": 0.6
+              }
+            }
+          ]
+        },
+        {
+          "level": 9,
+          "options": [
+            {
+              "id": "la_rain",
+              "skillPct": 60
+            },
+            {
+              "id": "la_wide",
+              "reachPct": 40,
+              "own": {
+                "manaRegenPct": 35
+              }
+            }
+          ]
+        }
+      ],
+      "tales": [
+        2,
+        5,
+        8
+      ]
+    },
+    {
+      "id": "bang",
+      "unitId": "frost_oracle",
+      "dye": {
+        "hue": 318,
+        "saturation": 0.9,
+        "lightness": 1.05
+      },
+      "talents": [
+        {
+          "level": 3,
+          "options": [
+            {
+              "id": "bang_deep",
+              "reachPct": 30
+            },
+            {
+              "id": "bang_flow",
+              "own": {
+                "manaRegenPct": 30
+              }
+            }
+          ]
+        },
+        {
+          "level": 6,
+          "options": [
+            {
+              "id": "bang_shell",
+              "squad": {
+                "damageReductionPct": 6
+              }
+            },
+            {
+              "id": "bang_clear",
+              "squad": {
+                "manaRegenPct": 15
+              }
+            }
+          ]
+        },
+        {
+          "level": 9,
+          "options": [
+            {
+              "id": "bang_storm",
+              "skillPct": 60
+            },
+            {
+              "id": "bang_heart",
+              "own": {
+                "hpPct": 40,
+                "atkPct": 25
+              }
+            }
+          ]
+        }
+      ],
+      "tales": [
+        2,
+        5,
+        8
+      ]
+    },
+    {
+      "id": "sam",
+      "unitId": "storm_titan",
+      "dye": {
+        "hue": 162,
+        "saturation": 1.0,
+        "lightness": 0.95
+      },
+      "talents": [
+        {
+          "level": 3,
+          "options": [
+            {
+              "id": "sam_rock",
+              "own": {
+                "hpPct": 25,
+                "flatDef": 15
+              }
+            },
+            {
+              "id": "sam_fist",
+              "own": {
+                "atkPct": 25,
+                "attackSpeedPct": 10
+              }
+            }
+          ]
+        },
+        {
+          "level": 6,
+          "options": [
+            {
+              "id": "sam_back",
+              "squad": {
+                "hpPct": 10
+              }
+            },
+            {
+              "id": "sam_drum",
+              "squad": {
+                "attackSpeedPct": 8
+              }
+            }
+          ]
+        },
+        {
+          "level": 9,
+          "options": [
+            {
+              "id": "sam_thunder",
+              "skillPct": 50,
+              "reachPct": 20
+            },
+            {
+              "id": "sam_mountain",
+              "own": {
+                "damageReductionPct": 20,
+                "hpRegenPctPerSec": 1
+              }
+            }
+          ]
+        }
+      ],
+      "tales": [
+        2,
+        5,
+        8
+      ]
+    },
+    {
+      "id": "than",
+      "unitId": "flame_dancer",
+      "dye": {
+        "hue": 280,
+        "saturation": 0.95,
+        "lightness": 1.0
+      },
+      "talents": [
+        {
+          "level": 3,
+          "options": [
+            {
+              "id": "than_spark",
+              "own": {
+                "critChancePct": 15,
+                "attackSpeedPct": 10
+              }
+            },
+            {
+              "id": "than_coal",
+              "own": {
+                "hpPct": 30,
+                "damageReductionPct": 8
+              }
+            }
+          ]
+        },
+        {
+          "level": 6,
+          "options": [
+            {
+              "id": "than_glow",
+              "squad": {
+                "critChancePct": 7
+              }
+            },
+            {
+              "id": "than_warm",
+              "squad": {
+                "skillPowerPct": 10
+              }
+            }
+          ]
+        },
+        {
+          "level": 9,
+          "options": [
+            {
+              "id": "than_blaze",
+              "skillPct": 60
+            },
+            {
+              "id": "than_dance",
+              "own": {
+                "manaRegenPct": 40,
+                "atkPct": 15
+              }
+            }
+          ]
+        }
+      ],
+      "tales": [
+        2,
+        5,
+        8
+      ]
+    }
+  ]
+}
