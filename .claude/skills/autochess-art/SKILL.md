@@ -23,6 +23,8 @@ Names are `<key>_<star>`: heroes (`unit_*`) have stars 1–3, everyone else only
 - **Scenery** (`prop_*`, `ground_*`, described in `scenery.json`) goes through the same two scripts; ground tiles are made seamless.
 - **Look at the cuts** with `--look`: one colour per part. A weapon in two colours will break apart in the fight.
 - **A part takes a piece of its neighbour along** (an eye flies off with the hand): draw that part round by hand in `art/paint/outlines.json`, picture -> bone -> corners in the 512 px painted picture. Lay a grid over the picture first to read the corners off. Name every bone that is wrong, body and head included, not only the arm. Cutting again takes seconds, because the found figure is kept in `$PAINT_DIR/lifted`.
+- **White things lose pieces** on the pale backdrop (a plate, a cloud): name them in `WITHOUT_HOLES` in `cut.py`, or draw a `solid` outline. A `nothing` outline wipes away a floor shadow or a lone pebble.
+- **Grounds are painted far too bright.** `cut.py` pulls them back to the tone of the old one (`GROUND_DAYLIGHT`), so that figures stand out. Look at every stage after changing one.
 - **Memory:** one cutting process grows to 5-6 GB. Run at most two at a time, about twelve pictures each, never beside the painter, and no more than one browser beside them. A process killed for lack of memory says nothing: count the results.
 - **In the game:** `cut.py --into src/game/art/baked <names>`, then the moves picture of the `autochess-playtest` skill.
 - **A new character** needs a Blender figure first (`art/blender/`, see `build.py`) for pose and joints, and a line in `characters.json`.

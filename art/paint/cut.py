@@ -18,10 +18,13 @@ from scipy import ndimage as ndi
 from skimage.segmentation import random_walker
 
 PORTRAIT = 224
+# White things on the pale backdrop get holes: whatever their border goes round belongs to them.
+# The number is the widest gap in that border, in pixels.
+WITHOUT_HOLES = {'prop_forest_mushroom': 5, 'prop_sky_puff': 31}
 GROUND_DAYLIGHT = 0.3  # 0: as dark as the old ground, 1: as bright as painted
 GROUND_CONTRAST = 0.8
 # Parts drawn round by hand where the old pose is too far off: bone -> corners in the painted picture. Later ones lie on top.
-# What lies in 'nothing' goes away: a shadow on the floor, a speck.
+# What lies in 'nothing' goes away: a shadow on the floor, a speck. What lies in 'solid' stays.
 OUTLINES = json.loads((HERE / 'outlines.json').read_text())
 HUES = np.array([[230, 60, 60], [60, 200, 60], [70, 110, 250], [240, 200, 40], [200, 70, 220], [40, 210, 220], [250, 140, 30], [150, 150, 150], [120, 60, 20]])
 
@@ -179,7 +182,19 @@ def lone(name, finder):
     """A thing in one piece, standing where the old one stood."""
     old = Image.open(POSES / f'{name}.webp')
     _, (scale, dx, dy) = old_picture(name)
-    colour, alpha = lift(np.array(Image.open(PAINTED / f'{name}.png').convert('RGB')), finder)
+    rgb = np.array(Image.open(PAINTED / f'{name}.png').convert('RGB'))
+    colour, alpha = lifted(name, rgb, finder)
+    if name in WITHOUT_HOLES:
+        disc = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (WITHOUT_HOLES[name],) * 2)
+        room = np.pad((alpha > 0.4).astype(np.uint8), 40)
+        filled = ndi.binary_fill_holes(cv2.morphologyEx(room, cv2.MORPH_CLOSE, disc))[40:-40, 40:-40]
+        inner = filled & (alpha < 0.97) & (ndi.distance_transform_edt(filled) > 3)
+        colour = np.where(inner[..., None], rgb, colour)
+        alpha = np.where(inner, 1, alpha).astype(np.float32)
+    if 'solid' in OUTLINES.get(name, {}):
+        inner = cv2.fillPoly(np.zeros((SIZE, SIZE), np.uint8), [np.array(OUTLINES[name]['solid'])], 1) > 0
+        colour = np.where(inner[..., None], rgb, colour)
+        alpha = np.where(inner, 1, alpha).astype(np.float32)
     layer = np.dstack([colour * alpha[..., None], alpha * 255]).astype(np.float32)
     layer = cv2.GaussianBlur(layer, (0, 0), max(0.01, 0.38 * scale - 0.1))
     layer = cv2.warpAffine(layer, np.float32([[1 / scale, 0, -dx / scale], [0, 1 / scale, -dy / scale]]), old.size, flags=cv2.INTER_LINEAR)

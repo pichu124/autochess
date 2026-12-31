@@ -6,7 +6,7 @@ const { open, save } = require('./lib.cjs');
   const { b, p, errs } = await open(save({ highestStageCleared: 7, totalRunsCompleted: 9, fightsWon: 1000, tutorialDone: true }), undefined, { deviceScaleFactor: 2 });
   await p.evaluate((id) => { const s = u.getState(); s.startStage(id, 0); s.skipRoute?.(); }, stage);
   await p.waitForTimeout(1500);
-  await p.evaluate(() => { const s = __g.scene.getScene('ExploreCombatScene'); const c = s.camps[0].def; s.commander.container.setPosition(c.x, c.y + 130); });
+  await p.evaluate(() => { const s = __g.scene.getScene('ExploreCombatScene'); const c = s.camps[0]?.def; if (c) s.commander.container.setPosition(c.x, c.y + 130); });
   await p.waitForTimeout(3500);
   await p.screenshot({ path: out });
   console.log(out, 'errors', errs);
