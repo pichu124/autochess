@@ -2,6 +2,8 @@ import { getDefaultBrowserStorage } from './saveManager';
 import type { RunContent, RunSnapshot, RunState, StorageLike } from './types';
 
 const RUN_STORAGE_KEY = 'autochess_explorer_run_v1';
+/** The valley waits here while other runs are played. */
+export const REGION_STORAGE_KEY = 'autochess_explorer_region_v1';
 
 /** Whether this version still has everything the squad consists of. */
 export function isSquadKnown({ roster, relics, gearBag }: Pick<RunState, 'roster' | 'relics' | 'gearBag'>, content: RunContent): boolean {
@@ -49,11 +51,14 @@ export function hasRunProgress({ runState }: RunSnapshot): boolean {
 }
 
 export class RunStorage {
-  constructor(private readonly storage: StorageLike | null = getDefaultBrowserStorage()) {}
+  constructor(
+    private readonly storage: StorageLike | null = getDefaultBrowserStorage(),
+    private readonly key = RUN_STORAGE_KEY,
+  ) {}
 
   load(content: RunContent): RunSnapshot | null {
     try {
-      const text = this.storage?.getItem(RUN_STORAGE_KEY);
+      const text = this.storage?.getItem(this.key);
       return text ? parseRunSnapshot(text, content) : null;
     } catch {
       return null;
@@ -62,8 +67,8 @@ export class RunStorage {
 
   save(snapshot: RunSnapshot | null): void {
     try {
-      if (snapshot) this.storage?.setItem(RUN_STORAGE_KEY, JSON.stringify(snapshot));
-      else this.storage?.removeItem(RUN_STORAGE_KEY);
+      if (snapshot) this.storage?.setItem(this.key, JSON.stringify(snapshot));
+      else this.storage?.removeItem(this.key);
     } catch {
       // A full or blocked storage only costs the resume.
     }

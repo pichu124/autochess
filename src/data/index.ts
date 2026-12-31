@@ -43,6 +43,7 @@ import momentsJson from './moments.json';
 import packJson from './pack.json';
 import natureJson from './nature.json';
 import reminderJson from './reminder.json';
+import regionJson from './region.json';
 import wavesJson from './waves.json';
 import answersJson from './answers.json';
 import villainJson from './villain.json';
@@ -163,6 +164,7 @@ import type { TemperConfig, CampfireConfig, GestureConfig, PuzzleConfig, ForgeCo
   ReminderConfig,
   AnswerConfig,
   WavesConfig,
+  RegionConfig,
   VillainConfig,
   PathConfig,
   ComfortConfig,
@@ -250,7 +252,7 @@ export const RELICS: RelicDefinition[] = relicsJson.relics.map((relic) => ({
 export const RELIC_MAP: Record<string, RelicDefinition | undefined> = Object.fromEntries(
   RELICS.map((relic) => [relic.id, relic]),
 );
-export const SCENERY_CONFIG = { ...sceneryJson, arena: sceneryJson.tower } as unknown as Record<string, StageScenery>;
+export const SCENERY_CONFIG = { ...sceneryJson, arena: sceneryJson.tower, region_1: { ...sceneryJson.stage_1, lair: sceneryJson.stage_2.lair } } as unknown as Record<string, StageScenery>;
 const { sounds: recipes, ...soundMap } = soundsJson;
 export const PARRY_CONFIG: ParryConfig = parryJson;
 export const REACTION_CONFIG = reactionsJson as ReactionConfig;
@@ -375,8 +377,32 @@ export const HUNT_STAGE: StageDefinition = { ...TOWER_STAGE, id: 'hunt', nameKey
 export const FORGE_STAGE: StageDefinition = { ...TOWER_STAGE, id: 'forge', nameKey: 'forge.title', descriptionKey: 'forge.hint' };
 export const VILLAIN_STAGE: StageDefinition = { ...TOWER_STAGE, id: 'villain', nameKey: 'villain.title', descriptionKey: 'villain.hint' };
 
+/** The open valley with its village; reached by its own card, not one of the STAGES. */
+export const REGION = regionJson as unknown as RegionConfig;
+export const REGION_STAGE = REGION.stage;
+/** Pictures only the valley shows. */
+export const REGION_ART: readonly string[] = [
+  ...new Set([
+    ...['house', 'cave', 'cliff'].map((id) => `region_${id}`),
+    ...REGION.villagers.map(({ id }) => `region_${id}`),
+    ...REGION.walls.flatMap(({ art }) => art ?? []),
+    ...REGION.finds.map(({ art }) => art).filter((art) => art.startsWith('region_')),
+  ]),
+];
+/** Every text the valley needs. */
+export const EVENTS_REGION_KEYS: readonly string[] = [
+  'region.title',
+  'region.hint',
+  ...REGION.villagers.flatMap(({ id }) => [`region.who.${id}`, `region.chat.${id}`]),
+  ...REGION.finds.map(({ id }) => `region.find.${id.replace(/_\d+$/, '')}`),
+  ...REGION.quests.flatMap(({ id, choices, goal }) => [
+    ...['name', 'offer', 'active', 'track', ...(goal.boss ? [] : ['done'])].map((part) => `region.quest.${id}.${part}`),
+    ...(choices ?? []).flatMap((choice) => [`region.quest.${id}.${choice.id}`, `region.quest.${id}.${choice.id}.after`]),
+  ]),
+];
+
 export const STAGE_MAP: Record<string, StageDefinition> = Object.fromEntries(
-  [...STAGES, TOWER_STAGE, ARENA_STAGE, HUNT_STAGE, VILLAIN_STAGE, FORGE_STAGE].map((stage) => [stage.id, stage]),
+  [...STAGES, REGION_STAGE, TOWER_STAGE, ARENA_STAGE, HUNT_STAGE, VILLAIN_STAGE, FORGE_STAGE].map((stage) => [stage.id, stage]),
 );
 
 export const WORLD_EVENT_MAP: Record<string, WorldEventDefinition> = Object.fromEntries(

@@ -1367,7 +1367,80 @@ export interface LavaConfig {
   hotPx: number;
 }
 
+export interface RegionWall {
+  id: string;
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  /** Either of these makes it go away. */
+  opensWith?: { quest?: string; find?: string };
+  /** One picture for the whole wall; a cliff without it. */
+  art?: string;
+}
+
+export interface RegionFind {
+  id: string;
+  x: number;
+  y: number;
+  art: string;
+}
+
+export interface RegionQuest {
+  id: string;
+  giver: string;
+  after?: string[];
+  goal: { camps?: string[]; finds?: string[]; boss?: boolean };
+  reward: WorldEventReward & { gold?: number };
+  /** Two ways to end it, each with a reward of its own on top. */
+  choices?: Array<{ id: string; reward: WorldEventReward & { gold?: number } }>;
+}
+
+/** How far the player is in the open valley. */
+export interface RegionProgress {
+  quests: Record<string, 'active' | 'done'>;
+  finds: string[];
+  choices: Record<string, string>;
+}
+
+/** What a villager says now. `chat` when there is nothing to do for them. */
+export interface RegionTalk {
+  villagerId: string;
+  questId: string | null;
+  status: 'offer' | 'active' | 'ready' | 'chat';
+}
+
+/** One large map with a village, quests, a cave and ways that open later. */
+export interface RegionConfig {
+  stage: StageDefinition;
+  home: { x: number; y: number; radius: number };
+  /** Gold lost when the squad is carried home. */
+  fallGoldPct: number;
+  winGold: number;
+  winExp: number;
+  /** What beating it again pays, compared to the first time. */
+  againPct: number;
+  houses: Array<{ x: number; y: number; size: number; flip?: boolean }>;
+  villagers: Array<{ id: string; x: number; y: number; needsFind?: string }>;
+  walls: RegionWall[];
+  warps: Array<{ id: string; x: number; y: number; to: { x: number; y: number } }>;
+  /** Closed off from the rest: `way` and `out` are the warps in and out. */
+  rooms: Array<{ x: number; y: number; w: number; h: number; way: string; out: string }>;
+  /** How near the Commander comes to a villager before they talk. */
+  talkPx: number;
+  /** How near a find or a warp works. */
+  checkPx: number;
+  /** Half the width of the Commander, for walls. */
+  body: number;
+  finds: RegionFind[];
+  quests: RegionQuest[];
+}
+
 export interface StageDefinition {
+  /** Worn tracks drawn by hand instead of one from camp to camp. */
+  trails?: Array<Array<{ x: number; y: number }>>;
+  /** Above this line the land looks like another stage. */
+  north?: { untilY: number; lookOf: string };
   lava?: LavaConfig;
   tide?: TideConfig;
   islands?: IslandLayout;
@@ -1730,6 +1803,8 @@ export interface MergeEvent {
 
 export interface RunState {
   stageId: string;
+  /** Only in the open valley. */
+  region?: RegionProgress;
   /** Who leads this run. */
   commanderId: string;
   tier: number;
@@ -2270,6 +2345,8 @@ export interface WavesConfig {
 export interface GameSettings {
   /** Fights in waves, bosses with guards. Off brings back the short fights. */
   epic: boolean;
+  /** The open valley with quests. Off hides it. */
+  rpg: boolean;
   sound: boolean;
   /** Heroes and bosses calling out. */
   voices: boolean;
@@ -2778,6 +2855,10 @@ export interface VfxConfig {
 }
 
 export interface SaveState {
+  /** The last run was in the valley, so the game opens there again. */
+  inRegion: boolean;
+  /** How often the valley was freed. */
+  regionWins: number;
   schemaVersion: number;
   lastActiveTimestamp: number;
   highestStageCleared: number;

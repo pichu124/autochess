@@ -11,7 +11,7 @@ import { BackupPanel } from './BackupPanel';
 type Key = keyof GameSettings;
 const GROUPS: ReadonlyArray<{ id: string; keys: readonly Key[] }> = [
   { id: 'sound', keys: ['sound', 'voices', 'music'] },
-  { id: 'play', keys: ['epic'] },
+  { id: 'play', keys: ['epic', 'rpg'] },
   { id: 'comfort', keys: ['large', 'clear', 'calm', 'lefty', 'numbers'] },
   { id: 'device', keys: ['shake', 'buzz', 'remind', 'saver', 'sharp', 'clips'] },
   { id: 'privacy', keys: ['count'] },

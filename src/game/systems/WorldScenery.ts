@@ -58,7 +58,7 @@ export class WorldScenery {
   private time = 0;
   private refreshIn = 0;
 
-  constructor(scene: Phaser.Scene, stage: StageDefinition, scenery: StageScenery, seed: number, extraZones: readonly Point[], terrain: readonly TerrainPatch[] = []) {
+  constructor(scene: Phaser.Scene, stage: StageDefinition, scenery: StageScenery, seed: number, extraZones: ReadonlyArray<Point & { radius?: number }>, terrain: readonly TerrainPatch[] = [], north: StageScenery | null = null) {
     this.scene = scene;
     const random = createSeededRng(seed);
     const { spawnPoint, camps, shrines, chests, boss, mapWidth, mapHeight } = stage;
@@ -70,23 +70,33 @@ export class WorldScenery {
     const onIsland = (spot: Point, kind: SceneryKind) =>
       islandAt({ ...islands!, islands: islands!.islands.map((island) => ({ ...island, rx: island.rx - 6, ry: island.ry - 6 })) }, spot) !== null &&
       lines.every((line) => distanceToPath(spot, line) >= kind.pathGap);
+    const { trails } = stage;
+    const border = stage.north?.untilY ?? 0;
+    const offTrails = (spot: Point, kind: SceneryKind) => !kind.solid || !trails || trails.every((trail) => distanceToPath(spot, trail) >= kind.pathGap);
+    const zones = [
+      ...camps.map(({ x, y, aggroRadius }) => ({ x, y, radius: aggroRadius + arenaRoom })),
+      { x: boss.x, y: boss.y, radius: boss.aggroRadius + arenaRoom },
+      { ...spawnPoint, radius: 110 },
+      ...terrain.map(({ x, y, rx }) => ({ x, y, radius: rx + 12 })),
+      ...[...shrines, ...chests].map(({ x, y }) => ({ x, y, radius: 64 })),
+      ...extraZones.map(({ x, y, radius = 64 }) => ({ x, y, radius })),
+    ];
     const props = scatterScenery({
-      allows: islands ? onIsland : tide && ((spot, kind) => !kind.solid || flatAt(tide.flats.map((flat) => ({ ...flat, rx: flat.rx + 20, ry: flat.ry + 20 })), spot) === null),
+      allows: trails ? (spot, kind) => spot.y > border && offTrails(spot, kind) : islands ? onIsland : tide && ((spot, kind) => !kind.solid || flatAt(tide.flats.map((flat) => ({ ...flat, rx: flat.rx + 20, ry: flat.ry + 20 })), spot) === null),
       width: mapWidth,
       height: mapHeight,
       kinds: scenery.props,
       path,
-      zones: [
-        ...camps.map(({ x, y, aggroRadius }) => ({ x, y, radius: aggroRadius + arenaRoom })),
-        { x: boss.x, y: boss.y, radius: boss.aggroRadius + arenaRoom },
-        { ...spawnPoint, radius: 110 },
-        ...terrain.map(({ x, y, rx }) => ({ x, y, radius: rx + 12 })),
-        ...[...shrines, ...chests, ...extraZones].map(({ x, y }) => ({ x, y, radius: 64 })),
-      ],
+      zones,
       random,
     });
+    if (north) {
+      props.push(
+        ...scatterScenery({ allows: (spot, kind) => spot.y < border - 40 && offTrails(spot, kind), width: mapWidth, height: border, kinds: north.props, path, zones, random }),
+      );
+    }
 
-    this.drawGround(stage, scenery, path, props, terrain, random);
+    this.drawGround(stage, scenery, path, props, terrain, random, north);
     this.props = props.map((prop) => this.addProp(prop));
     this.addDrifters(scenery);
   }
@@ -212,12 +222,13 @@ export class WorldScenery {
 
   /** The ground is one picture painted once, so it costs next to nothing to show. */
   private drawGround(
-    { mapWidth, mapHeight, islands, tide }: StageDefinition,
+    { mapWidth, mapHeight, islands, tide, trails = [], north: half }: StageDefinition,
     { ground, sky }: StageScenery,
     path: readonly Point[],
     props: readonly PlacedProp[],
     terrain: readonly TerrainPatch[],
     random: () => number,
+    north: StageScenery | null,
   ): void {
     if (this.scene.textures.exists(GROUND_KEY)) this.scene.textures.remove(GROUND_KEY);
     // Rendered tiles have finer detail than one pixel per world pixel can hold.
@@ -280,6 +291,16 @@ export class WorldScenery {
       blob(random() * mapWidth, random() * mapHeight, rx, rx * (0.45 + random() * 0.3), color, (0.4 + random() * 0.35) * (floor ? 0.5 : 1));
     }
 
+    if (north && half) {
+      ctx.globalAlpha = 1;
+      ctx.fillStyle = tile(north.ground.tiles?.floor) ?? north.ground.base;
+      ctx.fillRect(0, 0, mapWidth, half.untilY);
+      for (let i = 0; i < 90; i += 1) {
+        const rx = 40 + random() * 130;
+        blob(random() * mapWidth, random() * (half.untilY - 60), rx, rx * (0.45 + random() * 0.3), north.ground.patches[i % north.ground.patches.length]!, 0.2 + random() * 0.18);
+      }
+    }
+
     // A trodden path: a smooth curve, drawn wide and dark first.
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
@@ -293,7 +314,8 @@ export class WorldScenery {
       }
       ctx.lineTo(path.at(-1)!.x, path.at(-1)!.y);
     };
-    if (dirt) this.paintTrack(ctx, path, dirt, ground.path, random);
+    if (dirt && trails.length > 0) for (const trail of trails) this.paintTrack(ctx, trail, dirt, ground.path, random);
+    else if (dirt) this.paintTrack(ctx, path, dirt, ground.path, random);
     else {
       ground.path.forEach((color, i) => {
         trace();
@@ -306,7 +328,7 @@ export class WorldScenery {
 
     // Pebbles and dirt specks, thickest along the path.
     ctx.fillStyle = ground.pebble;
-    for (let i = 1; i < path.length; i += 1) {
+    for (let i = 1; i < path.length && trails.length === 0; i += 1) {
       const a = path[i - 1]!;
       const b = path[i]!;
       const count = Math.hypot(b.x - a.x, b.y - a.y) / 11;

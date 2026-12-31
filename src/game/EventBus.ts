@@ -20,6 +20,7 @@ import type { CampfireChoice, DrawnGrade, ForgeRun, Wager, CoopRun, FelledBy, Pi
   MergeEvent,
   QuestMetric,
   RunSnapshot,
+  RegionTalk,
   UnitInstance,
   RunState,
   SaveState,
@@ -152,8 +153,12 @@ export interface GameEvents {
   };
   'world:chestOpened': { chestId: string; gold: number; exp: number; item?: ItemInstance };
   'world:shrineUsed': { shrineId: string; healAmount: number };
+  /** Somebody in the valley speaks; null when the talk is over. */
+  'region:talk': { talk: RegionTalk | null };
+  /** `choiceId` is null when the player only leaves. */
+  'region:answered': { choiceId: string | null };
   'world:toast': { text: string; tone: 'info' | 'loot' | 'heal' | 'warning' };
-  'game:resetStage': { stageId: string; tier: number; challenge?: DailyChallenge; match?: SquadMatch; journey?: JourneyPlace; hunt?: HuntRun; coop?: CoopRun; villain?: VillainRun; forge?: ForgeRun; quick?: boolean; workshop?: string; route?: RouteStop[] };
+  'game:resetStage': { stageId: string; tier: number; challenge?: DailyChallenge; match?: SquadMatch; journey?: JourneyPlace; hunt?: HuntRun; coop?: CoopRun; villain?: VillainRun; forge?: ForgeRun; quick?: boolean; workshop?: string; route?: RouteStop[]; resume?: RunSnapshot | null };
   'combat:status': {
     active: boolean;
     campId: string | null;
@@ -182,6 +187,8 @@ export interface GameEvents {
     /** The foe that struck the last blow, if it can come back for more. */
     felledBy?: FelledBy;
     quick?: boolean;
+    /** The valley is free. */
+    region?: boolean;
     /** The code of a map somebody made. */
     workshop?: string;
     /** `dayKey` is empty for a duel; `duel` lets friends play the same. */

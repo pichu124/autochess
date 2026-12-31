@@ -50,6 +50,7 @@ import { WagerPill } from './WagerBox';
 import { RelicIcon } from './RelicModal';
 import { ClipButton } from './ClipButton';
 import { ShareModal } from './ShareModal';
+import { QuestTracker } from './QuestTracker';
 import { SiegePanel } from './SiegePanel';
 import { TowerDoors } from './TowerDoors';
 import { ReportChip } from './FightReport';
@@ -105,6 +106,7 @@ export function HUD(): React.ReactElement {
     countSeasonRewards(saveState, getDayKey(Date.now()), SEASON_CONFIG) +
     countClaimableAchievements(saveState, ACHIEVEMENTS);
 
+  const region = runState?.region;
   const stageId = runState?.stageId ?? 'stage_1';
   const known = STAGE_MAP[stageId] ?? STAGE_MAP['stage_1']!;
   const quick = runState?.quick === true;
@@ -117,7 +119,7 @@ export function HUD(): React.ReactElement {
   const duelTarget = Math.max(challenge?.duel?.target ?? 0, duelBest?.target ?? 0);
   const journey = runState?.journey;
   const coop = runState?.coop;
-  const nextStage = first ? known : challenge || runState?.match || runState?.hunt || coop || runState?.villain || runState?.forge || journey || quick || workshop ? undefined : STAGES.find((entry) => entry.index === stage.index + 1);
+  const nextStage = first ? known : region || challenge || runState?.match || runState?.hunt || coop || runState?.villain || runState?.forge || journey || quick || workshop ? undefined : STAGES.find((entry) => entry.index === stage.index + 1);
   const latestArmy = saveState.armies[0];
   const tower = runState?.tower;
   const match = runState?.match;
@@ -134,7 +136,7 @@ export function HUD(): React.ReactElement {
   const towerCleared = (tower?.floor ?? 1) - 1;
   const tier = runState?.tier ?? 0;
   const nextTier =
-    !challenge && !runState?.match && !runState?.hunt && !coop && !runState?.villain && !forge && !journey && !quick && !workshop && !nextStage && tier < getHighestSelectableTier(saveState, STAGES.length, TIER_CONFIG)
+    !region && !challenge && !runState?.match && !runState?.hunt && !coop && !runState?.villain && !forge && !journey && !quick && !workshop && !nextStage && tier < getHighestSelectableTier(saveState, STAGES.length, TIER_CONFIG)
       ? tier + 1
       : null;
   const runLevel = runState?.runLevel ?? 1;
@@ -350,6 +352,8 @@ export function HUD(): React.ReactElement {
               })}
             </div>
           )}
+
+          {region && !runEnded && !bossIntro && !combatStatus.active && <QuestTracker />}
 
           <WagerPill />
 
@@ -630,6 +634,8 @@ export function HUD(): React.ReactElement {
                   })
                 : first
                 ? t(runEnded.victory ? 'first.won' : 'first.lost', { boss: bossName })
+                : region
+                ? t('region.won')
                 : runEnded.victory
                 ? t('run.victory.desc', { boss: bossName, stage: t(stage.nameKey) })
                 : t(runEnded.gateLost ? 'siege.lost' : 'run.defeat.desc', { stage: t(stage.nameKey) })}
@@ -666,7 +672,7 @@ export function HUD(): React.ReactElement {
                   {tower ? towerCleared : `${runEnded.campsCleared}/${runEnded.totalCamps}`}
                 </div>
               </div>
-              {runEnded.victory && !tower && !journey && !runEnded.challenge && !workshop && (
+              {runEnded.victory && !region && !tower && !journey && !runEnded.challenge && !workshop && (
                 <p className="col-span-3 text-[10px] text-teal-100/80">{t('run.summary.gemsHint')}</p>
               )}
             </div>}

@@ -48,6 +48,8 @@ import { placeCurrents } from '../../core/nature';
 import { CoopSystem } from '../systems/CoopSystem';
 import { openedSkill } from '../../core/tales';
 import { offeredEvents } from '../../core/worldEvents';
+import { acceptQuest, closedWalls, finishQuest, newRegion, questStatus, regionPay, takeFind } from '../../core/region';
+import { RegionSystem } from '../systems/RegionSystem';
 import { rollPick, savingsOf, streakAfter, streakGold, tradeUnit } from '../../core/economy';
 import { answerTo, campsToAnswer, habitsOf, heatAfter, heatStat, waryAfter, waryMost, withAnswer } from '../../core/answers';
 import { dodgeStep, villainArchetype, villainMoves } from '../../core/villain';
@@ -152,6 +154,9 @@ import type {
   RelicRules,
   RunEffects,
   RunSnapshot,
+  RegionProgress,
+  RegionQuest,
+  RegionTalk,
   RunState,
   ShopState,
   SaveState,
@@ -203,6 +208,8 @@ import {
   GEAR_MAP,
   RELICS,
   RELIC_CONFIG,
+  REGION,
+  REGION_STAGE,
   BOND_CONFIG,
   FEATURES,
   QUICK_CONFIG,
@@ -393,6 +400,10 @@ interface SceneInitData {
   resume?: RunSnapshot | null;
 }
 
+/** Where the cliffs of the valley stand, so no tree grows through them. */
+const cliffSpots = (): Array<{ x: number; y: number; radius: number }> =>
+  REGION.walls.flatMap(({ x, y, w, h }) => Array.from({ length: Math.ceil(Math.max(w, h) / 90) + 1 }, (_, i) => ({ x: w > h ? Math.min(x + w, x + i * 90) : x + w / 2, y: w > h ? y + h / 2 : Math.min(y + h, y + i * 90), radius: 88 })));
+
 type Tail<T extends unknown[]> = T extends [unknown, unknown, unknown, unknown, ...infer Rest] ? Rest : never;
 
 /** Below this the sharp picture is dropped, once per visit. */
@@ -515,6 +526,8 @@ export class ExploreCombatScene extends Phaser.Scene {
   private shrines: ShrineRuntime[] = [];
   private worldEvents: EventRuntime[] = [];
   private openEvent: EventRuntime | null = null;
+  private valley: RegionSystem | null = null;
+  private talk: RegionTalk | null = null;
   private extraFight: ExtraFight | null = null;
   /** Absent in the tower, except on a boss floor. */
   private bossZone: BossRuntime | null = null;
@@ -657,7 +670,7 @@ export class ExploreCombatScene extends Phaser.Scene {
     this.layoutSeed = this.resume?.seed ?? this.challenge?.seed ?? way?.legs[this.journey!.leg]!.seed ?? (code ? mapSeed(code) : undefined) ?? Math.floor(Math.random() * 0xffffffff);
     // The tower is one fixed arena, with nothing to rearrange.
     const { stage, eventPoints, eliteCampId, terrain } =
-      base === TOWER_STAGE || base === ARENA_STAGE || base === HUNT_STAGE || made || this.first
+      base === TOWER_STAGE || base === ARENA_STAGE || base === HUNT_STAGE || base === REGION_STAGE || made || this.first
         ? { stage: base, eventPoints: [], eliteCampId: null, terrain: [] }
         : generateRunStage(
             base,
@@ -676,8 +689,8 @@ export class ExploreCombatScene extends Phaser.Scene {
     this.terrainPatches = terrain;
     this.eliteCampId = eliteCampId;
     const isArena = base === TOWER_STAGE || base === ARENA_STAGE || base === HUNT_STAGE;
-    this.mutated = isArena || made || this.first ? null : rollMutation(stage, eliteCampId, MUTATION_CONFIG, createSeededRng(this.layoutSeed ^ MUTATION_SALT));
-    this.weather = rollWeather(WEATHER_CONFIG, createSeededRng(this.layoutSeed ^ WEATHER_SALT), isArena || (!made && this.saveState.totalRunsCompleted === 0));
+    this.mutated = isArena || this.isRegion || made || this.first ? null : rollMutation(stage, eliteCampId, MUTATION_CONFIG, createSeededRng(this.layoutSeed ^ MUTATION_SALT));
+    this.weather = rollWeather(WEATHER_CONFIG, createSeededRng(this.layoutSeed ^ WEATHER_SALT), isArena || this.isRegion || (!made && this.saveState.totalRunsCompleted === 0));
   }
 
   create(): void {
@@ -693,6 +706,8 @@ export class ExploreCombatScene extends Phaser.Scene {
     this.shrines = [];
     this.worldEvents = [];
     this.openEvent = null;
+    this.valley = null;
+    this.talk = null;
     this.extraFight = null;
     this.squad = [];
     this.lootDrops = [];
@@ -754,8 +769,9 @@ export class ExploreCombatScene extends Phaser.Scene {
       this.stage,
       dressScenery(look ?? SCENERY_CONFIG['stage_1']!, activeSeason(getDayKey(Date.now()), SEASON_CONFIG)?.def ?? null),
       this.layoutSeed,
-      this.eventPoints,
+      this.isRegion ? [{ ...REGION.home, radius: REGION.home.radius + 40 }, ...REGION.finds, ...REGION.warps.map(({ x, y }) => ({ x, y, radius: 110 })), ...cliffSpots()] : this.eventPoints,
       this.terrainPatches,
+      this.stage.north ? SCENERY_CONFIG[this.stage.north.lookOf]! : null,
     );
 
     this.unsubscribers.push(
@@ -894,6 +910,7 @@ export class ExploreCombatScene extends Phaser.Scene {
     if (this.siege) this.fog.lightArea(this.stage.boss.x, this.stage.boss.y, SIEGE_LIGHT_RADIUS);
     if (this.resume) this.restoreRun(this.resume);
     if (this.canSave) this.runState = { trades: ECONOMY_CONFIG.tradesPerCamp, ...this.runState };
+    if (this.isRegion) this.valley = this.openValley();
     this.placeTactics();
     this.landmarks = this.placeLandmarks();
     this.runner = null;
@@ -914,8 +931,8 @@ export class ExploreCombatScene extends Phaser.Scene {
 
     // EventBus bindings
     this.unsubscribers.push(
-      EventBus.on('game:resetStage', ({ stageId, tier, challenge, match, journey, hunt, coop, villain, forge, quick, workshop, route }) => {
-        const restart = () => this.scene.restart({ stageId, tier, challenge, match, journey, hunt, coop, villain, forge, quick, workshop, route });
+      EventBus.on('game:resetStage', ({ stageId, tier, challenge, match, journey, hunt, coop, villain, forge, quick, workshop, route, resume }) => {
+        const restart = () => this.scene.restart({ stageId, tier, challenge, match, journey, hunt, coop, villain, forge, quick, workshop, route, resume });
         const stage = STAGE_MAP[stageId];
         const coming = stage ? stageArtReady(this, stage, (hunt ?? coop ?? villain)?.bossId ?? forge?.design.body) : null;
         const turn = (this.resets += 1);
@@ -980,6 +997,7 @@ export class ExploreCombatScene extends Phaser.Scene {
       EventBus.on('event:choiceSelected', ({ choiceId }) => {
         this.handleEventChoice(choiceId);
       }),
+      EventBus.on('region:answered', ({ choiceId }) => this.answerTalk(choiceId)),
       EventBus.on('cinematic:skip', () => {
         if (this.bossIntro) this.endBossIntro();
       }),
@@ -1015,7 +1033,7 @@ export class ExploreCombatScene extends Phaser.Scene {
       stageId: this.stage.id,
       tier: this.tier,
       seed: this.layoutSeed,
-      isCampaign: !this.challenge && !this.journey && !this.quick && !this.workshop && !this.isDuelGround && !this.towerFloor,
+      isCampaign: !this.isRegion && !this.challenge && !this.journey && !this.quick && !this.workshop && !this.isDuelGround && !this.towerFloor,
     });
     if (this.feastEaten && !this.resume) EventBus.emit('feast:eaten', { feastId: this.feastEaten });
     if (this.resume) {
@@ -1023,6 +1041,8 @@ export class ExploreCombatScene extends Phaser.Scene {
       this.openNextDraft();
     } else if (this.rule) {
       EventBus.emit('world:toast', { text: t(this.first ? 'first.toast' : this.quick ? 'quick.toast' : this.workshop ? 'workshop.toast' : `${this.journey ? 'journey' : 'challenge'}.rule.${this.rule.id}.desc`), tone: this.quick || this.workshop ? 'loot' : 'warning' });
+    } else if (this.isRegion) {
+      EventBus.emit('world:toast', { text: t('region.toast'), tone: 'info' });
     } else if (this.resolve > 0) {
       EventBus.emit('world:toast', { text: t('resolve.toast', resolveModifiers(this.resolve, PROGRESSION_CONFIG.resolve) as Record<string, number>), tone: 'heal' });
     }
@@ -1070,6 +1090,7 @@ export class ExploreCombatScene extends Phaser.Scene {
       ...(this.quick && { quick: true }),
       ...(this.first && { first: true }),
       ...(this.workshop && { workshop: this.workshop }),
+      ...(this.isRegion && { region: newRegion() }),
       ...this.matchState(),
       ...(this.route && { route: this.route }),
       followUps: [
@@ -1312,31 +1333,33 @@ export class ExploreCombatScene extends Phaser.Scene {
 
   private checkpoint(): void {
     this.checkpointIn = CHECKPOINT_SEC;
+    EventBus.emit('run:checkpoint', { snapshot: this.snapshot() });
+  }
+
+  private snapshot(): RunSnapshot {
     const { x, y, hp, maxHp } = this.commander;
-    EventBus.emit('run:checkpoint', {
-      snapshot: {
-        version: 1,
-        seed: this.layoutSeed,
-        layout: this.layoutVersion,
-        runState: this.runState,
-        commander: { x, y, hpPct: (hp / maxHp) * 100 },
-        unitHp: Object.fromEntries(this.squad.map((unit) => [unit.instance.instanceId, (unit.hp / unit.maxHp) * 100])),
-        fog: this.fog.pack(),
-        loot: this.lootDrops.map(({ kind, amount, item, gearId, container }) => ({
-          kind,
-          x: container.x,
-          y: container.y,
-          amount,
-          item,
-          gearId,
-        })),
-        pendingRelics: this.pendingRelics,
-        pendingDraftLevels: this.pendingDraftLevels,
-        phoenixUsed: this.phoenixUsed,
-        nextUnitSeq: this.nextUnitSeq,
-        shrines: Object.fromEntries(this.shrines.map((shrine) => [shrine.def.id, shrine.remainingCooldown])),
-      },
-    });
+    return {
+      version: 1,
+      seed: this.layoutSeed,
+      layout: this.layoutVersion,
+      runState: this.runState,
+      commander: { x, y, hpPct: (hp / maxHp) * 100 },
+      unitHp: Object.fromEntries(this.squad.map((unit) => [unit.instance.instanceId, (unit.hp / unit.maxHp) * 100])),
+      fog: this.fog.pack(),
+      loot: this.lootDrops.map(({ kind, amount, item, gearId, container }) => ({
+        kind,
+        x: container.x,
+        y: container.y,
+        amount,
+        item,
+        gearId,
+      })),
+      pendingRelics: this.pendingRelics,
+      pendingDraftLevels: this.pendingDraftLevels,
+      phoenixUsed: this.phoenixUsed,
+      nextUnitSeq: this.nextUnitSeq,
+      shrines: Object.fromEntries(this.shrines.map((shrine) => [shrine.def.id, shrine.remainingCooldown])),
+    };
   }
 
   /** Who the shop may offer. */
@@ -1399,7 +1422,7 @@ export class ExploreCombatScene extends Phaser.Scene {
   }
 
   private get isPaused(): boolean {
-    return this.isDraftPaused || this.isMenuPaused || this.openEvent !== null;
+    return this.isDraftPaused || this.isMenuPaused || this.openEvent !== null || this.talk !== null;
   }
 
   private syncTweenPause(): void {
@@ -2781,6 +2804,111 @@ export class ExploreCombatScene extends Phaser.Scene {
     if ((levels > 0 || reward.relic) && !this.isDraftPaused) this.openNextDraft();
   }
 
+  private get isRegion(): boolean {
+    return this.stage.id === REGION_STAGE.id;
+  }
+
+  private openValley(): RegionSystem {
+    // A run saved by a version without it starts its quests anew.
+    this.runState = { ...this.runState, region: this.runState.region ?? newRegion() };
+    const valley = new RegionSystem({
+      scene: this,
+      vfx: this.vfx,
+      commander: () => this.commander,
+      run: () => this.runState,
+      isExplored: (x, y) => this.fog.isExplored(x, y),
+      onTalk: (villagerId, quest) => this.startTalk(villagerId, quest),
+      onFind: ({ id, x, y }) => {
+        const { opened } = this.changeRegion(takeFind(this.runState.region!, id));
+        sfx('rareDrop');
+        this.vfx.rise(x, y, 30, [0xfcd34d, 0xfef3c7], 14);
+        EventBus.emit('world:toast', { text: t(opened ? `region.opened.${opened}` : `region.find.${id.replace(/_\d+$/, '')}`), tone: 'loot' });
+      },
+      onWarp: ({ x, y }) => {
+        this.cameras.main.flash(420, 5, 8, 15);
+        this.commander.container.setPosition(x, y);
+        for (const unit of this.squad) unit.container.setPosition(x, y);
+        this.cameras.main.centerOn(x, y - CAMERA_OFFSET_Y);
+      },
+    });
+    valley.onShutGate = (wallId) => EventBus.emit('world:toast', { text: t(`region.gate.${wallId}`), tone: 'warning' });
+    return valley;
+  }
+
+  private startTalk(villagerId: string, quest: RegionQuest | null): void {
+    if (this.isPaused) return;
+    const status = quest ? questStatus(quest, this.runState.region!, this.runState.clearedCampIds) : 'chat';
+    this.talk = { villagerId, questId: quest?.id ?? null, status: status as RegionTalk['status'] };
+    this.syncTweenPause();
+    this.emitTelemetry(null, false);
+    EventBus.emit('region:talk', { talk: this.talk });
+  }
+
+  /** Keeps the progress and tells which gate it opened, if any. */
+  private changeRegion(region: RegionProgress): { opened: string | undefined } {
+    const before = closedWalls(REGION, this.runState.region!);
+    this.runState = { ...this.runState, region };
+    const after = closedWalls(REGION, region);
+    this.valley!.refresh();
+    this.emitRunState();
+    return { opened: before.find((wall) => !after.includes(wall))?.id };
+  }
+
+  private answerTalk(choiceId: string | null): void {
+    const { talk, valley } = this;
+    if (!talk || !valley) return;
+    this.talk = null;
+    valley.leave();
+    this.syncTweenPause();
+    EventBus.emit('region:talk', { talk: null });
+    const quest = REGION.quests.find(({ id }) => id === talk.questId);
+    if (!quest || choiceId === null) return;
+    const name = t(`region.quest.${quest.id}.name`);
+    if (talk.status === 'offer') {
+      this.changeRegion(acceptQuest(this.runState.region!, quest));
+      // What they ask for may be done already.
+      if (questStatus(quest, this.runState.region!, this.runState.clearedCampIds) === 'ready') this.startTalk(talk.villagerId, quest);
+      else EventBus.emit('world:toast', { text: t('region.new', { name }), tone: 'info' });
+      return;
+    }
+    if (talk.status !== 'ready') return;
+    const choice = quest.choices?.find(({ id }) => id === choiceId);
+    const { opened } = this.changeRegion(finishQuest(this.runState.region!, quest, choice?.id));
+    this.cheer();
+    EventBus.emit('world:toast', { text: choice ? t(`region.quest.${quest.id}.${choice.id}.after`) : t('region.done', { name }), tone: 'loot' });
+    if (opened) EventBus.emit('world:toast', { text: t(`region.opened.${opened}`), tone: 'loot' });
+    for (const reward of [quest.reward, ...(choice ? [choice.reward] : [])]) this.payQuest(reward);
+  }
+
+  private payQuest(reward: RegionQuest['reward']): void {
+    const { x, y } = this.commander;
+    this.runState = {
+      ...this.runState,
+      gold: this.runState.gold + (reward.gold ?? 0),
+      squadBuffs: mergeStatModifiers(this.runState.squadBuffs, reward.squadBuffs ?? {}),
+    };
+    if (reward.fragments) this.dropFragments(reward.fragments, x, y);
+    if (reward.unitCost) this.welcomeUnit(reward);
+    this.syncSquadVisuals();
+    this.queueDrafts(reward.exp ? this.gainRunExp(reward.exp) : 0);
+    this.emitRunState();
+  }
+
+  /** Nobody loses the valley: whoever falls wakes up in the village, a little poorer. */
+  private carryHome(): void {
+    this.runEnded = true;
+    const { region, gold } = this.runState;
+    const lost = region?.choices['herbs'] === 'village' ? 0 : Math.round((gold * REGION.fallGoldPct) / 100);
+    this.runState = { ...this.runState, gold: gold - lost };
+    const { x, y } = this.stage.spawnPoint;
+    const unitHp = Object.fromEntries(this.runState.roster.map(({ instanceId }) => [instanceId, 100]));
+    const resume: RunSnapshot = { ...this.snapshot(), runState: { ...this.runState, heat: 0 }, commander: { x, y, hpPct: 100 }, unitHp };
+    EventBus.emit('run:checkpoint', { snapshot: resume });
+    EventBus.emit('world:toast', { text: lost > 0 ? t('region.fallen', { gold: lost }) : t('region.carried'), tone: 'warning' });
+    this.cameras.main.fadeOut(1400, 5, 8, 15);
+    this.time.delayedCall(1500, () => this.scene.restart({ stageId: this.stage.id, tier: this.tier, resume }));
+  }
+
   /** Someone joins the squad for free, or leaves their price when the bench is full. */
   private welcomeUnit({ unitCost, copyUnit }: WorldEventReward): void {
     const { roster, maxSquadSlots } = this.runState;
@@ -2944,7 +3072,12 @@ export class ExploreCombatScene extends Phaser.Scene {
     if (this.villain) this.updateVillain(dtSec);
     this.coopView?.update(dtSec);
     const onIce = this.terrain.at(this.commander) === 'ice' || this.ground?.isIce(this.commander) === true;
+    const { x: fromX, y: fromY } = this.commander;
     this.commander.update(dtSec, inputDir, this.stage.mapWidth, this.stage.mapHeight, onIce);
+    if (this.valley) {
+      const held = this.valley.hold({ x: fromX, y: fromY }, this.commander);
+      this.commander.container.setPosition(held.x, held.y);
+    }
     this.trample(dtSec);
     this.updateTerrain(dtSec);
     this.ground?.update(dtSec);
@@ -3044,6 +3177,7 @@ export class ExploreCombatScene extends Phaser.Scene {
     this.updateShrines(dtSec);
     this.updateLootDrops(dtSec);
     this.updateWorldEvents();
+    this.valley?.update(dtSec, this.combat.isActive);
     if (!this.combat.isActive && this.runner && !this.runner.update(dtSec, this.commander)) this.runner = null;
     this.landmarks?.update(dtSec, {
       from: this.commander,
@@ -3879,6 +4013,10 @@ export class ExploreCombatScene extends Phaser.Scene {
       this.startFinale({ victory: !victory, stageId: this.stage.id, tier: 0, villain: this.villain, gold: 0, commanderExp: 0, campsCleared: 0, totalCamps: 0 });
       return;
     }
+    if (!victory && this.valley) {
+      this.carryHome();
+      return;
+    }
     if (!victory) {
       this.startFinale({
         victory: false,
@@ -3947,10 +4085,11 @@ export class ExploreCombatScene extends Phaser.Scene {
       }
 
       const paid = this.tierMods.rewardMult * (this.quick ? QUICK_CONFIG.rewardPct / 100 : 1);
-      const goldEarned = Math.round((this.runState.gold + bossDef.goldReward) * paid);
-      const expEarned = Math.round(bossDef.expReward * paid);
+      const valleyPay = this.isRegion ? regionPay(this.saveState.regionWins, REGION) : null;
+      const goldEarned = valleyPay?.gold ?? Math.round((this.runState.gold + bossDef.goldReward) * paid);
+      const expEarned = valleyPay?.exp ?? Math.round(bossDef.expReward * paid);
       // A challenge has its own reward and does not open stages.
-      if (!this.challenge && !this.journey && !this.quick && !this.workshop) {
+      if (!this.isRegion && !this.challenge && !this.journey && !this.quick && !this.workshop) {
         EventBus.emit('stage:completed', { stageId: this.stage.id, tier: this.tier, goldEarned, expEarned });
       }
       this.startFinale({
@@ -3959,6 +4098,7 @@ export class ExploreCombatScene extends Phaser.Scene {
         tier: this.tier,
         ...this.challengeResult(true),
         ...this.journeyResult(true),
+        ...(this.isRegion && { region: true }),
         ...(this.quick && { quick: true }),
         ...(this.workshop && { workshop: this.workshop }),
         gold: goldEarned,

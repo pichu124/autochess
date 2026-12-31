@@ -110,5 +110,15 @@
   "village_store_3": "a small storage house with a blue-green roof, cream walls and a wooden door, a big double house with barrels, sacks, crates and gold coins beside it",
   "village_yard_1": "a round sandy training ground with straw training dummies and a red and white archery target",
   "village_yard_2": "a round sandy training ground with straw training dummies and a red and white archery target, a weapon rack",
-  "village_yard_3": "a round sandy training ground with straw training dummies and a red and white archery target, a blue tent and a tall blue flag"
+  "village_yard_3": "a round sandy training ground with straw training dummies and a red and white archery target, a blue tent and a tall blue flag",
+  "region_elder": "a kind old village elder man with a very long white beard, bald head, long blue robe, leaning on a wooden walking staff, full body character with big head",
+  "region_herbalist": "a cheerful old grandmother herbalist with gray hair in a bun, green shawl, purple dress, holding a woven basket full of mushrooms and herbs, full body character with big head",
+  "region_smith": "a stout strong village blacksmith man with a short red beard, brown leather apron, rolled up sleeves, crossed arms, full body character with big head",
+  "region_child": "a cute small village boy with messy brown hair, long red scarf, yellow shirt and shorts, waving one hand, full body character with big head",
+  "region_house": "a small cozy village cottage with a golden straw thatched roof, white plaster walls with wooden beams, round wooden door, glowing yellow window",
+  "region_cave": "a dark cave entrance, a pitch black round opening in a big gray mossy rock, two small burning torches beside it",
+  "region_cliff": "a wide massive chunk of steep gray rock cliff with flat top covered in green grass and moss",
+  "region_gate": "an ancient ruined stone gate, two thick old stone pillars with a heavy closed wooden door between them, iron bands, green vines",
+  "region_lever": "an old iron lever with a red handle sticking out of a small stone block with a gear wheel",
+  "region_hammer": "a big blacksmith hammer with a shiny golden head and a leather wrapped wooden handle, blue glowing rune on the head"
 }

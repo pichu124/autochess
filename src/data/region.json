@@ -1,0 +1,748 @@
+{
+ "stage": {
+  "id": "region_1",
+  "index": 2,
+  "nameKey": "region.title",
+  "descriptionKey": "region.hint",
+  "recommendedPower": 300,
+  "mapWidth": 2400,
+  "mapHeight": 3200,
+  "tileSize": 48,
+  "spawnPoint": {
+   "x": 1200,
+   "y": 2010
+  },
+  "camps": [
+   {
+    "id": "r1_camp_1",
+    "x": 700,
+    "y": 2060,
+    "aggroRadius": 180,
+    "enemies": [
+     {
+      "archetypeId": "mist_slime",
+      "count": 3
+     }
+    ],
+    "lootChance": 0.6
+   },
+   {
+    "id": "r1_camp_2",
+    "x": 1700,
+    "y": 2080,
+    "aggroRadius": 180,
+    "enemies": [
+     {
+      "archetypeId": "mist_slime",
+      "count": 2
+     },
+     {
+      "archetypeId": "spore_bomb",
+      "count": 1
+     }
+    ],
+    "lootChance": 0.6
+   },
+   {
+    "id": "r1_camp_3",
+    "x": 600,
+    "y": 2520,
+    "aggroRadius": 185,
+    "enemies": [
+     {
+      "archetypeId": "forest_wolf",
+      "count": 2
+     },
+     {
+      "archetypeId": "moss_witch",
+      "count": 1
+     }
+    ],
+    "lootChance": 0.6
+   },
+   {
+    "id": "r1_camp_4",
+    "x": 1160,
+    "y": 2640,
+    "aggroRadius": 185,
+    "enemies": [
+     {
+      "archetypeId": "forest_wolf",
+      "count": 3
+     }
+    ],
+    "lootChance": 0.6
+   },
+   {
+    "id": "r1_camp_5",
+    "x": 2060,
+    "y": 1720,
+    "aggroRadius": 190,
+    "enemies": [
+     {
+      "archetypeId": "stone_golem",
+      "count": 1
+     },
+     {
+      "archetypeId": "void_wraith",
+      "count": 2
+     }
+    ],
+    "lootChance": 0.75
+   },
+   {
+    "id": "r1_camp_6",
+    "x": 2090,
+    "y": 2870,
+    "aggroRadius": 180,
+    "enemies": [
+     {
+      "archetypeId": "shield_guard",
+      "count": 2
+     },
+     {
+      "archetypeId": "void_wraith",
+      "count": 1
+     }
+    ],
+    "lootChance": 0.8
+   },
+   {
+    "id": "r1_camp_7",
+    "x": 1200,
+    "y": 1390,
+    "aggroRadius": 180,
+    "enemies": [
+     {
+      "archetypeId": "boss_mist_treant",
+      "count": 1
+     }
+    ],
+    "lootChance": 1
+   },
+   {
+    "id": "r1_camp_8",
+    "x": 620,
+    "y": 900,
+    "aggroRadius": 190,
+    "enemies": [
+     {
+      "archetypeId": "stone_golem",
+      "count": 1
+     },
+     {
+      "archetypeId": "shield_guard",
+      "count": 1
+     },
+     {
+      "archetypeId": "forest_wolf",
+      "count": 1
+     },
+     {
+      "archetypeId": "moss_witch",
+      "count": 1
+     }
+    ],
+    "lootChance": 0.75
+   },
+   {
+    "id": "r1_camp_9",
+    "x": 1780,
+    "y": 900,
+    "aggroRadius": 190,
+    "enemies": [
+     {
+      "archetypeId": "void_wraith",
+      "count": 2
+     },
+     {
+      "archetypeId": "stone_golem",
+      "count": 1
+     },
+     {
+      "archetypeId": "moss_witch",
+      "count": 1
+     }
+    ],
+    "lootChance": 0.75
+   },
+   {
+    "id": "r1_camp_10",
+    "x": 420,
+    "y": 460,
+    "aggroRadius": 195,
+    "enemies": [
+     {
+      "archetypeId": "stone_golem",
+      "count": 1
+     },
+     {
+      "archetypeId": "shield_guard",
+      "count": 1
+     },
+     {
+      "archetypeId": "void_wraith",
+      "count": 2
+     }
+    ],
+    "lootChance": 0.85
+   },
+   {
+    "id": "r1_camp_11",
+    "x": 1960,
+    "y": 420,
+    "aggroRadius": 195,
+    "enemies": [
+     {
+      "archetypeId": "shield_guard",
+      "count": 2
+     },
+     {
+      "archetypeId": "void_wraith",
+      "count": 1
+     },
+     {
+      "archetypeId": "stone_golem",
+      "count": 1
+     }
+    ],
+    "lootChance": 1
+   }
+  ],
+  "chests": [
+   {
+    "id": "r1_chest_1",
+    "x": 300,
+    "y": 1800,
+    "gold": 30,
+    "exp": 25,
+    "guaranteedItem": true,
+    "locked": false
+   },
+   {
+    "id": "r1_chest_2",
+    "x": 1980,
+    "y": 2280,
+    "gold": 35,
+    "exp": 30,
+    "guaranteedItem": true,
+    "locked": false
+   },
+   {
+    "id": "r1_chest_3",
+    "x": 260,
+    "y": 2900,
+    "gold": 45,
+    "exp": 40,
+    "guaranteedItem": true,
+    "locked": false
+   },
+   {
+    "id": "r1_chest_4",
+    "x": 2200,
+    "y": 3020,
+    "gold": 70,
+    "exp": 55,
+    "guaranteedItem": true,
+    "locked": false
+   },
+   {
+    "id": "r1_chest_5",
+    "x": 2230,
+    "y": 1420,
+    "gold": 50,
+    "exp": 45,
+    "guaranteedItem": true,
+    "locked": true
+   },
+   {
+    "id": "r1_chest_6",
+    "x": 250,
+    "y": 1330,
+    "gold": 55,
+    "exp": 45,
+    "guaranteedItem": true,
+    "locked": false
+   },
+   {
+    "id": "r1_chest_7",
+    "x": 1000,
+    "y": 700,
+    "gold": 60,
+    "exp": 50,
+    "guaranteedItem": true,
+    "locked": false
+   },
+   {
+    "id": "r1_chest_8",
+    "x": 2220,
+    "y": 200,
+    "gold": 90,
+    "exp": 70,
+    "guaranteedItem": true,
+    "locked": true
+   }
+  ],
+  "shrines": [
+   {
+    "id": "r1_shrine_1",
+    "x": 1200,
+    "y": 1860,
+    "healPct": 100,
+    "cooldownSec": 15
+   },
+   {
+    "id": "r1_shrine_2",
+    "x": 860,
+    "y": 2860,
+    "healPct": 55,
+    "cooldownSec": 40
+   },
+   {
+    "id": "r1_shrine_3",
+    "x": 1200,
+    "y": 760,
+    "healPct": 60,
+    "cooldownSec": 40
+   }
+  ],
+  "boss": {
+   "id": "r1_boss",
+   "archetypeId": "boss_ruin_warden",
+   "x": 1200,
+   "y": 290,
+   "aggroRadius": 230,
+   "goldReward": 240,
+   "expReward": 420,
+   "guaranteedRarityMin": "epic"
+  },
+  "themeColor": "#132a20",
+  "fogColor": "#070d16",
+  "enemyStatScale": 1.1,
+  "campRamp": [
+   0.85,
+   1.6
+  ],
+  "bossStatMult": 0.95,
+  "elite": {
+   "archetypeId": "gold_champion",
+   "chancePct": 0
+  },
+  "trails": [
+   [
+    {
+     "x": 1200,
+     "y": 2010
+    },
+    {
+     "x": 1200,
+     "y": 1800
+    },
+    {
+     "x": 1200,
+     "y": 1390
+    },
+    {
+     "x": 1200,
+     "y": 1190
+    },
+    {
+     "x": 1200,
+     "y": 760
+    },
+    {
+     "x": 1200,
+     "y": 290
+    }
+   ],
+   [
+    {
+     "x": 1200,
+     "y": 2010
+    },
+    {
+     "x": 960,
+     "y": 2040
+    },
+    {
+     "x": 700,
+     "y": 2060
+    },
+    {
+     "x": 600,
+     "y": 2520
+    },
+    {
+     "x": 860,
+     "y": 2860
+    },
+    {
+     "x": 1160,
+     "y": 2640
+    },
+    {
+     "x": 1240,
+     "y": 2300
+    },
+    {
+     "x": 1200,
+     "y": 2010
+    }
+   ],
+   [
+    {
+     "x": 1160,
+     "y": 2640
+    },
+    {
+     "x": 1400,
+     "y": 2820
+    },
+    {
+     "x": 1600,
+     "y": 2880
+    }
+   ],
+   [
+    {
+     "x": 1200,
+     "y": 2010
+    },
+    {
+     "x": 1450,
+     "y": 2060
+    },
+    {
+     "x": 1700,
+     "y": 2080
+    },
+    {
+     "x": 1920,
+     "y": 1900
+    },
+    {
+     "x": 2060,
+     "y": 1720
+    },
+    {
+     "x": 2185,
+     "y": 1400
+    },
+    {
+     "x": 2185,
+     "y": 1190
+    },
+    {
+     "x": 2160,
+     "y": 1040
+    },
+    {
+     "x": 1780,
+     "y": 900
+    },
+    {
+     "x": 1960,
+     "y": 420
+    }
+   ],
+   [
+    {
+     "x": 1200,
+     "y": 1040
+    },
+    {
+     "x": 900,
+     "y": 960
+    },
+    {
+     "x": 620,
+     "y": 900
+    },
+    {
+     "x": 420,
+     "y": 460
+    }
+   ]
+  ],
+  "north": {
+   "untilY": 1190,
+   "lookOf": "stage_2"
+  }
+ },
+ "home": {
+  "x": 1200,
+  "y": 1850,
+  "radius": 230
+ },
+ "fallGoldPct": 25,
+ "winGold": 420,
+ "winExp": 520,
+ "againPct": 40,
+ "houses": [
+  {
+   "x": 985,
+   "y": 1720,
+   "size": 150
+  },
+  {
+   "x": 1415,
+   "y": 1725,
+   "size": 150
+  },
+  {
+   "x": 1010,
+   "y": 1940,
+   "size": 136,
+   "flip": true
+  }
+ ],
+ "villagers": [
+  {
+   "id": "elder",
+   "x": 1200,
+   "y": 1700
+  },
+  {
+   "id": "smith",
+   "x": 1385,
+   "y": 1850
+  },
+  {
+   "id": "herbalist",
+   "x": 1040,
+   "y": 1815
+  },
+  {
+   "id": "child",
+   "x": 1300,
+   "y": 1960,
+   "needsFind": "child"
+  }
+ ],
+ "walls": [
+  {
+   "id": "cliff_west",
+   "x": 0,
+   "y": 1150,
+   "w": 1110,
+   "h": 80
+  },
+  {
+   "id": "gate",
+   "x": 1110,
+   "y": 1160,
+   "w": 180,
+   "h": 60,
+   "opensWith": {
+    "quest": "hammer"
+   },
+   "art": "region_gate"
+  },
+  {
+   "id": "cliff_mid",
+   "x": 1290,
+   "y": 1150,
+   "w": 820,
+   "h": 80
+  },
+  {
+   "id": "shortcut",
+   "x": 2110,
+   "y": 1160,
+   "w": 150,
+   "h": 60,
+   "opensWith": {
+    "find": "lever"
+   },
+   "art": "region_gate"
+  },
+  {
+   "id": "cliff_east",
+   "x": 2260,
+   "y": 1150,
+   "w": 140,
+   "h": 80
+  },
+  {
+   "id": "cave_west",
+   "x": 1700,
+   "y": 2560,
+   "w": 70,
+   "h": 640
+  },
+  {
+   "id": "cave_north",
+   "x": 1700,
+   "y": 2560,
+   "w": 700,
+   "h": 70
+  }
+ ],
+ "warps": [
+  {
+   "id": "cave_in",
+   "x": 1625,
+   "y": 2880,
+   "to": {
+    "x": 1880,
+    "y": 3080
+   }
+  },
+  {
+   "id": "cave_out",
+   "x": 1845,
+   "y": 3130,
+   "to": {
+    "x": 1560,
+    "y": 2930
+   }
+  }
+ ],
+ "finds": [
+  {
+   "id": "herb_1",
+   "x": 330,
+   "y": 2280,
+   "art": "prop_forest_mushroom"
+  },
+  {
+   "id": "herb_2",
+   "x": 400,
+   "y": 2840,
+   "art": "prop_forest_mushroom"
+  },
+  {
+   "id": "herb_3",
+   "x": 1420,
+   "y": 2560,
+   "art": "prop_forest_mushroom"
+  },
+  {
+   "id": "hammer",
+   "x": 2280,
+   "y": 2740,
+   "art": "region_hammer"
+  },
+  {
+   "id": "lever",
+   "x": 2300,
+   "y": 1050,
+   "art": "region_lever"
+  },
+  {
+   "id": "child",
+   "x": 190,
+   "y": 300,
+   "art": "region_child"
+  }
+ ],
+ "quests": [
+  {
+   "id": "road",
+   "giver": "elder",
+   "goal": {
+    "camps": [
+     "r1_camp_1",
+     "r1_camp_2"
+    ]
+   },
+   "reward": {
+    "gold": 30,
+    "exp": 60,
+    "fragments": 1
+   }
+  },
+  {
+   "id": "herbs",
+   "giver": "herbalist",
+   "goal": {
+    "finds": [
+     "herb_1",
+     "herb_2",
+     "herb_3"
+    ]
+   },
+   "reward": {
+    "exp": 60
+   },
+   "choices": [
+    {
+     "id": "village",
+     "reward": {
+      "gold": 35
+     }
+    },
+    {
+     "id": "squad",
+     "reward": {
+      "squadBuffs": {
+       "atkPct": 10,
+       "hpPct": 10
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "hammer",
+   "giver": "smith",
+   "after": [
+    "road"
+   ],
+   "goal": {
+    "finds": [
+     "hammer"
+    ],
+    "camps": [
+     "r1_camp_7"
+    ]
+   },
+   "reward": {
+    "gold": 30,
+    "exp": 100,
+    "fragments": 2
+   }
+  },
+  {
+   "id": "child",
+   "giver": "herbalist",
+   "after": [
+    "herbs",
+    "hammer"
+   ],
+   "goal": {
+    "finds": [
+     "child"
+    ]
+   },
+   "reward": {
+    "exp": 120,
+    "unitCost": 4
+   }
+  },
+  {
+   "id": "warden",
+   "giver": "elder",
+   "after": [
+    "hammer"
+   ],
+   "goal": {
+    "boss": true
+   },
+   "reward": {}
+  }
+ ],
+ "rooms": [
+  {
+   "x": 1700,
+   "y": 2560,
+   "w": 700,
+   "h": 640,
+   "way": "cave_in",
+   "out": "cave_out"
+  }
+ ],
+ "talkPx": 62,
+ "body": 16,
+ "checkPx": 46
+}

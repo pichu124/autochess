@@ -39,7 +39,7 @@ import { activeSeason, claimSeasonQuest, recordSeason } from '../../core/seasons
 import { claimQuest, getDailyQuests, getDayKey, isQuestDone, recordQuestProgress, refreshDaily } from '../../core/quests';
 import { decodeSave } from '../../core/saveCode';
 import { recordRunResult } from '../../core/resolve';
-import { RunStorage, hasRunProgress, isSquadKnown } from '../../core/runSave';
+import { REGION_STORAGE_KEY, RunStorage, hasRunProgress, isSquadKnown } from '../../core/runSave';
 import { addBonds, chooseLook } from '../../core/bonds';
 import { duelRecord, recordDuel } from '../../core/duel';
 import { recordRun, runRecord } from '../../core/history';
@@ -76,6 +76,7 @@ import type {
   MergeEvent,
   QuestMetric,
   RunSnapshot,
+  RegionTalk,
   RunState,
   SaveState,
   ScoutReport,
@@ -107,6 +108,7 @@ import {
   QUEST_CONFIG,
   SEASON_CONFIG,
   RUN_CONTENT,
+  REGION_STAGE,
   ENEMY_MAP,
   BESTIARY_CONFIG,
   BOSS_PARTS_CONFIG,
@@ -192,6 +194,7 @@ export type RunEndedSummary = GameEvents['run:ended'];
 
 const saveAdapter = new LocalStorageSaveAdapter();
 const runStorage = new RunStorage();
+const regionStorage = new RunStorage(undefined, REGION_STORAGE_KEY);
 const nextIdleItemId = createUniqueIdGenerator('idle');
 const nextMarketItemId = createUniqueIdGenerator('market');
 const nextFusedItemId = createUniqueIdGenerator('fused');
@@ -211,6 +214,7 @@ interface GameStoreState {
   runEnded: RunEndedSummary | null;
   /** An unfinished run brought back from last time, until the player answers. */
   resumeOffer: RunState | null;
+  regionTalk: RegionTalk | null;
   /** Of the last fight, until the next one starts. */
   fightReport: FightReport | null;
   /** The end of the fight just lost. */
@@ -331,6 +335,9 @@ interface GameStoreState {
   skipTutorial: () => void;
   /** The unfinished run to start with, if any; also opens the question about it. */
   takeSavedRun: () => RunSnapshot | null;
+  /** How far the player is in the valley, even while another run is played. */
+  savedRegion: () => RunState | null;
+  startRegion: (fresh?: boolean) => void;
   closeResumeOffer: () => void;
   /** Starts a run; without a tier it keeps the one of the current run. */
   startStage: (stageId: string, tier?: number) => void;
@@ -453,6 +460,7 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
   bossOffer: null,
   castsInFight: 0,
   resumeOffer: null,
+  regionTalk: null,
   fightReport: null,
   fightReplay: null,
   replayOpen: false,
@@ -783,6 +791,8 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
   },
 
   takeSavedRun: () => {
+    const { settings, inRegion } = get().saveState;
+    if (settings.rpg && inRegion) return regionStorage.load(RUN_CONTENT);
     const snapshot = runStorage.load(RUN_CONTENT);
     if (!snapshot || !hasRunProgress(snapshot)) return null;
     set({ resumeOffer: snapshot.runState });
@@ -808,6 +818,7 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
     else if (runState?.challenge) startChallenge();
     else if (runState?.journey) startJourney();
     else if (runState?.first) startStage('stage_1');
+    else if (runState?.region) get().startRegion(true);
     else if (runState?.quick) get().startQuick();
     else if (runState?.workshop) get().startMap(runState.workshop);
     else if (runState?.villain) get().startVillain(runState.villain);
@@ -901,6 +912,15 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
     if (get().saveState.highestStageCleared < CHALLENGE_CONFIG.unlockStage) return;
     set({ hubTab: null, selectedItemId: null, runEnded: null, resumeOffer: null, duelOffer: null });
     EventBus.emit('game:resetStage', { stageId: duel.stageId, tier: 0, challenge: { dayKey: '', ...duel } });
+  },
+
+  savedRegion: () => regionStorage.load(RUN_CONTENT)?.runState ?? null,
+
+  startRegion: (fresh = false) => {
+    // Like any other run this one takes the place of what was played before; only the valley waits.
+    runStorage.save(null);
+    set({ hubTab: null, selectedItemId: null, runEnded: null, resumeOffer: null });
+    EventBus.emit('game:resetStage', { stageId: REGION_STAGE.id, tier: 0, resume: fresh ? null : regionStorage.load(RUN_CONTENT) });
   },
 
   startQuick: () => {
@@ -1159,6 +1179,10 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
       return true;
     }
     if (state.draftOptions || state.relicOptions || state.pickOffers || state.evolving) return true;
+    if (state.regionTalk) {
+      EventBus.emit('region:answered', { choiceId: null });
+      return true;
+    }
     if (state.activeEventId) {
       const wayOut = WORLD_EVENT_MAP[state.activeEventId]?.choices.find((choice) => choice.leaves);
       if (wayOut) EventBus.emit('event:choiceSelected', { choiceId: wayOut.id });
@@ -1220,7 +1244,7 @@ export function bindGameEvents(): () => void {
 
   const isPaused = (state: GameStoreState) =>
     state.routeOffer !== null ||
-    state.hubTab !== null || state.idlePreview !== null || state.resumeOffer !== null || state.formationOpen || state.reportOpen || state.scout !== null || state.statSheet !== null || state.story !== null || state.settingsOpen || state.villageOpen || state.choosingSave || Boolean(state.perf?.report);
+    state.hubTab !== null || state.idlePreview !== null || state.resumeOffer !== null || state.formationOpen || state.reportOpen || state.scout !== null || state.statSheet !== null || state.regionTalk !== null || state.story !== null || state.settingsOpen || state.villageOpen || state.choosingSave || Boolean(state.perf?.report);
   /** Whatever has not been told yet. */
   const tell = (stageId: string, when: 'start' | 'end') => {
     const { saveState, tellStory } = useGameStore.getState();
@@ -1236,7 +1260,11 @@ export function bindGameEvents(): () => void {
       const isUsual = !weatherId || weatherId === WEATHER_CONFIG.kinds[0]!.id;
       if (!isUsual) useGameStore.getState().pushToast(t('weather.today', { name: t(`weather.${weatherId}.name`), desc: t(`weather.${weatherId}.desc`) }), 'info');
     }),
+    EventBus.on('region:talk', ({ talk }) => useGameStore.setState({ regionTalk: talk, shopOpen: false, activeMobileDrawer: 'none' })),
     EventBus.on('game:ready', ({ stageId, isCampaign }) => {
+      const { saveState: known, commitSave: keep } = useGameStore.getState();
+      const inRegion = stageId === REGION_STAGE.id;
+      if (known.inRegion !== inRegion) keep({ ...known, inRegion });
       useGameStore.setState({
         runEnded: null,
         fightReport: null,
@@ -1252,6 +1280,7 @@ export function bindGameEvents(): () => void {
         pickOffers: null,
         evolving: null,
         activeEventId: null,
+        regionTalk: null,
         bossIntro: null,
         siege: null,
         recentMerge: null,
@@ -1469,6 +1498,13 @@ export function bindGameEvents(): () => void {
         useGameStore.setState({ runEnded: { ...summary, gold: result?.gold ?? 0, commanderExp: 0 } });
         return;
       }
+      if (summary.region) {
+        const { saveState, commitSave, pushToast } = useGameStore.getState();
+        const next = applyQuickRun({ ...saveState, regionWins: saveState.regionWins + 1 }, summary.gold, summary.commanderExp, PROGRESSION_CONFIG);
+        commitSave(next);
+        if (next.commander.level > saveState.commander.level) pushToast(t('commander.levelUpToast', { level: next.commander.level }), 'loot');
+        return;
+      }
       if (summary.quick) {
         const { saveState, commitSave, pushToast } = useGameStore.getState();
         if (!summary.victory) return;
@@ -1537,7 +1573,10 @@ export function bindGameEvents(): () => void {
         useGameStore.getState().pushToast(text, 'loot');
       }
     }),
-    EventBus.on('run:checkpoint', ({ snapshot }) => runStorage.save(snapshot)),
+    EventBus.on('run:checkpoint', ({ snapshot }) => {
+      const run = snapshot?.runState ?? useGameStore.getState().runState;
+      (run?.region ? regionStorage : runStorage).save(snapshot);
+    }),
     EventBus.on('nemesis:slain', () => {
       const { saveState, commitSave } = useGameStore.getState();
       commitSave(avenge(saveState, NEMESIS_CONFIG).saveState);

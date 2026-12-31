@@ -3,7 +3,7 @@ import type Phaser from 'phaser';
 import { foesOf } from '../../core/pictures';
 import { dye } from '../../core/outfits';
 import type { BoneName, ClothColor, OutfitDefinition, StageDefinition, StarLevel } from '../../core/types';
-import { ANSWER_CONFIG, SCENERY_CONFIG,
+import { ANSWER_CONFIG, REGION_ART, SCENERY_CONFIG,
   VILLAGE_CONFIG, SEASON_CONFIG, TERRAIN_CONFIG, VFX_CONFIG } from '../../data';
 import { artDataUrl, rigLayers, rigSheetSvg, rigSheetUrl } from '../art';
 import { BAKED_RIGS, bakedSheetUrl, bakedUrl } from '../art/baked';
@@ -124,7 +124,7 @@ function groundsOf(stageId: string): string[] {
 }
 
 function stageArt(stage: StageDefinition): string[] {
-  return [...groundsOf(stage.id), ...foesOf(stage, ANSWER_CONFIG).map((id) => rigTextureKey(`enemy_${id}`, 1))];
+  return [...groundsOf(stage.id), ...(stage.north ? [...REGION_ART, ...groundsOf(stage.north.lookOf)] : []), ...foesOf(stage, ANSWER_CONFIG).map((id) => rigTextureKey(`enemy_${id}`, 1))];
 }
 
 /** Null when a stage can be shown at once, otherwise when it can. A boss met alone brings the look of its home. */
@@ -159,7 +159,7 @@ export async function createArtTextures(scene: Phaser.Scene, stage: StageDefinit
   const queue: Queue = { waiting: new Map(), running: new Map() };
   queues.set(scene.textures, queue);
   const always = JSON.stringify([SEASON_CONFIG, TERRAIN_CONFIG]);
-  const elsewhere = new Set(Object.keys(SCENERY_CONFIG).flatMap(groundsOf).filter((key) => !always.includes(`"${key}"`)));
+  const elsewhere = new Set([...REGION_ART, ...Object.keys(SCENERY_CONFIG).flatMap(groundsOf).filter((key) => !always.includes(`"${key}"`))]);
   const now = new Set(stageArt(stage));
   const jobs: Array<Promise<unknown>> = [];
   const add = (key: string, isLate: boolean, job: () => Promise<unknown>) => {

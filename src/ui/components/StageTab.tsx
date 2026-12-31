@@ -17,6 +17,7 @@ import { PackCard } from './PackCard';
 import { ForgeCard } from './ForgeCard';
 import { VillainCard } from './VillainCard';
 import { LadderCard } from './LadderCard';
+import { RegionCard } from './RegionCard';
 import { JourneyCard } from './JourneyCard';
 import { DuelCard } from './DuelCard';
 import { CupCard } from './CupCard';
@@ -257,6 +258,7 @@ export function StageTab(): React.ReactElement {
       {group === 'adventure' && (
         <>
           <Campaign />
+          {saveState.settings.rpg && <RegionCard />}
           <Shelf shown={modeShown} items={shelf(['cup', true, <CupCard />], ['quick', isOpen('quick'), <QuickCard />], ['tower', isOpen('tower'), <TowerCard />], ['journey', isOpen('journey'), <JourneyCard />])} />
         </>
       )}
@@ -295,7 +297,7 @@ function Campaign(): React.ReactElement {
   // Opens on the hardest tier already beaten, which is the one most players come back to.
   const [tier, setTier] = useState(() => Math.max(currentTier, saveState.highestTierCleared));
   const currentStageId = useGameStore((s) => s.runState?.stageId);
-  const inChallenge = useGameStore((s) => Boolean(s.runState?.challenge || s.runState?.journey || s.runState?.quick || s.runState?.workshop));
+  const inChallenge = useGameStore((s) => Boolean(s.runState?.region || s.runState?.challenge || s.runState?.journey || s.runState?.quick || s.runState?.workshop));
   const startStage = useGameStore((s) => s.startStage);
   const [open, setOpen] = useState(() => shownStage(inChallenge ? undefined : currentStageId, highestStageCleared, STAGES));
 
