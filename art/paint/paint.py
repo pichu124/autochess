@@ -1,4 +1,4 @@
-"""Paints characters anew over the pose of the old picture. Pictures that exist are skipped, so it can be stopped and run again.
+"""Paints characters and scenery anew over the pose of the old picture. Pictures that exist are skipped, so it can be stopped and run again.
 
     $PAINT_DIR/env/bin/python art/paint/paint.py                                  # everything that is missing
     ... paint.py unit_frost_fox_1 enemy_stone_golem_1                             # just these
@@ -10,7 +10,7 @@ import gc
 import time
 
 import torch
-from common import MODEL, PAINTED, SIZE, WORK, looks, split, standing
+from common import MODEL, PAINTED, SIZE, WORK, is_ground, looks, old_picture
 from diffusers import AutoencoderKL, FlowMatchEulerDiscreteScheduler, ZImageImg2ImgPipeline, ZImagePipeline, ZImageTransformer2DModel
 from transformers import AutoModel, AutoTokenizer
 
@@ -57,7 +57,7 @@ for n, name in enumerate(todo, 1):
     began = time.time()
     with torch.inference_mode():
         picture = pipe(
-            prompt=None, prompt_embeds=kept[name][1], image=standing(*split(name))[0], strength=args.strength, height=SIZE, width=SIZE,
+            prompt=None, prompt_embeds=kept[name][1], image=old_picture(name)[0], strength=0.92 if is_ground(name) else args.strength, height=SIZE, width=SIZE,
             num_inference_steps=9, guidance_scale=0.0, generator=torch.Generator().manual_seed(args.seed),
         ).images[0]
     picture.save(PAINTED / f'{name}.png')

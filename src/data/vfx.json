@@ -5,10 +5,10 @@
     "fx_puff": { "cell": 128, "frames": 16 }
   },
   "sprites": {
-    "commander": 60,
-    "unitByStar": { "1": 48, "2": 54, "3": 61 },
-    "enemyScale": 2.7,
-    "bossScale": 2.9,
+    "commander": 76,
+    "unitByStar": { "1": 62, "2": 69, "3": 77 },
+    "enemyScale": 3.4,
+    "bossScale": 3.4,
     "turnDeadZone": 2
   },
   "cinematic": {

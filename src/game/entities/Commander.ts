@@ -38,17 +38,19 @@ export class Commander {
     this.baseMagnetRadius = stats.magnetRadius;
     this.magnetRadius = stats.magnetRadius;
 
-    const shadow = scene.add.ellipse(0, 25, 38, 14, 0x000000, 0.35);
+    const size = VFX_CONFIG.sprites.commander;
+    const head = -size * 0.56 - 5;
+    const shadow = scene.add.ellipse(0, size * 0.42, size * 0.63, size * 0.23, 0x000000, 0.35);
     this.magnetRing = scene.add.circle(0, 0, this.magnetRadius, 0xfacc15, 0.03);
     this.magnetRing.setStrokeStyle(1, 0xfacc15, 0.16);
 
-    this.rig = new CharacterRig(scene, textureKey, VFX_CONFIG.sprites.commander);
+    this.rig = new CharacterRig(scene, textureKey, size);
 
-    const hpBg = scene.add.rectangle(0, -38, 46, 6, 0x0f172a, 0.9);
+    const hpBg = scene.add.rectangle(0, head, 46, 6, 0x0f172a, 0.9);
     hpBg.setStrokeStyle(1, 0x334155, 1);
-    this.hpFill = scene.add.rectangle(-22, -38, 44, 4, look().colors.commander, 1).setOrigin(0, 0.5);
+    this.hpFill = scene.add.rectangle(-22, head, 44, 4, look().colors.commander, 1).setOrigin(0, 0.5);
 
-    this.shieldFill = scene.add.rectangle(-22, -43, 0, 3, 0xf8fafc, 0.95).setOrigin(0, 0.5);
+    this.shieldFill = scene.add.rectangle(-22, head - 5, 0, 3, 0xf8fafc, 0.95).setOrigin(0, 0.5);
 
     this.container = scene.add
       .container(x, y, [shadow, this.magnetRing, this.rig.view, hpBg, this.hpFill, this.shieldFill])

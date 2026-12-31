@@ -133,24 +133,26 @@ export class AutoUnit {
     this.maxMana = effectiveStats.maxMana;
     this.mana = definition.baseStats.startingMana;
 
-    const shadow = scene.add.ellipse(0, 20, 32, 12, 0x000000, 0.32);
+    const size = this.restSize;
+    const feet = size * 0.42;
+    const head = -size * 0.56 - 6;
+    const shadow = scene.add.ellipse(0, feet, size * 0.66, size * 0.24, 0x000000, 0.32);
     this.hasteRing = scene.add
-      .image(0, 14, 'fx_circle')
-      .setDisplaySize(62, 62)
+      .image(0, feet - 6, 'fx_circle')
+      .setDisplaySize(size * 1.25, size * 1.25)
       .setTint(0xfbbf24)
       .setBlendMode(Phaser.BlendModes.ADD)
       .setVisible(false);
 
-    const size = this.restSize;
     this.rig = new CharacterRig(scene, definition.visual.textureKey, size, instance.star);
     this.wings = scene.add.image(0, -6, wingsTexture(scene)).setOrigin(0.5, 0.62).setVisible(false);
     this.starGlow = scene.add.image(0, 0, 'fx_glow').setBlendMode(Phaser.BlendModes.ADD);
-    this.starCircle = scene.add.image(0, 18, 'fx_circle').setBlendMode(Phaser.BlendModes.ADD).setAlpha(0.5);
+    this.starCircle = scene.add.image(0, feet - 2, 'fx_circle').setBlendMode(Phaser.BlendModes.ADD).setAlpha(0.5);
     scene.tweens.add({ targets: this.starCircle, angle: 360, duration: 9000, repeat: -1 });
     this.updateStarLook();
 
     this.starLabel = scene.add
-      .text(0, 26, starText(instance), {
+      .text(0, feet + 6, starText(instance), {
         resolution: TEXT_RESOLUTION,
         fontSize: instance.star >= 2 ? '11px' : '10px',
         color: getStarColor(instance.star),
@@ -159,11 +161,11 @@ export class AutoUnit {
       })
       .setOrigin(0.5);
 
-    const hpBg = scene.add.rectangle(0, -34, 34, 5, 0x0f172a, 0.9);
-    this.hpFill = scene.add.rectangle(-16, -34, 32, 3, look().colors.unit, 1).setOrigin(0, 0.5);
-    this.shieldFill = scene.add.rectangle(-16, -34, 0, 3, 0xf8fafc, 0.95).setOrigin(0, 0.5);
-    const manaBg = scene.add.rectangle(0, -29, 34, 3, 0x0f172a, 0.85);
-    this.manaFill = scene.add.rectangle(-16, -29, 32, 2, 0xc084fc, 1).setOrigin(0, 0.5);
+    const hpBg = scene.add.rectangle(0, head, 34, 5, 0x0f172a, 0.9);
+    this.hpFill = scene.add.rectangle(-16, head, 32, 3, look().colors.unit, 1).setOrigin(0, 0.5);
+    this.shieldFill = scene.add.rectangle(-16, head, 0, 3, 0xf8fafc, 0.95).setOrigin(0, 0.5);
+    const manaBg = scene.add.rectangle(0, head + 5, 34, 3, 0x0f172a, 0.85);
+    this.manaFill = scene.add.rectangle(-16, head + 5, 32, 2, 0xc084fc, 1).setOrigin(0, 0.5);
 
     if (helperSize) for (const extra of [this.starLabel, manaBg, this.manaFill]) extra.setVisible(false);
     this.container = scene.add

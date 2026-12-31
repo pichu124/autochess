@@ -60,9 +60,9 @@ export class FogOfWarSystem {
         const state = tiles[row * cols + col];
         if (state === 2) continue;
         if (state === 1) {
-          ctx.fillStyle = 'rgba(7, 13, 22, 0.45)';
+          ctx.fillStyle = 'rgba(24, 38, 66, 0.26)';
         } else {
-          ctx.fillStyle = 'rgba(7, 13, 22, 0.94)';
+          ctx.fillStyle = 'rgba(24, 36, 62, 0.93)';
         }
         ctx.fillRect(col, row, 1, 1);
       }

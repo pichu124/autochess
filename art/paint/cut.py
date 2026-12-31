@@ -11,7 +11,7 @@ from pathlib import Path
 import cv2
 import numpy as np
 import onnxruntime as ort
-from common import MODEL, PAINTED, SIZE, WORK, parts, split, standing
+from common import MODEL, PAINTED, POSES, SCENERY, SIZE, WORK, is_ground, old_picture, parts, split, standing
 from PIL import Image
 from scipy import ndimage as ndi
 from skimage.segmentation import random_walker
@@ -115,6 +115,30 @@ def cut(name, finder):
     return sheet, portrait, Image.fromarray(marked), together
 
 
+def seamless(picture):
+    """Repeats without a visible edge: near its border it fades into itself, moved by half."""
+    rgb = np.array(picture.convert('RGB')).astype(np.float32)
+    # Large light and dark areas would show as a pattern when repeated.
+    rgb += rgb.mean((0, 1)) - cv2.GaussianBlur(np.tile(rgb, (3, 3, 1)), (0, 0), 70)[SIZE : 2 * SIZE, SIZE : 2 * SIZE]
+    inward = np.minimum(np.arange(SIZE), np.arange(SIZE)[::-1]) / (SIZE * 0.14)
+    keep = np.clip(np.minimum.outer(inward, inward), 0, 1)
+    keep = (keep * keep * (3 - 2 * keep))[..., None]
+    moved = np.roll(rgb, (SIZE // 2, SIZE // 2), (0, 1))
+    return Image.fromarray(np.clip(rgb * keep + moved * (1 - keep), 0, 255).astype(np.uint8))
+
+
+def lone(name, finder):
+    """A thing in one piece, standing where the old one stood."""
+    old = Image.open(POSES / f'{name}.webp')
+    _, (scale, dx, dy) = old_picture(name)
+    colour, alpha = lift(np.array(Image.open(PAINTED / f'{name}.png').convert('RGB')), finder)
+    layer = np.dstack([colour * alpha[..., None], alpha * 255]).astype(np.float32)
+    layer = cv2.GaussianBlur(layer, (0, 0), max(0.01, 0.38 * scale - 0.1))
+    layer = cv2.warpAffine(layer, np.float32([[1 / scale, 0, -dx / scale], [0, 1 / scale, -dy / scale]]), old.size, flags=cv2.INTER_LINEAR)
+    flat = np.clip(layer[..., :3] / np.maximum(layer[..., 3:], 1e-3) * 255, 0, 255)
+    return Image.fromarray(np.dstack([flat, layer[..., 3]]).astype(np.uint8), 'RGBA')
+
+
 if __name__ == '__main__':
     ask = argparse.ArgumentParser()
     ask.add_argument('names', nargs='*')
@@ -128,6 +152,10 @@ if __name__ == '__main__':
     args.into.mkdir(parents=True, exist_ok=True)
     tiles = []
     for name in names:
+        if name in SCENERY:
+            done = seamless(Image.open(PAINTED / f'{name}.png')) if is_ground(name) else lone(name, finder)
+            done.save(args.into / f'{name}.webp', quality=88, method=6)
+            continue
         sheet, portrait, marked, together = cut(name, finder)
         sheet.save(args.into / f'{name}.webp', quality=90, method=6)
         portrait.save(args.into / f'{name}_portrait.webp', quality=88, method=6)
