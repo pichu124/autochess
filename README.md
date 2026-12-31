@@ -116,17 +116,21 @@ Muốn chỉnh cân bằng, sửa các file trong `src/data/`: `stages.json` (m�
 
 Bản dự phòng của nhân vật, hiệu ứng và biểu tượng kỹ năng là các file SVG trong `src/game/art/`, tên file trùng với mã hình trong game. Muốn đổi hình, ghi đè file đó (nhân vật vẽ quay mặt sang phải). Nếu một hình bị lỗi, game tự vẽ hình đơn giản thay thế.
 
-Nhân vật, quái, trùm, cảnh vật của các màn, biểu tượng kỹ năng và hiệu ứng chiêu dùng hình dựng 3D bằng Blender, để trong `src/game/art/baked/`. Hình ở đây được ưu tiên hơn file SVG cùng tên; file SVG là bản dự phòng khi hình không tải được. 6 tướng, 4 loại quái và màn 3 thêm sau, cùng biểu tượng trang bị và di vật, chưa có file SVG; khi thiếu hình 3D, game vẽ hình đơn giản hoặc chấm màu. Muốn sửa, chỉnh mô hình trong `art/blender/` (`heroes.py`, `squad.py`, `monsters.py`, `warden.py`, `recruits.py`, `brood.py`, `abyss.py`, `trinkets.py`, `scenery.py`, `effects.py`) rồi dựng lại, không cần cài phần mềm Blender (cần Python 3.13):
+Mọi hình trong game (nhân vật, quái, trùm, cảnh vật, biểu tượng, trang bị, di vật, sự kiện, làng, tranh truyện) được vẽ bằng AI và để trong `src/game/art/baked/`. Hình ở đây được ưu tiên hơn file SVG cùng tên. Mô tả của từng hình nằm trong `art/paint/`: `characters.json`, `scenery.json`, `things.json`, `scenes.json`; bản gốc 512 px nằm trong `art/paint/originals/`. Muốn vẽ lại, sửa mô tả rồi chạy (cần khoảng 21 GB đĩa và 15 GB RAM):
 
 ```bash
-pip install -r art/blender/requirements.txt
+bash art/paint/setup.sh
 ```
 
 ```bash
-python art/blender/build.py unit_iron_vanguard
+~/.cache/autochess-paint/env/bin/python art/paint/paint.py --again gear_blade
 ```
 
-Lệnh thứ hai không kèm tên thì dựng lại tất cả. Thêm `--preview thu_muc` để xem thử mà không ghi vào game.
+```bash
+~/.cache/autochess-paint/env/bin/python art/paint/cut.py --into src/game/art/baked gear_blade
+```
+
+Dáng đứng và khớp của nhân vật vẫn lấy từ mô hình 3D trong `art/blender/`. Một số khung hiệu ứng màu trắng (khói, vệt chém, sóng, mảnh vụn) cũng dựng từ đó vì game tự nhuộm màu.
 
 Mỗi nhân vật gồm nhiều bộ phận: `<g data-bone="armF" data-pivot="x,y">`, với `data-pivot` là khớp xoay. Phần chỉ hiện từ 2★ hoặc 3★ nằm trong `<g data-star="2">` hoặc `<g data-star="3">`. Tên bộ phận dùng được: `cloak`, `tail`, `wingB`, `wingF`, `legB`, `legF`, `body`, `head`, `jaw`, `armB`, `armF`, `orb`.
 

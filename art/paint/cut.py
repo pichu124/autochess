@@ -12,7 +12,7 @@ from pathlib import Path
 import cv2
 import numpy as np
 import onnxruntime as ort
-from common import HERE, MODEL, PAINTED, POSES, SCENERY, SCENES, SIZE, WORK, is_ground, old_picture, parts, split, standing
+from common import BACKDROP, HERE, MODEL, PAINTED, POSES, SCENERY, SCENES, SIZE, WORK, is_ground, old_picture, parts, split, standing
 from PIL import Image
 from scipy import ndimage as ndi
 from skimage.segmentation import random_walker
@@ -20,7 +20,10 @@ from skimage.segmentation import random_walker
 PORTRAIT = 224
 # White things on the pale backdrop get holes: whatever their border goes round belongs to them.
 # The number is the widest gap in that border, in pixels.
-WITHOUT_HOLES = {'prop_forest_mushroom': 5, 'prop_sky_puff': 31}
+WITHOUT_HOLES = {
+    'prop_forest_mushroom': 5, 'prop_sky_puff': 31,
+    'item_spring_towel': 1, 'relic_echo_shell': 1, 'skill_blood_pact': 1, 'skill_dark_curse': 1, 'skill_soul_drain': 1,
+}
 GROUND_DAYLIGHT = 0.3  # 0: as dark as the old ground, 1: as bright as painted
 GROUND_CONTRAST = 0.8
 # Parts drawn round by hand where the old pose is too far off: bone -> corners in the painted picture. Later ones lie on top.
@@ -191,10 +194,15 @@ def lone(name, finder):
         inner = filled & (alpha < 0.97) & (ndi.distance_transform_edt(filled) > 3)
         colour = np.where(inner[..., None], rgb, colour)
         alpha = np.where(inner, 1, alpha).astype(np.float32)
-    if 'solid' in OUTLINES.get(name, {}):
-        inner = cv2.fillPoly(np.zeros((SIZE, SIZE), np.uint8), [np.array(OUTLINES[name]['solid'])], 1) > 0
-        colour = np.where(inner[..., None], rgb, colour)
-        alpha = np.where(inner, 1, alpha).astype(np.float32)
+    for what, corners in OUTLINES.get(name, {}).items():
+        # `solid` stays, `nothing` goes, and `backdrop` goes only where it has the colour of the backdrop.
+        for shape in corners if isinstance(corners[0][0], list) else [corners]:
+            inside = cv2.fillPoly(np.zeros((SIZE, SIZE), np.uint8), [np.array(shape)], 1) > 0
+            if what == 'backdrop':
+                pale = (np.abs(rgb.astype(int) - BACKDROP).max(-1) < 30).astype(np.uint8)
+                inside &= cv2.dilate(pale, np.ones((3, 3), np.uint8)) > 0
+            colour = np.where(inside[..., None], rgb, colour) if what == 'solid' else colour
+            alpha = np.where(inside, what == 'solid', alpha).astype(np.float32)
     layer = np.dstack([colour * alpha[..., None], alpha * 255]).astype(np.float32)
     layer = cv2.GaussianBlur(layer, (0, 0), max(0.01, 0.38 * scale - 0.1))
     layer = cv2.warpAffine(layer, np.float32([[1 / scale, 0, -dx / scale], [0, 1 / scale, -dy / scale]]), old.size, flags=cv2.INTER_LINEAR)
