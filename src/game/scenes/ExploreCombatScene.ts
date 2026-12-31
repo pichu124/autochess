@@ -88,6 +88,7 @@ import { HitStop, materialOf } from '../../core/impact';
 import { rememberFallen } from '../../core/risen';
 import { NO_RELIC_RULES, applyRelicStats, collectRelicRules, damageTakenMult, rollRelicOptions } from '../../core/relics';
 import { offerWagers, settleWager, stakeFor, wagerPrize } from '../../core/wager';
+import { foesIn, laterWaves } from '../../core/waves';
 import { commanderModifiers } from '../../core/statSheet';
 import { countSpawns, fightPower, rateFight } from '../../core/scout';
 import { advanceSecret, secretSpot } from '../../core/secrets';
@@ -168,6 +169,8 @@ import type {
   TowerProgress,
   UnitDefinition,
   UnitEffectiveStats,
+  WavesConfig,
+  AnswerConfig,
   UnitInstance,
   SecretMetric,
   CampfireChoice,
@@ -238,6 +241,7 @@ import {
   WEATHER_CONFIG,
   MUTATION_MAP,
   ANSWER_CONFIG,
+  WAVES_CONFIG,
   ECONOMY_CONFIG,
   ROUTE_CONFIG,
   COOP_CONFIG,
@@ -2104,6 +2108,51 @@ export class ExploreCombatScene extends Phaser.Scene {
     );
   }
 
+  /** Longer fights on the way through the first stages, unless the player wants the short ones. */
+  private get waves(): WavesConfig['stages'][string] | null {
+    return this.canAnswer && this.saveState.settings.epic && this.tier <= WAVES_CONFIG.maxTier ? (WAVES_CONFIG.stages[this.stage.id] ?? null) : null;
+  }
+
+  private get heatConfig(): AnswerConfig['heat'] {
+    return this.waves ? WAVES_CONFIG.heat : ANSWER_CONFIG.heat;
+  }
+
+  private laterGroups(campId: string): CampEnemySpawn[][] {
+    if (!this.waves) return [];
+    return laterWaves(this.stage.id, this.stage.camps.findIndex(({ id }) => id === campId), this.tier, WAVES_CONFIG);
+  }
+
+  /** The groups that come running while the first one is being fought. The very last is led by a big one. */
+  private wavesFor(def: CampDefinition): SiegeFight | undefined {
+    const later = this.laterGroups(def.id);
+    if (later.length === 0) return undefined;
+    const { mutation: _mutation, ...scaling } = this.campScaling(this.stage.camps.findIndex(({ id }) => id === def.id));
+    const { leader, payPct, entryPx, gapSec } = WAVES_CONFIG;
+    return {
+      groupGapSec: gapSec,
+      groups: later.map((group, wave) => ({
+        size: foesIn(group),
+        spawn: () => {
+          const who = group.flatMap(({ archetypeId, count }) => Array.from({ length: count }, () => ENEMY_MAP[archetypeId]!));
+          return who.map((arch, i) => {
+            const leads = i === 0 && wave === later.length - 1;
+            const x = Phaser.Math.Clamp(def.x + (i - (who.length - 1) / 2) * MARCH_GAP, 40, this.stage.mapWidth - 40);
+            const y = Math.max(40, def.y - entryPx + (i % 2) * 26);
+            const foe = this.meet(arch, x, y, leads ? { ...scaling, stat: scaling.stat * pctMult(leader.statPct) } : scaling, i * 1.4, false);
+            foe.goldReward = Math.max(1, Math.round((foe.goldReward * payPct) / 100));
+            foe.expReward = Math.max(1, Math.round((foe.expReward * payPct) / 100));
+            if (leads) {
+              foe.lead(leader.size);
+              foe.callOut(t('wave.leader'), '#fcd34d');
+            }
+            this.vfx.puff(x, y, 40, hexColor(arch.color), 320);
+            return foe;
+          });
+        },
+      })),
+    };
+  }
+
   private siegeGroups(def: CampDefinition): CampEnemySpawn[][] {
     return waveGroups({ ...def, enemies: [...this.answersOf(def)] }, [
       ...(def.id === this.eliteCampId || this.rule?.allElite ? [{ archetypeId: this.stage.elite.archetypeId, count: 1 }] : []),
@@ -2112,7 +2161,7 @@ export class ExploreCombatScene extends Phaser.Scene {
   }
 
   private campScaling(index: number): EnemyScaling {
-    const heat = this.canAnswer ? heatStat(this.runState.heat, ANSWER_CONFIG.heat) : 1;
+    const heat = this.canAnswer ? heatStat(this.runState.heat, this.heatConfig) : 1;
     const plain = this.enemyScaling(campStrength(index, this.stage.camps.length, this.stage.campRamp), campTierMult(this.tier, index, this.stage.camps.length, TIER_CONFIG));
     const { statPct, goldPct } = ROUTE_CONFIG.hard;
     const isHard = this.isHardCamp(index);
@@ -2174,11 +2223,21 @@ export class ExploreCombatScene extends Phaser.Scene {
     if (this.runEnded || this.bossIntro || this.isPaused || this.combat.isActive || this.siege || this.towerFloor || this.isDuelGround) return;
     const isTapped = (at: { x: number; y: number; aggroRadius: number }) => Math.hypot(at.x - x, at.y - y) <= at.aggroRadius && this.fog.isExplored(at.x, at.y);
     const camp = this.camps.find(({ cleared, def }) => !cleared && isTapped(def));
-    if (camp) this.openScout(camp.name, [[...camp.enemies, ...this.reflectionsFor(camp.def)]], this.mutationOf(camp.def.id), camp.def.mirror, this.runState.answers?.[camp.def.id], camp.def.id);
+    if (camp) this.openScout(camp.name, [[...camp.enemies, ...this.reflectionsFor(camp.def)], ...this.sketch(this.laterGroups(camp.def.id), this.campScaling(this.stage.camps.findIndex(({ id }) => id === camp.def.id)).stat)], this.mutationOf(camp.def.id), camp.def.mirror, this.runState.answers?.[camp.def.id], camp.def.id);
     else {
       const boss = [this.secretZone, this.bossZone].find((zone) => zone && !zone.defeated && isTapped(zone));
       if (boss) this.openScout(boss.name, [[boss.enemy]]);
     }
+  }
+
+  private sketch(groups: ReadonlyArray<readonly CampEnemySpawn[]>, stat: number) {
+    return groups.map((group) =>
+      group.flatMap(({ archetypeId, count }) => {
+        const archetype = ENEMY_MAP[archetypeId]!;
+        const { hp, atk, def, attackSpeed } = archetype;
+        return Array.from({ length: count }, () => ({ archetype, hp: hp * stat, atk: atk * stat, def: def * stat, attackSpeed }));
+      }),
+    );
   }
 
   /** The same for the next wave of a siege. */
@@ -2189,13 +2248,7 @@ export class ExploreCombatScene extends Phaser.Scene {
     const def = camps[index];
     const groups = def ? this.siegeGroups(def) : [[{ archetypeId: boss.archetypeId, count: 1 }]];
     const { stat } = def ? this.campScaling(index) : this.enemyScaling(bossStatMult);
-    const enemies = groups.map((group) =>
-      group.flatMap(({ archetypeId, count }) => {
-        const archetype = ENEMY_MAP[archetypeId]!;
-        const { hp, atk, def: armour, attackSpeed } = archetype;
-        return Array.from({ length: count }, () => ({ archetype, hp: hp * stat, atk: atk * stat, def: armour * stat, attackSpeed }));
-      }),
-    );
+    const enemies = this.sketch(groups, stat);
     this.openScout(def ? t('siege.wave', { wave: index + 1, total: camps.length }) : t('siege.boss'), enemies, this.mutationOf(def?.id), undefined, def && this.runState.answers?.[def.id]);
   }
 
@@ -2220,7 +2273,7 @@ export class ExploreCombatScene extends Phaser.Scene {
         mirror,
         habit,
         ...(known.length > 0 && { wary: known }),
-        ...(this.canAnswer && this.runState.heat && { heatPct: this.runState.heat * ANSWER_CONFIG.heat.statPct }),
+        ...(this.canAnswer && this.runState.heat && { heatPct: this.runState.heat * this.heatConfig.statPct }),
       },
     });
   }
@@ -2302,10 +2355,9 @@ export class ExploreCombatScene extends Phaser.Scene {
     const gone = this.camps.filter(({ cleared }) => cleared).map(({ def }) => def.id);
     const taken = this.lastRows.reduce((sum, row) => sum + row.taken, 0);
     const health = this.squad.reduce((sum, { maxHp }) => sum + maxHp, this.commander.maxHp);
-    if (this.stage.index >= ANSWER_CONFIG.fromStage) {
-      this.runState = { ...this.runState, heat: heatAfter(this.runState.heat ?? 0, (100 * taken) / health, ANSWER_CONFIG.heat) };
-      this.growWary();
-    }
+    const isWary = this.stage.index >= ANSWER_CONFIG.fromStage;
+    if (isWary || this.waves) this.runState = { ...this.runState, heat: heatAfter(this.runState.heat ?? 0, (100 * taken) / health, this.heatConfig) };
+    if (isWary) this.growWary();
     const camps = campsToAnswer(this.stage, [...clearedCampIds, ...gone], answers, from, ANSWER_CONFIG);
     const habit = answerTo(habitsOf(this.lastRows, this.squad.map(({ effectiveStats }) => effectiveStats), ANSWER_CONFIG), given);
     const isHot = (this.runState.heat ?? 0) > 0;
@@ -3206,7 +3258,8 @@ export class ExploreCombatScene extends Phaser.Scene {
     EventBus.emit('world:toast', { text: t('mirror.steps'), tone: 'warning' });
   }
 
-  private startCampCombat(camp: Pick<CampRuntime, 'def' | 'enemies'>, siege?: SiegeFight): void {
+  private startCampCombat(camp: Pick<CampRuntime, 'def' | 'enemies'>, gate?: SiegeFight): void {
+    const siege = gate ?? this.wavesFor(camp.def);
     this.fightSec = 0;
     this.lowestHpPct = 100;
     this.skillsInFight = 0;
@@ -3221,7 +3274,7 @@ export class ExploreCombatScene extends Phaser.Scene {
       EventBus.emit('world:toast', { text: t('nemesis.meet', { name: nemesisName(nemesis.nemesis) }), tone: 'warning' });
       nemesis.callOut(t(`nemesis.line.${Math.floor(Math.random() * NEMESIS_CONFIG.lines)}`), '#fecaca');
       say(nemesis.archetype.id, 'roar', nemesis.x);
-    } else if (!siege && !camp.def.mirror) EventBus.emit('world:toast', { text: t('combat.startCamp'), tone: 'warning' });
+    } else if (!gate && !camp.def.mirror) EventBus.emit('world:toast', { text: t('combat.startCamp'), tone: 'warning' });
     this.pet?.fightStarted();
     this.combat.startCombat({
       commander: this.commander,
@@ -3366,7 +3419,9 @@ export class ExploreCombatScene extends Phaser.Scene {
 
   private startBossCombat(zone: BossRuntime): void {
     this.fightSec = 0;
-    if (this.canAnswer && zone === this.bossZone) zone.enemy.harden(heatStat(this.runState.heat, ANSWER_CONFIG.heat, ANSWER_CONFIG.heat.bossShare));
+    if (this.canAnswer && zone === this.bossZone) zone.enemy.harden(heatStat(this.runState.heat, this.heatConfig, this.heatConfig.bossShare));
+    const waves = zone === this.bossZone ? this.waves : null;
+    if (waves) zone.enemy.harden(pctMult(waves.bossHpPct), pctMult(waves.bossAtkPct));
     EventBus.emit('world:toast', {
       text: t('combat.startBoss', { name: zone.name }),
       tone: 'warning',
@@ -3382,6 +3437,7 @@ export class ExploreCombatScene extends Phaser.Scene {
       mapHeight: this.stage.mapHeight,
       squad: this.squad,
       enemies: [zone.enemy],
+      ...(waves && { ward: { config: WAVES_CONFIG.ward, guards: waves.guards.flatMap(({ archetypeId, count }) => Array<string>(count).fill(archetypeId)) } }),
       ...(this.hunt && { limitSec: HUNT_CONFIG.fightSec }),
       ...(this.coop && { limitSec: COOP_CONFIG.fightSec }),
       ...(this.villain && { limitSec: VILLAIN_CONFIG.fightSec }),

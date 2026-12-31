@@ -2243,7 +2243,33 @@ export interface GoalsConfigFile {
   tutorial: TutorialStep[];
 }
 
+/** The shield a boss gets from its guards, and how open it stands once they fell. */
+export interface WardConfig {
+  cutPct: number;
+  maxSec: number;
+  stunSec: number;
+  openPct: number;
+  openSec: number;
+}
+
+/** Longer fights: more groups in a camp and bosses that call guards. */
+export interface WavesConfig {
+  /** On higher tiers fights stay as short as before. */
+  maxTier: number;
+  gapSec: number;
+  /** What a foe of a later group pays, compared to one that was there from the start. */
+  payPct: number;
+  entryPx: number;
+  leader: { statPct: number; size: number };
+  heat: AnswerConfig['heat'];
+  ward: WardConfig;
+  /** `camps` holds the later groups of each camp, in the order of the stage. */
+  stages: Record<string, { bossHpPct: number; bossAtkPct: number; guards: CampEnemySpawn[]; camps: CampEnemySpawn[][][] }>;
+}
+
 export interface GameSettings {
+  /** Fights in waves, bosses with guards. Off brings back the short fights. */
+  epic: boolean;
   sound: boolean;
   /** Heroes and bosses calling out. */
   voices: boolean;

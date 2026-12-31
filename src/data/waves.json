@@ -1,0 +1,316 @@
+{
+  "maxTier": 3,
+  "gapSec": 11,
+  "payPct": 20,
+  "entryPx": 190,
+  "leader": {
+    "statPct": 45,
+    "size": 1.28
+  },
+  "heat": {
+    "easyPct": 22,
+    "hardPct": 55,
+    "most": 8,
+    "statPct": 30,
+    "bossShare": 1
+  },
+  "ward": {
+    "cutPct": 75,
+    "maxSec": 18,
+    "stunSec": 2.5,
+    "openPct": 35,
+    "openSec": 6
+  },
+  "stages": {
+    "stage_1": {
+      "bossHpPct": 130,
+      "bossAtkPct": -15,
+      "guards": [
+        {
+          "archetypeId": "mist_slime",
+          "count": 2
+        },
+        {
+          "archetypeId": "moss_witch",
+          "count": 1
+        }
+      ],
+      "camps": [
+        [
+          [
+            {
+              "archetypeId": "mist_slime",
+              "count": 3
+            }
+          ]
+        ],
+        [
+          [
+            {
+              "archetypeId": "forest_wolf",
+              "count": 1
+            },
+            {
+              "archetypeId": "mist_slime",
+              "count": 2
+            }
+          ]
+        ],
+        [
+          [
+            {
+              "archetypeId": "mist_slime",
+              "count": 3
+            }
+          ],
+          [
+            {
+              "archetypeId": "forest_wolf",
+              "count": 2
+            },
+            {
+              "archetypeId": "moss_witch",
+              "count": 1
+            }
+          ]
+        ],
+        [
+          [
+            {
+              "archetypeId": "spore_bomb",
+              "count": 2
+            },
+            {
+              "archetypeId": "mist_slime",
+              "count": 2
+            }
+          ],
+          [
+            {
+              "archetypeId": "stone_golem",
+              "count": 1
+            },
+            {
+              "archetypeId": "void_wraith",
+              "count": 1
+            }
+          ]
+        ]
+      ]
+    },
+    "stage_2": {
+      "bossHpPct": 100,
+      "bossAtkPct": -15,
+      "guards": [
+        {
+          "archetypeId": "shield_guard",
+          "count": 2
+        },
+        {
+          "archetypeId": "moss_witch",
+          "count": 1
+        }
+      ],
+      "camps": [
+        [
+          [
+            {
+              "archetypeId": "forest_wolf",
+              "count": 2
+            },
+            {
+              "archetypeId": "void_wraith",
+              "count": 1
+            }
+          ]
+        ],
+        [
+          [
+            {
+              "archetypeId": "forest_wolf",
+              "count": 3
+            }
+          ],
+          [
+            {
+              "archetypeId": "shield_guard",
+              "count": 1
+            },
+            {
+              "archetypeId": "void_wraith",
+              "count": 2
+            }
+          ]
+        ],
+        [
+          [
+            {
+              "archetypeId": "spore_bomb",
+              "count": 3
+            }
+          ],
+          [
+            {
+              "archetypeId": "stone_golem",
+              "count": 1
+            },
+            {
+              "archetypeId": "moss_witch",
+              "count": 1
+            }
+          ]
+        ],
+        [
+          [
+            {
+              "archetypeId": "forest_wolf",
+              "count": 3
+            }
+          ],
+          [
+            {
+              "archetypeId": "stone_golem",
+              "count": 1
+            },
+            {
+              "archetypeId": "void_wraith",
+              "count": 1
+            },
+            {
+              "archetypeId": "moss_witch",
+              "count": 1
+            }
+          ]
+        ],
+        [
+          [
+            {
+              "archetypeId": "shield_guard",
+              "count": 2
+            },
+            {
+              "archetypeId": "spore_bomb",
+              "count": 1
+            }
+          ],
+          [
+            {
+              "archetypeId": "stone_golem",
+              "count": 1
+            },
+            {
+              "archetypeId": "void_wraith",
+              "count": 2
+            }
+          ]
+        ]
+      ]
+    },
+    "stage_3": {
+      "bossHpPct": 65,
+      "bossAtkPct": -20,
+      "guards": [
+        {
+          "archetypeId": "crystal_crab",
+          "count": 2
+        },
+        {
+          "archetypeId": "ember_imp",
+          "count": 1
+        }
+      ],
+      "camps": [
+        [
+          [
+            {
+              "archetypeId": "ember_imp",
+              "count": 2
+            },
+            {
+              "archetypeId": "spore_bomb",
+              "count": 1
+            }
+          ]
+        ],
+        [
+          [
+            {
+              "archetypeId": "forest_wolf",
+              "count": 3
+            }
+          ]
+        ],
+        [
+          [
+            {
+              "archetypeId": "spore_bomb",
+              "count": 2
+            },
+            {
+              "archetypeId": "ember_imp",
+              "count": 1
+            }
+          ]
+        ],
+        [
+          [
+            {
+              "archetypeId": "forest_wolf",
+              "count": 2
+            },
+            {
+              "archetypeId": "shield_guard",
+              "count": 1
+            }
+          ],
+          [
+            {
+              "archetypeId": "stone_golem",
+              "count": 1
+            },
+            {
+              "archetypeId": "void_wraith",
+              "count": 1
+            }
+          ]
+        ],
+        [
+          [
+            {
+              "archetypeId": "spore_bomb",
+              "count": 1
+            },
+            {
+              "archetypeId": "ember_imp",
+              "count": 1
+            }
+          ],
+          [
+            {
+              "archetypeId": "crystal_crab",
+              "count": 1
+            }
+          ]
+        ],
+        [
+          [
+            {
+              "archetypeId": "forest_wolf",
+              "count": 2
+            }
+          ],
+          [
+            {
+              "archetypeId": "stone_golem",
+              "count": 1
+            },
+            {
+              "archetypeId": "ember_imp",
+              "count": 1
+            }
+          ]
+        ]
+      ]
+    }
+  }
+}

@@ -20,6 +20,7 @@ import { type Burn, catchFire, tickBurn } from '../../core/burn';
 import { elementMult } from '../../core/weather';
 import { blocksFromFront, pickHealTarget } from '../../core/enemyBehavior';
 import { damageDealtMult } from '../../core/relics';
+import { wardPct } from '../../core/waves';
 import { goesForGate } from '../../core/siege';
 import { findDuo } from '../../core/duos';
 import { mirrorMove } from '../../core/mirror';
@@ -49,6 +50,7 @@ import type {
   SummonDefinition,
   WeatherDefinition,
   WindConfig,
+  WardConfig,
 } from '../../core/types';
 import { pickRisen, risenFrom } from '../../core/risen';
 import { buildSummon, jumpTargets, landBehind, pickLeapTarget, strongestTargets, weakestTargets } from '../../core/roles';
@@ -82,13 +84,15 @@ export interface StartCombatParams {
   squad: AutoUnit[];
   enemies: Enemy[];
   siege?: SiegeFight;
+  /** Guards the boss calls at half its health; they shield it while they stand. */
+  ward?: { config: WardConfig; guards: string[] };
   /** The fight is over after this time, whoever stands. */
   limitSec?: number;
 }
 
-/** A fight in front of a gate, where more enemies arrive while it lasts. */
+/** A fight where more enemies arrive while it lasts, often in front of a gate. */
 export interface SiegeFight {
-  gate: Gate;
+  gate?: Gate;
   groupGapSec: number;
   groups: Array<{ size: number; spawn: () => Enemy[] }>;
 }
@@ -118,6 +122,7 @@ const CHARGE_DASH_SEC = 0.22;
 
 /** Time between the strikes of one assassination. */
 const STRIKE_GAP_SEC = 0.26;
+const WARD_GLOW_SEC = 1.4;
 
 const FX = PROGRESSION_CONFIG.runEffectTuning;
 
@@ -214,6 +219,9 @@ export class AutoChessCombatSystem {
   private activeCampId: string | null = null;
   private activeIsBoss = false;
   private siege: SiegeFight | null = null;
+  private groupsTotal = 0;
+  private wardPlan: StartCombatParams['ward'];
+  private ward: { boss: Enemy; guards: Enemy[]; sec: number; brokenSec: number | null; glowIn: number } | null = null;
   private nextGroupIn = 0;
   private squad: AutoUnit[] = [];
   /** Called in by Summoners; gone once the fight is over. */
@@ -414,10 +422,13 @@ export class AutoChessCombatSystem {
         unit.openFight(this.callbacks.getRelicRules());
       });
     this.siege = params.siege ?? null;
+    this.groupsTotal = 1 + (this.siege?.groups.length ?? 0);
+    this.wardPlan = params.ward;
+    this.ward = null;
     this.limitSec = params.limitSec;
     this.nextGroupIn = this.siege?.groupGapSec ?? 0;
     // The waves of a siege walk in from afar instead.
-    if (!this.siege || params.isBoss) this.snapEnemiesToGrid(center.x, center.y);
+    if (!this.siege?.gate || params.isBoss) this.snapEnemiesToGrid(center.x, center.y);
     this.later(ASSASSIN_CONFIG.leapDelaySec, () => this.sendAssassins());
 
     EventBus.emit('combat:started', {
@@ -528,6 +539,7 @@ export class AutoChessCombatSystem {
     this.updateWhirlpools(dtSec, commander);
     this.releaseStored(dtSec, commander);
     this.updateGroups(dtSec);
+    this.updateWard(dtSec);
     this.parry.tick(dtSec);
     this.drawParry();
 
@@ -616,6 +628,7 @@ export class AutoChessCombatSystem {
       if (phases) {
         const hpPct = (enemy.hp / enemy.maxHp) * 100;
         const step = tickBossPhase(enemy.phaseState, phases, dtSec, hpPct, enemy.cooldownMult, Math.random, lostMoves(enemy.parts));
+        if (step.entered === 0) this.callGuards(enemy);
         if (step.entered !== null) this.announceEnrage(enemy, step.entered === phases.length - 1 && step.entered > 0);
         if (step.ability) {
           const ability = this.unmask(enemy, step.ability);
@@ -688,7 +701,7 @@ export class AutoChessCombatSystem {
       return;
     }
 
-    if (this.siege && !this.siege.gate.alive) {
+    if (this.siege?.gate && !this.siege.gate.alive) {
       this.finishCombat(this.activeCampId, false, this.activeIsBoss);
       return;
     }
@@ -1619,7 +1632,13 @@ export class AutoChessCombatSystem {
     if (this.nextGroupIn > 0) return;
     this.nextGroupIn = siege.groupGapSec;
     this.enemies.push(...siege.groups.shift()!.spawn());
-    EventBus.emit('world:toast', { text: t('siege.group'), tone: 'warning' });
+    const { length: left } = siege.groups;
+    const text = siege.gate ? t('siege.group') : left === 0 ? t('wave.last') : t('wave.more', { wave: this.groupsTotal - left, total: this.groupsTotal });
+    EventBus.emit('world:toast', { text, tone: 'warning' });
+    if (!siege.gate) {
+      sfx('roar', this.arenaCenterX);
+      EventBus.emit('fx:shake', { strength: 'light' });
+    }
   }
 
   /** The spot on the gate this enemy goes for, or null when it fights the squad. */
@@ -1636,7 +1655,7 @@ export class AutoChessCombatSystem {
   }
 
   private hitGate(enemy: Enemy, spot: { x: number; y: number }): void {
-    const gate = this.siege!.gate;
+    const gate = this.siege!.gate!;
     const { behavior } = enemy.archetype;
     const damage = enemy.atk * (behavior?.kind === 'breaker' ? behavior.gateMult : 1);
     const land = () => {
@@ -1895,8 +1914,8 @@ export class AutoChessCombatSystem {
         this.vfx.sporeBlast(x, y, behavior.radius, hexColor(bomb.archetype.color));
         EventBus.emit('fx:shake', { strength: 'light' });
         const distance = Math.hypot(commander.x - x, commander.y - y);
-        const wall = this.siege?.gate.spotFor(x);
-        if (wall && Math.hypot(wall.x - x, wall.y - y) <= behavior.radius) this.siege!.gate.takeDamage(damage);
+        const wall = this.siege?.gate?.spotFor(x);
+        if (wall && Math.hypot(wall.x - x, wall.y - y) <= behavior.radius) this.siege!.gate!.takeDamage(damage);
         if (distance <= behavior.radius) this.hitCommander(damage, true);
         else if (distance <= behavior.radius + 55) commander.showDodgeText();
         for (const unit of this.fighters) {
@@ -2246,6 +2265,45 @@ export class AutoChessCombatSystem {
       room(boss.y, Math.sin(angle), this.mapHeight),
     );
     return { x: boss.x, y: boss.y, angle, length: Math.max(0, length), width };
+  }
+
+  /** Half beaten, the boss hides behind its guards: they have to fall first. */
+  private callGuards(boss: Enemy): void {
+    if (!this.wardPlan || this.villain) return;
+    const { guards: ids } = this.wardPlan;
+    const guards = ids.flatMap((id, i) => {
+      const x = Phaser.Math.Clamp(boss.x + (i - (ids.length - 1) / 2) * 74, 40, this.mapWidth - 40);
+      return this.callbacks.spawnMinion(id, x, boss.y + 58) ?? [];
+    });
+    this.enemies.push(...guards);
+    for (const { x, y } of guards) this.vfx.runeCircle(x, y + 10, 46, 0xfbbf24, 800);
+    this.ward = { boss, guards, sec: 0, brokenSec: null, glowIn: 0 };
+    this.warn(t('ward.up', { name: t(boss.archetype.nameKey) }));
+  }
+
+  private updateWard(dtSec: number): void {
+    const { ward, wardPlan } = this;
+    if (!ward || !wardPlan) return;
+    const { config } = wardPlan;
+    const { boss } = ward;
+    const guards = ward.guards.filter(({ alive }) => alive);
+    ward.sec += dtSec;
+    if (ward.brokenSec !== null) ward.brokenSec += dtSec;
+    else if (guards.length === 0 && ward.sec <= config.maxSec && boss.alive) {
+      ward.brokenSec = 0;
+      boss.applyStun(config.stunSec);
+      this.vfx.burst(boss.x, boss.y, [0xfbbf24, 0xfef3c7], 26, { speed: 280, lifeMs: 620, scale: 1.3 });
+      this.vfx.ring(boss.x, boss.y, boss.archetype.radius * 3.4, 0xfef3c7, 480);
+      sfx('enrage', boss.x);
+      EventBus.emit('world:toast', { text: t('ward.down', { name: t(boss.archetype.nameKey) }), tone: 'loot' });
+    }
+    boss.wardPct = wardPct({ ...ward, guards: guards.length }, config);
+    if (boss.wardPct <= 0) return;
+    ward.glowIn -= dtSec;
+    if (ward.glowIn > 0) return;
+    ward.glowIn = WARD_GLOW_SEC;
+    this.vfx.ring(boss.x, boss.y, boss.archetype.radius * 2.4, 0xfbbf24, 620);
+    boss.callOut(t('ward.cut'), '#fde68a');
   }
 
   private summonMinions(boss: Enemy, ability: Extract<BossAbility, { kind: 'summon' }>): void {

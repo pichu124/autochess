@@ -62,7 +62,9 @@ export class Enemy {
   readonly range: number;
   readonly moveSpeed: number;
   goldReward: number;
-  readonly expReward: number;
+  expReward: number;
+  /** Share of every blow its guards keep off; below zero it stands open. */
+  wardPct = 0;
   /** Multiplies the wait between special moves; below 1 means more often. */
   readonly cooldownMult: number;
   readonly mutation: MutationDefinition | null;
@@ -300,10 +302,10 @@ export class Enemy {
   }
 
   /** Comes better prepared than it was at first. */
-  harden(mult: number): void {
+  harden(mult: number, atkMult = mult): void {
     this.maxHp = Math.round(this.maxHp * mult);
     this.hp = Math.round(this.hp * mult);
-    this.atk = Math.round(this.atk * mult);
+    this.atk = Math.round(this.atk * atkMult);
   }
 
   /** Out of patience. */
@@ -444,6 +446,12 @@ export class Enemy {
     this.container.add(sign);
   }
 
+  /** The one that leads the last group into the fight. */
+  lead(size: number): void {
+    this.aura.setTint(0xf59e0b).setVisible(true);
+    this.rig.view.setScale(this.rig.view.scaleX * size, this.rig.view.scaleY * size);
+  }
+
   callOut(text: string, color: string): void {
     this.spawnFloatingText(text, color, 15, true);
   }
@@ -555,7 +563,7 @@ export class Enemy {
       this.bubble?.setVisible(this.bubblesLeft > 0).setScale(0.8 + this.bubblesLeft * 0.07);
       return false;
     }
-    const dealt = Math.max(1, Math.round(amount * (1 + (this.cursePct + this.knownPct + weakPct(this.parts)) / 100)));
+    const dealt = Math.max(1, Math.round(amount * (1 + (this.cursePct + this.knownPct + weakPct(this.parts)) / 100) * (1 - this.wardPct / 100)));
     this.hp = Math.max(0, this.hp - dealt);
     this.updateHpBar();
     const push = blowPush({ dealt, isCrit }, { radius: this.archetype.radius, maxHp: this.maxHp, isBoss: this.isBoss }, IMPACT_CONFIG.push);
