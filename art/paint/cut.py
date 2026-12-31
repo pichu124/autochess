@@ -18,8 +18,8 @@ from scipy import ndimage as ndi
 from skimage.segmentation import random_walker
 
 PORTRAIT = 224
-# The front arm with its weapon, drawn round by hand where the old pose is too far off: corners in the painted picture.
-ARMS = json.loads((HERE / 'arms.json').read_text())
+# Parts drawn round by hand where the old pose is too far off: bone -> corners in the painted picture. Later ones lie on top.
+OUTLINES = json.loads((HERE / 'outlines.json').read_text())
 HUES = np.array([[230, 60, 60], [60, 200, 60], [70, 110, 250], [240, 200, 40], [200, 70, 220], [40, 210, 220], [250, 140, 30], [150, 150, 150], [120, 60, 20]])
 
 
@@ -38,6 +38,18 @@ def lift(rgb, finder):
     alpha = np.clip(cv2.resize(mask, (SIZE, SIZE)) * 1.2 - 0.1, 0, 1).astype(np.float32)
     solid = alpha > 0.97
     return np.where(solid[..., None], rgb, rgb[closest(solid)]).astype(np.float32), alpha
+
+
+def lifted(name, rgb, finder):
+    """Finding the figure is the slow half: keep it for the next cut of the same picture."""
+    kept, source = WORK / 'lifted' / f'{name}.npz', PAINTED / f'{name}.png'
+    if kept.exists() and kept.stat().st_mtime > source.stat().st_mtime:
+        found = np.load(kept)
+        return found['colour'], found['alpha']
+    colour, alpha = lift(rgb, finder)
+    kept.parent.mkdir(exist_ok=True)
+    np.savez(kept, colour=colour, alpha=alpha)
+    return colour, alpha
 
 
 def sweep(labels, body):
@@ -87,15 +99,17 @@ def cut(name, finder):
     _, (scale, dx, dy) = standing(key, star)
     cell, across = rig['cell'], sheet_size[0] // rig['cell']
     rgb = np.array(Image.open(PAINTED / f'{name}.png').convert('RGB'))
-    colour, alpha = lift(rgb, finder)
+    colour, alpha = lifted(name, rgb, finder)
     back = (1 / scale, 0, -dx / scale, 0, 1 / scale, -dy / scale)
     covers = [np.array(p.getchannel('A').transform((SIZE, SIZE), Image.AFFINE, back, Image.BILINEAR)) / 255.0 for p in pieces]
     labels = assign(rgb, alpha > 0.35, covers)
-    if name in ARMS:
-        arms = [i for i, layer in enumerate(rig['layers']) if layer['bone'] == 'armF']
-        inside = cv2.fillPoly(np.zeros((SIZE, SIZE), np.uint8), [np.array(ARMS[name])], 1) > 0
-        others = labels[closest((labels >= 0) & ~np.isin(labels, arms))]
-        labels = sweep(np.where(labels < 0, -1, np.where(inside, arms[-1], np.where(np.isin(labels, arms), others, labels))), alpha > 0.35)
+    if name in OUTLINES:
+        bones = [layer['bone'] for layer in rig['layers']]
+        known = np.where(np.isin(labels, [i for i, bone in enumerate(bones) if bone in OUTLINES[name]]), -1, labels)
+        for bone, corners in OUTLINES[name].items():
+            inside = cv2.fillPoly(np.zeros((SIZE, SIZE), np.uint8), [np.array(corners)], 1) > 0
+            known[inside & (labels >= 0)] = max(i for i, other in enumerate(bones) if other == bone)
+        labels = sweep(np.where(labels >= 0, known[closest(known >= 0)], -1), alpha > 0.35)
     every = labels[closest(labels >= 0)]
 
     sheet, together = Image.new('RGBA', sheet_size), Image.new('RGBA', (cell, cell))
