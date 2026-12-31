@@ -1,0 +1,27 @@
+---
+name: autochess-art
+description: Paint characters, foes, bosses and scenery of the Cờ Tự Động (autochess) game with the free Z-Image Turbo model on this machine and cut them into moving parts. Use it whenever the user wants the game prettier, a character redrawn ("vẽ lại con này", "hình chưa ưng", "làm đẹp hơn"), a new hero or foe needs a picture, or several sessions share the drawing.
+---
+
+# Pictures
+
+The look the user chose: polished chibi 3D with hand-painted textures and rim light. The style text is in `art/paint/common.py`; do not write another one, or the pictures stop fitting together.
+
+A character is painted **over the pose of its old Blender picture**. So arms, weapon and feet stay where the joints in `src/game/art/baked/<key>.json` expect them, and cutting it into parts works by itself.
+
+```bash
+export PAINT_DIR=<a folder with 21 GB free>      # e.g. in the scratchpad
+bash art/paint/setup.sh                          # once, a few minutes
+$PAINT_DIR/env/bin/python art/paint/paint.py     # paints what is missing, run it in the background
+$PAINT_DIR/env/bin/python art/paint/cut.py --look look.png <name> <name>     # about 15 s each
+```
+
+Names are `<key>_<star>`: heroes (`unit_*`) have stars 1–3, everyone else only 1.
+
+- **Speed:** 45–60 s a picture on a processor with AMX (`lscpu | grep amx`), many times slower without. Nothing else heavy beside it: the model takes 12 of 15 GB. Sharing among machines: `paint.py --share 1/3`, `2/3`, `3/3`.
+- **Look at every picture** before it goes into the game: side by side with the old one, ten or so on a sheet. Wrong animal, extra limbs, lost weapon, wrong face or a shadow on the ground → better words in `art/paint/characters.json` or another `--seed`, then `--again`. Use words that mean one thing: "gear" once gave heroes cogwheels.
+- **Look at the cuts** with `--look`: one colour per part. A weapon in two colours will break apart in the fight.
+- **In the game:** `cut.py --into src/game/art/baked <names>`, then the moves picture of the `autochess-playtest` skill. A filmed character (`baked/films/<key>*`) shows its film instead of the parts, so new parts are only seen without the film.
+- **A new character** needs a Blender figure first (`art/blender/`, see `build.py`) for pose and joints, and a line in `characters.json`.
+
+Show the user a sheet of old and new before replacing pictures many players know. Model licence: Apache 2.0, the pictures are free to use.

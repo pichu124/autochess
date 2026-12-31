@@ -199,3 +199,7 @@ Có ba bảng: thử thách hôm nay, tầng tháp cao nhất (không bao giờ 
 | `src/game/` | Scene, thực thể và hệ thống Phaser |
 | `src/ui/` | HUD, cửa hàng, doanh trại (React) và Zustand store |
 | `android/` | Dự án Android của Capacitor |
+
+## Kỹ năng cho Claude
+
+Thư mục `.claude/skills/` chứa các quy trình hay lặp lại, phiên Claude nào mở repo này cũng tự có: `autochess-feature` (nghĩ và làm ý tưởng mới), `autochess-playtest` (chơi thử, chụp hình, đo độ khó), `autochess-ship` (kiểm tra, lưu, đưa lên main), `autochess-art` (vẽ nhân vật bằng AI, kèm `art/paint/`), `autochess-sound` (làm tiếng động).
