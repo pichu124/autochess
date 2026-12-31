@@ -6,17 +6,20 @@
 --look saves a picture to judge the cuts by: one colour per part, and next to it the parts put together again.
 """
 import argparse
+import json
 from pathlib import Path
 
 import cv2
 import numpy as np
 import onnxruntime as ort
-from common import MODEL, PAINTED, POSES, SCENERY, SIZE, WORK, is_ground, old_picture, parts, split, standing
+from common import HERE, MODEL, PAINTED, POSES, SCENERY, SIZE, WORK, is_ground, old_picture, parts, split, standing
 from PIL import Image
 from scipy import ndimage as ndi
 from skimage.segmentation import random_walker
 
 PORTRAIT = 224
+# The front arm with its weapon, drawn round by hand where the old pose is too far off: corners in the painted picture.
+ARMS = json.loads((HERE / 'arms.json').read_text())
 HUES = np.array([[230, 60, 60], [60, 200, 60], [70, 110, 250], [240, 200, 40], [200, 70, 220], [40, 210, 220], [250, 140, 30], [150, 150, 150], [120, 60, 20]])
 
 
@@ -35,6 +38,19 @@ def lift(rgb, finder):
     alpha = np.clip(cv2.resize(mask, (SIZE, SIZE)) * 1.2 - 0.1, 0, 1).astype(np.float32)
     solid = alpha > 0.97
     return np.where(solid[..., None], rgb, rgb[closest(solid)]).astype(np.float32), alpha
+
+
+def sweep(labels, body):
+    """Crumbs join their neighbours."""
+    labels = labels.copy()
+    for i in np.unique(labels[labels >= 0]):
+        bits, count = ndi.label(labels == i)
+        if count > 1:
+            sizes = ndi.sum(bits > 0, bits, range(1, count + 1))
+            for j, area in enumerate(sizes, 1):
+                if area < max(120, sizes.max() * 0.06):
+                    labels[bits == j] = -1
+    return np.where(body, labels[closest(labels >= 0)], -1)
 
 
 def assign(rgb, body, covers):
@@ -62,15 +78,7 @@ def assign(rgb, body, covers):
     sure = np.unique(seeds[seeds > 0])
     spread = random_walker(tones, seeds, beta=900, mode='cg_j', channel_axis=-1, tol=1e-3) if len(sure) > 1 else np.where(body2, sure[0], 0)
     mine = cv2.resize(np.maximum(spread, 0).astype(np.uint8), (SIZE, SIZE), interpolation=cv2.INTER_NEAREST).astype(int) - 1
-    # Crumbs join their neighbours.
-    for i in range(len(covers)):
-        bits, count = ndi.label(mine == i)
-        if count > 1:
-            sizes = ndi.sum(bits > 0, bits, range(1, count + 1))
-            for j, area in enumerate(sizes, 1):
-                if area < max(120, sizes.max() * 0.06):
-                    mine[bits == j] = -1
-    return np.where(body, mine[closest(mine >= 0)], -1)
+    return sweep(np.where(body, mine, -1), body)
 
 
 def cut(name, finder):
@@ -83,6 +91,11 @@ def cut(name, finder):
     back = (1 / scale, 0, -dx / scale, 0, 1 / scale, -dy / scale)
     covers = [np.array(p.getchannel('A').transform((SIZE, SIZE), Image.AFFINE, back, Image.BILINEAR)) / 255.0 for p in pieces]
     labels = assign(rgb, alpha > 0.35, covers)
+    if name in ARMS:
+        arms = [i for i, layer in enumerate(rig['layers']) if layer['bone'] == 'armF']
+        inside = cv2.fillPoly(np.zeros((SIZE, SIZE), np.uint8), [np.array(ARMS[name])], 1) > 0
+        others = labels[closest((labels >= 0) & ~np.isin(labels, arms))]
+        labels = sweep(np.where(labels < 0, -1, np.where(inside, arms[-1], np.where(np.isin(labels, arms), others, labels))), alpha > 0.35)
     every = labels[closest(labels >= 0)]
 
     sheet, together = Image.new('RGBA', sheet_size), Image.new('RGBA', (cell, cell))
@@ -91,7 +104,12 @@ def cut(name, finder):
         if seen.sum() < 30:
             continue
         # What others hide comes to light when they move: carry the colours on a little way under them.
-        hidden = (every > i) & ndi.binary_dilation(cover > 0.5, iterations=2) & (alpha > 0.6) & (ndi.distance_transform_edt(~seen) < 46)
+        # That is where the old part went on, and wherever the border of the new one has a bite taken out of it.
+        disc = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (91, 91))
+        room = np.pad(seen.astype(np.uint8), 60)
+        bitten = cv2.morphologyEx(room, cv2.MORPH_CLOSE, disc)[60:-60, 60:-60] > 0
+        reach = ndi.binary_dilation(cover > 0.5, iterations=2) | bitten
+        hidden = (every > i) & reach & (alpha > 0.6) & (ndi.distance_transform_edt(~seen) < 46)
         firm = seen & (alpha > 0.8)
         fill = cv2.GaussianBlur(colour[closest(firm if firm.any() else seen)], (0, 0), 3) * 0.93
         solid = np.maximum(np.where(seen, alpha, 0), hidden).astype(np.float32)
