@@ -19,6 +19,7 @@ from skimage.segmentation import random_walker
 
 PORTRAIT = 224
 # Parts drawn round by hand where the old pose is too far off: bone -> corners in the painted picture. Later ones lie on top.
+# What lies in 'nothing' goes away: a shadow on the floor, a speck.
 OUTLINES = json.loads((HERE / 'outlines.json').read_text())
 HUES = np.array([[230, 60, 60], [60, 200, 60], [70, 110, 250], [240, 200, 40], [200, 70, 220], [40, 210, 220], [250, 140, 30], [150, 150, 150], [120, 60, 20]])
 
@@ -100,13 +101,17 @@ def cut(name, finder):
     cell, across = rig['cell'], sheet_size[0] // rig['cell']
     rgb = np.array(Image.open(PAINTED / f'{name}.png').convert('RGB'))
     colour, alpha = lifted(name, rgb, finder)
+    shapes = dict(OUTLINES.get(name, {}))
+    if 'nothing' in shapes:
+        gone = cv2.fillPoly(np.zeros((SIZE, SIZE), np.uint8), [np.array(shapes.pop('nothing'))], 1) > 0
+        alpha = np.where(gone, 0, alpha)
     back = (1 / scale, 0, -dx / scale, 0, 1 / scale, -dy / scale)
     covers = [np.array(p.getchannel('A').transform((SIZE, SIZE), Image.AFFINE, back, Image.BILINEAR)) / 255.0 for p in pieces]
     labels = assign(rgb, alpha > 0.35, covers)
-    if name in OUTLINES:
+    if shapes:
         bones = [layer['bone'] for layer in rig['layers']]
-        known = np.where(np.isin(labels, [i for i, bone in enumerate(bones) if bone in OUTLINES[name]]), -1, labels)
-        for bone, corners in OUTLINES[name].items():
+        known = np.where(np.isin(labels, [i for i, bone in enumerate(bones) if bone in shapes]), -1, labels)
+        for bone, corners in shapes.items():
             inside = cv2.fillPoly(np.zeros((SIZE, SIZE), np.uint8), [np.array(corners)], 1) > 0
             known[inside & (labels >= 0)] = max(i for i, other in enumerate(bones) if other == bone)
         labels = sweep(np.where(labels >= 0, known[closest(known >= 0)], -1), alpha > 0.35)
