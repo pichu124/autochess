@@ -12,7 +12,7 @@ from pathlib import Path
 import cv2
 import numpy as np
 import onnxruntime as ort
-from common import HERE, MODEL, PAINTED, POSES, SCENERY, SIZE, WORK, is_ground, old_picture, parts, split, standing
+from common import HERE, MODEL, PAINTED, POSES, SCENERY, SCENES, SIZE, WORK, is_ground, old_picture, parts, split, standing
 from PIL import Image
 from scipy import ndimage as ndi
 from skimage.segmentation import random_walker
@@ -215,6 +215,9 @@ if __name__ == '__main__':
     args.into.mkdir(parents=True, exist_ok=True)
     tiles = []
     for name in names:
+        if name in SCENES:
+            Image.open(PAINTED / f'{name}.png').convert('RGB').save(args.into / f'{name}.webp', quality=84, method=6)
+            continue
         if name in SCENERY:
             done = seamless(name) if is_ground(name) else lone(name, finder)
             done.save(args.into / f'{name}.webp', quality=88, method=6)

@@ -10,7 +10,7 @@ import gc
 import time
 
 import torch
-from common import MODEL, PAINTED, SIZE, WORK, is_ground, looks, old_picture
+from common import MODEL, PAINTED, SCENES, WORK, is_ground, looks, old_picture
 from diffusers import AutoencoderKL, FlowMatchEulerDiscreteScheduler, ZImageImg2ImgPipeline, ZImagePipeline, ZImageTransformer2DModel
 from transformers import AutoModel, AutoTokenizer
 
@@ -55,9 +55,12 @@ pipe = ZImageImg2ImgPipeline(
 pipe.set_progress_bar_config(disable=True)
 for n, name in enumerate(todo, 1):
     began = time.time()
+    old = old_picture(name)[0]
+    # A whole scene keeps its composition; a ground has none to keep.
+    strength = 0.92 if is_ground(name) else min(args.strength, 0.68) if name in SCENES else args.strength
     with torch.inference_mode():
         picture = pipe(
-            prompt=None, prompt_embeds=kept[name][1], image=old_picture(name)[0], strength=0.92 if is_ground(name) else args.strength, height=SIZE, width=SIZE,
+            prompt=None, prompt_embeds=kept[name][1], image=old, strength=strength, height=old.height, width=old.width,
             num_inference_steps=9, guidance_scale=0.0, generator=torch.Generator().manual_seed(args.seed),
         ).images[0]
     picture.save(PAINTED / f'{name}.png')

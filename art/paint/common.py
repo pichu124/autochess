@@ -25,7 +25,12 @@ GROUND = (
     ', seamless game ground texture seen straight from above, flat, evenly lit, stylized hand-painted mobile game art, soft shapes, '
     'low contrast, uniform, no objects, no shadows, no text'
 )
-SCENERY = json.loads((HERE / 'scenery.json').read_text())
+SCENE = (
+    ', wide shot, stylized mobile strategy game key art, chibi proportions, polished 3D render with hand-painted textures, '
+    'dramatic soft light, saturated colors, detailed background, no text'
+)
+SCENES = json.loads((HERE / 'scenes.json').read_text())  # whole pictures without a cut: the story, the village's land
+SCENERY = {**json.loads((HERE / 'scenery.json').read_text()), **json.loads((HERE / 'things.json').read_text())}
 WHO = json.loads((HERE / 'characters.json').read_text())
 
 
@@ -38,6 +43,8 @@ def looks():
                 yield f'{key}_{star}', text[0].upper() + text[1:] + (STARS[star] if hero else '') + STYLE
     for name, text in SCENERY.items():
         yield name, text[0].upper() + text[1:] + (GROUND if is_ground(name) else THING)
+    for name, text in SCENES.items():
+        yield name, text[0].upper() + text[1:] + SCENE
 
 
 def is_ground(name):
@@ -48,6 +55,8 @@ def old_picture(name):
     """What the painter starts from, and where it was placed."""
     if is_ground(name):
         return Image.open(POSES / f'{name}.webp').convert('RGB').resize((SIZE, SIZE)), (1, 0, 0)
+    if name in SCENES:
+        return Image.open(POSES / f'{name}.webp').convert('RGB'), (1, 0, 0)
     if name in SCENERY:
         return place(Image.open(POSES / f'{name}.webp').convert('RGBA'))
     return standing(*split(name))
