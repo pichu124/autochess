@@ -18,6 +18,8 @@ from scipy import ndimage as ndi
 from skimage.segmentation import random_walker
 
 PORTRAIT = 224
+GROUND_DAYLIGHT = 0.3  # 0: as dark as the old ground, 1: as bright as painted
+GROUND_CONTRAST = 0.8
 # Parts drawn round by hand where the old pose is too far off: bone -> corners in the painted picture. Later ones lie on top.
 # What lies in 'nothing' goes away: a shadow on the floor, a speck.
 OUTLINES = json.loads((HERE / 'outlines.json').read_text())
@@ -152,9 +154,18 @@ def cut(name, finder):
     return sheet, portrait, Image.fromarray(marked), together
 
 
-def seamless(picture):
+def seamless(name):
     """Repeats without a visible edge: near its border it fades into itself, moved by half."""
-    rgb = np.array(picture.convert('RGB')).astype(np.float32)
+    rgb = np.array(Image.open(PAINTED / f'{name}.png').convert('RGB'))
+    if 'nothing' in OUTLINES.get(name, {}):
+        # A single pebble shows as a pattern when repeated.
+        rgb = cv2.inpaint(rgb, cv2.fillPoly(np.zeros((SIZE, SIZE), np.uint8), [np.array(OUTLINES[name]['nothing'])], 255), 5, cv2.INPAINT_TELEA)
+    rgb = rgb.astype(np.float32)
+    # The painter loves daylight. Figures must stand out, so the ground keeps close to the tone of the old one.
+    old = np.array(Image.open(POSES / f'{name}.webp').convert('RGB')).reshape(-1, 3).mean(0)
+    new = rgb.mean((0, 1))
+    calm = new + (rgb - new) * GROUND_CONTRAST
+    rgb = calm * (old / new) ** (1 - GROUND_DAYLIGHT)
     # Large light and dark areas would show as a pattern when repeated.
     rgb += rgb.mean((0, 1)) - cv2.GaussianBlur(np.tile(rgb, (3, 3, 1)), (0, 0), 70)[SIZE : 2 * SIZE, SIZE : 2 * SIZE]
     inward = np.minimum(np.arange(SIZE), np.arange(SIZE)[::-1]) / (SIZE * 0.14)
@@ -190,7 +201,7 @@ if __name__ == '__main__':
     tiles = []
     for name in names:
         if name in SCENERY:
-            done = seamless(Image.open(PAINTED / f'{name}.png')) if is_ground(name) else lone(name, finder)
+            done = seamless(name) if is_ground(name) else lone(name, finder)
             done.save(args.into / f'{name}.webp', quality=88, method=6)
             continue
         sheet, portrait, marked, together = cut(name, finder)
