@@ -1,13 +1,10 @@
 import Phaser from 'phaser';
 import type { Facing } from '../../core/facing';
-import { filmFrame, type FilmAction, type FilmClips } from '../../core/film';
 import { BONES, poseRig, type PlayingClip, type RigPose } from '../../core/rigPose';
 import type { BoneName, RigClipId, RigClipKey, RigProfile, StarLevel } from '../../core/types';
 import { RIG_CONFIG } from '../../data';
 import { RIG_PADDING } from '../art';
-import { BAKED_FILMS } from '../art/films';
 import { plainKey, rigShape, rigTextureKey, wantArt } from '../textures/artTextures';
-import { borrowFilm, filmTextureKey } from '../textures/filmTextures';
 
 /** Scene event that moves every character forward by the given seconds. Stops while the game is paused. */
 export const RIG_TICK = 'rig:tick';
@@ -32,15 +29,17 @@ interface RigPart {
   y: number;
 }
 
+type ActionId = 'windup' | 'strike' | Exclude<RigClipId, 'hurt'>;
+
 interface PlayingState extends PlayingClip {
-  clip: FilmAction | 'hurt';
+  clip: ActionId | 'hurt';
   durationSec: number;
   /** How long the last pose is kept. */
   holdSec: number;
   loop: boolean;
 }
 
-/** A character: filmed in every pose if there is a film of it, otherwise made of separately moving parts. Put `view` in a container; the pose takes care of itself. */
+/** A character made of separately moving parts. Put `view` in a container; the pose takes care of itself. */
 export class CharacterRig {
   readonly view: Phaser.GameObjects.Container;
   /** Shift in world pixels on top of the pose, for lunges. */
@@ -51,9 +50,6 @@ export class CharacterRig {
   private readonly profile: RigProfile;
   private readonly timeOffset = Math.random() * 10;
   private parts: RigPart[] = [];
-  /** Set while the film is showing. */
-  private film: FilmClips | null = null;
-  private returnFilm: (() => void) | null = null;
   private look = '';
   /** Colour put on it, which a new picture must take over. */
   private tint: { color: number; fill: boolean } | null = null;
@@ -77,11 +73,7 @@ export class CharacterRig {
     this.pose = poseRig(this.profile, { timeSec: this.timeOffset, walk: 0, stepPhase: 0, clips: [] });
     this.setLook(size, star);
     scene.events.on(RIG_TICK, this.tick, this);
-    this.view.once(Phaser.GameObjects.Events.DESTROY, () => {
-      scene.events.off(RIG_TICK, this.tick, this);
-      this.returnFilm?.();
-      this.returnFilm = null;
-    });
+    this.view.once(Phaser.GameObjects.Events.DESTROY, () => scene.events.off(RIG_TICK, this.tick, this));
   }
 
   /** Changes the size and the star ornaments. */
@@ -90,11 +82,7 @@ export class CharacterRig {
     const look = `${this.key} ${star}`;
     if (look === this.look) return;
     this.look = look;
-    const returnOld = this.returnFilm;
-    this.film = null;
     this.build(star);
-    this.returnFilm = borrowFilm(this.scene, this.key, star, () => this.showFilm(star));
-    returnOld?.();
   }
 
   /** Puts the parts together. When their picture is still on its way, nobody is seen until it is there. */
@@ -122,38 +110,13 @@ export class CharacterRig {
       const coming = wantArt(this.scene, rigTextureKey(plainKey(this.key), star));
       image.setVisible(!coming);
       void coming?.then(() => {
-        if (this.view.active && this.look === look && !this.film) this.build(star);
+        if (this.view.active && this.look === look) this.build(star);
       });
     }
     this.view.add(this.parts.map((part) => part.image));
     if (this.tint?.fill) this.setTintFill(this.tint.color);
     else if (this.tint) this.setTint(this.tint.color);
     this.apply();
-  }
-
-  private showFilm(star: StarLevel): void {
-    if (!this.view.active) return;
-    const film = BAKED_FILMS[this.key]!;
-    this.view.removeAll(true);
-    this.viewBox = 128;
-    this.film = film.clips;
-    const image = this.scene.add.image(0, 0, filmTextureKey(this.key, star), this.filmFrame()).setScale(film.box / film.cell);
-    this.parts = [{ image, bone: 'body', x: 0, y: 0 }];
-    this.view.add(image);
-    if (this.tint?.fill) image.setTintFill(this.tint.color);
-    else if (this.tint) image.setTint(this.tint.color);
-    this.apply();
-  }
-
-  private filmFrame(): number {
-    const { action, hurt } = this;
-    return filmFrame(this.film!, {
-      timeSec: this.timeSec + this.timeOffset,
-      walk: this.walk,
-      stepPhase: this.stepPhase,
-      action: action && { clip: action.clip as FilmAction, progress: action.progress },
-      hurt,
-    });
   }
 
   face(facing: Facing): void {
@@ -247,7 +210,7 @@ export class CharacterRig {
     });
   }
 
-  private start(clip: FilmAction, keys: readonly RigClipKey[], durationSec: number, holdSec = 0, loop = false): void {
+  private start(clip: ActionId, keys: readonly RigClipKey[], durationSec: number, holdSec = 0, loop = false): void {
     this.action = { clip, keys, durationSec, progress: 0, holdSec, loop };
   }
 
@@ -276,10 +239,6 @@ export class CharacterRig {
     this.walk += (stride - this.walk) * (1 - Math.exp(-14 * dtSec));
     this.stepPhase += dtSec * (5 + 7 * this.walk);
 
-    if (this.film) {
-      this.apply();
-      return;
-    }
     const target = poseRig(this.profile, {
       timeSec: this.timeSec + this.timeOffset,
       walk: this.walk,
@@ -300,13 +259,6 @@ export class CharacterRig {
   }
 
   private apply(): void {
-    if (this.film) {
-      // The film has the pose in it; it only needs putting in place.
-      const unit = this.size / this.viewBox;
-      this.parts[0]!.image.setFrame(this.filmFrame(), false, false);
-      this.view.setScale(unit * this.facing, unit).setRotation(0).setPosition(this.offset.x, this.offset.y);
-      return;
-    }
     const { root, bones } = this.pose;
     const unit = this.size / this.viewBox;
     const scaleX = unit * (1 + root.sx) * this.facing;

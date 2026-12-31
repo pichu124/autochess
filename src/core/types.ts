@@ -3658,13 +3658,6 @@ export interface RouteConfig {
   rest: { healPct: number; squad: StatModifier };
 }
 
-export interface PictureConfig {
-  /** Films that come with the Android app, by file name. */
-  earlyFilms: string[];
-  /** How long after the start the other films begin to be fetched. */
-  restAfterSec: number;
-}
-
 export interface AnswerConfig {
   fromStage: number;
   /** How many camps prepare after each won one. */

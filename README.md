@@ -79,7 +79,7 @@ Bật một lần: Settings > Pages > Build and deployment > Source: **GitHub Ac
 - **Phản đòn:** vòng vàng quanh Chỉ huy khép lại là chiêu của trùm sắp giáng; chạm màn hình (hoặc phím cách) lúc vòng hóa trắng thì chiêu bị phá và trùm choáng. Chạm sớm thì phải chờ một nhịp; phản đòn trúng thì nghỉ 9 giây mới đỡ được chiêu tiếp theo. Số liệu ở `src/data/parry.json`.
 - **Cú đánh có lực:** đòn chí mạng khựng lại một nhịp, quái bị hất văng và vỡ theo chất liệu đá, băng, gỗ, slime. Số liệu ở `src/data/impact.json`; tắt Rung thì cũng tắt khựng hình.
 - **Giọng nhân vật:** 28 tướng và 14 trùm cất tiếng khi được mua, tung chiêu, gục hoặc gầm lên. Giọng do máy tổng hợp từ `src/data/voices.json`, không có tệp âm thanh nào; tắt riêng được trong Cài đặt.
-- **Hoạt ảnh dựng từ Blender:** mọi tướng, trùm và Chỉ huy đứng thở, đi, lấy đà, ra đòn, tung chiêu, trúng đòn, ngã và ăn mừng bằng khung hình thật (`art/blender/motion.py`, `src/game/art/baked/films`). Quái nhỏ vẫn cử động bằng khớp.
+- **Nhân vật cử động bằng khớp:** đứng thở, đi, lấy đà, ra đòn, tung chiêu, trúng đòn, ngã và ăn mừng (`src/core/rigPose.ts`, `src/data/rigs.json`). Hình vẽ bằng AI chạy trên máy (`art/paint/`), đè lên dáng của mẫu Blender nên khớp nối giữ nguyên.
 - **Thẻ thăng cấp:** ngoài thẻ cộng chỉ số còn có thẻ đổi cách đánh, ví dụ xác quái nổ dây chuyền.
 - **Trùm:** mất máu thì nổi giận, gọi quái, lao thẳng hoặc bắn đạn vòng tròn. Rồng Tinh Thể ở màn 3 đổi chiêu hai lần và phun dung nham.
 - **Đường riêng của từng Chỉ huy:** mỗi người có hai nhánh, mở dần theo cấp, đổi cách dùng chiêu và đội.
@@ -149,8 +149,7 @@ Chỉ số là điểm trên thang 100 (100 là thắng không mất máu). So c
 ## Tải hình
 
 - Lúc mở, game chỉ chờ hình của màn đầu; hình của màn khác tải ngầm phía sau. Chọn màn chưa có hình thì game báo và chờ đúng hình của màn đó.
-- Phim chuyển động của nhân vật (21 MB) chỉ tải khi nhân vật đó xuất hiện. Ai đã qua một màn, hoặc đã cài game, thì phần còn lại được tải ngầm để chơi không mạng; đang dùng dữ liệu di động hoặc bật tiết kiệm dữ liệu thì không tải.
-- APK chỉ kèm các phim trong `earlyFilms` của `src/data/pictures.json`; `scripts/lighten.mjs` bỏ các phim khác trước khi đóng gói, app lấy từ trang web rồi giữ lại. Chưa có mạng thì nhân vật đó cử động kiểu khớp nối.
+- Mỗi nhân vật là một tấm hình cắt sẵn các bộ phận (thân, đầu, tay, vũ khí…), game tự cử động các khớp. Hình được vẽ bằng `art/paint/`, khớp nối nằm trong `src/game/art/baked/<nhân vật>.json`.
 
 ## Build APK Android
 

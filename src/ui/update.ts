@@ -3,7 +3,6 @@ import { Capacitor } from '@capacitor/core';
 import { create } from 'zustand';
 import { decideUpdate, pickBundle, readRelease, toManifest } from '../core/update';
 import { t, UPDATE_CONFIG } from '../data';
-import { hasAllFilms } from '../game/art/remoteFilms';
 import { useGameStore } from './store/useGameStore';
 
 const FAILED_KEY = 'autochess_failed_build_v1';
@@ -70,9 +69,8 @@ async function check(): Promise<void> {
   const { bundles } = await plugin.list();
   const known = bundles.find((bundle) => bundle.version === version && bundle.status === 'pending');
   const { id } =
-    // Films that came with the app are taken over; those it came without stay on the site until they are wanted.
     known ??
-    (await plugin.download({ url: UPDATE_CONFIG.url, version, manifest: toManifest(release, UPDATE_CONFIG.url, !(await hasAllFilms())) }));
+    (await plugin.download({ url: UPDATE_CONFIG.url, version, manifest: toManifest(release, UPDATE_CONFIG.url) }));
   if (useUpdate.getState().bundleId === id) return;
   useUpdate.setState({ status: 'ready', bundleId: id });
   useGameStore.getState().pushToast(t('update.ready'), 'info');
@@ -83,6 +81,8 @@ export function bindUpdate(): () => void {
   if (!Capacitor.isNativePlatform()) return () => undefined;
   // The game is on screen: this build works, no need to go back to the one before.
   void updater().then(({ CapacitorUpdater }) => CapacitorUpdater.notifyAppReady());
+  // Left by builds that still had filmed characters.
+  void caches.delete('autochess-films');
 
   let checkedAt = -Infinity;
   let isBusy = false;

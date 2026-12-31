@@ -20,8 +20,9 @@ Names are `<key>_<star>`: heroes (`unit_*`) have stars 1–3, everyone else only
 
 - **Speed:** 45–60 s a picture on a processor with AMX (`lscpu | grep amx`), many times slower without. Nothing else heavy beside it: the model takes 12 of 15 GB. Sharing among machines: `paint.py --share 1/3`, `2/3`, `3/3`.
 - **Look at every picture** before it goes into the game: side by side with the old one, ten or so on a sheet. Wrong animal, extra limbs, lost weapon, wrong face or a shadow on the ground → better words in `art/paint/characters.json` or another `--seed`, then `--again`. Use words that mean one thing: "gear" once gave heroes cogwheels.
+- **Scenery** (`prop_*`, `ground_*`, described in `scenery.json`) goes through the same two scripts; ground tiles are made seamless.
 - **Look at the cuts** with `--look`: one colour per part. A weapon in two colours will break apart in the fight.
-- **In the game:** `cut.py --into src/game/art/baked <names>`, then the moves picture of the `autochess-playtest` skill. A filmed character (`baked/films/<key>*`) shows its film instead of the parts, so new parts are only seen without the film.
+- **In the game:** `cut.py --into src/game/art/baked <names>`, then the moves picture of the `autochess-playtest` skill.
 - **A new character** needs a Blender figure first (`art/blender/`, see `build.py`) for pose and joints, and a line in `characters.json`.
 
 Show the user a sheet of old and new before replacing pictures many players know. Model licence: Apache 2.0, the pictures are free to use.

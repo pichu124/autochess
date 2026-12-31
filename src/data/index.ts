@@ -23,7 +23,6 @@ import tameJson from './tame.json';
 import nemesisJson from './nemesis.json';
 import routeJson from './route.json';
 import economyJson from './economy.json';
-import picturesJson from './pictures.json';
 import updateJson from './update.json';
 import petsJson from './pets.json';
 import parryJson from './parry.json';
@@ -89,7 +88,7 @@ import storyJson from './story.json';
 import towerJson from './tower.json';
 import vfxJson from './vfx.json';
 import { encodeArmy } from '../core/army';
-import type { TemperConfig, CampfireConfig, GestureConfig, PuzzleConfig, ForgeConfig, ComicConfig, UnionConfig, WagerConfig, CupConfig, CupContent, TameConfig, NemesisConfig, AskConfig, CoopConfig, TaleConfig, EconomyConfig, RouteConfig, PictureConfig,
+import type { TemperConfig, CampfireConfig, GestureConfig, PuzzleConfig, ForgeConfig, ComicConfig, UnionConfig, WagerConfig, CupConfig, CupContent, TameConfig, NemesisConfig, AskConfig, CoopConfig, TaleConfig, EconomyConfig, RouteConfig,
   AdviceConfig,
   ArmyConfig,
   JourneyConfig,
@@ -222,7 +221,6 @@ export const nemesisName = ({ archetypeId, nameId }: { archetypeId: string; name
 export const COOP_CONFIG: CoopConfig = coopJson;
 export const ROUTE_CONFIG: RouteConfig = routeJson;
 export const ECONOMY_CONFIG: EconomyConfig = economyJson;
-export const PICTURE_CONFIG: PictureConfig = picturesJson;
 export const UPDATE_CONFIG: { url: string; needs: number } = updateJson;
 export const PET_CONFIG = petsJson as PetConfig;
 export const VILLAGE_CONFIG = villageJson as VillageConfig;
