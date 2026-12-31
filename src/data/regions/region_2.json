@@ -331,7 +331,7 @@
   },
   "themeColor": "#1b1838",
   "fogColor": "#080916",
-  "enemyStatScale": 1.55,
+  "enemyStatScale": 1.9,
   "campRamp": [
    0.85,
    1.6
