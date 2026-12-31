@@ -53,7 +53,7 @@ import { answerTo, campsToAnswer, habitsOf, heatAfter, heatStat, waryAfter, wary
 import { dodgeStep, villainArchetype, villainMoves } from '../../core/villain';
 import { forgedArchetype } from '../../core/forge';
 import { huntArchetype, huntFor, huntOf } from '../../core/hunt';
-import { homeOf, villageEffects } from '../../core/village';
+import { homeOf } from '../../core/village';
 import { placeTactics } from '../../core/tactics';
 import { NO_RUN_EFFECTS, collectRunEffects } from '../../core/runEffects';
 import { slowFor } from '../../core/orders';
@@ -88,6 +88,7 @@ import { HitStop, materialOf } from '../../core/impact';
 import { rememberFallen } from '../../core/risen';
 import { NO_RELIC_RULES, applyRelicStats, collectRelicRules, damageTakenMult, rollRelicOptions } from '../../core/relics';
 import { offerWagers, settleWager, stakeFor, wagerPrize } from '../../core/wager';
+import { commanderModifiers } from '../../core/statSheet';
 import { countSpawns, fightPower, rateFight } from '../../core/scout';
 import { advanceSecret, secretSpot } from '../../core/secrets';
 import { bondModifiers, lookOf } from '../../core/bonds';
@@ -166,6 +167,7 @@ import type {
   TowerPrize,
   TowerProgress,
   UnitDefinition,
+  UnitEffectiveStats,
   UnitInstance,
   SecretMetric,
   CampfireChoice,
@@ -184,6 +186,7 @@ import {
   CHALLENGE_CONFIG,
   COMMANDERS,
   COMMANDER_BASE_STATS,
+  COMMANDER_SOURCES,
   ENEMY_MAP,
   SCOUTING_CONFIG,
   FEEL_CONFIG,
@@ -978,6 +981,7 @@ export class ExploreCombatScene extends Phaser.Scene {
       }),
       EventBus.on('wager:requested', (offer) => this.placeWager(offer)),
       EventBus.on('scout:requested', () => this.scoutWave()),
+      EventBus.on('stats:requested', ({ unitId }) => this.openStats(unitId)),
       EventBus.on('game:pauseChanged', ({ paused }) => {
         this.isMenuPaused = paused;
         this.syncTweenPause();
@@ -1375,7 +1379,10 @@ export class ExploreCombatScene extends Phaser.Scene {
   private computeCommanderStats(): CommanderEffectiveStats {
     return computeCommanderEffectiveStats(
       COMMANDER_BASE_STATS,
-      [...this.getMetaModifiers(COMMANDER_TARGET_ID), ...(this.villain ? [{ hpPct: (VILLAIN_CONFIG.commanderHpMult - 1) * 100 }] : []), ...(this.isFair ? [] : [{ hpPct: villageEffects(this.saveState, VILLAGE_CONFIG).commanderHpPct }]), ...this.pathSteps.flatMap(({ commander }) => commander ?? [])],
+      [
+        ...(this.isFair ? [CHALLENGE_CONFIG.fairMeta] : commanderModifiers(this.saveState, this.leader.id, COMMANDER_SOURCES)),
+        ...(this.villain ? [{ hpPct: (VILLAIN_CONFIG.commanderHpMult - 1) * 100 }] : []),
+      ],
     );
   }
 
@@ -1489,13 +1496,60 @@ export class ExploreCombatScene extends Phaser.Scene {
     });
   }
 
+  /** A hero as it fights with this squad around it. */
+  private unitStats(inst: UnitInstance, def: UnitDefinition, deployed: readonly UnitInstance[], synergies: readonly SynergyStatus[]): UnitEffectiveStats {
+    const baseStats = computeUnitEffectiveStats({
+      unit: inst,
+      unitDef: def,
+      starScaling: STAR_SCALING,
+      synergyStatuses: synergies,
+      synergyDefs: SYNERGIES,
+      equipmentModifiers: [
+        ...this.getMetaModifiers(inst.instanceId),
+        this.isFair ? {} : bondModifiers(this.saveState.bonds[def.id] ?? 0, BOND_CONFIG),
+        ...unitModifiers(inst, GEAR_MAP, EVOLUTIONS),
+        campfireModifiers(this.runState.campfire, def.id, deployed.map(({ definitionId }) => definitionId), CAMPFIRE_CONFIG),
+        fusionModifiers(inst, UNION_CONFIG),
+        awakeModifiers(inst, UNIT_MAP, SHOP_CONFIG.awakening),
+      ],
+      runBuffModifiers: this.runState.squadBuffs,
+    });
+    return applyRelicStats(baseStats, def, deployed.length, this.relicRules, RELIC_CONFIG);
+  }
+
+  /** The numbers of everybody. A hero on the bench is counted as if it stood with the squad. */
+  private openStats(focus = COMMANDER_TARGET_ID): void {
+    if (this.runEnded || this.isPuzzle) return;
+    const { roster } = this.runState;
+    const deployed = roster.filter((unit) => unit.deployed);
+    const synergies = this.computeSynergies();
+    EventBus.emit('stats:opened', {
+      sheet: {
+        focus,
+        commander: { id: this.leader.id, hp: this.commander.hp, stats: this.computeCommanderStats() },
+        units: [...deployed, ...roster.filter((unit) => !unit.deployed)].map((unit) => {
+          const fighter = this.squad.find(({ instance }) => instance.instanceId === unit.instanceId);
+          const stats = this.unitStats(unit, UNIT_MAP[unit.definitionId]!, deployed, synergies);
+          return { unit, stats, hp: fighter ? fighter.hp : stats.hp };
+        }),
+      },
+    });
+  }
+
+  /** Who of the own side stands under the finger. */
+  private ownAt(x: number, y: number): string | undefined {
+    if (this.isPaused || this.runEnded || this.first || this.villain) return undefined;
+    const isUnder = (at: { x: number; y: number }) => Math.abs(at.x - x) < 24 && Math.abs(at.y - 12 - y) < 34;
+    if (isUnder(this.commander)) return COMMANDER_TARGET_ID;
+    return this.squad.find((unit) => unit.alive && isUnder(unit))?.instance.instanceId;
+  }
+
   private syncSquadVisuals(mergedStars?: ReadonlyMap<string, StarLevel>): void {
     this.runState = {
       ...this.runState,
       roster: arrangeFormation(this.hasTempers ? giveTempers(this.runState.roster, TEMPER_CONFIG, Math.random) : this.runState.roster, UNIT_MAP, this.saveState.formation),
     };
     const deployed = this.runState.roster.filter((u) => u.deployed);
-    const onField = deployed.map(({ definitionId }) => definitionId);
     const deployedIds = new Set(deployed.map((u) => u.instanceId));
     this.relicRules = collectRelicRules(this.runState.relics, RELIC_MAP);
     this.commander.canHeal = this.relicRules.commanderNoHeal <= 0;
@@ -1527,23 +1581,7 @@ export class ExploreCombatScene extends Phaser.Scene {
       const def = UNIT_MAP[inst.definitionId];
       if (!def) continue;
       const offset = offsets.get(inst.instanceId) ?? { x: 0, y: 34 };
-      const baseStats = computeUnitEffectiveStats({
-        unit: inst,
-        unitDef: def,
-        starScaling: STAR_SCALING,
-        synergyStatuses: synergies,
-        synergyDefs: SYNERGIES,
-        equipmentModifiers: [
-          ...this.getMetaModifiers(inst.instanceId),
-          this.isFair ? {} : bondModifiers(this.saveState.bonds[def.id] ?? 0, BOND_CONFIG),
-          ...unitModifiers(inst, GEAR_MAP, EVOLUTIONS),
-          campfireModifiers(this.runState.campfire, def.id, onField, CAMPFIRE_CONFIG),
-          fusionModifiers(inst, UNION_CONFIG),
-          awakeModifiers(inst, UNIT_MAP, SHOP_CONFIG.awakening),
-        ],
-        runBuffModifiers: this.runState.squadBuffs,
-      });
-      const stats = applyRelicStats(baseStats, def, deployed.length, this.relicRules, RELIC_CONFIG);
+      const stats = this.unitStats(inst, def, deployed, synergies);
 
       const look = this.dressUnit(def, inst.star);
       const existing = existingById.get(inst.instanceId);
@@ -2123,7 +2161,11 @@ export class ExploreCombatScene extends Phaser.Scene {
     if (this.combat.isActive && !this.isPaused && !this.runEnded) this.combat.tapParry();
     else if (x !== undefined && y !== undefined) {
       if (!this.isPaused && !this.runEnded && this.signs.isWagonAt(x, y)) EventBus.emit('shop:visited', {});
-      else this.scoutAt(x, y);
+      else {
+        const own = this.ownAt(x, y);
+        if (own) this.openStats(own);
+        else this.scoutAt(x, y);
+      }
     }
   }
 

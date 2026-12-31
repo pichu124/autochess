@@ -23,6 +23,7 @@ import { PhaserGameHost } from './components/PhaserGameHost';
 import { QuickInventoryPanel } from './components/QuickInventoryPanel';
 import { StoryModal } from './components/StoryModal';
 import { ScoutModal } from './components/ScoutModal';
+import { StatSheet } from './components/StatSheet';
 import { VillageScreen } from './components/VillageScreen';
 import { CloudChoice } from './components/CloudPanel';
 import { SettingsPanel } from './components/SettingsPanel';
@@ -94,6 +95,7 @@ export function App(): React.ReactElement {
         <WorldEventModal />
         <CampfireModal />
         <ScoutModal />
+        <StatSheet />
         <FightReportModal />
         <FightReplayModal />
         <HubModal />

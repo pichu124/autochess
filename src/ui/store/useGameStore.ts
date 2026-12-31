@@ -79,6 +79,7 @@ import type {
   RunState,
   SaveState,
   ScoutReport,
+  StatSheet,
   SynergyStatus,
   TutorialSignal,
   UnitLookId,
@@ -247,6 +248,7 @@ interface GameStoreState {
   activeEventId: string | null;
   /** The fight the player is studying; the game waits. */
   scout: ScoutReport | null;
+  statSheet: StatSheet | null;
   /** Seconds left to win a bet on speed; null while there is none. */
   wagerLeft: number | null;
   weatherId: string | null;
@@ -469,6 +471,7 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
   choosingSave: false,
   activeEventId: null,
   scout: null,
+  statSheet: null,
   wagerLeft: null,
   weatherId: null,
   tide: null,
@@ -1169,6 +1172,10 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
       set({ reportOpen: false });
       return true;
     }
+    if (state.statSheet) {
+      set({ statSheet: null });
+      return true;
+    }
     if (state.scout) {
       set({ scout: null });
       return true;
@@ -1213,7 +1220,7 @@ export function bindGameEvents(): () => void {
 
   const isPaused = (state: GameStoreState) =>
     state.routeOffer !== null ||
-    state.hubTab !== null || state.idlePreview !== null || state.resumeOffer !== null || state.formationOpen || state.reportOpen || state.scout !== null || state.story !== null || state.settingsOpen || state.villageOpen || state.choosingSave || Boolean(state.perf?.report);
+    state.hubTab !== null || state.idlePreview !== null || state.resumeOffer !== null || state.formationOpen || state.reportOpen || state.scout !== null || state.statSheet !== null || state.story !== null || state.settingsOpen || state.villageOpen || state.choosingSave || Boolean(state.perf?.report);
   /** Whatever has not been told yet. */
   const tell = (stageId: string, when: 'start' | 'end') => {
     const { saveState, tellStory } = useGameStore.getState();
@@ -1239,6 +1246,7 @@ export function bindGameEvents(): () => void {
         shopOpen: false,
         formationOpen: false,
         scout: null,
+        statSheet: null,
         draftOptions: null,
         relicOptions: null,
         pickOffers: null,
@@ -1507,6 +1515,7 @@ export function bindGameEvents(): () => void {
       useGameStore.setState(bossName ? { bossIntro: bossName, shopOpen: false, activeMobileDrawer: 'none' } : { bossIntro: null });
     }),
     EventBus.on('wager:updated', (state) => useGameStore.setState({ wagerLeft: state && state.left })),
+    EventBus.on('stats:opened', ({ sheet }) => useGameStore.setState({ statSheet: sheet })),
     EventBus.on('scout:opened', ({ report }) => useGameStore.setState({ scout: report, shopOpen: false, activeMobileDrawer: 'none' })),
     EventBus.on('event:closed', () => {
       useGameStore.setState({ activeEventId: null });

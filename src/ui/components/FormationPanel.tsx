@@ -222,6 +222,17 @@ export function FormationPanel(): React.ReactElement | null {
           </p>
         )}
 
+        {pickedUnit && (
+          <button
+            type="button"
+            id="btn-picked-stats"
+            onClick={() => EventBus.emit('stats:requested', { unitId: pickedUnit.instanceId })}
+            className="min-h-[40px] rounded-lg border border-sky-400/60 bg-sky-500/20 text-xs font-bold text-sky-100"
+          >
+            {t('sheet.unit', { name: nameOf(pickedUnit) })}
+          </button>
+        )}
+
         {pickedUnit && !isArena && <FusionBox unit={pickedUnit} />}
 
         {!isArena && <PlanPicker plan={plan} />}

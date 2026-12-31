@@ -706,6 +706,16 @@ export interface CommanderEffectiveStats extends CommanderBaseStats {
   damageReductionPct: number;
 }
 
+export type StatKey = keyof UnitEffectiveStats | keyof CommanderEffectiveStats;
+
+/** The numbers of the Commander and every hero of the run, as they are right now. */
+export interface StatSheet {
+  /** `commander` or the instance of a hero. */
+  focus: string;
+  commander: { id: string; hp: number; stats: CommanderEffectiveStats };
+  units: Array<{ unit: UnitInstance; hp: number; stats: UnitEffectiveStats }>;
+}
+
 export interface SkillsConfigFile {
   commanderBaseStats: CommanderBaseStats;
   activeSkills: ActiveSkillDefinition[];

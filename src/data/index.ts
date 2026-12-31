@@ -327,6 +327,8 @@ export const TALENT_MAP: Record<string, PassiveTalentDefinition> = Object.fromEn
 export const ITEM_TEMPLATE_MAP: Record<string, ItemTemplate> = Object.fromEntries(
   ITEM_TEMPLATES.map((tpl) => [tpl.id, tpl]),
 );
+/** Where the Commander's strength comes from outside a run. */
+export const COMMANDER_SOURCES = { templates: ITEM_TEMPLATE_MAP, rarities: ITEM_RARITIES, enhance: ENHANCE_CONFIG, talents: PASSIVE_TALENTS, village: VILLAGE_CONFIG, path: PATH_CONFIG };
 
 export const ENEMY_MAP: Record<string, EnemyArchetype> = Object.fromEntries(
   ENEMY_ARCHETYPES.map((enemy) => [enemy.id, enemy]),

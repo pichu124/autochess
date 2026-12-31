@@ -24,6 +24,7 @@ import type { CampfireChoice, DrawnGrade, ForgeRun, Wager, CoopRun, FelledBy, Pi
   RunState,
   SaveState,
   ScoutReport,
+  StatSheet,
   ShakeStrength,
   SynergyStatus,
 } from '../core/types';
@@ -101,6 +102,9 @@ export interface GameEvents {
   'event:choiceSelected': { choiceId: string };
   'event:closed': undefined;
   'scout:requested': undefined;
+  /** Without an id it shows the Commander. */
+  'stats:requested': { unitId?: string };
+  'stats:opened': { sheet: StatSheet };
   'wager:requested': Omit<Wager, 'stake'>;
   /** How a bet on speed or health stands, about once a second. */
   'wager:updated': { left: number } | null;

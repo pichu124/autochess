@@ -252,6 +252,14 @@ export function HUD(): React.ReactElement {
           </div>
 
           <div className="flex shrink-0 gap-1.5">
+            {!isFighting && !isPuzzle && (<button
+              type="button"
+              id="btn-open-stats"
+              onClick={() => EventBus.emit('stats:requested', {})}
+              className="rounded-lg border border-sky-400/60 bg-sky-500/20 px-2 py-1.5 text-[10px] font-bold text-sky-100 transition hover:bg-sky-500/30"
+            >
+              {t('sheet.open')}
+            </button>)}
             {isOpen('hub') && !isFighting && (<button
               type="button"
               id="btn-open-hub"

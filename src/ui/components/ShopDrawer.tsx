@@ -111,6 +111,16 @@ export function ShopDrawer(): React.ReactElement | null {
       </button>
     );
 
+  const statButton = (unit: UnitInstance, tone: string) => {
+    const name = t(UNIT_MAP[unit.definitionId]!.nameKey);
+    return (
+      <button type="button" data-stats={unit.instanceId} aria-label={t('sheet.unit', { name })} onClick={() => EventBus.emit('stats:requested', { unitId: unit.instanceId })} className="min-w-0 flex-1 text-left">
+        <span className={`block truncate font-semibold underline decoration-sky-400/70 decoration-dotted underline-offset-2 ${tone}`}>{name}</span>
+        <span className="text-amber-300">{marksOf(unit)}</span>
+      </button>
+    );
+  };
+
   const oneStarCounts = new Map<string, number>();
   for (const unit of roster) {
     if (unit.star === 1) {
@@ -314,10 +324,7 @@ export function ShopDrawer(): React.ReactElement | null {
                     key={unit.instanceId}
                     className="flex items-center justify-between gap-1 rounded-lg border border-emerald-500/30 bg-[#162038] px-2 py-1.5 text-[10px]"
                   >
-                    <div className="min-w-0">
-                      <div className="truncate font-semibold text-slate-100">{t(def.nameKey)}</div>
-                      <div className="text-amber-300">{marksOf(unit)}</div>
-                    </div>
+                    {statButton(unit, 'text-slate-100')}
                     <div className="flex shrink-0 gap-1">
                       <button
                         type="button"
@@ -357,10 +364,7 @@ export function ShopDrawer(): React.ReactElement | null {
                       key={unit.instanceId}
                       className="flex items-center justify-between gap-1 rounded-lg border border-[#24324f] bg-[#0f172a] px-2 py-1.5 text-[10px]"
                     >
-                      <div className="min-w-0">
-                        <div className="truncate font-semibold text-slate-200">{t(def.nameKey)}</div>
-                        <div className="text-amber-300">{marksOf(unit)}</div>
-                      </div>
+                      {statButton(unit, 'text-slate-200')}
                       <div className="flex shrink-0 gap-1">
                         <button
                           type="button"

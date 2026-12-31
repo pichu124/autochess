@@ -1,10 +1,13 @@
 import React, { useState } from 'react';
 import { commanderOf, isCommanderUnlocked } from '../../core/commanders';
+import { computeCommanderEffectiveStats } from '../../core/commander';
+import { commanderModifiers, statRows } from '../../core/statSheet';
 import { isOutfitUnlocked, outfitOf } from '../../core/outfits';
-import { ACHIEVEMENTS, COMMANDERS, OUTFITS, SEASON_CONFIG, SKILL_MAP, t } from '../../data';
+import { ACHIEVEMENTS, COMMANDERS, COMMANDER_BASE_STATS, COMMANDER_SOURCES, OUTFITS, SEASON_CONFIG, SKILL_MAP, t } from '../../data';
 import { useGameStore } from '../store/useGameStore';
 import { CommanderPortrait } from './CommanderPortrait';
 import { PathPicker } from './PathPicker';
+import { StatRows } from './StatSheet';
 import { SpriteArt } from './SpriteArt';
 
 /** Colours for one Commander. A locked one tells how to get it. */
@@ -52,7 +55,8 @@ function OutfitRow({ commanderId }: { commanderId: string }): React.ReactElement
 
 /** Who leads the next run, and what they can do. */
 export function CommanderPicker(): React.ReactElement {
-  const chosenId = useGameStore((s) => s.saveState.commanderId);
+  const saveState = useGameStore((s) => s.saveState);
+  const chosenId = saveState.commanderId;
   const highestStageCleared = useGameStore((s) => s.saveState.highestStageCleared);
   const choose = useGameStore((s) => s.chooseCommander);
   // Locked ones can still be looked at.
@@ -118,6 +122,8 @@ export function CommanderPicker(): React.ReactElement {
       </div>
       {isCommanderUnlocked(shown, highestStageCleared) && <OutfitRow commanderId={shown.id} />}
       <p className="text-[11px] leading-relaxed text-slate-300">{t(shown.descriptionKey)}</p>
+      <StatRows rows={statRows(computeCommanderEffectiveStats(COMMANDER_BASE_STATS, commanderModifiers(saveState, shown.id, COMMANDER_SOURCES)), COMMANDER_BASE_STATS)} />
+      <p className="text-[10px] text-slate-400">{t('sheet.bonus')}</p>
       {isCommanderUnlocked(shown, highestStageCleared) && <PathPicker commanderId={shown.id} color={shown.color} />}
       <ul className="space-y-1">
         {shown.skills.map((id) => {

@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { plainUnitStats, statRows } from '../../core/statSheet';
 import { bondRank } from '../../core/bonds';
-import { BOND_CONFIG, TALE_CONFIG, ITEM_RARITIES, ITEM_TEMPLATES, SYNERGY_MAP, UNITS, UNIT_MAP, t } from '../../data';
+import { BOND_CONFIG, TALE_CONFIG, ITEM_RARITIES, ITEM_TEMPLATES, STAR_SCALING, SYNERGY_MAP, UNITS, UNIT_MAP, t } from '../../data';
 import { useGameStore } from '../store/useGameStore';
 import type { StarLevel } from '../../core/types';
 import { BestiaryPanel } from './BestiaryPanel';
@@ -9,6 +10,7 @@ import { DuoList } from './DuoList';
 import { LuckCard } from './LuckCard';
 import { ReactionList } from './ReactionList';
 import { EvolutionWays } from './EvolutionModal';
+import { StatRows } from './StatSheet';
 import { StatsPanel } from './StatsPanel';
 import { StoryList } from './StoryModal';
 
@@ -57,6 +59,7 @@ function Collection(): React.ReactElement {
     details.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
   }, [openUnitId]);
   const openUnit = openUnitId ? UNIT_MAP[openUnitId] : undefined;
+  const openStar = Math.min(collection.units[openUnitId ?? ''] ?? 1, 3) as StarLevel;
 
   const seenUnits = UNITS.filter((unit) => collection.units[unit.id]).length;
   const seenItems = ITEM_TEMPLATES.filter((item) => collection.items[item.id]).length;
@@ -124,9 +127,11 @@ function Collection(): React.ReactElement {
               {t(openUnit.ultimate.mastery.descriptionKey)}
             </p>
           )}
+          <StatRows rows={statRows(plainUnitStats(openUnit, openStar, STAR_SCALING), plainUnitStats(openUnit, openStar, STAR_SCALING))} />
+          <p className="text-[10px] text-slate-400">{t('sheet.plain', { star: openStar })}</p>
           <p className="font-semibold text-amber-200">{t('evolution.ways')}</p>
           <EvolutionWays unitId={openUnit.id} />
-          <BondPanel unit={openUnit} star={Math.min(collection.units[openUnit.id] ?? 1, 3) as StarLevel} />
+          <BondPanel unit={openUnit} star={openStar} />
         </div>
       ) : (
         <p className="text-[11px] text-slate-400">{t('collection.unitHint')}</p>

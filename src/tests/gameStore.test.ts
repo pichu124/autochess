@@ -423,6 +423,19 @@ describe('squad board', () => {
     off();
   });
 
+  it('stops the game while the player reads the numbers of the squad, until Back', () => {
+    unbind = bindGameEvents();
+    const paused: boolean[] = [];
+    const off = EventBus.on('game:pauseChanged', (event) => paused.push(event.paused));
+    const stats = { hp: 900, atk: 55, def: 22, moveSpeed: 210, magnetRadius: 95, skillPowerPct: 0, hpRegenPctPerSec: 0, damageReductionPct: 0 };
+    EventBus.emit('stats:opened', { sheet: { focus: 'commander', commander: { id: 'knight', hp: 900, stats }, units: [] } });
+    expect(useGameStore.getState().statSheet?.focus).toBe('commander');
+    expect(useGameStore.getState().handleBack()).toBe(true);
+    expect(useGameStore.getState().statSheet).toBeNull();
+    expect(paused).toEqual([true, false]);
+    off();
+  });
+
   it('stops the game while the player studies a camp, until Back or the fight', () => {
     unbind = bindGameEvents();
     const paused: boolean[] = [];
