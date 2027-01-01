@@ -30,7 +30,8 @@ export class BootScene extends Phaser.Scene {
 
   private async prepareTextures(): Promise<void> {
     const resume = this.registry.get('resume') as RunSnapshot | null;
-    const { stageId = 'stage_1', tier = 0 } = resume?.runState ?? {};
+    const place = this.registry.get('place') as string | undefined;
+    const { stageId = place ?? 'stage_1', tier = 0 } = resume?.runState ?? {};
     await createArtTextures(this, STAGE_MAP[stageId] ?? STAGE_MAP['stage_1']!);
     // The game may have been torn down while the drawings were decoding.
     if (!this.sys.isActive()) return;

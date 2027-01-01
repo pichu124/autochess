@@ -3,8 +3,9 @@ import { companionLevel, companionStar } from '../../core/companions';
 import { type Facing, turnToward } from '../../core/facing';
 import { pullToward } from '../../core/tide';
 import type { CompanionsSave, StarLevel } from '../../core/types';
-import { BOND_CONFIG, COMPANION_CONFIG, UNIT_MAP } from '../../data';
+import { BOND_CONFIG, COMPANION_CONFIG, UNIT_MAP, t } from '../../data';
 import { CharacterRig } from '../entities/CharacterRig';
+import { worldText } from '../worldText';
 import { dressCharacter, rigTextureKey, wantArt } from '../textures/artTextures';
 
 const DEPTH = 27;
@@ -62,7 +63,8 @@ export class CompanionSystem {
     const { size } = COMPANION_CONFIG;
     const rig = new CharacterRig(this.scene, this.lookOf(id, star), size, star);
     const shadow = this.scene.add.ellipse(0, size * 0.42, size * 0.7, 10, 0x000000, 0.35);
-    const figure: Figure = { id, star, rig, view: this.scene.add.container(x, y, [shadow, rig.view]).setDepth(DEPTH), facing: 1 };
+    const name = this.scene.add.text(0, -size * 0.62, t(`companion.${id}.name`), worldText(12, '#a7f3d0')).setOrigin(0.5);
+    const figure: Figure = { id, star, rig, view: this.scene.add.container(x, y, [shadow, rig.view, name]).setDepth(DEPTH), facing: 1 };
     this.dressLater(figure);
     return figure;
   }
@@ -75,7 +77,7 @@ export class CompanionSystem {
       if (this.isGone || !this.figures.includes(figure)) return;
       figure.rig.view.destroy();
       figure.rig = new CharacterRig(this.scene, this.lookOf(id, star), COMPANION_CONFIG.size, star);
-      figure.view.add(figure.rig.view);
+      figure.view.addAt(figure.rig.view, 1);
     });
   }
 

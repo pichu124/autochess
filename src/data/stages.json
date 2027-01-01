@@ -2128,6 +2128,7 @@
   },
   "idleConfig": {
     "minMinutes": 1,
+    "showMinutes": 10,
     "maxHours": 12,
     "baseGoldPerMinute": 0.5,
     "baseExpPerMinute": 3,

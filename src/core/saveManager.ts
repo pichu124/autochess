@@ -9,6 +9,7 @@ import { NO_LUCK } from './loot';
 import { recordItems } from './collection';
 import { VETERAN_FIGHTS, splitFeatures } from './features';
 import { isValidCell } from './formation';
+import { TUTORIAL_SIGNALS } from './tutorial';
 import type {
   WorkshopState,
   MatchRecord,
@@ -70,12 +71,14 @@ export function createDefaultSaveState(nowTimestamp: number = Date.now()): SaveS
     inventory: [],
     totalRunsCompleted: 0,
     regions: { at: null, wins: {}, carry: {} },
+    regionsSeen: false,
     companions: noCompanions(),
     settings: { epic: true, rpg: true, sound: true, voices: true, music: true, shake: true, sharp: true, fast: false, large: false, clear: false, calm: false, lefty: false, numbers: false, saver: false, count: true, clips: true, buzz: true, remind: false },
     daily: { dayKey: '', progress: {}, claimed: [] },
     collection: { units: {}, items: {} },
     formation: {},
     tutorialDone: false,
+    tutorialSeen: [],
     fightsWon: 0,
     featuresSeen: [],
     paths: {},
@@ -457,6 +460,7 @@ export function migrateSaveState(raw: unknown, nowTimestamp: number = Date.now()
     inventory,
     totalRunsCompleted,
     regions: sanitizeRegions(raw),
+    regionsSeen: raw['regionsSeen'] === true || sanitizeRegions(raw).at !== null || Object.keys(sanitizeRegions(raw).wins).length > 0,
     companions: sanitizeCompanions(raw['companions']),
     settings: {
       epic: rawSettings['epic'] !== false,
@@ -488,6 +492,7 @@ export function migrateSaveState(raw: unknown, nowTimestamp: number = Date.now()
     collection: recordItems(sanitizeCollection(raw['collection']), inventory),
     formation: sanitizeFormation(raw['formation']),
     tutorialDone,
+    tutorialSeen: sanitizeStrings(raw['tutorialSeen']).flatMap((id) => TUTORIAL_SIGNALS.filter((signal) => signal === id)),
     fightsWon:
       raw['fightsWon'] === undefined && (tutorialDone || toFiniteNonNegative(raw['highestStageCleared'], 0) > 0)
         ? VETERAN_FIGHTS

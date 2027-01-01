@@ -1,7 +1,7 @@
 import React from 'react';
-import { COMMANDER_ROW, type FightDeed } from '../../core/fightReport';
+import { COMMANDER_ROW, COMPANION_ROWS, type FightDeed } from '../../core/fightReport';
 import type { FightReportRow } from '../../core/types';
-import { UNIT_MAP, t } from '../../data';
+import { COMPANION_CONFIG, UNIT_MAP, t } from '../../data';
 import { useGameStore } from '../store/useGameStore';
 import { SpriteArt } from './SpriteArt';
 
@@ -11,13 +11,18 @@ const DEEDS: ReadonlyArray<{ key: FightDeed; text: string; bar: string }> = [
   { key: 'healed', text: 'text-emerald-200', bar: 'bg-emerald-400' },
 ];
 
+/** The companion a row is about, if any. */
+const friendOf = (id: string) => COMPANION_CONFIG.companions.find((one) => `${COMPANION_ROWS}${one.id}` === id);
+
 const artKey = ({ id, definitionId }: FightReportRow): string =>
-  id === COMMANDER_ROW ? COMMANDER_ROW : (UNIT_MAP[definitionId]?.visual.textureKey ?? '');
+  id === COMMANDER_ROW ? COMMANDER_ROW : (UNIT_MAP[friendOf(id)?.unitId ?? definitionId]?.visual.textureKey ?? '');
 
 const short = (amount: number): string => (amount >= 10_000 ? `${(amount / 1000).toFixed(1)}k` : String(amount));
 
 function rowName({ id, definitionId }: FightReportRow): string {
   if (id === COMMANDER_ROW) return t('report.commander');
+  const friend = friendOf(id);
+  if (friend) return t(`companion.${friend.id}.name`);
   const unit = UNIT_MAP[definitionId];
   return unit ? t(unit.nameKey) : definitionId;
 }
@@ -33,7 +38,7 @@ export function ReportChip(): React.ReactElement | null {
       type="button"
       id="btn-fight-report"
       onClick={() => setReportOpen(true)}
-      className="pointer-events-auto flex items-center gap-1.5 rounded-lg border border-amber-400/50 bg-[#0b101d]/85 py-1 pl-1 pr-2.5 text-[11px] font-semibold text-amber-100 backdrop-blur-sm transition hover:bg-[#1e2c4d]"
+      className="pointer-events-auto flex items-center gap-1.5 min-h-[40px] rounded-lg border border-amber-400/50 bg-[#0b101d]/85 py-1 pl-1 pr-2.5 text-[11px] font-semibold text-amber-100 backdrop-blur-sm transition hover:bg-[#1e2c4d]"
     >
       <SpriteArt artKey={artKey(best)} color="#fbbf24" className="h-6 w-6" star={best.star} />
       {t('report.chip', { amount: short(best.dealt) })}

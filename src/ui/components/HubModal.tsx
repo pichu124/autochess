@@ -52,7 +52,7 @@ export function HubModal(): React.ReactElement | null {
           type="button"
           id="btn-hub-settings"
           onClick={() => setSettingsOpen(true)}
-          className="rounded-lg border border-[#334155] bg-[#162038] px-3 py-1.5 text-xs font-semibold text-slate-200 hover:bg-[#1e2c4d]"
+          className="rounded-lg border border-[#334155] bg-[#162038] min-h-[40px] px-3 text-xs font-semibold text-slate-200 hover:bg-[#1e2c4d]"
         >
           {t('settings.title')}
         </button>
@@ -60,7 +60,7 @@ export function HubModal(): React.ReactElement | null {
           type="button"
           id="btn-hub-close"
           onClick={closeHub}
-          className="rounded-lg border border-[#334155] bg-[#162038] px-3 py-1.5 text-xs font-semibold text-slate-200 hover:bg-[#1e2c4d]"
+          className="rounded-lg border border-[#334155] bg-[#162038] min-h-[40px] px-3 text-xs font-semibold text-slate-200 hover:bg-[#1e2c4d]"
         >
           {t(inVillage ? 'hub.toVillage' : 'hub.close')}
         </button>
@@ -74,7 +74,7 @@ export function HubModal(): React.ReactElement | null {
         <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-[#0f172a]">
           <div className="h-full bg-sky-400" style={{ width: `${expPct}%` }} />
         </div>
-        <div className="mt-2 flex justify-between gap-3 text-[10px] text-slate-400">
+        <div className="mt-2 flex justify-between gap-3 text-[11px] text-slate-400">
           <p className="text-teal-100/80">{t('hub.gemsHint')}</p>
           <p className="shrink-0">
             {expNeeded > 0
@@ -94,7 +94,7 @@ export function HubModal(): React.ReactElement | null {
             id={`btn-hub-tab-${tab}`}
             aria-pressed={hubTab === tab}
             onClick={() => openHub(tab)}
-            className={`relative rounded-lg border px-0.5 py-2 text-[11px] font-bold transition ${
+            className={`relative rounded-lg border min-h-[40px] px-0.5 text-[11px] font-bold transition ${
               hubTab === tab
                 ? 'border-violet-400 bg-violet-500/25 text-violet-100'
                 : 'border-[#24324f] bg-[#121a2d] text-slate-300 hover:bg-[#1e2c4d]'
@@ -102,7 +102,7 @@ export function HubModal(): React.ReactElement | null {
           >
             {t(`hub.tab.${tab}`)}
             {(badges[tab] ?? 0) > 0 && (
-              <span className="absolute -right-1 -top-1.5 rounded bg-violet-300 px-1 text-[10px] text-slate-950">
+              <span className="absolute -right-1 -top-1.5 rounded bg-violet-300 px-1 text-[11px] text-slate-950">
                 {badges[tab]}
               </span>
             )}

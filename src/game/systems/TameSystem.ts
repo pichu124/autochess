@@ -4,7 +4,7 @@ import { pullToward } from '../../core/tide';
 import type { EnemyArchetype } from '../../core/types';
 import { ENEMY_MAP, TAME_CONFIG, t } from '../../data';
 import { CharacterRig } from '../entities/CharacterRig';
-import { TEXT_RESOLUTION } from '../renderScale';
+import { worldText } from '../worldText';
 
 const DEPTH = 27;
 /** Where the tamed one walks, seen from the Commander. */
@@ -49,16 +49,7 @@ export class TameSystem {
     if (!figure) return;
     const ring = this.scene.add.graphics().setPosition(x, y).setDepth(DEPTH - 2);
     const sign = this.scene.add
-      .text(x, y - TAME_CONFIG.size * 0.9, t('tame.offer', { name: t(figure.archetype.nameKey) }), {
-        fontFamily: 'Be Vietnam Pro, sans-serif',
-        fontSize: '12px',
-        fontStyle: 'bold',
-        align: 'center',
-        color: '#bbf7d0',
-        stroke: '#052e16',
-        strokeThickness: 3,
-        resolution: TEXT_RESOLUTION,
-      })
+      .text(x, y - TAME_CONFIG.size * 0.9, t('tame.offer', { name: t(figure.archetype.nameKey) }), worldText(12, '#bbf7d0', { stroke: '#052e16' }))
       .setOrigin(0.5, 1)
       .setDepth(DEPTH + 10);
     this.offered = { ...figure, ring, sign, heldSec: 0 };

@@ -76,7 +76,7 @@ export function QuickInventoryPanel(): React.ReactElement {
       <div className="rounded-xl border border-[#24324f] bg-[#162038]/80 p-3 text-xs">
         <p className="font-semibold text-emerald-300">{t('panel.inventory.controls')}</p>
         <p className="mt-1 text-[11px] leading-relaxed text-slate-300">
-          {t('panel.inventory.controlsHintM3')}
+          {t(window.matchMedia('(pointer: fine)').matches ? 'panel.inventory.controlsHintM3' : 'panel.inventory.touchHint')}
         </p>
       </div>
 

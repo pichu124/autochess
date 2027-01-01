@@ -73,6 +73,14 @@ export function calculateIdleRewards(
   };
 }
 
+/** Whether the gains deserve a window of their own. */
+export function isIdleWorthShowing(
+  { eligible, clampedMinutes, gold, commanderExp, lootChests }: Pick<IdleRewardPreview, 'eligible' | 'clampedMinutes' | 'gold' | 'commanderExp' | 'lootChests'>,
+  { showMinutes }: Pick<IdleConfig, 'showMinutes'>,
+): boolean {
+  return eligible && clampedMinutes >= showMinutes && gold + commanderExp + lootChests > 0;
+}
+
 export function claimIdleRewards(
   saveState: SaveState,
   rewards: IdleRewardPreview,

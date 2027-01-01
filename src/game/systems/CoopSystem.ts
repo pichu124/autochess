@@ -9,7 +9,7 @@ import { CharacterRig } from '../entities/CharacterRig';
 import type { Commander } from '../entities/Commander';
 import type { Enemy } from '../entities/Enemy';
 import { EventBus } from '../EventBus';
-import { TEXT_RESOLUTION } from '../renderScale';
+import { worldText } from '../worldText';
 
 const MATE_ALPHA = 0.72;
 /** Share of the way to the newest place covered in a second, for smooth steps between the news. */
@@ -68,13 +68,13 @@ export class CoopSystem {
     const figure = (rig: CharacterRig): Figure => ({ rig, box: scene.add.container(0, 0, [rig.view]).setDepth(30).setAlpha(MATE_ALPHA).setVisible(false) });
     this.leader = figure(new CharacterRig(scene, commanderOf(run.mate.commander, COMMANDERS).textureKey, VFX_CONFIG.sprites.commander));
     this.heroes = run.mate.army.map(({ id, star }) => figure(new CharacterRig(scene, UNIT_MAP[id]!.visual.textureKey, getStarSpriteSize(star), star)));
-    const write = (text: string, color: string, fontSize: string) =>
+    const write = (text: string, color: string, sizePx: number) =>
       scene.add
-        .text(0, -52, text, { fontFamily: 'Be Vietnam Pro, sans-serif', fontSize, fontStyle: 'bold', align: 'center', color, stroke: '#0b101d', strokeThickness: 3, resolution: TEXT_RESOLUTION })
+        .text(0, -54, text, worldText(sizePx, color))
         .setOrigin(0.5);
-    this.name = write(t('coop.mate'), CALM, '11px');
-    this.waiting = write('', ALARM, '13px').setDepth(37).setVisible(false);
-    this.mark = write(`▼\n${t('coop.aimed')}`, ALARM, '11px').setDepth(37).setVisible(false);
+    this.name = write(t('coop.mate'), CALM, 11);
+    this.waiting = write('', ALARM, 13).setDepth(37).setVisible(false);
+    this.mark = write(`▼\n${t('coop.aimed')}`, ALARM, 11).setDepth(37).setVisible(false);
     this.helpRing = scene.add.circle(0, 0, COOP_CONFIG.reach, 0xfb7185, 0.12).setStrokeStyle(3, 0xfb7185, 0.8).setDepth(12).setVisible(false);
     const back = scene.add.rectangle(0, -40, BAR_WIDTH + 2, 6, 0x0f172a, 0.9);
     this.bar = scene.add.rectangle(-BAR_WIDTH / 2, -40, BAR_WIDTH, 4, 0x38bdf8).setOrigin(0, 0.5);

@@ -14,11 +14,11 @@
     ]
   },
   "tutorial": [
-    { "signal": "moved", "textKey": "tutorial.moved" },
-    { "signal": "fought", "textKey": "tutorial.fought" },
-    { "signal": "cast", "textKey": "tutorial.cast" },
-    { "signal": "merged", "textKey": "tutorial.merged" },
-    { "signal": "boss", "textKey": "tutorial.boss" },
-    { "signal": "arranged", "textKey": "tutorial.arranged" }
+    { "signal": "moved", "during": "walk", "textKey": "tutorial.moved" },
+    { "signal": "fought", "during": "walk", "textKey": "tutorial.fought" },
+    { "signal": "cast", "during": "fight", "textKey": "tutorial.cast" },
+    { "signal": "merged", "during": "walk", "textKey": "tutorial.merged" },
+    { "signal": "boss", "during": "walk", "textKey": "tutorial.boss" },
+    { "signal": "arranged", "during": "walk", "textKey": "tutorial.arranged" }
   ]
 }

@@ -13,9 +13,9 @@
     480,
     580
   ],
-  "campExp": 12,
-  "bossExp": 70,
-  "againExp": 60,
+  "campExp": 36,
+  "bossExp": 200,
+  "againExp": 150,
   "perLevelPct": 22,
   "basePct": 130,
   "starLevels": [

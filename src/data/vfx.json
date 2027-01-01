@@ -17,7 +17,8 @@
     "zoom": 1.22,
     "killSlowmoSec": 1.1,
     "killSlowmoScale": 0.25,
-    "fight": { "top": 190, "bottom": 250, "side": 50, "minZoom": 0.82 }
+    "fight": { "top": 190, "bottom": 250, "side": 50, "minZoom": 0.82 },
+    "camp": { "top": 153, "bottom": 222, "side": 50, "minZoom": 0.85, "headroom": 0.75 }
   },
   "warCryRadius": 130,
   "projectiles": {

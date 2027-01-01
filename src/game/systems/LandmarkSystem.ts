@@ -34,6 +34,8 @@ export interface LandmarkView {
   isOn: boolean;
   isGone: (place: Place) => boolean;
   isExplored: (x: number, y: number) => boolean;
+  /** Points at the nearest camp and nothing else. */
+  toCamp: boolean;
 }
 
 /** Lights that show through the fog where there is something to go to. */
@@ -72,7 +74,15 @@ export class LandmarkSystem {
     return { place, glow: light('fx_glow').setDisplaySize(glow, glow), shape: shape[place.kind](), shown: 0 };
   }
 
-  update(dtSec: number, { from, isOn, isGone, isExplored }: LandmarkView): void {
+  /** The boss shows itself: nothing may stand before its face, and the clock of the map stands still by then. */
+  unveilLair(): void {
+    const lair = this.beacons.find(({ place }) => place.kind === 'boss');
+    if (!lair || lair.shown === 0) return;
+    lair.shown = 0;
+    this.scene.tweens.add({ targets: [this.lairShade, lair.glow], alpha: 0, duration: 250, onComplete: () => [this.lairShade, lair.glow].forEach((part) => part.setVisible(false)) });
+  }
+
+  update(dtSec: number, { from, isOn, isGone, isExplored, toCamp }: LandmarkView): void {
     this.time += dtSec;
     const step = dtSec * 2.5;
     for (const beacon of this.beacons) {
@@ -90,7 +100,7 @@ export class LandmarkSystem {
       glow.setAlpha(beacon.shown * pulse);
       this.moveShape(beacon, pulse);
     }
-    this.updateEdges(step, { from, isOn, isGone });
+    this.updateEdges(step, { from, isOn, isGone, toCamp });
   }
 
   private moveShape({ place, shape, shown }: Beacon, pulse: number): void {
@@ -105,21 +115,21 @@ export class LandmarkSystem {
     });
   }
 
-  private updateEdges(step: number, { from, isOn, isGone }: Omit<LandmarkView, 'isExplored'>): void {
+  private updateEdges(step: number, { from, isOn, isGone, toCamp }: Omit<LandmarkView, 'isExplored'>): void {
     this.edgeShown = Phaser.Math.Clamp(this.edgeShown + (isOn ? step : -step), 0, 1);
-    const { edgeInset, edgeFadePx, edgeIcon, edgeLair, edgeSize, looks } = LANDMARK_CONFIG;
+    const { edgeInset, edgeFadePx, edgeIcon, edgeCalled, calledTop, edgeLair, edgeSize, looks } = LANDMARK_CONFIG;
     const { worldView } = this.scene.cameras.main;
-    const guides = this.edgeShown > 0 ? guideMarks(from, this.beacons.map(({ place }) => place).filter((place) => !isGone(place))) : [];
+    const guides = this.edgeShown > 0 ? guideMarks(from, this.beacons.map(({ place }) => place).filter((place) => !isGone(place) && (!toCamp || place.kind === 'camp'))) : [];
     this.edges.forEach(({ glow, icon }, i) => {
       const place = guides[i] as Place | undefined;
-      const at = place && edgePoint(worldView, edgeInset, place);
+      const at = place && edgePoint(worldView, toCamp ? { ...edgeInset, top: calledTop } : edgeInset, place);
       glow.setVisible(Boolean(at));
       icon.setVisible(Boolean(at));
       if (!place || !at) return;
       const near = 1 - Math.min(1, Math.hypot(place.x - from.x, place.y - from.y) / edgeFadePx);
       // The lair looms larger the closer it gets.
-      const size = place.kind === 'boss' ? edgeIcon + near ** 2 * edgeLair : edgeIcon;
-      const alpha = this.edgeShown * (0.45 + near * 0.45);
+      const size = toCamp ? edgeCalled * (1 + Math.sin(this.time * 5) * 0.12) : place.kind === 'boss' ? edgeIcon + near ** 2 * edgeLair : edgeIcon;
+      const alpha = this.edgeShown * (toCamp ? 1 : 0.45 + near * 0.45);
       glow.setPosition(at.x, at.y).setTint(hexColor(looks[place.kind].color)).setAlpha(alpha * (0.85 + Math.sin(this.time * 2.2 + i) * 0.15));
       icon.setTexture(place.icon).setPosition(at.x, at.y).setAlpha(alpha);
       icon.setScale(size / Math.max(icon.width, icon.height));

@@ -7,6 +7,7 @@ import { useGameStore } from '../store/useGameStore';
 export function RegionCard(): React.ReactElement {
   const startRegion = useGameStore((s) => s.startRegion);
   const savedRegion = useGameStore((s) => s.savedRegion);
+  const isNew = useGameStore((s) => !s.saveState.regionsSeen);
   const regions = useGameStore((s) => s.saveState.regions);
   const hasFriends = useGameStore((s) => Object.keys(s.saveState.companions.known).length > 0);
   const openFriends = useGameStore((s) => s.setCompanionsOpen);
@@ -30,7 +31,11 @@ export function RegionCard(): React.ReactElement {
     <div id="region-card" className="space-y-2 rounded-xl border border-emerald-300/60 bg-[#10291f] p-3">
       <div className="flex items-center justify-between gap-2">
         <h3 className="text-sm font-bold text-slate-50">{t('regions.title')}</h3>
-        <span className="shrink-0 rounded-full border border-emerald-300/50 px-2 py-0.5 text-[10px] font-semibold text-emerald-200">{t('region.badge')}</span>
+        {isNew ? (
+          <span id="region-new" className="shrink-0 rounded-full bg-amber-300 px-2 py-0.5 text-[11px] font-extrabold text-slate-950">{t('regions.new')}</span>
+        ) : (
+          <span className="shrink-0 rounded-full border border-emerald-300/50 px-2 py-0.5 text-[11px] font-semibold text-emerald-200">{t('region.badge')}</span>
+        )}
       </div>
       <p className="text-[11px] leading-relaxed text-slate-200">{t('regions.hint')}</p>
       <ol className="grid grid-cols-4 gap-1">
@@ -48,7 +53,7 @@ export function RegionCard(): React.ReactElement {
                   choose(id);
                   setSure(false);
                 }}
-                className={`h-full min-h-[56px] w-full rounded-lg border p-1 text-center text-[10px] font-semibold leading-snug transition ${
+                className={`h-full min-h-[56px] w-full rounded-lg border p-1 text-center text-[11px] font-semibold leading-snug transition ${
                   id === chosen ? 'border-amber-300 bg-amber-300/15 text-amber-100' : isFree ? 'border-emerald-400/50 bg-emerald-400/15 text-emerald-100' : 'border-[#334155] text-slate-300'
                 } ${isKnown ? '' : 'opacity-60'}`}
               >
@@ -76,7 +81,7 @@ export function RegionCard(): React.ReactElement {
         </button>
       )}
       {saved && (
-        <button type="button" id="btn-restart-region" onClick={() => (isSure ? startRegion(chosen, true) : setSure(true))} className="w-full rounded-lg py-1.5 text-[11px] font-semibold text-slate-300 underline">
+        <button type="button" id="btn-restart-region" onClick={() => (isSure ? startRegion(chosen, true) : setSure(true))} className="min-h-[40px] w-full rounded-lg text-xs font-semibold text-slate-300 underline">
           {t(isSure ? 'region.restart.sure' : 'region.restart')}
         </button>
       )}

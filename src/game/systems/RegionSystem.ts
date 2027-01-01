@@ -3,8 +3,8 @@ import { edgePoint } from '../../core/landmarks';
 import { closedWalls, nextGoal, openFinds, questStatus, stepAround, talkAbout, wayTo } from '../../core/region';
 import type { RegionConfig, RegionFind, RegionProgress, RegionQuest, RegionWall, RunState } from '../../core/types';
 import { LANDMARK_CONFIG, t } from '../../data';
-import { TEXT_RESOLUTION } from '../renderScale';
-import type { VfxSystem } from './VfxSystem';
+import { hexColor, type VfxSystem } from './VfxSystem';
+import { worldText } from '../worldText';
 
 const PROP_DEPTH = 4;
 /** Above the fog, like the other guides. */
@@ -53,7 +53,7 @@ export class RegionSystem {
     for (const { x, y, size, flip } of this.config.houses) this.stand(this.config.art.house, x, y, size).setFlipX(flip === true);
     for (const wall of this.config.walls) if (!wall.art) this.buildCliff(wall);
     for (const { id, x, y } of this.config.warps) {
-      this.stand('region_cave', x, y + 22, 128).setDepth(PROP_DEPTH - 0.5 + y / 10_000);
+      this.tinted(this.stand('region_cave', x, y + 22, 128)).setDepth(PROP_DEPTH - 0.5 + y / 10_000);
       this.label(x, y - 96, t(id.endsWith('_in') ? 'region.enter' : 'region.leave'), '#fde68a');
     }
     for (const { id, x, y, size = VILLAGER_PX } of this.config.villagers) {
@@ -75,9 +75,15 @@ export class RegionSystem {
     return image.setScale(size / Math.max(image.width, image.height)).setDepth(PROP_DEPTH + y / 10_000);
   }
 
+  /** Gates and caves are the same picture everywhere; each region gives them its colour. */
+  private tinted(image: Phaser.GameObjects.Image): Phaser.GameObjects.Image {
+    const { tint } = this.config.art;
+    return tint ? image.setTint(hexColor(tint)) : image;
+  }
+
   private label(x: number, y: number, words: string, color: string, size = 12): Phaser.GameObjects.Text {
     return this.host.scene.add
-      .text(x, y, words, { resolution: TEXT_RESOLUTION, fontFamily: 'Be Vietnam Pro, sans-serif', fontSize: `${size}px`, fontStyle: 'bold', color, stroke: '#090d16', strokeThickness: 4 })
+      .text(x, y, words, worldText(size, color))
       .setOrigin(0.5)
       .setDepth(41);
   }
@@ -135,7 +141,7 @@ export class RegionSystem {
       if (!wall.art) continue;
       const [x, foot] = [wall.x + wall.w / 2, wall.y + wall.h + 24];
       const gate = this.gates.get(wall.id);
-      if (shut.includes(wall) && !gate) this.gates.set(wall.id, this.stand(wall.art, x, foot, wall.w * 1.25));
+      if (shut.includes(wall) && !gate) this.gates.set(wall.id, this.tinted(this.stand(wall.art, x, foot, wall.w * 1.25)));
       else if (!shut.includes(wall) && gate) {
         this.gates.delete(wall.id);
         scene.tweens.add({ targets: gate, alpha: 0, scaleY: 0, duration: 900, ease: 'Cubic.easeIn', onComplete: () => gate.destroy() });
@@ -197,7 +203,7 @@ export class RegionSystem {
       const angle = Math.atan2(way.y - edge.y, way.x - edge.x);
       this.star.setPosition(edge.x + Math.cos(angle) * bob, edge.y + Math.sin(angle) * bob).setRotation(angle);
     } else {
-      const isMarked = this.config.villagers.some(({ x, y }) => x === way.x && y === way.y);
+      const isMarked = this.config.villagers.some(({ x, y, id }) => x === way.x && y === way.y && this.host.isExplored(way.x, way.y) && this.villagers.get(id)!.image.visible);
       this.star.setVisible(!isMarked).setPosition(way.x, way.y - 78 + bob).setRotation(Math.PI / 2);
     }
   }

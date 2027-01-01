@@ -60,6 +60,11 @@ describe('the answer to it', () => {
     expect(withAnswer(camp, undefined, C)).toBe(camp);
   });
 
+  it('stands beside a foe who is alone, such as the big one before a gate', () => {
+    const alone = [{ archetypeId: 'boss_crystal_dragon', count: 1 }];
+    expect(withAnswer(alone, 'ranged', C)).toEqual([...alone, { archetypeId: C.habits.ranged.foe, count: 1 }]);
+  });
+
   it('waits in the nearest camps that are still quiet, from the third stage on', () => {
     const stage = STAGE_MAP['stage_3']!;
     const at = stage.camps[0]!;

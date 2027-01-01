@@ -6,21 +6,21 @@
     { "id": "store", "x": 80, "y": 82, "costs": [300, 1000, 2600], "needs": [1, 3, 5], "effect": "idleHours", "values": [2, 4, 6] }
   ],
   "residents": [
-    { "id": "boss_mist_treant", "stage": 1, "x": 33, "y": 41, "size": 21 },
-    { "id": "boss_ruin_warden", "stage": 2, "x": 66, "y": 34, "size": 21 },
-    { "id": "boss_crystal_dragon", "stage": 3, "x": 50, "y": 62, "size": 22 },
-    { "id": "boss_frost_giant", "stage": 4, "x": 80, "y": 26, "size": 22 },
-    { "id": "boss_storm_lord", "stage": 5, "x": 50, "y": 45, "size": 21 },
-    { "id": "boss_mushroom_king", "secret": 1, "x": 17, "y": 30, "size": 18 },
-    { "id": "boss_mimic_king", "secret": 2, "x": 64, "y": 72, "size": 17 },
-    { "id": "boss_shade_knight", "secret": 3, "x": 36, "y": 74, "size": 18 },
-    { "id": "boss_snow_owl", "secret": 4, "x": 27, "y": 17, "size": 17 },
-    { "id": "boss_sun_lion", "secret": 5, "x": 50, "y": 95, "size": 19 },
-    { "id": "boss_kraken", "stage": 6, "x": 50, "y": 24, "size": 21 },
-    { "id": "boss_moon_jelly", "secret": 6, "x": 77, "y": 97, "size": 17 },
-    { "id": "boss_mirror_queen", "stage": 7, "x": 13, "y": 68, "size": 20 },
-    { "id": "boss_clock_rabbit", "secret": 7, "x": 24, "y": 96, "size": 17 },
-    { "id": "boss_ancient_dragon", "stage": 8, "x": 86, "y": 68, "size": 23 },
-    { "id": "boss_spring_turtle", "secret": 8, "x": 50, "y": 79, "size": 17 }
+    { "id": "boss_mist_treant", "stage": 1, "x": 10, "y": 31, "size": 17 },
+    { "id": "boss_ruin_warden", "stage": 2, "x": 27, "y": 31, "size": 17 },
+    { "id": "boss_crystal_dragon", "stage": 3, "x": 73, "y": 31, "size": 17 },
+    { "id": "boss_frost_giant", "stage": 4, "x": 90, "y": 31, "size": 17 },
+    { "id": "boss_storm_lord", "stage": 5, "x": 50, "y": 45, "size": 17 },
+    { "id": "boss_mushroom_king", "secret": 1, "x": 10, "y": 15, "size": 16 },
+    { "id": "boss_mimic_king", "secret": 2, "x": 50, "y": 73, "size": 15 },
+    { "id": "boss_shade_knight", "secret": 3, "x": 50, "y": 87, "size": 15 },
+    { "id": "boss_snow_owl", "secret": 4, "x": 27, "y": 15, "size": 15 },
+    { "id": "boss_sun_lion", "secret": 5, "x": 9, "y": 99.5, "size": 15 },
+    { "id": "boss_kraken", "stage": 6, "x": 89, "y": 16, "size": 18 },
+    { "id": "boss_moon_jelly", "secret": 6, "x": 72, "y": 16, "size": 15 },
+    { "id": "boss_mirror_queen", "stage": 7, "x": 50, "y": 59, "size": 16 },
+    { "id": "boss_clock_rabbit", "secret": 7, "x": 36, "y": 99.5, "size": 15 },
+    { "id": "boss_ancient_dragon", "stage": 8, "x": 91, "y": 99.5, "size": 15 },
+    { "id": "boss_spring_turtle", "secret": 8, "x": 63, "y": 99.5, "size": 14 }
   ]
 }

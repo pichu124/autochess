@@ -118,6 +118,7 @@ import { arrangeByPlan } from '../../core/plans';
 import { quickStage } from '../../core/quickRun';
 import { decodeMap, mapSeed, mapStage } from '../../core/workshop';
 import { buildTowerFloor, prizeGold, rollDoor, slotsAfterFloor, towerFloorReward } from '../../core/tower';
+import { worldText } from '../worldText';
 import type {
   RouteStop,
   CoopRun,
@@ -219,6 +220,8 @@ import {
   FEATURES,
   QUICK_CONFIG,
   FIRST_RUN_CONFIG,
+  NEWCOMER_CONFIG,
+  STAGES,
   WORKSHOP_CONFIG,
   COMFORT_CONFIG,
   RELIC_MAP,
@@ -286,10 +289,11 @@ import { setFrameInterval } from '../framePace';
 import { giveUpEffects, look, setLook } from '../look';
 import { EventBus, type GameEvents } from '../EventBus';
 import { say, setListener, sfx } from '../sfx';
-import { GAME_HEIGHT, GAME_WIDTH, TEXT_RESOLUTION, applyRenderScale, getRenderScale, giveUpSharpness } from '../renderScale';
+import { GAME_HEIGHT, GAME_WIDTH, applyRenderScale, getRenderScale, giveUpSharpness } from '../renderScale';
 import { FrameGuard, frameIntervalMs } from '../../core/display';
 import { splitStep } from '../../core/pace';
 import { frameFight } from '../../core/fightView';
+import { bossHold, stayOutside } from '../../core/bossHold';
 import { RIG_TICK } from '../entities/CharacterRig';
 import { TerrainSystem } from '../systems/TerrainSystem';
 import { TacticSystem } from '../systems/TacticSystem';
@@ -577,6 +581,8 @@ export class ExploreCombatScene extends Phaser.Scene {
   /** What everyone did in the last fight. */
   private lastRows: readonly FightReportRow[] = [];
   private feastEaten: string | null = null;
+  /** A companion who has just joined and has not said hello yet. */
+  private newcomer: string | null = null;
   private sky: SkySystem | null = null;
   private gust = 0;
   private spells!: CommanderSpells;
@@ -613,6 +619,9 @@ export class ExploreCombatScene extends Phaser.Scene {
   private zoomTarget = 1;
   private bossIntro: { zone: BossRuntime; elapsedSec: number; roared: boolean } | null = null;
   private bossIntroSeen = false;
+  /** The arrow at the edge shows a newcomer the next camp. */
+  private calledToCamp = false;
+  private holdToldAt = -Infinity;
   private finale: Finale | null = null;
   private readonly hitStop = new HitStop(IMPACT_CONFIG.stop);
   private siege: SiegeDirector | null = null;
@@ -715,6 +724,7 @@ export class ExploreCombatScene extends Phaser.Scene {
     this.valley = null;
     this.friends = null;
     this.talk = null;
+    this.newcomer = null;
     this.extraFight = null;
     this.squad = [];
     this.lootDrops = [];
@@ -747,6 +757,8 @@ export class ExploreCombatScene extends Phaser.Scene {
     this.zoomTarget = 1;
     this.bossIntro = null;
     this.bossIntroSeen = false;
+    this.calledToCamp = false;
+    this.holdToldAt = -Infinity;
     this.fightFocus = null;
     this.finale = null;
     this.setTimeScale(1);
@@ -1116,7 +1128,7 @@ export class ExploreCombatScene extends Phaser.Scene {
   private arriveInRegion(config: RegionConfig): void {
     const { regions } = this.saveState;
     const squad = regions.carry[config.stage.id];
-    this.runState = arriveInRegion(this.runState, config, squad && !isSquadKnown(squad, RUN_CONTENT) ? { ...regions, carry: {} } : regions);
+    this.runState = arriveInRegion(this.runState, config, squad && !isSquadKnown(squad, RUN_CONTENT) ? { ...regions, carry: {} } : regions, MARKET_CONFIG.feasts.find(({ id }) => id === this.feastEaten));
   }
 
   /** Takes over the squad that won the last place of the journey. */
@@ -2204,7 +2216,7 @@ export class ExploreCombatScene extends Phaser.Scene {
     const plain = this.enemyScaling(campStrength(index, this.stage.camps.length, this.stage.campRamp), campTierMult(this.tier, index, this.stage.camps.length, TIER_CONFIG));
     const { statPct, goldPct } = ROUTE_CONFIG.hard;
     const isHard = this.isHardCamp(index);
-    const scaling = { ...plain, stat: plain.stat * heat * (isHard ? pctMult(statPct) : 1), reward: Math.max(1, plain.reward) * heat * (isHard ? pctMult(goldPct) : 1) };
+    const scaling = { ...plain, stat: plain.stat * heat * (isHard ? pctMult(statPct) : 1), reward: Math.max(1, plain.reward) * (this.isRegion ? 1 : heat) * (isHard ? pctMult(goldPct) : 1) };
     const mutation = this.mutationOf(this.stage.camps[index]?.id);
     return mutation ? { ...scaling, reward: Math.max(1, scaling.reward) * (1 + MUTATION_CONFIG.goldPct / 100), mutation } : scaling;
   }
@@ -2445,15 +2457,7 @@ export class ExploreCombatScene extends Phaser.Scene {
     const isRevenge = def.id === this.nemesisCampId && !this.runState.clearedCampIds.includes(def.id) && this.saveState.nemesis !== null;
     const name = isRevenge ? t('nemesis.camp', { camp: plainName }) : (mutation ? `${plainName} · ${t(`mutation.${mutation.id}.name`)}` : plainName) + mark;
     const label = this.add
-      .text(def.x, def.y - def.aggroRadius + 18, this.towerFloor ? name : t('scout.hint', { name }), {
-        align: 'center',
-        resolution: TEXT_RESOLUTION,
-        fontSize: '12px',
-        fontStyle: 'bold',
-        color: '#fca5a5',
-        stroke: '#090d16',
-        strokeThickness: 3,
-      })
+      .text(def.x, def.y - def.aggroRadius + 18, this.towerFloor ? name : t('scout.hint', { name }), worldText(12, '#fca5a5'))
       .setOrigin(0.5)
       .setDepth(26);
 
@@ -2662,14 +2666,7 @@ export class ExploreCombatScene extends Phaser.Scene {
     ring.setStrokeStyle(2, color, 0.7);
     const sprite = this.add.image(point.x, point.y - 6, `event_${def.id}`).setDisplaySize(64, 64).setDepth(24);
     const label = this.add
-      .text(point.x, point.y - 52, t(def.nameKey), {
-        resolution: TEXT_RESOLUTION,
-        fontSize: '11px',
-        fontStyle: 'bold',
-        color: def.color,
-        stroke: '#090d16',
-        strokeThickness: 3,
-      })
+      .text(point.x, point.y - 52, t(def.nameKey), worldText(11, def.color))
       .setOrigin(0.5)
       .setDepth(26);
     this.worldEvents.push({ point, def, ring, sprite, label, resolved: false, waitForExit: false });
@@ -2867,6 +2864,15 @@ export class ExploreCombatScene extends Phaser.Scene {
     EventBus.emit('region:talk', { talk: this.talk });
   }
 
+  /** A companion steps forward once nothing else waits for an answer. */
+  private greet(companionId: string): void {
+    this.newcomer = null;
+    this.talk = { villagerId: '', companionId, questId: null, status: 'chat' };
+    this.syncTweenPause();
+    this.emitTelemetry(null, false);
+    EventBus.emit('region:talk', { talk: this.talk });
+  }
+
   /** Keeps the progress and tells which gate it opened, if any. */
   private changeRegion(region: RegionProgress): { opened: string | undefined } {
     const before = closedWalls(this.region!, this.runState.region!);
@@ -2881,7 +2887,7 @@ export class ExploreCombatScene extends Phaser.Scene {
     const { talk, valley } = this;
     if (!talk || !valley) return;
     this.talk = null;
-    valley.leave();
+    if (!talk.companionId) valley.leave();
     this.syncTweenPause();
     EventBus.emit('region:talk', { talk: null });
     const quest = this.region!.quests.find(({ id }) => id === talk.questId);
@@ -2900,11 +2906,15 @@ export class ExploreCombatScene extends Phaser.Scene {
     this.cheer();
     EventBus.emit('world:toast', { text: choice ? t(`region.quest.${quest.id}.${choice.id}.after`) : t('region.done', { name }), tone: 'loot' });
     if (opened) EventBus.emit('world:toast', { text: t(`region.opened.${opened}`), tone: 'loot' });
+    const isNew = quest.companion !== undefined && !this.saveState.companions.known[quest.companion];
     if (quest.companion) {
       EventBus.emit('companion:joined', { id: quest.companion });
       this.friends?.cheer();
     }
     for (const reward of [quest.reward, ...(choice ? [choice.reward] : [])]) this.payQuest(reward);
+    // Closing the game now must not undo the quest while the companion stays.
+    this.checkpoint();
+    if (isNew) this.newcomer = quest.companion!;
   }
 
   private payQuest(reward: RegionQuest['reward']): void {
@@ -2929,7 +2939,7 @@ export class ExploreCombatScene extends Phaser.Scene {
     this.runState = { ...this.runState, gold: gold - lost };
     const { x, y } = this.stage.spawnPoint;
     const unitHp = Object.fromEntries(this.runState.roster.map(({ instanceId }) => [instanceId, 100]));
-    const resume: RunSnapshot = { ...this.snapshot(), runState: { ...this.runState, heat: 0 }, commander: { x, y, hpPct: 100 }, unitHp };
+    const resume: RunSnapshot = { ...this.snapshot(), runState: { ...this.runState, heat: Math.floor((this.runState.heat ?? 0) / 2) }, commander: { x, y, hpPct: 100 }, unitHp };
     EventBus.emit('run:checkpoint', { snapshot: resume });
     EventBus.emit('world:toast', { text: lost > 0 ? t('region.fallen', { gold: lost }) : t('region.carried'), tone: 'warning' });
     this.cameras.main.fadeOut(1400, 5, 8, 15);
@@ -3160,6 +3170,7 @@ export class ExploreCombatScene extends Phaser.Scene {
     let nearbyCampId: string | null = null;
     for (const camp of this.camps) {
       if (camp.cleared) continue;
+      camp.label.setAlpha(this.combat.isActive ? 0 : 1);
 
       if (this.combat.currentCampId !== camp.def.id) {
         for (const enemy of camp.enemies) {
@@ -3186,6 +3197,7 @@ export class ExploreCombatScene extends Phaser.Scene {
     for (const zone of [this.bossZone, this.secretZone]) {
       if (!zone || zone.defeated) continue;
       zone.inZone = Math.hypot(this.commander.x - zone.x, this.commander.y - zone.y) <= zone.aggroRadius;
+      if (zone === this.bossZone && zone.inZone && this.holdBack(zone)) continue;
       zone.dangerRing.setAlpha(0.65 + Math.sin(this.worldTime * 3) * 0.25);
       if (!zone.inZone || this.combat.isActive) continue;
       if (zone === this.bossZone && this.bossIntroSeen) {
@@ -3206,10 +3218,12 @@ export class ExploreCombatScene extends Phaser.Scene {
     this.updateLootDrops(dtSec);
     this.updateWorldEvents();
     this.valley?.update(dtSec, this.combat.isActive);
+    if (this.newcomer && !this.combat.isActive) this.greet(this.newcomer);
     if (!this.combat.isActive && this.runner && !this.runner.update(dtSec, this.commander)) this.runner = null;
     this.landmarks?.update(dtSec, {
       from: this.commander,
       isOn: !this.combat.isActive && !this.bossIntro,
+      toCamp: this.calledToCamp,
       isGone: (place) => this.isPlaceGone(place),
       isExplored: (x, y) => this.fog.isExplored(x, y),
     });
@@ -3436,7 +3450,8 @@ export class ExploreCombatScene extends Phaser.Scene {
       EventBus.emit('world:toast', { text: t('nemesis.meet', { name: nemesisName(nemesis.nemesis) }), tone: 'warning' });
       nemesis.callOut(t(`nemesis.line.${Math.floor(Math.random() * NEMESIS_CONFIG.lines)}`), '#fecaca');
       say(nemesis.archetype.id, 'roar', nemesis.x);
-    } else if (!gate && !camp.def.mirror) EventBus.emit('world:toast', { text: t('combat.startCamp'), tone: 'warning' });
+    }
+    this.calledToCamp = false;
     this.pet?.fightStarted();
     this.combat.startCombat({
       commander: this.commander,
@@ -3469,6 +3484,7 @@ export class ExploreCombatScene extends Phaser.Scene {
     if (zone === this.bossZone) this.bossIntroSeen = true;
     this.fog.lightArea(zone.x, zone.y, ARENA_LIGHT_RADIUS);
     this.updatePropVisibility();
+    if (zone === this.bossZone) this.landmarks?.unveilLair();
     this.bossIntro = { zone, elapsedSec: 0, roared: false };
     this.zoomTarget = VFX_CONFIG.cinematic.zoom;
     this.cameras.main.startFollow(zone.enemy.container, false, 0.09, 0.09);
@@ -3491,20 +3507,19 @@ export class ExploreCombatScene extends Phaser.Scene {
     this.cameras.main.startFollow(focus ?? this.commander.container, false, 0.12, 0.12, 0, CAMERA_OFFSET_Y);
   }
 
-  /** Keeps the boss clear of the panels at the top while the Commander moves about. */
+  /** Keeps the foes clear of the panels while the Commander moves about. */
   private frameBossFight(): void {
     const zone = [this.bossZone, this.secretZone].find((boss) => boss && boss.id === this.combat.currentCampId);
-    if (!this.combat.isActive || this.finale || !zone) {
+    const camp = zone || this.siege || this.isDuelGround ? undefined : this.camps.find(({ def }) => def.id === this.combat.currentCampId);
+    const { fight, camp: campView } = VFX_CONFIG.cinematic;
+    const foe = zone
+      ? { x: zone.enemy.x, y: zone.enemy.y, headroom: zone.enemy.archetype.radius * BOSS_HEADROOM }
+      : camp && { x: camp.def.x, y: camp.def.y, headroom: camp.def.aggroRadius * campView.headroom };
+    if (!this.combat.isActive || this.finale || !foe) {
       if (this.fightFocus && !this.finale) this.followCommander();
       return;
     }
-    const { enemy } = zone;
-    const { fight } = VFX_CONFIG.cinematic;
-    const shot = frameFight(
-      this.commander,
-      { x: enemy.x, y: enemy.y, headroom: enemy.archetype.radius * BOSS_HEADROOM },
-      { width: GAME_WIDTH, height: GAME_HEIGHT, ...fight },
-    );
+    const shot = frameFight(this.commander, foe, { width: GAME_WIDTH, height: GAME_HEIGHT, ...(zone ? fight : campView) });
     this.zoomTarget = shot.zoom;
     if (this.fightFocus) {
       this.fightFocus.x = shot.x;
@@ -3545,6 +3560,7 @@ export class ExploreCombatScene extends Phaser.Scene {
   private startFinale(summary: GameEvents['run:ended']): void {
     this.runEnded = true;
     EventBus.emit('run:checkpoint', { snapshot: null });
+    if (summary.victory) EventBus.emit('run:won', summary);
     const { killSlowmoSec, killSlowmoScale, zoom } = VFX_CONFIG.cinematic;
     if (summary.victory && this.bossZone) {
       this.finale = { slowSec: killSlowmoSec, cheerSec: CHEER_SEC, summary };
@@ -3641,7 +3657,7 @@ export class ExploreCombatScene extends Phaser.Scene {
 
   private floatText(x: number, y: number, words: string, color: string): void {
     const text = this.add
-      .text(x, y, words, { resolution: TEXT_RESOLUTION, fontSize: '15px', fontStyle: 'bold', color, stroke: '#090d16', strokeThickness: 4 })
+      .text(x, y, words, worldText(15, color))
       .setOrigin(0.5)
       .setDepth(66);
     this.tweens.add({ targets: text, y: y - 34, alpha: { from: 1, to: 0 }, duration: 950, ease: 'Cubic.easeIn', onComplete: () => text.destroy() });
@@ -4197,9 +4213,38 @@ export class ExploreCombatScene extends Phaser.Scene {
       this.siege?.waveWon();
       if (this.siege) this.tactics?.restock();
       this.cheer();
-      if (!this.siege) EventBus.emit('world:toast', { text: t('combat.victoryCamp'), tone: 'heal' });
+      if (!this.siege) EventBus.emit('world:toast', { text: this.afterCamp(), tone: 'heal' });
       this.emitRunState();
     }
+  }
+
+  /** What to tell once a camp has fallen; a newcomer is shown the way to the next one. */
+  private afterCamp(): string {
+    const isNewHere = this.first || (this.canAnswer && !this.isRegion && this.saveState.highestStageCleared === 0);
+    if (!isNewHere) return t('combat.victoryCamp');
+    this.calledToCamp = this.camps.some(({ cleared }) => !cleared) && (this.first || this.bossHeld !== null);
+    return t(this.calledToCamp ? 'combat.nextCamp' : 'combat.nextBoss');
+  }
+
+  private get bossHeld(): { done: number; need: number } | null {
+    const isPlain = this.canAnswer && !this.isRegion && !this.siege && !this.villain && !this.forge && !this.coop;
+    const isBeaten = STAGES.findIndex(({ id }) => id === this.stage.id) < this.saveState.highestStageCleared;
+    return isPlain ? bossHold(this.stage.id, this.runState.clearedCampIds.length, isBeaten, NEWCOMER_CONFIG.bossHold) : null;
+  }
+
+  /** Keeps somebody new at the edge of the boss's ring until the squad has had some practice. */
+  private holdBack(zone: BossRuntime): boolean {
+    const held = this.bossHeld;
+    if (!held || this.combat.isActive) return false;
+    const at = stayOutside(this.commander, { x: zone.x, y: zone.y, radius: zone.aggroRadius });
+    this.commander.container.setPosition(at.x, at.y);
+    zone.inZone = false;
+    this.calledToCamp = true;
+    if (this.worldTime - this.holdToldAt >= NEWCOMER_CONFIG.bossHold.tellEverySec) {
+      this.holdToldAt = this.worldTime;
+      EventBus.emit('world:toast', { text: t('combat.bossHeld', held), tone: 'warning' });
+    }
+    return true;
   }
 
   /** Now and then somebody from the camp would rather change sides. */
@@ -4230,7 +4275,7 @@ export class ExploreCombatScene extends Phaser.Scene {
       const fighter = companionFighter(id, this.saveState.companions, COMPANION_CONFIG, UNIT_MAP, 1);
       if (!fighter) continue;
       const { definition, stats, star } = fighter;
-      this.combat.joinTamed({ definition: { ...definition, visual: { ...definition.visual, textureKey: this.friends.lookOf(id, star) } }, stats }, COMPANION_CONFIG.size, star);
+      this.combat.joinTamed({ definition: { ...definition, visual: { ...definition.visual, textureKey: this.friends.lookOf(id, star) } }, stats }, COMPANION_CONFIG.size, star, definition.id);
     }
   }
 

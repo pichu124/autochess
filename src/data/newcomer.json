@@ -1,0 +1,4 @@
+{
+  "bossHold": { "stages": ["stage_1", "stage_2"], "camps": 2, "tellEverySec": 4 },
+  "toasts": { "shown": 2, "queued": 4, "staleMs": 6000, "showMs": 3000 }
+}

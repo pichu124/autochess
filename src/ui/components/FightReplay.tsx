@@ -152,7 +152,7 @@ export function ReplayButton(): React.ReactElement | null {
   const setReplayOpen = useGameStore((s) => s.setReplayOpen);
   if (!hasReplay) return null;
   return (
-    <button type="button" id="btn-replay" onClick={() => setReplayOpen(true)} className="w-full rounded-xl border border-sky-300/60 bg-sky-500/15 py-2 text-sm font-bold text-sky-100">
+    <button type="button" id="btn-replay" onClick={() => setReplayOpen(true)} className="w-full rounded-xl border border-sky-300/60 bg-sky-500/15 min-h-[44px] px-1 text-sm font-bold text-sky-100">
       {t('replay.open')}
     </button>
   );

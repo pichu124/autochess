@@ -1,5 +1,6 @@
 import { continueRun } from './journey';
-import type { JourneyCarry, RegionConfig, RegionFind, RegionProgress, RegionQuest, RegionWall, RegionsSave, RunState, StageDefinition } from './types';
+import { mergeStatModifiers } from './synergy';
+import type { FeastDefinition, JourneyCarry, RegionConfig, RegionFind, RegionProgress, RegionQuest, RegionWall, RegionsSave, RunState, StageDefinition } from './types';
 
 interface Point {
   x: number;
@@ -69,7 +70,7 @@ export function stepAround(from: Point, to: Point, walls: readonly RegionWall[],
   return [{ x: to.x, y: from.y }, { x: from.x, y: to.y }].find((at) => !hits(at)) ?? from;
 }
 
-/** The one thing to do next and where it is: whatever is nearest, and a new quest only when nothing else is left. */
+/** The one thing to do next and where it is: the nearest place of the first quest that was begun, and a new quest only when nothing else is left. */
 export function nextGoal(
   config: RegionConfig,
   stage: Pick<StageDefinition, 'camps' | 'boss' | 'spawnPoint'>,
@@ -92,7 +93,9 @@ export function nextGoal(
     return status === 'hidden' || status === 'done' ? [] : placesOf(quest, status).map(({ x, y }) => ({ questId: quest.id, status, x, y }));
   });
   const begun = goals.filter(({ status }) => status !== 'offer');
-  return nearest(begun.length > 0 ? begun : goals) ?? null;
+  const open = begun.length > 0 ? begun : goals;
+  // The quests are written down from the easiest to the hardest.
+  return nearest(open.filter(({ questId }) => questId === open[0]!.questId)) ?? null;
 }
 
 /** Where to walk now to get to a goal: straight there, or to the cave mouth or gate that leads there. */
@@ -132,19 +135,28 @@ export const nextRegion = (regions: readonly RegionConfig[], id: string): Region
 /** The first region not freed yet, or the last one. */
 export const currentRegion = (regions: readonly RegionConfig[], { wins }: RegionsSave): RegionConfig => regions.find(({ stage }) => !wins[stage.id]) ?? regions[regions.length - 1]!;
 
-/** Notes a freed region. The squad goes on to the next one. */
+/** Copies that went into the squad weigh most, then what it has learned. */
+const strengthOf = ({ roster, runLevel }: JourneyCarry): number => roster.reduce((sum, { star }) => sum + 3 ** ((star ?? 1) - 1), 0) + runLevel;
+
+/** Notes a freed region. The squad goes on to the next one, unless a stronger one waits there already. */
 export function winRegion(save: RegionsSave, id: string, carry: JourneyCarry | null, regions: readonly RegionConfig[]): RegionsSave {
   const next = nextRegion(regions, id);
+  const waiting = next && save.carry[next.stage.id];
+  const isStronger = carry !== null && (!waiting || strengthOf(carry) >= strengthOf(waiting));
   return {
     ...save,
+    at: next?.stage.id ?? null,
     wins: { ...save.wins, [id]: (save.wins[id] ?? 0) + 1 },
-    ...(next && carry && { carry: { ...save.carry, [next.stage.id]: carry } }),
+    ...(next && isStronger && { carry: { ...save.carry, [next.stage.id]: carry } }),
   };
 }
 
-/** A run as it begins in a region: with the squad that came here, or with a purse to buy one. */
-export function arriveInRegion(fresh: RunState, { stage, bare }: RegionConfig, { carry }: RegionsSave): RunState {
+/** A run as it begins in a region: with the squad that came here, or with a purse to buy one. What was eaten before counts either way. */
+export function arriveInRegion(fresh: RunState, { stage, bare, purse = Infinity }: RegionConfig, { carry }: RegionsSave, meal: Pick<FeastDefinition, 'gold' | 'squad'> = {}): RunState {
   const squad = carry[stage.id];
-  if (squad) return continueRun(fresh, squad);
+  if (squad) {
+    const run = continueRun(fresh, squad);
+    return { ...run, gold: Math.min(run.gold, purse) + (meal.gold ?? 0), squadBuffs: mergeStatModifiers(run.squadBuffs ?? {}, meal.squad ?? {}) };
+  }
   return bare ? { ...fresh, gold: fresh.gold + bare.gold, maxSquadSlots: fresh.maxSquadSlots + bare.slots } : fresh;
 }

@@ -5,7 +5,8 @@ import { allowedUnits } from '../../core/challenge';
 import { priceOf, rerollPrice } from '../../core/shop';
 import { canTrade, savingsOf } from '../../core/economy';
 import { ARMY_LISTS, CHALLENGE_CONFIG, ECONOMY_CONFIG, SHOP_CONFIG, SYNERGY_MAP, UNITS, UNIT_MAP, t } from '../../data';
-import { EventBus } from '../../game/EventBus';
+import { afterSale } from '../../core/sale';
+import { EventBus, type GameEvents } from '../../game/EventBus';
 import { awakeningOf, hungryOf } from '../../core/awakening';
 import { marksOf } from '../marks';
 
@@ -18,11 +19,12 @@ import type { ChallengeRule, UnitInstance } from '../../core/types';
 /** The units the player is collecting, and the choice of others. */
 function WantedUnits({ pinned, rule }: { pinned: readonly string[]; rule: ChallengeRule | null }): React.ReactElement {
   const [choosing, setChoosing] = useState(false);
+  const [isHelping, setHelping] = useState(false);
   const shown = choosing ? [...allowedUnits(UNITS, rule)].sort((a, b) => a.cost - b.cost) : pinned.flatMap((id) => UNIT_MAP[id] ?? []);
   return (
-    <div className="rounded-xl border border-[#24324f] bg-[#0f172a]/70 px-2.5 py-1.5">
-      <div className="flex min-h-8 items-center gap-2">
-        <span className="shrink-0 text-[10px] font-semibold text-pink-200">
+    <div className="rounded-xl border border-[#24324f] bg-[#0f172a]/70 px-2.5 py-1">
+      <div className="flex items-center gap-1.5">
+        <span className="shrink-0 text-[11px] font-semibold text-pink-200">
           {t('shop.pins', { used: pinned.length, max: SHOP_CONFIG.maxPinned })}
         </span>
         {!choosing &&
@@ -33,14 +35,24 @@ function WantedUnits({ pinned, rule }: { pinned: readonly string[]; rule: Challe
           type="button"
           id="btn-shop-pins"
           onClick={() => setChoosing(!choosing)}
-          className="ml-auto rounded-lg border border-pink-400/50 bg-pink-500/15 px-3 py-1.5 text-[11px] font-semibold text-pink-100"
+          className="ml-auto min-h-[40px] rounded-lg border border-pink-400/50 bg-pink-500/15 px-3 text-[11px] font-semibold text-pink-100"
         >
           {t(choosing ? 'shop.pins.done' : 'shop.pins.edit')}
         </button>
+        <button type="button" id="btn-shop-help" aria-label={t('shop.help')} aria-expanded={isHelping} onClick={() => setHelping(!isHelping)} className="h-10 w-10 shrink-0 rounded-lg border border-sky-400/50 bg-sky-500/15 text-sm font-extrabold text-sky-100">
+          ?
+        </button>
       </div>
+      {isHelping && (
+        <ul id="shop-help" className="space-y-1 py-1 text-xs leading-snug text-slate-100">
+          <li>{t('shop.help.pins', { max: SHOP_CONFIG.maxPinned })}</li>
+          <li>{t('shop.help.lock')}</li>
+          <li>{t('shop.help.awake')}</li>
+        </ul>
+      )}
       {choosing && (
         <>
-          <p className="py-1 text-[10px] text-slate-300">{t('shop.pins.hint', { max: SHOP_CONFIG.maxPinned })}</p>
+          <p className="py-1 text-[11px] text-slate-300">{t('shop.pins.hint', { max: SHOP_CONFIG.maxPinned })}</p>
           <div className="grid grid-cols-5 gap-1.5 pb-1">
             {shown.map((unit) => {
               const isPinned = pinned.includes(unit.id);
@@ -57,7 +69,7 @@ function WantedUnits({ pinned, rule }: { pinned: readonly string[]; rule: Challe
                   }`}
                 >
                   <SpriteArt artKey={unit.visual.textureKey} color={unit.visual.primaryColor} className="h-10 w-10" />
-                  <span className="w-full truncate text-center text-[9px] text-slate-200">{t(unit.nameKey)}</span>
+                  <span className="w-full truncate text-center text-[11px] text-slate-200">{t(unit.nameKey)}</span>
                 </button>
               );
             })}
@@ -77,50 +89,94 @@ function LockIcon({ closed }: { closed: boolean }): React.ReactElement {
   );
 }
 
+/** Settles a sale that still waits first, so everything that follows starts from the run that is shown. */
+function ask<K extends 'shop:buyRequested' | 'shop:toggleDeployRequested' | 'shop:tradeRequested' | 'stats:requested'>(event: K, payload: GameEvents[K]): void {
+  useGameStore.getState().settleSale();
+  EventBus.emit(event, payload);
+}
+
+/** One row for each hero. Touching it shows what can be done with the hero. */
+function SquadRows({ title, units, trades, canTradeNow }: { title: string; units: readonly UnitInstance[]; trades: number; canTradeNow: (unit: UnitInstance) => boolean }): React.ReactElement {
+  const [chosen, choose] = useState<string | null>(null);
+  const sellUnit = useGameStore((s) => s.sellUnit);
+  const action = 'min-h-[44px] flex-1 rounded-lg px-1 text-xs font-bold';
+  return (
+    <div className="space-y-1">
+      <p className="text-[11px] font-semibold text-emerald-300">{title}</p>
+      {units.length === 0 && <p className="text-[11px] italic text-slate-400">{t('shop.emptyBench')}</p>}
+      <div className="grid grid-cols-2 gap-1">
+        {units.map((unit) => {
+          const def = UNIT_MAP[unit.definitionId];
+          if (!def) return null;
+          const { instanceId: unitId } = unit;
+          const isChosen = unitId === chosen;
+          const isTradable = trades > 0 && canTradeNow(unit);
+          const act = (work: () => void) => () => {
+            choose(null);
+            work();
+          };
+          return (
+            <div key={unitId} ref={isChosen ? (row) => row?.scrollIntoView({ block: 'nearest' }) : undefined} className={`rounded-lg border ${isChosen ? 'col-span-2 border-sky-400 bg-[#1c2947]' : unit.deployed ? 'border-emerald-500/30 bg-[#162038]' : 'border-[#24324f] bg-[#0f172a]'}`}>
+              <button type="button" data-hero={unitId} aria-expanded={isChosen} onClick={() => choose(isChosen ? null : unitId)} className="flex min-h-[44px] w-full items-center gap-1.5 px-1.5 py-1 text-left">
+                <SpriteArt artKey={def.visual.textureKey} color={def.visual.primaryColor} className="h-8 w-8 shrink-0" />
+                <span className="min-w-0 text-xs font-semibold leading-tight text-slate-100">
+                  {t(def.nameKey)} <span className="whitespace-nowrap text-amber-300">{marksOf(unit)}</span>
+                </span>
+              </button>
+              {isChosen && (
+                <div className="flex gap-1 p-1 pt-0">
+                  <button type="button" data-stats={unitId} onClick={() => ask('stats:requested', { unitId })} className={`${action} bg-slate-700 text-slate-50`}>
+                    {t('sheet.open')}
+                  </button>
+                  <button type="button" data-move={unitId} onClick={act(() => ask('shop:toggleDeployRequested', { unitId }))} className={`${action} bg-emerald-900 text-emerald-50`}>
+                    {t(unit.deployed ? 'shop.bench' : 'shop.deploy')}
+                  </button>
+                  {isTradable && (
+                    <button type="button" data-trade={unitId} onClick={act(() => ask('shop:tradeRequested', { unitId }))} className={`${action} bg-sky-900 text-sky-50`}>
+                      {t('shop.trade')}
+                    </button>
+                  )}
+                  <button type="button" data-sell={unitId} onClick={act(() => sellUnit(unitId))} className={`${action} bg-rose-900 text-rose-50`}>
+                    {t('shop.sell')}
+                  </button>
+                </div>
+              )}
+              {isChosen && isTradable && <p className="px-2 pb-1.5 text-[11px] leading-snug text-sky-200">{t('shop.trade.left', { count: trades })}</p>}
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
 export function ShopDrawer(): React.ReactElement | null {
   const shopOpen = useGameStore((s) => s.shopOpen);
   const setShopOpen = useGameStore((s) => s.setShopOpen);
   const runState = useGameStore((s) => s.runState);
   const planCode = useGameStore((s) => s.saveState.planCode);
 
+  const pendingSale = useGameStore((s) => s.pendingSale);
+  const undoSale = useGameStore((s) => s.undoSale);
+
   if (!shopOpen || !runState) return null;
 
-  const { gold, shop, roster, maxSquadSlots } = runState;
+  // A sale that can still be taken back is shown as done.
+  const sale = pendingSale && afterSale(runState, pendingSale.unitId, UNIT_MAP, SHOP_CONFIG);
+  const soldUnit = sale && runState.roster.find(({ instanceId }) => instanceId === pendingSale.unitId);
+  const run = sale ? sale.run : runState;
+  const { gold, shop, roster, maxSquadSlots } = run;
   const deployed = roster.filter((u) => u.deployed);
   const bench = roster.filter((u) => !u.deployed);
   const plan = planCode ? decodeArmy(planCode, ARMY_LISTS) : null;
   const planned = plan ? neededUnits(plan, roster) : [];
   const canReroll = gold >= rerollPrice(shop, SHOP_CONFIG);
   const pinned = shop.pinned ?? [];
-  const rule = CHALLENGE_CONFIG.rules.find(({ id }) => id === runState.challenge?.ruleId) ?? null;
+  const rule = CHALLENGE_CONFIG.rules.find(({ id }) => id === run.challenge?.ruleId) ?? null;
 
-  const hasSavings = runState.trades !== undefined;
+  const hasSavings = run.trades !== undefined;
   const { per } = ECONOMY_CONFIG.interest;
   const saved = savingsOf(gold, ECONOMY_CONFIG);
-  const canTradeAny = (runState.trades ?? 0) > 0;
-  const tradeButton = (unit: UnitInstance) =>
-    canTradeAny &&
-    canTrade(unit, allowedUnits(UNITS, rule)) && (
-      <button
-        type="button"
-        data-trade={unit.instanceId}
-        onClick={() => EventBus.emit('shop:tradeRequested', { unitId: unit.instanceId })}
-        className="rounded bg-sky-900/80 px-1.5 py-0.5 text-[9px] text-sky-100 hover:bg-sky-800"
-      >
-        {t('shop.trade')}
-      </button>
-    );
-
-  const statButton = (unit: UnitInstance, tone: string) => {
-    const name = t(UNIT_MAP[unit.definitionId]!.nameKey);
-    return (
-      <button type="button" data-stats={unit.instanceId} aria-label={t('sheet.unit', { name })} onClick={() => EventBus.emit('stats:requested', { unitId: unit.instanceId })} className="min-w-0 flex-1 text-left">
-        <span className={`block truncate font-semibold underline decoration-sky-400/70 decoration-dotted underline-offset-2 ${tone}`}>{name}</span>
-        <span className="text-amber-300">{marksOf(unit)}</span>
-      </button>
-    );
-  };
-
   const oneStarCounts = new Map<string, number>();
   for (const unit of roster) {
     if (unit.star === 1) {
@@ -129,24 +185,17 @@ export function ShopDrawer(): React.ReactElement | null {
   }
 
   const handleBuy = (slotIndex: number) => {
-    EventBus.emit('shop:buyRequested', { slotIndex });
+    ask('shop:buyRequested', { slotIndex });
   };
 
   const handleReroll = () => {
+    useGameStore.getState().settleSale();
     EventBus.emit('shop:rerollRequested');
-  };
-
-  const handleToggleDeploy = (unitId: string) => {
-    EventBus.emit('shop:toggleDeployRequested', { unitId });
-  };
-
-  const handleSell = (unitId: string) => {
-    EventBus.emit('shop:sellRequested', { unitId });
   };
 
   return (
     <div className="pointer-events-auto absolute inset-0 z-40 flex flex-col justify-end bg-black/55 backdrop-blur-[2px]">
-      <div className="flex max-h-[82%] flex-col gap-2.5 rounded-t-2xl border-t border-[#334155] bg-[#121a2d] p-3.5 shadow-2xl">
+      <div className="flex max-h-[92%] flex-col gap-2 rounded-t-2xl border-t border-[#334155] bg-[#121a2d] p-3 shadow-2xl">
         {/* Header */}
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2">
@@ -162,7 +211,7 @@ export function ShopDrawer(): React.ReactElement | null {
               id="btn-shop-reroll"
               disabled={!canReroll}
               onClick={handleReroll}
-              className={`rounded-lg border px-2.5 py-1 text-[11px] font-semibold transition ${
+              className={`min-h-[40px] rounded-lg border px-2.5 text-[11px] font-semibold transition ${
                 canReroll
                   ? 'border-sky-400/50 bg-sky-500/20 text-sky-200 hover:bg-sky-500/30'
                   : 'border-[#24324f] bg-[#162038] text-slate-500 cursor-not-allowed'
@@ -174,7 +223,7 @@ export function ShopDrawer(): React.ReactElement | null {
               type="button"
               id="btn-shop-close"
               onClick={() => setShopOpen(false)}
-              className="rounded-lg border border-[#334155] bg-[#162038] px-2.5 py-1 text-[11px] font-semibold text-slate-200 hover:bg-[#1e2c4d]"
+              className="rounded-lg border border-[#334155] bg-[#162038] min-h-[40px] px-2.5 text-[11px] font-semibold text-slate-200 hover:bg-[#1e2c4d]"
             >
               {t('shop.close')}
             </button>
@@ -191,7 +240,7 @@ export function ShopDrawer(): React.ReactElement | null {
         <WantedUnits pinned={pinned} rule={rule} />
 
         {/* 5 Shop Unit Cards */}
-        <div className="grid grid-cols-1 gap-1.5 overflow-y-auto pr-0.5">
+        <div className="grid min-h-[140px] grid-cols-1 gap-1.5 overflow-y-auto pr-0.5">
           {shop.slots.map((slot) => {
             const def = slot.unitId ? UNIT_MAP[slot.unitId] : undefined;
             const ownedOneStar = slot.unitId ? oneStarCounts.get(slot.unitId) ?? 0 : 0;
@@ -239,19 +288,19 @@ export function ShopDrawer(): React.ReactElement | null {
                         {slot.sold ? t('shop.sold') : def ? t(def.nameKey) : '—'}
                       </span>
                       {isWanted && (
-                        <span className="shrink-0 rounded bg-pink-400 px-1.5 py-0.5 text-[9px] font-extrabold text-slate-950">{t('shop.pinned')}</span>
+                        <span className="shrink-0 rounded bg-pink-400 px-1.5 py-0.5 text-[11px] font-extrabold text-slate-950">{t('shop.pinned')}</span>
                       )}
                       {isPlanned && !isWanted && (
-                        <span className="shrink-0 rounded bg-violet-400 px-1.5 py-0.5 text-[9px] font-extrabold text-slate-950">{t('plan.badge')}</span>
+                        <span className="shrink-0 rounded bg-violet-400 px-1.5 py-0.5 text-[11px] font-extrabold text-slate-950">{t('plan.badge')}</span>
                       )}
                       {!slot.sold && hungry && (
-                        <span className="shrink-0 rounded bg-gradient-to-r from-amber-300 to-pink-300 px-1.5 py-0.5 text-[9px] font-extrabold text-slate-950">
+                        <span className="shrink-0 rounded bg-gradient-to-r from-amber-300 to-pink-300 px-1.5 py-0.5 text-[11px] font-extrabold text-slate-950">
                           {hungry.fed + 1 >= hungry.needed ? t('awake.last') : t('awake.badge', { fed: hungry.fed, needed: hungry.needed })}
                         </span>
                       )}
                       {!slot.sold && !hungry && ownedOneStar > 0 && (
                         <span
-                          className={`rounded px-1.5 py-0.5 text-[9px] font-extrabold ${
+                          className={`rounded px-1.5 py-0.5 text-[11px] font-extrabold ${
                             mergeReady
                               ? 'bg-amber-400 text-slate-950'
                               : 'bg-slate-800 text-amber-200'
@@ -268,7 +317,7 @@ export function ShopDrawer(): React.ReactElement | null {
                           return (
                             <span
                               key={traitId}
-                              className="rounded bg-[#0f172a] px-1.5 py-0.5 text-[9px] font-medium"
+                              className="rounded bg-[#0f172a] px-1.5 py-0.5 text-[11px] font-medium"
                               style={{ color: syn?.color ?? '#cbd5e1' }}
                             >
                               {syn ? t(syn.nameKey) : traitId}
@@ -278,7 +327,7 @@ export function ShopDrawer(): React.ReactElement | null {
                       </div>
                     )}
                     {!slot.sold && def?.cost === RAREST_COST && (
-                      <p className="mt-1 text-[10px] leading-snug text-orange-200">{t(def.passive?.descriptionKey ?? def.ultimate.descriptionKey)}</p>
+                      <p className="mt-1 text-[11px] leading-snug text-orange-200">{t(def.passive?.descriptionKey ?? def.ultimate.descriptionKey)}</p>
                     )}
                   </div>
                 </div>
@@ -308,87 +357,31 @@ export function ShopDrawer(): React.ReactElement | null {
           })}
         </div>
 
-        {/* Roster Deploy / Bench & Sell Strip */}
-        <div className="space-y-2 border-t border-[#24324f] pt-2 overflow-y-auto max-h-48 pr-0.5">
-          {canTradeAny && <p className="text-[10px] text-sky-200">{t('shop.trade.left', { count: runState.trades ?? 0 })}</p>}
-          <div className="space-y-1">
-            <p className="text-[10px] font-semibold uppercase tracking-wide text-emerald-300">
-              {t('shop.deployedSection', { used: deployed.length, max: maxSquadSlots })}
-            </p>
-            <div className="grid grid-cols-2 gap-1">
-              {deployed.map((unit) => {
-                const def = UNIT_MAP[unit.definitionId];
-                if (!def) return null;
-                return (
-                  <div
-                    key={unit.instanceId}
-                    className="flex items-center justify-between gap-1 rounded-lg border border-emerald-500/30 bg-[#162038] px-2 py-1.5 text-[10px]"
-                  >
-                    {statButton(unit, 'text-slate-100')}
-                    <div className="flex shrink-0 gap-1">
-                      <button
-                        type="button"
-                        onClick={() => handleToggleDeploy(unit.instanceId)}
-                        className="rounded bg-slate-800 px-1.5 py-0.5 text-[9px] text-slate-200 hover:bg-slate-700"
-                      >
-                        {t('shop.bench')}
-                      </button>
-                      {tradeButton(unit)}
-                      <button
-                        type="button"
-                        onClick={() => handleSell(unit.instanceId)}
-                        className="rounded bg-rose-900/70 px-1.5 py-0.5 text-[9px] text-rose-200 hover:bg-rose-800"
-                      >
-                        {t('shop.sell')}
-                      </button>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-
-          <div className="space-y-1">
-            <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">
-              {t('shop.benchSection', { used: bench.length, max: SHOP_CONFIG.benchCapacity })}
-            </p>
-            {bench.length === 0 ? (
-              <p className="text-[10px] italic text-slate-400">{t('shop.emptyBench')}</p>
-            ) : (
-              <div className="grid grid-cols-2 gap-1">
-                {bench.map((unit) => {
-                  const def = UNIT_MAP[unit.definitionId];
-                  if (!def) return null;
-                  return (
-                    <div
-                      key={unit.instanceId}
-                      className="flex items-center justify-between gap-1 rounded-lg border border-[#24324f] bg-[#0f172a] px-2 py-1.5 text-[10px]"
-                    >
-                      {statButton(unit, 'text-slate-200')}
-                      <div className="flex shrink-0 gap-1">
-                        <button
-                          type="button"
-                          onClick={() => handleToggleDeploy(unit.instanceId)}
-                          className="rounded bg-emerald-900/80 px-1.5 py-0.5 text-[9px] text-emerald-200 hover:bg-emerald-800"
-                        >
-                          {t('shop.deploy')}
-                        </button>
-                        {tradeButton(unit)}
-                        <button
-                          type="button"
-                          onClick={() => handleSell(unit.instanceId)}
-                          className="rounded bg-rose-900/70 px-1.5 py-0.5 text-[9px] text-rose-200 hover:bg-rose-800"
-                        >
-                          {t('shop.sell')}
-                        </button>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            )}
-          </div>
+        {/* Who is on the field and who waits */}
+        <div className="max-h-52 shrink space-y-2 overflow-y-auto border-t border-[#24324f] pr-0.5 pt-2">
+          <p className="text-[11px] text-slate-300">{t('shop.squadHint')}</p>
+          <SquadRows
+            title={t('shop.deployedSection', { used: deployed.length, max: maxSquadSlots })}
+            units={deployed}
+            trades={run.trades ?? 0}
+            canTradeNow={(unit) => canTrade(unit, allowedUnits(UNITS, rule))}
+          />
+          <SquadRows
+            title={t('shop.benchSection', { used: bench.length, max: SHOP_CONFIG.benchCapacity })}
+            units={bench}
+            trades={run.trades ?? 0}
+            canTradeNow={(unit) => canTrade(unit, allowedUnits(UNITS, rule))}
+          />
         </div>
+
+        {sale && soldUnit && (
+          <div id="shop-undo" role="status" className="flex shrink-0 items-center gap-2 rounded-xl border border-amber-300/60 bg-[#2a200c] py-1 pl-3 pr-1 text-xs font-semibold text-amber-50">
+            <span className="min-w-0 flex-1">{t('shop.undo.sold', { name: t(UNIT_MAP[soldUnit.definitionId]!.nameKey), gold: sale.refund })}</span>
+            <button type="button" id="btn-shop-undo" onClick={undoSale} className="min-h-[44px] shrink-0 rounded-lg bg-amber-400 px-4 text-sm font-bold text-slate-950">
+              {t('shop.undo')}
+            </button>
+          </div>
+        )}
       </div>
     </div>
   );

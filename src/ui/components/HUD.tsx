@@ -17,7 +17,7 @@ import { ReplayButton } from './FightReplay';
 import { NemesisCard } from './NemesisCard';
 import { LossAdvice } from './LossAdvice';
 import { GemIcon } from './Gems';
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { commanderOf } from '../../core/commanders';
 import { getRunExpForNextLevel } from '../../core/progression';
 import { countClaimableAchievements } from '../../core/achievements';
@@ -83,6 +83,16 @@ export function HUD(): React.ReactElement {
   const bossIntro = useGameStore((s) => s.bossIntro);
   const siege = useGameStore((s) => s.siege);
   const [sharing, setSharing] = useState<'card' | 'comic' | null>(null);
+  const [hasMore, setMore] = useState(false);
+  const [isSure, setSure] = useState(false);
+  const moreRef = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (hasMore) moreRef.current?.scrollIntoView({ block: 'start' });
+  }, [hasMore]);
+  useEffect(() => {
+    setMore(false);
+    setSure(false);
+  }, [runEnded]);
   const shopOpen = useGameStore((s) => s.shopOpen);
   const setShopOpen = useGameStore((s) => s.setShopOpen);
   const setFormationOpen = useGameStore((s) => s.setFormationOpen);
@@ -197,6 +207,23 @@ export function HUD(): React.ReactElement {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [draftOptions, relicOptions, pickOffers, evolving, activeEventId, runEnded, skills]);
 
+  /** Something comes after this run, so playing it again is second choice. */
+  const leadsOn = runEnded?.victory === true && Boolean(follow || nextStage || nextTier !== null);
+  // The first stage is done: the moment to tell about the four lands.
+  const showLands = runEnded?.victory === true && nextStage?.index === 2 && !first && saveState.settings.rpg && !saveState.regionsSeen;
+  const retryButton = !match?.ladder && !((journey || first) && runEnded?.victory) && <button
+    type="button"
+    id="btn-run-retry"
+    onClick={() => (region && !isSure ? setSure(true) : restartRun())}
+    className={`min-h-[44px] w-full rounded-xl px-1 py-1 text-sm font-bold transition ${
+      leadsOn
+        ? 'border border-[#334155] bg-[#162038] text-slate-100 hover:bg-[#1e2c4d]'
+        : 'bg-amber-400 text-slate-950 hover:bg-amber-300'
+    }`}
+  >
+    {t(region ? (isSure ? 'region.restart.sure' : 'region.restart') : match ? 'army.again' : quick && !first ? 'quick.again' : 'run.retry')}
+  </button>;
+
   /** In a fight only what a fight needs stays on screen. */
   const isFighting = combatStatus.active;
 
@@ -215,33 +242,33 @@ export function HUD(): React.ReactElement {
         <div className="pointer-events-auto flex items-center justify-between gap-2 rounded-xl border border-[#24324f]/90 bg-[#0b101d]/85 px-2.5 py-2 backdrop-blur-sm">
           <div className="min-w-0">
             <div className="flex items-center gap-1.5">
-              <span className="truncate text-xs font-bold text-slate-50">{t(stage.nameKey)}</span>
-              <span className="shrink-0 rounded bg-amber-400/20 px-1.5 py-0.5 text-[10px] font-semibold text-amber-300">
-                {t('hud.level', { level: runLevel })}
-              </span>
+              <span className="line-clamp-2 min-w-0 text-xs font-bold leading-tight text-slate-50">{t(stage.nameKey)}</span>
               <WeatherChip />
               <TideChip />
               <LavaChip />
+            </div>
+            <div className="mt-1 flex flex-wrap items-center gap-x-2 whitespace-nowrap text-[11px] text-slate-300">
+              <span className="shrink-0 rounded bg-amber-400/20 px-1 text-[11px] font-semibold text-amber-300">
+                {t('hud.level', { level: runLevel })}
+              </span>
               {tower && (
                 <span
                   id="tower-floor"
-                  className="shrink-0 rounded bg-indigo-400/25 px-1.5 py-0.5 text-[10px] font-semibold text-indigo-100"
+                  className="shrink-0 rounded bg-indigo-400/25 px-1.5 py-0.5 text-[11px] font-semibold text-indigo-100"
                 >
                   {t('tower.floor', { floor: tower.floor })}
                 </span>
               )}
               {challenge && (
-                <span id="challenge-rule" className="min-w-0 truncate rounded bg-cyan-400/20 px-1.5 py-0.5 text-[10px] font-semibold text-cyan-100">
+                <span id="challenge-rule" className="min-w-0 truncate rounded bg-cyan-400/20 px-1.5 py-0.5 text-[11px] font-semibold text-cyan-100">
                   {t(`challenge.rule.${challenge.ruleId}.name`)}
                 </span>
               )}
               {tier > 0 && (
-                <span className="shrink-0 rounded bg-rose-500/25 px-1.5 py-0.5 text-[10px] font-semibold text-rose-200">
+                <span className="shrink-0 rounded bg-rose-500/25 px-1.5 py-0.5 text-[11px] font-semibold text-rose-200">
                   {t('tier.label', { tier })}
                 </span>
               )}
-            </div>
-            <div className="mt-1 flex flex-wrap items-center gap-x-2 whitespace-nowrap text-[10px] text-slate-300">
               <span className="font-semibold text-amber-300">
                 {runState?.gold ?? 0} {t('hud.gold')}
               </span>
@@ -263,7 +290,7 @@ export function HUD(): React.ReactElement {
               type="button"
               id="btn-open-stats"
               onClick={() => EventBus.emit('stats:requested', {})}
-              className="rounded-lg border border-sky-400/60 bg-sky-500/20 px-2 py-1.5 text-[10px] font-bold text-sky-100 transition hover:bg-sky-500/30"
+              className="min-h-[40px] rounded-lg border border-sky-400/60 bg-sky-500/20 px-2 text-[11px] font-bold text-sky-100 transition hover:bg-sky-500/30"
             >
               {t('sheet.open')}
             </button>)}
@@ -271,11 +298,11 @@ export function HUD(): React.ReactElement {
               type="button"
               id="btn-open-hub"
               onClick={goHome}
-              className="flex items-center gap-1 rounded-lg border border-violet-400/60 bg-violet-500/20 px-2 py-1.5 text-[10px] font-bold text-violet-100 transition hover:bg-violet-500/30"
+              className="flex min-h-[40px] items-center gap-1 rounded-lg border border-violet-400/60 bg-violet-500/20 px-2 text-[11px] font-bold text-violet-100 transition hover:bg-violet-500/30"
             >
               <span>{t('hub.open')}</span>
               {hubBadge > 0 && (
-                <span className="rounded bg-violet-300 px-1 text-[10px] text-slate-950">
+                <span className="rounded bg-violet-300 px-1 text-[11px] text-slate-950">
                   {hubBadge}
                 </span>
               )}
@@ -285,7 +312,7 @@ export function HUD(): React.ReactElement {
               id="btn-open-settings"
               aria-label={t('settings.title')}
               onClick={() => setSettingsOpen(true)}
-              className="flex h-8 w-9 shrink-0 items-center justify-center rounded-lg border border-[#334155] bg-[#162038] text-slate-200 transition hover:bg-[#1e2c4d]"
+              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-[#334155] bg-[#162038] text-slate-200 transition hover:bg-[#1e2c4d]"
             >
               <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" aria-hidden>
                 <path d="M4 7h9M19 7h1M4 17h1M11 17h9" />
@@ -323,7 +350,7 @@ export function HUD(): React.ReactElement {
         <div className="flex flex-col items-center gap-1">
           {combatStatus.active && combatStatus.isBoss && (
             <div className="w-full max-w-[310px] rounded-xl border border-red-400/60 bg-red-950/90 px-3 py-1.5 shadow-lg">
-              <div className="flex items-center justify-between text-[10px] font-bold text-red-100">
+              <div className="flex items-center justify-between text-[11px] font-bold text-red-100">
                 <span>{t('hud.combat.boss', { name: bossName })}</span>
                 <span>
                   {combatStatus.secondsLeft !== undefined ? (
@@ -343,7 +370,7 @@ export function HUD(): React.ReactElement {
           )}
 
           {combatStatus.active && !combatStatus.isBoss && (
-            <div className="rounded-full border border-rose-400/50 bg-[#2a1219]/90 px-3 py-1 text-[10px] font-bold text-rose-200 shadow">
+            <div className="rounded-full border border-rose-400/50 bg-[#2a1219]/90 px-3 py-1 text-[11px] font-bold text-rose-200 shadow">
               {t(match ? 'army.fight' : 'hud.combat.camp', {
                 camp: tower
                   ? t('tower.floor', { floor: tower.floor })
@@ -370,7 +397,7 @@ export function HUD(): React.ReactElement {
           {(activeBuffs.hasteRemainingSec > 0 || activeBuffs.vortexRemainingSec > 0) && (
             <div className="flex flex-wrap justify-center gap-1">
               {activeBuffs.hasteRemainingSec > 0 && (
-                <span className="rounded-full border border-amber-400/50 bg-amber-950/85 px-2 py-0.5 text-[10px] font-semibold text-amber-200">
+                <span className="rounded-full border border-amber-400/50 bg-amber-950/85 px-2 py-0.5 text-[11px] font-semibold text-amber-200">
                   {t('hud.buff.haste', {
                     pct: activeBuffs.hastePct,
                     sec: Math.ceil(activeBuffs.hasteRemainingSec),
@@ -378,7 +405,7 @@ export function HUD(): React.ReactElement {
                 </span>
               )}
               {activeBuffs.vortexRemainingSec > 0 && (
-                <span className="rounded-full border border-sky-400/50 bg-sky-950/85 px-2 py-0.5 text-[10px] font-semibold text-sky-200">
+                <span className="rounded-full border border-sky-400/50 bg-sky-950/85 px-2 py-0.5 text-[11px] font-semibold text-sky-200">
                   {t('hud.buff.vortex', {
                     sec: Math.ceil(activeBuffs.vortexRemainingSec),
                   })}
@@ -444,7 +471,7 @@ export function HUD(): React.ReactElement {
               aria-label={t('hud.speed')}
               aria-pressed={saveState.settings.fast}
               onClick={() => toggleSetting('fast')}
-              className={`pointer-events-auto rounded-lg border px-3.5 py-1.5 text-sm font-extrabold shadow backdrop-blur-sm transition ${
+              className={`pointer-events-auto rounded-lg border min-h-[40px] min-w-[48px] px-3 text-sm font-extrabold shadow backdrop-blur-sm transition ${
                 saveState.settings.fast
                   ? 'border-amber-300 bg-amber-400 text-slate-950'
                   : 'border-[#475569] bg-[#0b101d]/85 text-slate-200'
@@ -460,7 +487,7 @@ export function HUD(): React.ReactElement {
               onClick={() =>
                 setActiveMobileDrawer(activeMobileDrawer === 'synergy' ? 'none' : 'synergy')
               }
-              className={`rounded-lg border px-2.5 py-1.5 text-[11px] font-semibold backdrop-blur-sm transition ${
+              className={`min-h-[40px] rounded-lg border px-2 text-[11px] font-semibold backdrop-blur-sm transition ${
                 activeMobileDrawer === 'synergy'
                   ? 'border-amber-400 bg-amber-500/20 text-amber-200'
                   : 'border-[#24324f] bg-[#0b101d]/85 text-slate-200'
@@ -474,7 +501,7 @@ export function HUD(): React.ReactElement {
               onClick={() =>
                 setActiveMobileDrawer(activeMobileDrawer === 'inventory' ? 'none' : 'inventory')
               }
-              className={`rounded-lg border px-2.5 py-1.5 text-[11px] font-semibold backdrop-blur-sm transition ${
+              className={`min-h-[40px] rounded-lg border px-2 text-[11px] font-semibold backdrop-blur-sm transition ${
                 activeMobileDrawer === 'inventory'
                   ? 'border-sky-400 bg-sky-500/20 text-sky-200'
                   : 'border-[#24324f] bg-[#0b101d]/85 text-slate-200'
@@ -491,11 +518,11 @@ export function HUD(): React.ReactElement {
             type="button"
             id="btn-open-formation"
             onClick={() => setFormationOpen(true)}
-            className={`relative rounded-lg border border-emerald-400/60 bg-emerald-500/20 px-2.5 py-1.5 text-[11px] font-bold text-emerald-100 shadow backdrop-blur-sm transition hover:bg-emerald-500/30 ${lefty ? 'mr-auto' : 'ml-auto'}`}
+            className={`relative rounded-lg border border-emerald-400/60 bg-emerald-500/20 min-h-[40px] px-2 text-[11px] font-bold text-emerald-100 shadow backdrop-blur-sm transition hover:bg-emerald-500/30 ${lefty ? 'mr-auto' : 'ml-auto'}`}
           >
             {t('formation.open')}
             {(runState?.gearBag.length ?? 0) > 0 && (
-              <span className="absolute -right-1.5 -top-1.5 rounded-full bg-amber-400 px-1.5 text-[10px] font-bold text-slate-900">
+              <span className="absolute -right-1.5 -top-1.5 rounded-full bg-amber-400 px-1.5 text-[11px] font-bold text-slate-900">
                 {runState?.gearBag.length}
               </span>
             )}
@@ -505,13 +532,13 @@ export function HUD(): React.ReactElement {
             type="button"
             id="btn-open-shop"
             onClick={() => setShopOpen(!shopOpen)}
-            className={`relative flex items-center gap-1.5 rounded-lg border border-amber-400/60 bg-amber-500/20 px-3 py-1.5 text-[11px] font-bold text-amber-200 shadow backdrop-blur-sm transition hover:bg-amber-500/30 ${!isFighting ? '' : lefty ? 'mr-auto' : 'ml-auto'}`}
+            className={`relative flex items-center gap-1.5 rounded-lg border border-amber-400/60 bg-amber-500/20 min-h-[40px] px-2 text-[11px] font-bold text-amber-200 shadow backdrop-blur-sm transition hover:bg-amber-500/30 ${!isFighting ? '' : lefty ? 'mr-auto' : 'ml-auto'}`}
           >
             {hasMergeInShop && (
               <span className="h-2 w-2 animate-pulse rounded-full bg-amber-300" />
             )}
             <span>{t('shop.open')}</span>
-            <span className="rounded bg-[#0b101d]/70 px-1.5 py-0.5 text-[10px] text-amber-300">
+            <span className="rounded bg-[#0b101d]/70 px-1.5 py-0.5 text-[11px] text-amber-300">
               {runState?.gold ?? 0}v
             </span>
           </button>)}
@@ -523,7 +550,7 @@ export function HUD(): React.ReactElement {
           {isPuzzle && <p id="puzzle-watch" className="py-2 text-center text-xs font-semibold text-sky-100">{t('puzzle.watch')}</p>}
           {numbers && !villain && !isPuzzle && (
             <div id="commander-hp">
-              <div className="mb-1 flex items-center justify-between text-[10px]">
+              <div className="mb-1 flex items-center justify-between text-[11px]">
                 <span className="font-semibold text-emerald-300">{t('hud.commanderHp')}</span>
                 <span className="text-slate-200">
                   {telemetry.commanderHp}/{telemetry.commanderMaxHp}
@@ -556,7 +583,7 @@ export function HUD(): React.ReactElement {
                   disabled={cooling}
                   title={`${t(skill.nameKey)} — ${t(skill.descriptionKey)}`}
                   onClick={() => handleCastSkill(skill.id)}
-                  className={`relative flex flex-col items-center overflow-hidden rounded-lg border px-1 py-1.5 text-center transition ${
+                  className={`relative flex flex-col items-center overflow-hidden rounded-lg border px-0 py-1.5 text-center transition ${
                     cooling
                       ? 'border-[#1e293b] bg-[#0f172a]/90 opacity-75 cursor-not-allowed'
                       : 'border-[#334155] bg-[#162038]/95 hover:border-amber-300/60 active:scale-95'
@@ -576,11 +603,11 @@ export function HUD(): React.ReactElement {
                       style={{ height: `${cdPct}%` }}
                     />
                   )}
-                  <span className="absolute left-1 top-0.5 text-[8px] font-bold text-slate-400">
+                  <span className="absolute left-1 top-0.5 hidden text-[11px] font-bold text-slate-400 lg:block">
                     {idx + 1}
                   </span>
                   {skillLv > 1 && (
-                    <span className="absolute right-1 top-0.5 text-[8px] font-extrabold text-amber-300">
+                    <span className="absolute right-1 top-0.5 text-[11px] font-extrabold text-amber-300">
                       Lv.{skillLv}
                     </span>
                   )}
@@ -589,10 +616,10 @@ export function HUD(): React.ReactElement {
                     color={skill.color}
                     className="relative z-10 -mt-0.5 h-9 w-9 drop-shadow-[0_2px_2px_rgba(0,0,0,0.55)]"
                   />
-                  <span className="relative z-10 mt-0.5 whitespace-nowrap text-[10px] font-semibold text-slate-100">
+                  <span className="relative z-10 mt-0.5 whitespace-nowrap text-[11px] font-semibold tracking-tight text-slate-100">
                     {t(`skill.${skill.id}.short`)}
                   </span>
-                  <span className="relative z-10 text-[9px] text-slate-300">
+                  <span className="relative z-10 text-[11px] text-slate-300">
                     {cooling ? `${remaining.toFixed(1)}s` : `${skill.cooldownSec}s`}
                   </span>
                 </button>
@@ -608,8 +635,9 @@ export function HUD(): React.ReactElement {
       {runEnded?.villain && <VillainResult />}
       {runEnded?.forge && <ForgeResult />}
       {runEnded && !runEnded.hunt && !runEnded.coop && !runEnded.villain && !runEnded.forge && (
-        <div className="pointer-events-auto absolute inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm">
-          <div className="w-full max-w-[300px] space-y-3 rounded-2xl border border-[#334155] bg-[#121a2d] p-5 text-center shadow-2xl">
+        <div className="pointer-events-auto absolute inset-0 z-50 flex items-center justify-center bg-black/70 p-3 backdrop-blur-sm">
+          <div id="run-result" className="flex max-h-full w-full max-w-[320px] flex-col rounded-2xl border border-[#334155] bg-[#121a2d] text-center shadow-2xl">
+            <div className="min-h-0 flex-1 space-y-3 overflow-y-auto p-4 pb-2">
             <h2
               className={`text-xl font-extrabold tracking-tight ${
                 runEnded.victory ? 'text-amber-300' : 'text-rose-400'
@@ -644,7 +672,7 @@ export function HUD(): React.ReactElement {
                   })
                 : first
                 ? t(runEnded.victory ? 'first.won' : 'first.lost', { boss: bossName })
-                : region
+                : region && runEnded.victory
                 ? t(`region.${stageId}.won`)
                 : runEnded.victory
                 ? t('run.victory.desc', { boss: bossName, stage: t(stage.nameKey) })
@@ -655,12 +683,12 @@ export function HUD(): React.ReactElement {
                 <div id="challenge-score" className="text-2xl font-extrabold text-cyan-100">
                   {t('challenge.score', { score: runEnded.challenge.score })}
                 </div>
-                <div className="mt-0.5 text-[10px] text-slate-300">{t('challenge.scoreHint')}</div>
+                <div className="mt-0.5 text-[11px] text-slate-300">{t('challenge.scoreHint')}</div>
               </div>
             )}
             {!match && <div className="grid grid-cols-3 gap-2 rounded-xl border border-[#24324f] bg-[#162038] p-3 text-xs">
               <div>
-                <div className="text-[10px] text-slate-400">
+                <div className="text-[11px] text-slate-400">
                   {tower
                     ? t('tower.result.gold')
                     : runEnded.victory
@@ -673,17 +701,17 @@ export function HUD(): React.ReactElement {
                 </div>
               </div>
               <div>
-                <div className="text-[10px] text-slate-400">{t('run.summary.exp')}</div>
+                <div className="text-[11px] text-slate-400">{t('run.summary.exp')}</div>
                 <div className="mt-0.5 text-sm font-bold text-sky-300">{tower?.exp ?? runEnded.commanderExp}</div>
               </div>
               <div>
-                <div className="text-[10px] text-slate-400">{t(tower ? 'tower.result.floors' : stage.siege ? 'siege.waves' : 'run.summary.camps')}</div>
+                <div className="text-[11px] text-slate-400">{t(tower ? 'tower.result.floors' : stage.siege ? 'siege.waves' : 'run.summary.camps')}</div>
                 <div className="mt-0.5 text-sm font-bold text-emerald-300">
                   {tower ? towerCleared : `${runEnded.campsCleared}/${runEnded.totalCamps}`}
                 </div>
               </div>
               {runEnded.victory && !region && !tower && !journey && !runEnded.challenge && !workshop && (
-                <p className="col-span-3 text-[10px] text-teal-100/80">{t('run.summary.gemsHint')}</p>
+                <p className="col-span-3 text-[11px] text-teal-100/80">{t('run.summary.gemsHint')}</p>
               )}
             </div>}
             {runEnded.challenge?.duel && (
@@ -695,17 +723,88 @@ export function HUD(): React.ReactElement {
                   const best = challenge?.duel ? (duelBest?.best ?? 0) : saveState.challenge.best;
                   void inviteToDuel({ ...duel!, target: Math.max(score, best) });
                 }}
-                className="w-full rounded-xl border border-fuchsia-300/60 bg-fuchsia-500/15 py-2 text-sm font-bold text-fuchsia-100 transition hover:bg-fuchsia-500/25"
+                className="w-full rounded-xl border border-fuchsia-300/60 bg-fuchsia-500/15 min-h-[44px] text-sm font-bold text-fuchsia-100 transition hover:bg-fuchsia-500/25"
               >
                 {t('duel.challenge')}
               </button>
             )}
+            {!runEnded.victory && !tower && !match && <NemesisCard after />}
+            {!runEnded.victory && !tower && !match && <LossAdvice />}
+            <AskCard />
+            {first && runEnded.victory && <p id="first-keeps" className="rounded-xl bg-teal-400/10 p-2.5 text-xs font-semibold leading-relaxed text-teal-100">{t('first.keeps')}</p>}
+            {showLands && (
+              <div id="lands-news" className="space-y-2 rounded-xl border border-emerald-300/60 bg-[#10291f] p-2.5">
+                <p className="text-xs leading-relaxed text-emerald-50">{t('regions.news')}</p>
+                <button type="button" id="btn-run-lands" onClick={() => startRegion(REGIONS[0]!.stage.id)} className="min-h-[44px] w-full rounded-xl border border-emerald-300 text-sm font-bold text-emerald-100">
+                  {t('regions.news.go')}
+                </button>
+              </div>
+            )}
+            <button ref={moreRef} type="button" id="btn-run-more" aria-expanded={hasMore} onClick={() => setMore(!hasMore)} className="min-h-[40px] w-full text-xs font-bold text-slate-300 underline">
+              {t(hasMore ? 'run.less' : 'run.more')}
+            </button>
+            {hasMore && (
+              <>
+                {workshop && runEnded.victory && (
+                  <button
+                    type="button"
+                    id="btn-run-map"
+                    onClick={() => void inviteToMap(workshop)}
+                    className="w-full rounded-xl border border-lime-300/60 bg-lime-500/15 min-h-[44px] text-sm font-bold text-lime-100 transition hover:bg-lime-500/25"
+                  >
+                    {t('workshop.send')}
+                  </button>
+                )}
+                {workshop && runEnded.victory && <ShareMapButton code={workshop} />}
+                {latestArmy && !match && !first && (
+                  <button
+                    type="button"
+                    id="btn-run-army"
+                    onClick={() => void inviteToMatch(latestArmy)}
+                    className="w-full rounded-xl border border-orange-300/60 bg-orange-500/15 min-h-[44px] text-sm font-bold text-orange-100 transition hover:bg-orange-500/25"
+                  >
+                    {t('army.send')}
+                  </button>
+                )}
+                {!match && !tower && hasComic(runState?.diary) && (
+                  <button
+                    type="button"
+                    id="btn-run-comic"
+                    onClick={() => setSharing('comic')}
+                    className="w-full rounded-xl border border-yellow-300/60 bg-yellow-400/15 min-h-[44px] text-sm font-bold text-yellow-100 transition hover:bg-yellow-400/25"
+                  >
+                    {t('comic.open')}
+                  </button>
+                )}
+                {!match && (<button
+                  type="button"
+                  id="btn-run-share"
+                  onClick={() => setSharing('card')}
+                  className="w-full rounded-xl border border-sky-400/50 bg-sky-500/15 min-h-[44px] text-sm font-bold text-sky-100 transition hover:bg-sky-500/25"
+                >
+                  {t('share.open')}
+                </button>)}
+                <ClipButton />
+                {hasReport && (
+                  <button
+                    type="button"
+                    id="btn-run-report"
+                    onClick={() => setReportOpen(true)}
+                    className="w-full rounded-xl border border-[#334155] bg-[#162038] min-h-[44px] text-sm font-bold text-slate-100 transition hover:bg-[#1e2c4d]"
+                  >
+                    {t('report.open')}
+                  </button>
+                )}
+              </>
+            )}
+            </div>
+            <div className="shrink-0 space-y-2 border-t border-[#24324f] p-4 pt-3">
             {journey && runEnded.victory && journey.leg + 1 < JOURNEY_CONFIG.legs.length && (
               <button
                 type="button"
                 id="btn-run-journey"
                 onClick={startJourney}
-                className="w-full rounded-xl bg-emerald-400 py-2 text-sm font-bold text-slate-950 transition hover:bg-emerald-300"
+                className="w-full rounded-xl bg-emerald-400 min-h-[44px] text-sm font-bold text-slate-950 transition hover:bg-emerald-300"
               >
                 {t('journey.goOn')}
               </button>
@@ -715,7 +814,7 @@ export function HUD(): React.ReactElement {
                 type="button"
                 id="btn-run-region"
                 onClick={() => startRegion(follow.stage.id)}
-                className="w-full rounded-xl bg-emerald-400 py-2 text-sm font-bold text-slate-950 transition hover:bg-emerald-300"
+                className="w-full rounded-xl bg-emerald-400 min-h-[44px] text-sm font-bold text-slate-950 transition hover:bg-emerald-300"
               >
                 {t('regions.goOn', { name: t(follow.stage.nameKey) })}
               </button>
@@ -725,7 +824,7 @@ export function HUD(): React.ReactElement {
                 type="button"
                 id="btn-run-next"
                 onClick={() => startStage(nextStage.id)}
-                className="w-full rounded-xl bg-amber-400 py-2 text-sm font-bold text-slate-950 transition hover:bg-amber-300"
+                className="w-full rounded-xl bg-amber-400 min-h-[44px] text-sm font-bold text-slate-950 transition hover:bg-amber-300"
               >
                 {first ? t('first.goOn') : t('run.nextStage', { stage: t(nextStage.nameKey) })}
               </button>
@@ -735,95 +834,35 @@ export function HUD(): React.ReactElement {
                 type="button"
                 id="btn-run-next-tier"
                 onClick={() => startStage(stageId, nextTier)}
-                className="w-full rounded-xl bg-amber-400 py-2 text-sm font-bold text-slate-950 transition hover:bg-amber-300"
+                className="w-full rounded-xl bg-amber-400 min-h-[44px] text-sm font-bold text-slate-950 transition hover:bg-amber-300"
               >
                 {t('run.nextTier', { tier: nextTier })}
               </button>
             )}
-            {!runEnded.victory && !tower && !match && <NemesisCard after />}
-            {!runEnded.victory && !tower && !match && <LossAdvice />}
-            <AskCard />
-            {!runEnded.victory && <ReplayButton />}
             {match?.ladder && (
               <button
                 type="button"
                 id="btn-run-ladder"
                 onClick={() => openMode('friends')}
-                className="w-full rounded-xl bg-amber-400 py-2 text-sm font-bold text-slate-950 transition hover:bg-amber-300"
+                className="w-full rounded-xl bg-amber-400 min-h-[44px] text-sm font-bold text-slate-950 transition hover:bg-amber-300"
               >
                 {t('ladder.goOn')}
               </button>
             )}
-            {!match?.ladder && !((journey || first) && runEnded.victory) && <button
-              type="button"
-              id="btn-run-retry"
-              onClick={restartRun}
-              className={`w-full rounded-xl py-2 text-sm font-bold transition ${
-                runEnded.victory && (follow || nextStage || nextTier !== null)
-                  ? 'border border-[#334155] bg-[#162038] text-slate-100 hover:bg-[#1e2c4d]'
-                  : 'bg-amber-400 text-slate-950 hover:bg-amber-300'
-              }`}
-            >
-              {t(match ? 'army.again' : quick && !first ? 'quick.again' : 'run.retry')}
-            </button>}
-            {workshop && runEnded.victory && (
-              <button
-                type="button"
-                id="btn-run-map"
-                onClick={() => void inviteToMap(workshop)}
-                className="w-full rounded-xl border border-lime-300/60 bg-lime-500/15 py-2 text-sm font-bold text-lime-100 transition hover:bg-lime-500/25"
-              >
-                {t('workshop.send')}
-              </button>
-            )}
-            {workshop && runEnded.victory && <ShareMapButton code={workshop} />}
-            {latestArmy && !match && !first && (
-              <button
-                type="button"
-                id="btn-run-army"
-                onClick={() => void inviteToMatch(latestArmy)}
-                className="w-full rounded-xl border border-orange-300/60 bg-orange-500/15 py-2 text-sm font-bold text-orange-100 transition hover:bg-orange-500/25"
-              >
-                {t('army.send')}
-              </button>
-            )}
-            {!match && !tower && hasComic(runState?.diary) && (
-              <button
-                type="button"
-                id="btn-run-comic"
-                onClick={() => setSharing('comic')}
-                className="w-full rounded-xl border border-yellow-300/60 bg-yellow-400/15 py-2 text-sm font-bold text-yellow-100 transition hover:bg-yellow-400/25"
-              >
-                {t('comic.open')}
-              </button>
-            )}
-            {!match && (<button
-              type="button"
-              id="btn-run-share"
-              onClick={() => setSharing('card')}
-              className="w-full rounded-xl border border-sky-400/50 bg-sky-500/15 py-2 text-sm font-bold text-sky-100 transition hover:bg-sky-500/25"
-            >
-              {t('share.open')}
-            </button>)}
-            <ClipButton />
-            {hasReport && (
-              <button
-                type="button"
-                id="btn-run-report"
-                onClick={() => setReportOpen(true)}
-                className="w-full rounded-xl border border-[#334155] bg-[#162038] py-2 text-sm font-bold text-slate-100 transition hover:bg-[#1e2c4d]"
-              >
-                {t('report.open')}
-              </button>
-            )}
-            {isOpen('hub') && (<button
+            {!leadsOn && retryButton}
+              <div className="flex gap-2 leading-tight">
+                {leadsOn && retryButton}
+                {!runEnded.victory && <ReplayButton />}
+                {isOpen('hub') && (<button
               type="button"
               id="btn-run-hub"
               onClick={goHome}
-              className="w-full rounded-xl border border-violet-400/50 bg-violet-500/15 py-2 text-sm font-bold text-violet-100 transition hover:bg-violet-500/25"
+              className="w-full rounded-xl border border-violet-400/50 bg-violet-500/15 min-h-[44px] text-sm font-bold text-violet-100 transition hover:bg-violet-500/25"
             >
-              {t('hub.title')}
+              {t('hub.open')}
             </button>)}
+              </div>
+            </div>
           </div>
         </div>
       )}

@@ -8,10 +8,10 @@ import { blowPush } from '../../core/impact';
 import { freezeSeconds } from '../../core/roles';
 import type { BossPart, BossPartState, GridCell, EnemyArchetype, EnemyBossConfig, MutationDefinition, Nemesis } from '../../core/types';
 import { BOSS_PARTS_CONFIG, CONTROL_CONFIG, IMPACT_CONFIG, RIG_CONFIG, VFX_CONFIG, t } from '../../data';
-import { TEXT_RESOLUTION } from '../renderScale';
 import { hexColor } from '../systems/VfxSystem';
 import type { VfxSystem } from '../systems/VfxSystem';
 import { CharacterRig } from './CharacterRig';
+import { worldText } from '../worldText';
 
 export interface EnemyScaling {
   stat: number;
@@ -165,14 +165,7 @@ export class Enemy {
       .setOrigin(0, 0.5);
 
     this.stunBadge = scene.add
-      .text(0, barY - 12, t('combat.stun'), {
-        resolution: TEXT_RESOLUTION,
-        fontSize: '9px',
-        fontStyle: 'bold',
-        color: '#fef08a',
-        stroke: '#090d16',
-        strokeThickness: 2.5,
-      })
+      .text(0, barY - 16, t('combat.stun'), worldText(9, '#fef08a'))
       .setOrigin(0.5)
       .setVisible(false);
 
@@ -187,33 +180,19 @@ export class Enemy {
       children.push(this.bubble);
     }
     if (archetype.star) {
-      const stars = scene.add.text(0, barY - 9, '★'.repeat(archetype.star), { resolution: TEXT_RESOLUTION, fontSize: '9px', color: '#fca5a5', stroke: '#090d16', strokeThickness: 2.5 });
+      const stars = scene.add.text(0, barY - 13, '★'.repeat(archetype.star), worldText(9, '#fca5a5'));
       children.push(stars.setOrigin(0.5));
     }
     if (archetype.dropMinRarity) {
       children.push(
         scene.add
-          .text(0, barY - 10, t(archetype.nameKey), {
-            resolution: TEXT_RESOLUTION,
-            fontSize: '10px',
-            fontStyle: 'bold',
-            color: '#fde047',
-            stroke: '#3b2204',
-            strokeThickness: 3,
-          })
+          .text(0, barY - 15, t(archetype.nameKey), worldText(10, '#fde047', { stroke: '#3b2204' }))
           .setOrigin(0.5),
       );
     }
     if (isBoss) {
       this.badge = scene.add
-        .text(0, barY - 22, `${t('world.boss.label')}: ${t(archetype.nameKey)}`, {
-          resolution: TEXT_RESOLUTION,
-          fontSize: '12px',
-          fontStyle: 'bold',
-          color: '#fef08a',
-          backgroundColor: '#7f1d1d',
-          padding: { x: 6, y: 2 },
-        })
+        .text(0, barY - 25, `${t('world.boss.label')}: ${t(archetype.nameKey)}`, worldText(15, '#fef08a', { backgroundColor: '#7f1d1d', padding: { x: 7, y: 2 }, strokeThickness: 0 }))
         .setOrigin(0.5);
       children.push(this.badge);
     }
@@ -440,9 +419,9 @@ export class Enemy {
     this.aura.setTint(0xdc2626).setVisible(true);
     this.rig.view.setScale(this.rig.view.scaleX * NEMESIS_SIZE, this.rig.view.scaleY * NEMESIS_SIZE);
     const sign = this.scene.add
-      .text(0, this.hpBack.y - 14, name, { resolution: TEXT_RESOLUTION, fontSize: '11px', fontStyle: 'bold', color: '#fecaca', stroke: '#450a0a', strokeThickness: 3 })
+      .text(0, this.hpBack.y - 17, name, worldText(12, '#fecaca', { stroke: '#450a0a' }))
       .setOrigin(0.5);
-    this.stunBadge.setY(sign.y - 14);
+    this.stunBadge.setY(sign.y - 19);
     this.container.add(sign);
   }
 
@@ -622,14 +601,7 @@ export class Enemy {
 
   private spawnFloatingText(text: string, color: string, sizePx: number, atFeet = false): void {
     const label = this.scene.add
-      .text(this.container.x + (Math.random() - 0.5) * 16, this.container.y + (atFeet ? this.rig.size / 2 + 26 : -this.rig.size / 2 - 8), text, {
-        resolution: TEXT_RESOLUTION,
-        fontSize: `${sizePx}px`,
-        fontStyle: 'bold',
-        color,
-        stroke: '#090d16',
-        strokeThickness: 3,
-      })
+      .text(this.container.x + (Math.random() - 0.5) * 16, this.container.y + (atFeet ? this.rig.size / 2 + 26 : -this.rig.size / 2 - 8), text, worldText(sizePx, color))
       .setOrigin(0.5)
       .setDepth(90);
 

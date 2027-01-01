@@ -7,7 +7,7 @@ import { ExploreCombatScene } from './scenes/ExploreCombatScene';
 import { MomentRecorder } from './systems/MomentRecorder';
 import { PerfMeter } from './systems/PerfMeter';
 
-export function createPhaserGame(parent: HTMLElement, sharp: boolean, resume: RunSnapshot | null = null): Phaser.Game {
+export function createPhaserGame(parent: HTMLElement, sharp: boolean, resume: RunSnapshot | null = null, place?: string): Phaser.Game {
   const scale = chooseRenderScale(parent, sharp);
   const config: Phaser.Types.Core.GameConfig = {
     type: Phaser.AUTO,
@@ -29,7 +29,7 @@ export function createPhaserGame(parent: HTMLElement, sharp: boolean, resume: Ru
     input: {
       activePointers: 3,
     },
-    callbacks: { preBoot: (game) => game.registry.set('resume', resume) },
+    callbacks: { preBoot: (game) => game.registry.set({ resume, place }) },
     scene: [BootScene, ExploreCombatScene],
   };
 

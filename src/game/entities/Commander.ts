@@ -6,10 +6,10 @@ import { glide } from '../../core/terrain';
 import { TERRAIN_CONFIG, VFX_CONFIG, t } from '../../data';
 import { EventBus } from '../EventBus';
 import { sfx } from '../sfx';
-import { TEXT_RESOLUTION } from '../renderScale';
 import type { InputVector } from '../systems/VirtualJoystick';
 import { look } from '../look';
 import { CharacterRig } from './CharacterRig';
+import { worldText } from '../worldText';
 
 export class Commander {
   readonly container: Phaser.GameObjects.Container;
@@ -251,14 +251,7 @@ export class Commander {
 
   private spawnFloatingText(text: string, color: string, sizePx: number): void {
     const label = this.scene.add
-      .text(this.container.x, this.container.y - 44, text, {
-        resolution: TEXT_RESOLUTION,
-        fontSize: `${sizePx}px`,
-        fontStyle: 'bold',
-        color,
-        stroke: '#090d16',
-        strokeThickness: 3,
-      })
+      .text(this.container.x, this.container.y - 44, text, worldText(sizePx, color))
       .setOrigin(0.5)
       .setDepth(92);
 

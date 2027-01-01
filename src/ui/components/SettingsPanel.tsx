@@ -29,8 +29,11 @@ export function SettingsPanel(): React.ReactElement | null {
   const install = useInstall((s) => s.install);
   const updateStatus = useUpdate((s) => s.status);
   const openUpdate = useUpdate((s) => s.openNow);
+  const inRegion = useGameStore((s) => Boolean(s.runState?.region));
   const [backupOpen, setBackupOpen] = useState(false);
+  const [isSure, setSure] = useState(false);
   useEffect(() => {
+    setSure(false);
     if (!isOpen) setBackupOpen(false);
   }, [isOpen]);
   if (!isOpen) return null;
@@ -92,8 +95,8 @@ export function SettingsPanel(): React.ReactElement | null {
           <p className="text-center text-[11px] text-slate-500">{t('settings.credit')}</p>
         </div>
         <div className="grid grid-cols-2 gap-2">
-          <button type="button" id="btn-reset-stage" onClick={restartRun} className={plain}>
-            {t('hud.resetStage')}
+          <button type="button" id="btn-reset-stage" onClick={() => (inRegion && !isSure ? setSure(true) : restartRun())} className={`${plain} ${isSure ? 'border-rose-400 px-2 leading-tight text-rose-200' : ''}`}>
+            {t(isSure ? 'region.restart.sure' : inRegion ? 'region.restart' : 'hud.resetStage')}
           </button>
           <button type="button" id="btn-open-backup" onClick={() => setBackupOpen(true)} className={plain}>
             {t('backup.open')}

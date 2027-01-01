@@ -479,6 +479,8 @@ export interface ShopConfig {
   /** The same for a pinned unit, owned or not. */
   pinnedWeight: number;
   maxPinned: number;
+  /** How long a sale can be taken back. */
+  undoSec: number;
   tierWeightsByLevel: TierWeightEntry[];
 }
 
@@ -1470,6 +1472,8 @@ export interface CompanionsSave {
 /** What a villager says now. `chat` when there is nothing to do for them. */
 export interface RegionTalk {
   villagerId: string;
+  /** A companion who says hello instead of a villager. */
+  companionId?: string;
   questId: string | null;
   status: 'offer' | 'active' | 'ready' | 'chat';
 }
@@ -1479,9 +1483,11 @@ export interface RegionConfig {
   /** The one that has to be freed first. */
   after?: string;
   /** Pictures of its houses and cliffs. */
-  art: { house: string; cliff: string };
+  art: { house: string; cliff: string; /** Colours the gates and caves, which all regions share. */ tint?: string };
   /** What somebody brings who comes without a squad from the region before. */
   bare?: { gold: number; slots: number };
+  /** The most gold a squad may bring along, so that the shop still matters. */
+  purse?: number;
   stage: StageDefinition;
   home: { x: number; y: number; radius: number };
   /** Gold lost when the squad is carried home. */
@@ -1565,6 +1571,10 @@ export interface LandmarkConfig {
   edgeFadePx: number;
   edgeSize: number;
   edgeIcon: number;
+  /** The one the player is being sent to. */
+  edgeCalled: number;
+  /** It stays below the guide, which hangs at the top: this replaces `edgeInset.top`. */
+  calledTop: number;
   /** How much the lair grows there while the player comes closer. */
   edgeLair: number;
   lairSize: number;
@@ -1823,6 +1833,8 @@ export interface ProgressionConfig {
 
 export interface IdleConfig {
   minMinutes: number;
+  /** After less time away the gains are added without a window. */
+  showMinutes: number;
   maxHours: number;
   baseGoldPerMinute: number;
   baseExpPerMinute: number;
@@ -2378,8 +2390,31 @@ export interface CollectionState {
 
 export type TutorialSignal = 'moved' | 'fought' | 'cast' | 'merged' | 'arranged' | 'boss';
 
+/** Help for the first runs. */
+export interface BossHoldConfig {
+  /** Stages whose boss waits until the player has cleared some camps. */
+  stages: string[];
+  camps: number;
+  tellEverySec: number;
+}
+
+/** How many messages show at once, how many more may wait, and for how long. */
+export interface ToastLimits {
+  shown: number;
+  queued: number;
+  staleMs: number;
+  showMs: number;
+}
+
+export interface NewcomerConfig {
+  bossHold: BossHoldConfig;
+  toasts: ToastLimits;
+}
+
 export interface TutorialStep {
   signal: TutorialSignal;
+  /** When it can be done: on the way, or in a fight. */
+  during: 'walk' | 'fight';
   textKey: string;
 }
 
@@ -2890,6 +2925,8 @@ export interface CinematicConfig {
   killSlowmoSec: number;
   killSlowmoScale: number;
   fight: FightFraming;
+  /** The same for a camp, which has no panel at the top; `headroom` is the share of its ring that the foes fill. */
+  camp: FightFraming & { headroom: number };
 }
 
 /** Screen margins that panels cover during a boss fight, on the 540x960 game area. */
@@ -2897,7 +2934,7 @@ export interface FightFraming {
   top: number;
   bottom: number;
   side: number;
-  /** Smallest zoom used to keep the boss and the Commander in view together. */
+  /** Smallest zoom used to keep the foe and the Commander in view together. */
   minZoom: number;
 }
 
@@ -2926,6 +2963,8 @@ export interface VfxConfig {
 
 export interface SaveState {
   regions: RegionsSave;
+  /** Whether one of the four lands was ever entered. */
+  regionsSeen: boolean;
   companions: CompanionsSave;
   schemaVersion: number;
   lastActiveTimestamp: number;
@@ -2989,6 +3028,8 @@ export interface SaveState {
   /** Where the player last put each kind of unit. */
   formation: Record<string, GridCell>;
   tutorialDone: boolean;
+  /** What the guide has seen the player do. */
+  tutorialSeen: TutorialSignal[];
   /** Decides which features are open. */
   fightsWon: number;
   /** Features already explained. */

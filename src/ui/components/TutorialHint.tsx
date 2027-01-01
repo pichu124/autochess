@@ -6,13 +6,12 @@ import { useGameStore } from '../store/useGameStore';
 /** One hint at a time; it moves on when the player does the thing, so it never blocks play. */
 export function TutorialHint(): React.ReactElement | null {
   const done = useGameStore((s) => s.saveState.tutorialDone);
-  const seen = useGameStore((s) => s.tutorialSeen);
-  const fighting = useGameStore((s) => s.combatStatus.active);
+  const seen = useGameStore((s) => s.saveState.tutorialSeen);
+  const moment = useGameStore(({ combatStatus, bossIntro }) => (bossIntro !== null || (combatStatus.active && combatStatus.isBoss) ? 'boss' : combatStatus.active ? 'fight' : 'walk'));
   const skipTutorial = useGameStore((s) => s.knowEverything);
 
-  const step = done ? null : getTutorialStep(TUTORIAL_STEPS, seen);
-  // The squad board stays closed during a fight.
-  const lesson = !step || (step.signal === 'arranged' && fighting) ? undefined : step.signal;
+  const step = done ? null : getTutorialStep(TUTORIAL_STEPS, seen, moment);
+  const lesson = step?.signal;
   // The button the lesson is about lights up, see index.css.
   useEffect(() => {
     if (lesson) document.body.dataset['lesson'] = lesson;

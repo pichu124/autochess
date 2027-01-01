@@ -21,7 +21,7 @@ function talentText({ own, squad, skillPct, reachPct }: CompanionTalent): string
 const levelOf = (exp: number) => companionLevel(exp, COMPANION_CONFIG);
 
 /** In its own colours; only a shape while nobody has met it. */
-function Portrait({ def, exp, className }: { def: CompanionDefinition; exp: number | undefined; className: string }): React.ReactElement {
+export function Portrait({ def, exp, className }: { def: CompanionDefinition; exp: number | undefined; className: string }): React.ReactElement {
   const { textureKey, primaryColor } = UNIT_MAP[def.unitId]!.visual;
   const star = companionStar(levelOf(exp ?? 0).level, COMPANION_CONFIG);
   const dyed = useDyedPortrait({ textureKey, cloth: BOND_CONFIG.units[def.unitId]!.cloth }, { id: `companion_${def.id}`, dye: def.dye }, star);
@@ -138,7 +138,7 @@ function CompanionSheet(): React.ReactElement {
   const isKnown = companions.known[def.id] !== undefined;
 
   return (
-    <div className="pointer-events-auto absolute inset-0 z-[53] flex items-end justify-center bg-black/60 p-3">
+    <div className="pointer-events-auto absolute inset-0 z-[61] flex items-end justify-center bg-black/60 p-3">
       <div
         id="companions"
         role="dialog"

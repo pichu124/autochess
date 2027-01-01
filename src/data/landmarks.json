@@ -1,8 +1,10 @@
 {
-  "edgeInset": { "top": 150, "right": 26, "bottom": 215, "left": 26 },
+  "edgeInset": { "top": 150, "right": 30, "bottom": 260, "left": 26 },
   "edgeFadePx": 1500,
   "edgeSize": 78,
   "edgeIcon": 26,
+  "edgeCalled": 54,
+  "calledTop": 310,
   "edgeLair": 110,
   "lairSize": 300,
   "looks": {

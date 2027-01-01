@@ -17,8 +17,10 @@ export function IdleModal(): React.ReactElement | null {
   const preview = useGameStore((s) => s.idlePreview);
   const claimIdle = useGameStore((s) => s.claimIdle);
   const saveState = useGameStore((s) => s.saveState);
+  // One window at a time: first whether the old run goes on, which is known once there is a run.
+  const isWaiting = useGameStore((s) => s.resumeOffer !== null || s.runState === null);
 
-  if (!preview) return null;
+  if (!preview || isWaiting) return null;
 
   const people = residents(saveState, VILLAGE_CONFIG);
   // A different friend tells about it each time.

@@ -126,6 +126,8 @@ describe('saveManager & adapters', () => {
   it('skips the tutorial for players who already finished a run', () => {
     expect(migrateSaveState({}, 0).tutorialDone).toBe(false);
     expect(migrateSaveState({ totalRunsCompleted: 1 }, 0).tutorialDone).toBe(true);
+    expect(migrateSaveState({}, 0).tutorialSeen).toEqual([]);
+    expect(migrateSaveState({ tutorialSeen: ['moved', 'nonsense', 3, 'cast'] }, 0).tutorialSeen).toEqual(['moved', 'cast']);
     expect(migrateSaveState({ tutorialDone: true }, 0).tutorialDone).toBe(true);
   });
 

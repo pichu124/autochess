@@ -124,7 +124,7 @@ export function App(): React.ReactElement {
                   type="button"
                   id="btn-drawer-close"
                   onClick={() => setActiveMobileDrawer('none')}
-                  className="rounded-lg border border-[#334155] bg-[#162038] px-3 py-1 text-xs font-semibold text-slate-200"
+                  className="rounded-lg border border-[#334155] bg-[#162038] min-h-[40px] px-4 text-xs font-semibold text-slate-200"
                 >
                   {t('hud.drawer.close')}
                 </button>

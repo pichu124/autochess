@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
-import { TEXT_RESOLUTION } from '../renderScale';
 import { t } from '../../data';
+import { worldText } from '../worldText';
 
 const SIZE = 250;
 const BAR_WIDTH = 120;
@@ -31,14 +31,7 @@ export class Gate {
     const back = scene.add.rectangle(x, barY, BAR_WIDTH + 4, 11, 0x0f172a, 0.92).setDepth(27);
     this.fill = scene.add.rectangle(x - BAR_WIDTH / 2, barY, BAR_WIDTH, 7, 0xfbbf24, 1).setOrigin(0, 0.5).setDepth(27);
     const label = scene.add
-      .text(x, barY - 14, t('siege.gate'), {
-        resolution: TEXT_RESOLUTION,
-        fontSize: '11px',
-        fontStyle: 'bold',
-        color: '#fde68a',
-        stroke: '#090d16',
-        strokeThickness: 3,
-      })
+      .text(x, barY - 18, t('siege.gate'), worldText(12, '#fde68a'))
       .setOrigin(0.5)
       .setDepth(27);
     this.parts = [this.image, back, this.fill, label];

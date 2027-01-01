@@ -77,6 +77,7 @@ import mirrorJson from './mirror.json';
 import duosJson from './duos.json';
 import quickJson from './quick.json';
 import firstRunJson from './firstRun.json';
+import newcomerJson from './newcomer.json';
 import workshopJson from './workshop.json';
 import featuresJson from './features.json';
 import modesJson from './modes.json';
@@ -99,6 +100,7 @@ import type { TemperConfig, CampfireConfig, GestureConfig, PuzzleConfig, ForgeCo
   ArmyConfig,
   JourneyConfig,
   FirstRunConfig,
+  NewcomerConfig,
   QuickConfig,
   DuoConfig,
   PlanConfig,
@@ -439,6 +441,7 @@ export const MIRROR_CONFIG = mirrorJson as unknown as MirrorConfig;
 export const DUO_CONFIG = duosJson as DuoConfig;
 export const QUICK_CONFIG: QuickConfig = quickJson;
 export const FIRST_RUN_CONFIG = firstRunJson as FirstRunConfig;
+export const NEWCOMER_CONFIG: NewcomerConfig = newcomerJson;
 export const WORKSHOP_CONFIG: WorkshopConfig = workshopJson;
 export const JOURNEY_CONFIG = journeyJson as JourneyConfig;
 export const ARMY_CONFIG: ArmyConfig = armyJson;

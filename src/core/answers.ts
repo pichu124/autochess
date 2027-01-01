@@ -1,11 +1,11 @@
-import { COMMANDER_ROW } from './fightReport';
+import { isHeroRow } from './fightReport';
 import type { AnswerConfig, CampEnemySpawn, FightReportRow, HabitId, StageDefinition } from './types';
 
 const CLOSE_RANGE = 100;
 
 /** Habits of a squad that foes can make use of, the plainest first. */
 export function habitsOf(rows: readonly FightReportRow[], squad: ReadonlyArray<{ range: number }>, { habits, leastUnits }: AnswerConfig): HabitId[] {
-  const units = rows.filter(({ id }) => id !== COMMANDER_ROW);
+  const units = rows.filter(({ id }) => isHeroRow(id));
   if (squad.length < leastUnits) return [];
   const sum = (deed: 'dealt' | 'taken' | 'healed') => units.reduce((total, row) => total + row[deed], 0);
   const ranged = squad.filter(({ range }) => range > CLOSE_RANGE).length / squad.length;
@@ -42,7 +42,7 @@ export function waryAfter(
   most: number,
   { fromShare, starPct, awakePct, restPct }: AnswerConfig['wary'],
 ): Record<string, number> {
-  const heroes = rows.filter(({ id }) => id !== COMMANDER_ROW);
+  const heroes = rows.filter(({ id }) => isHeroRow(id));
   const all = Math.max(1, heroes.reduce((sum, { dealt }) => sum + dealt, 0));
   const famous = new Set(heroes.filter(({ star }) => star === 3).map(({ definitionId }) => definitionId));
   const next: Record<string, number> = {};
@@ -60,11 +60,14 @@ export function answerTo(habits: readonly HabitId[], given: readonly HabitId[]):
   return habits.find((id) => id !== given[given.length - 1]) ?? habits[0] ?? null;
 }
 
+/** Somebody else takes the place of one of them. Who stands alone is there for a reason, and gets company instead. */
 export function withAnswer(enemies: readonly CampEnemySpawn[], habit: HabitId | undefined, { habits }: AnswerConfig): readonly CampEnemySpawn[] {
   if (!habit) return enemies;
+  const answer = { archetypeId: habits[habit].foe, count: 1 };
+  if (enemies.reduce((sum, { count }) => sum + count, 0) <= 1) return [...enemies, answer];
   const biggest = enemies.reduce((best, group) => (group.count > best.count ? group : best));
   const rest = enemies.map((group) => (group === biggest ? { ...group, count: group.count - 1 } : group)).filter(({ count }) => count > 0);
-  return [...rest, { archetypeId: habits[habit].foe, count: 1 }];
+  return [...rest, answer];
 }
 
 /** The camps that have the time to prepare: the nearest ones, or the next wave of a siege. */

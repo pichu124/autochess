@@ -75,7 +75,7 @@ export function CommanderPicker(): React.ReactElement {
       >
         <CommanderPortrait commander={chosen} className="h-11 w-11 shrink-0" />
         <span className="min-w-0 flex-1">
-          <span className="block text-[10px] text-slate-400">{t('commander.title')}</span>
+          <span className="block text-[11px] text-slate-400">{t('commander.title')}</span>
           <span className="block truncate text-xs font-bold text-slate-50">{t(chosen.nameKey)}</span>
         </span>
         <span className="shrink-0 text-xs font-semibold text-amber-300">{t('commander.change')}</span>
@@ -87,7 +87,7 @@ export function CommanderPicker(): React.ReactElement {
     <section className="space-y-2 rounded-xl border border-amber-300/40 bg-[#121a2d] p-3">
       <div className="flex items-baseline justify-between gap-2">
         <h3 className="text-sm font-bold text-slate-50">{t('commander.title')}</h3>
-        <span className="text-[10px] text-slate-400">{t('commander.nextRun')}</span>
+        <span className="text-[11px] text-slate-400">{t('commander.nextRun')}</span>
       </div>
       <div className="grid grid-cols-4 gap-1.5">
         {COMMANDERS.map((commander) => {
@@ -113,7 +113,7 @@ export function CommanderPicker(): React.ReactElement {
                 className={`h-14 w-14 ${unlocked ? '' : 'opacity-40 grayscale'}`}
               />
               <span className="text-[11px] font-bold leading-tight text-slate-100">{t(commander.nameKey)}</span>
-              <span className={`text-[10px] ${isChosen ? 'text-amber-300' : 'text-slate-400'}`}>
+              <span className={`text-[11px] ${isChosen ? 'text-amber-300' : 'text-slate-400'}`}>
                 {isChosen ? t('commander.chosen') : unlocked ? '\u00a0' : t('commander.locked', { index: commander.unlockStage })}
               </span>
             </button>
@@ -123,7 +123,7 @@ export function CommanderPicker(): React.ReactElement {
       {isCommanderUnlocked(shown, highestStageCleared) && <OutfitRow commanderId={shown.id} />}
       <p className="text-[11px] leading-relaxed text-slate-300">{t(shown.descriptionKey)}</p>
       <StatRows rows={statRows(computeCommanderEffectiveStats(COMMANDER_BASE_STATS, commanderModifiers(saveState, shown.id, COMMANDER_SOURCES)), COMMANDER_BASE_STATS)} />
-      <p className="text-[10px] text-slate-400">{t('sheet.bonus')}</p>
+      <p className="text-[11px] text-slate-400">{t('sheet.bonus')}</p>
       {isCommanderUnlocked(shown, highestStageCleared) && <PathPicker commanderId={shown.id} color={shown.color} />}
       <ul className="space-y-1">
         {shown.skills.map((id) => {

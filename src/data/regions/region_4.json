@@ -2,8 +2,10 @@
  "after": "region_3",
  "art": {
   "house": "region_house_mirror",
-  "cliff": "region_cliff_fire"
+  "cliff": "region_cliff_fire",
+  "tint": "#ff9a78"
  },
+ "purse": 150,
  "bare": {
   "gold": 150,
   "slots": 2
@@ -319,7 +321,7 @@
   },
   "themeColor": "#5d56a0",
   "fogColor": "#120d2a",
-  "enemyStatScale": 1.5,
+  "enemyStatScale": 1.42,
   "campRamp": [
    0.85,
    1.6

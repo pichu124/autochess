@@ -97,7 +97,7 @@ function TowerCard(): React.ReactElement {
     <div id="tower-card" className="space-y-2 rounded-xl border border-indigo-400/50 bg-[#141a35] p-3">
       <div className="flex items-center justify-between gap-2">
         <h3 className="text-sm font-bold text-slate-50">{t(TOWER_STAGE.nameKey)}</h3>
-        <span id="tower-best" className="shrink-0 text-[10px] font-semibold text-indigo-200">
+        <span id="tower-best" className="shrink-0 text-[11px] font-semibold text-indigo-200">
           {towerBest > 0 ? t('tower.best', { floor: towerBest }) : t('tower.noBest')}
         </span>
       </div>
@@ -132,7 +132,7 @@ function ChallengeCard(): React.ReactElement {
     <div id="challenge-card" className="space-y-2 rounded-xl border border-cyan-400/50 bg-[#0f2234] p-3">
       <div className="flex items-center justify-between gap-2">
         <h3 className="text-sm font-bold text-slate-50">{t('challenge.title')}</h3>
-        <span id="challenge-best" className="shrink-0 text-[10px] font-semibold text-cyan-200">
+        <span id="challenge-best" className="shrink-0 text-[11px] font-semibold text-cyan-200">
           {today ? t('challenge.best', { score: today.best }) : t('challenge.none')}
           {saved.bestEver > 0 && ` · ${t('challenge.bestEver', { score: saved.bestEver })}`}
         </span>
@@ -172,7 +172,7 @@ function QuickCard(): React.ReactElement {
         id="btn-start-quick"
         disabled={!unlocked}
         onClick={startQuick}
-        className="w-full rounded-lg bg-amber-400 py-2 text-xs font-bold text-slate-950 transition enabled:hover:bg-amber-300 disabled:cursor-not-allowed disabled:bg-[#1e293b] disabled:text-slate-400"
+        className="min-h-[44px] w-full rounded-lg bg-amber-400 text-sm font-bold text-slate-950 transition enabled:hover:bg-amber-300 disabled:cursor-not-allowed disabled:bg-[#1e293b] disabled:text-slate-400"
       >
         {t(unlocked ? 'quick.start' : 'challenge.locked', { index: 1 })}
       </button>
@@ -257,8 +257,8 @@ export function StageTab(): React.ReactElement {
       )}
       {group === 'adventure' && (
         <>
-          <Campaign />
           {saveState.settings.rpg && <RegionCard />}
+          <Campaign />
           <Shelf shown={modeShown} items={shelf(['cup', true, <CupCard />], ['quick', isOpen('quick'), <QuickCard />], ['tower', isOpen('tower'), <TowerCard />], ['journey', isOpen('journey'), <JourneyCard />])} />
         </>
       )}
@@ -329,7 +329,7 @@ function Campaign(): React.ReactElement {
               <span className="min-w-0 flex-1 truncate">
                 {stage.index}. {t(stage.nameKey)}
               </span>
-              {stage.index <= highestStageCleared && <span className="shrink-0 text-[10px] font-semibold text-emerald-300">{t('stage.cleared')}</span>}
+              {stage.index <= highestStageCleared && <span className="shrink-0 text-[11px] font-semibold text-emerald-300">{t('stage.cleared')}</span>}
               <span aria-hidden className="shrink-0 text-slate-400">›</span>
             </button>
           );
@@ -346,7 +346,7 @@ function Campaign(): React.ReactElement {
                 {stage.index}. {t(stage.nameKey)}
               </h3>
               {stage.index <= highestStageCleared && (
-                <span className="shrink-0 text-[10px] font-semibold text-emerald-300">
+                <span className="shrink-0 text-[11px] font-semibold text-emerald-300">
                   {t('stage.cleared')}
                 </span>
               )}
@@ -370,7 +370,7 @@ function Campaign(): React.ReactElement {
               id={`btn-start-${stage.id}`}
               disabled={!unlocked}
               onClick={() => startStage(stage.id, tier)}
-              className="w-full rounded-lg bg-amber-400 py-2 text-xs font-bold text-slate-950 transition enabled:hover:bg-amber-300 disabled:cursor-not-allowed disabled:bg-[#1e293b] disabled:text-slate-400"
+              className="min-h-[44px] w-full rounded-lg bg-amber-400 text-sm font-bold text-slate-950 transition enabled:hover:bg-amber-300 disabled:cursor-not-allowed disabled:bg-[#1e293b] disabled:text-slate-400"
             >
               {!unlocked
                 ? t('stage.locked', { index: stage.index - 1 })

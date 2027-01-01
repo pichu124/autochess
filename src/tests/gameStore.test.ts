@@ -29,7 +29,7 @@ function seed(overrides: Partial<SaveState> = {}, commander: Partial<SaveState['
     idlePreview: null,
     hubTab: null,
     toasts: [],
-    tutorialSeen: [],
+    waiting: [],
   });
 }
 
@@ -382,9 +382,9 @@ describe('tutorial', () => {
     const { x, y } = FIRST_RUN_CONFIG.spawn;
     EventBus.emit('run:stateChanged', { runState: { ...makeRun(['u1']), quick: true, first: true }, synergies: [] });
     EventBus.emit('exploration:telemetry', { ...useGameStore.getState().telemetry, commanderX: x, commanderY: y });
-    expect(useGameStore.getState().tutorialSeen).not.toContain('moved');
+    expect(useGameStore.getState().saveState.tutorialSeen).not.toContain('moved');
     EventBus.emit('exploration:telemetry', { ...useGameStore.getState().telemetry, commanderX: x, commanderY: y - 100 });
-    expect(useGameStore.getState().tutorialSeen).toContain('moved');
+    expect(useGameStore.getState().saveState.tutorialSeen).toContain('moved');
   });
 
   it('counts no fights towards new features during the first run', () => {
@@ -605,6 +605,22 @@ describe('daily challenge', () => {
     const challenge = challengeFor(day, CHALLENGE_CONFIG);
     expect(started).toHaveBeenCalledWith({ stageId: challenge.stageId, tier: 0, challenge });
     off();
+  });
+
+  it('notes a freed region when the boss falls, so closing the game during the cheer loses nothing', () => {
+    seed();
+    const win = {
+      victory: true, stageId: 'region_1', tier: 0, gold: 300, commanderExp: 0, campsCleared: 9, totalCamps: 9,
+      region: { id: 'region_1', carry: { gold: 40, runLevel: 6, roster: [{ instanceId: 'a', definitionId: 'forest_ranger', star: 2, deployed: true }] } as never },
+    };
+    const before = useGameStore.getState().saveState.commander.gold;
+    EventBus.emit('run:won', win);
+    expect(useGameStore.getState().saveState.regions).toMatchObject({ at: 'region_2', wins: { region_1: 1 } });
+    expect(useGameStore.getState().saveState.commander.gold).toBe(before + 300);
+    EventBus.emit('run:ended', win);
+    expect(useGameStore.getState().saveState.regions.wins).toEqual({ region_1: 1 });
+    expect(useGameStore.getState().saveState.commander.gold).toBe(before + 300);
+    expect(useGameStore.getState().runEnded).toMatchObject({ gold: 300 });
   });
 
   it('scores a finished try and leaves the campaign alone', () => {

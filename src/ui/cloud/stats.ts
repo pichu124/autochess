@@ -98,9 +98,10 @@ export function bindStats(): () => void {
       note({ kind: 'end', victory });
       void sender.flush();
     }),
-    useGameStore.subscribe(({ tutorialSeen, runState, saveState }, before) => {
+    useGameStore.subscribe(({ runState, saveState }, before) => {
       if (!runState?.first) return;
-      if (tutorialSeen !== before.tutorialSeen) for (const step of tutorialSeen) if (step !== 'moved' || isTouched) sender.note({ kind: 'step', step });
+      const { tutorialSeen } = saveState;
+      if (tutorialSeen !== before.saveState.tutorialSeen) for (const step of tutorialSeen) if (step !== 'moved' || isTouched) sender.note({ kind: 'step', step });
       if (saveState.tutorialDone && !before.saveState.tutorialDone && tutorialSeen.length < 5) sender.note({ kind: 'step', step: 'skipped' });
     }),
   ];

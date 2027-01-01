@@ -37,7 +37,7 @@ export function WeatherChip(): React.ReactElement | null {
       aria-expanded={open}
       aria-label={t('weather.show', { name: t(`weather.${weather.id}.name`) })}
       onClick={() => useGameStore.setState({ weatherOpen: !open })}
-      className="-my-1.5 -mr-1 shrink-0 p-1.5"
+      className="-mx-1.5 -my-3 shrink-0 p-3"
       style={{ color: weather.color }}
     >
       <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>

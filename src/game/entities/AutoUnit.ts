@@ -7,10 +7,10 @@ import { type Facing, turnToward } from '../../core/facing';
 import type { Mood, UnitOrder, RelicRules, GearEffects, StarLevel, UnitDefinition, UnitEffectiveStats, UnitEvolution, UnitInstance } from '../../core/types';
 import { EVOLUTIONS, RIG_CONFIG, SHOP_CONFIG, UNIT_MAP, VFX_CONFIG, t } from '../../data';
 import { EventBus } from '../EventBus';
-import { TEXT_RESOLUTION } from '../renderScale';
 import { look } from '../look';
 import { CharacterRig } from './CharacterRig';
 import type { Enemy } from './Enemy';
+import { worldText } from '../worldText';
 
 const FALLEN_ALPHA = 0.5;
 const LEAP_HEIGHT = 46;
@@ -152,13 +152,7 @@ export class AutoUnit {
     this.updateStarLook();
 
     this.starLabel = scene.add
-      .text(0, feet + 6, starText(instance), {
-        resolution: TEXT_RESOLUTION,
-        fontSize: instance.star >= 2 ? '11px' : '10px',
-        color: getStarColor(instance.star),
-        stroke: '#090d16',
-        strokeThickness: 2.5,
-      })
+      .text(0, feet + 10, starText(instance), worldText(10, getStarColor(instance.star)))
       .setOrigin(0.5);
 
     const hpBg = scene.add.rectangle(0, head, 34, 5, 0x0f172a, 0.9);
@@ -585,14 +579,7 @@ export class AutoUnit {
 
   private spawnFloatingText(text: string, color: string, sizePx: number): void {
     const label = this.scene.add
-      .text(this.container.x, this.container.y - 40, text, {
-        resolution: TEXT_RESOLUTION,
-        fontSize: `${sizePx}px`,
-        fontStyle: 'bold',
-        color,
-        stroke: '#090d16',
-        strokeThickness: 2.5,
-      })
+      .text(this.container.x, this.container.y - 40, text, worldText(sizePx, color))
       .setOrigin(0.5)
       .setDepth(86);
 

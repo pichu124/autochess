@@ -179,6 +179,8 @@ export interface GameEvents {
     hastePct: number;
     vortexRemainingSec: number;
   };
+  /** The boss has just fallen: what must not be lost if the game is closed during the cheer. */
+  'run:won': GameEvents['run:ended'];
   'run:ended': {
     victory: boolean;
     stageId: string;

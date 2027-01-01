@@ -27,7 +27,7 @@ export function ClipButton(): React.ReactElement | null {
   };
   return (
     <>
-      <button type="button" id="btn-clip-open" onClick={() => setOpen(true)} className="w-full rounded-xl border border-rose-300/60 bg-rose-500/15 py-2 text-sm font-bold text-rose-100 transition hover:bg-rose-500/25">
+      <button type="button" id="btn-clip-open" onClick={() => setOpen(true)} className="w-full rounded-xl border border-rose-300/60 bg-rose-500/15 min-h-[44px] text-sm font-bold text-rose-100 transition hover:bg-rose-500/25">
         {t('clip.open')}
       </button>
       {isOpen && (

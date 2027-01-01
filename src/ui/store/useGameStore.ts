@@ -31,7 +31,8 @@ import { recordForge } from '../../core/forge';
 import { beatenBosses, recordVillain } from '../../core/villain';
 import { huntArmies, huntFor, huntOf, recordHunt, triesLeft } from '../../core/hunt';
 import { rollLoot } from '../../core/loot';
-import { calculateIdleRewards, claimIdleRewards } from '../../core/idle';
+import { calculateIdleRewards, claimIdleRewards, isIdleWorthShowing } from '../../core/idle';
+import { afterSale } from '../../core/sale';
 import { applyStageCompletion, isStageUnlocked, upgradePassiveTalent } from '../../core/progression';
 import type { PerfReport } from '../../core/perf';
 import { LocalStorageSaveAdapter } from '../../core/saveManager';
@@ -57,6 +58,7 @@ import { recordSecret } from '../../core/secrets';
 import { applyTowerFloor } from '../../core/tower';
 import { getHighestSelectableTier, getIdleStageIndex } from '../../core/tiers';
 import { getTutorialStep } from '../../core/tutorial';
+import { addToast, dropToast } from '../../core/toasts';
 import type {
   Duel,
   SquadMatch,
@@ -147,6 +149,8 @@ import {
   TIER_CONFIG,
   TUTORIAL_STEPS,
   FIRST_RUN_CONFIG,
+  NEWCOMER_CONFIG,
+  SHOP_CONFIG,
   UNIT_MAP,
   WORLD_EVENT_MAP,
   t,
@@ -162,6 +166,7 @@ export interface ToastMessage {
   id: number;
   text: string;
   tone: 'info' | 'loot' | 'heal' | 'warning';
+  at: number;
 }
 
 export interface ExplorationTelemetry {
@@ -205,6 +210,7 @@ const nextFusedItemId = createUniqueIdGenerator('fused');
 const nextQuestItemId = createUniqueIdGenerator('quest');
 /** How far the Commander walks before the movement hint counts as understood. */
 const TUTORIAL_MOVE_DISTANCE = 60;
+let saleTimer: ReturnType<typeof setTimeout> | undefined;
 
 interface GameStoreState {
   saveState: SaveState;
@@ -273,12 +279,12 @@ interface GameStoreState {
   villainStatus: GameEvents['villain:status'] | null;
   skillCooldowns: Record<string, { remainingSec: number; totalSec: number }>;
   toasts: ToastMessage[];
+  /** Messages that wait for a place. */
+  waiting: ToastMessage[];
   activeMobileDrawer: MobileDrawerTab;
   hubTab: HubTab | null;
   selectedItemId: string | null;
   idlePreview: IdleRewardPreview | null;
-  /** Tutorial actions the player already did since the app opened. */
-  tutorialSeen: TutorialSignal[];
   /** Code of a duel the player was invited to. */
   duelOffer: string | null;
   /** Steps of tales to be told once the run is over. */
@@ -408,6 +414,12 @@ interface GameStoreState {
   restoreSave: (code: string) => boolean;
   setActiveMobileDrawer: (tab: MobileDrawerTab) => void;
   setShopOpen: (open: boolean) => void;
+  /** A unit that is sold, unless the player takes it back in time. The scene hears of it only then. */
+  pendingSale: { unitId: string } | null;
+  sellUnit: (unitId: string) => void;
+  /** Does the waiting sale now. */
+  settleSale: () => void;
+  undoSale: () => void;
   setFormationOpen: (open: boolean) => void;
   setReportOpen: (open: boolean) => void;
   setReplayOpen: (open: boolean) => void;
@@ -428,6 +440,12 @@ interface GameStoreState {
 }
 
 let nextToastId = 1;
+
+/** Each message leaves a while after it came up, not after it was sent. */
+function timeToasts(before: readonly ToastMessage[], { toasts, dismissToast }: GameStoreState): void {
+  if (typeof window === 'undefined') return;
+  for (const { id } of toasts) if (!before.some((toast) => toast.id === id)) window.setTimeout(() => dismissToast(id), NEWCOMER_CONFIG.toasts.showMs);
+}
 
 export const useGameStore = create<GameStoreState>((set, get) => ({
   saveState: saveAdapter.load(),
@@ -469,6 +487,7 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
   bossOffer: null,
   castsInFight: 0,
   resumeOffer: null,
+  pendingSale: null,
   regionTalk: null,
   companionsOpen: false,
   fightReport: null,
@@ -501,12 +520,12 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
   villainStatus: null,
   skillCooldowns: {},
   toasts: [],
+  waiting: [],
   activeMobileDrawer: 'none',
   hubTab: null,
   modeShown: null,
   selectedItemId: null,
   idlePreview: null,
-  tutorialSeen: [],
 
   /**
    * Persists and announces a new save. While idle rewards wait to be claimed the last-active
@@ -778,10 +797,10 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
   },
 
   signalTutorial: (signal) => {
-    const { saveState, tutorialSeen, skipTutorial } = get();
-    if (saveState.tutorialDone || tutorialSeen.includes(signal)) return;
-    const seen = [...tutorialSeen, signal];
-    set({ tutorialSeen: seen });
+    const { saveState, commitSave, skipTutorial } = get();
+    if (saveState.tutorialDone || saveState.tutorialSeen.includes(signal)) return;
+    const seen = [...saveState.tutorialSeen, signal];
+    commitSave({ ...saveState, tutorialSeen: seen });
     if (!getTutorialStep(TUTORIAL_STEPS, seen)) skipTutorial();
   },
 
@@ -945,6 +964,7 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
     if (!region || !isRegionOpen(region, get().saveState.regions)) return;
     // Like any other run this one takes the place of what was played before; only the regions wait.
     runStorage.save(null);
+    if (!get().saveState.regionsSeen) get().commitSave({ ...get().saveState, regionsSeen: true });
     set({ hubTab: null, selectedItemId: null, runEnded: null, resumeOffer: null });
     EventBus.emit('game:resetStage', { stageId: regionId, tier: 0, resume: fresh ? null : regionStorage(regionId).load(RUN_CONTENT) });
   },
@@ -1092,7 +1112,9 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
       { rules: LOOT_RULES, luck: saveState.luck },
       nextIdleItemId,
     );
-    set({ idlePreview: preview.eligible ? preview : null });
+    const isWorth = isIdleWorthShowing(preview, IDLE_CONFIG);
+    set({ idlePreview: isWorth ? preview : null });
+    if (preview.eligible && !isWorth) get().commitSave(claimIdleRewards(saveState, preview, PROGRESSION_CONFIG, Date.now()));
   },
 
   claimIdle: () => {
@@ -1104,7 +1126,34 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
 
   setActiveMobileDrawer: (tab) => set({ activeMobileDrawer: tab }),
 
-  setShopOpen: (open) => set({ shopOpen: open }),
+  setShopOpen: (open) => {
+    if (!open) get().settleSale();
+    set({ shopOpen: open });
+  },
+
+  sellUnit: (unitId) => {
+    get().settleSale();
+    const { runState, combatStatus } = get();
+    if (combatStatus.active || !runState || !afterSale(runState, unitId, UNIT_MAP, SHOP_CONFIG)) {
+      EventBus.emit('shop:sellRequested', { unitId });
+      return;
+    }
+    set({ pendingSale: { unitId } });
+    saleTimer = setTimeout(() => get().settleSale(), SHOP_CONFIG.undoSec * 1000);
+  },
+
+  settleSale: () => {
+    const { pendingSale } = get();
+    clearTimeout(saleTimer);
+    if (!pendingSale) return;
+    set({ pendingSale: null });
+    EventBus.emit('shop:sellRequested', pendingSale);
+  },
+
+  undoSale: () => {
+    clearTimeout(saleTimer);
+    set({ pendingSale: null });
+  },
 
   savePlan: () => {
     const { runState, saveState, commitSave, pushToast } = get();
@@ -1126,21 +1175,16 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
     ),
 
   pushToast: (text, tone) => {
-    const id = nextToastId++;
-    set((state) => ({
-      toasts: [...state.toasts.slice(-3), { id, text, tone }],
-    }));
-    if (typeof window !== 'undefined') {
-      window.setTimeout(() => {
-        get().dismissToast(id);
-      }, 3000);
-    }
+    const before = get();
+    set(addToast(before, { id: nextToastId++, text, tone, at: Date.now() }, NEWCOMER_CONFIG.toasts));
+    timeToasts(before.toasts, get());
   },
 
-  dismissToast: (id) =>
-    set((state) => ({
-      toasts: state.toasts.filter((toast) => toast.id !== id),
-    })),
+  dismissToast: (id) => {
+    const before = get();
+    set(dropToast(before, id, Date.now(), NEWCOMER_CONFIG.toasts));
+    timeToasts(before.toasts, get());
+  },
 
   addInventoryItem: (item) => {
     const current = get().saveState;
@@ -1179,7 +1223,7 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
   handleBack: () => {
     const state = get();
     // Idle rewards, level-up cards and relics must be answered, so Back does nothing there.
-    if (state.idlePreview) return true;
+    if (state.idlePreview && !state.resumeOffer) return true;
     if (state.story) {
       state.skipStory();
       return true;
@@ -1200,15 +1244,15 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
       set({ settingsOpen: false });
       return true;
     }
+    if (state.companionsOpen) {
+      set({ companionsOpen: false });
+      return true;
+    }
     if (state.villageOpen) {
       state.closeVillage();
       return true;
     }
     if (state.draftOptions || state.relicOptions || state.pickOffers || state.evolving) return true;
-    if (state.companionsOpen) {
-      set({ companionsOpen: false });
-      return true;
-    }
     if (state.regionTalk) {
       EventBus.emit('region:answered', { choiceId: null });
       return true;
@@ -1239,7 +1283,7 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
       return true;
     }
     if (state.shopOpen) {
-      set({ shopOpen: false });
+      state.setShopOpen(false);
       return true;
     }
     if (state.activeMobileDrawer !== 'none') {
@@ -1265,6 +1309,8 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
  * Returns a cleanup callback safe for React 19 StrictMode double-mounts.
  */
 export function bindGameEvents(): () => void {
+  /** What the last place of the journey paid. */
+  let legGold = 0;
   // Must run before any other save, which would move the last-active time to now.
   useGameStore.getState().checkIdleRewards();
   useGameStore.getState().refreshQuests();
@@ -1292,9 +1338,10 @@ export function bindGameEvents(): () => void {
     }),
     EventBus.on('companion:joined', ({ id }) => {
       const { saveState, commitSave, pushToast } = useGameStore.getState();
+      // Who stays says so in person.
       const { companions, isNew } = joinCompanion(saveState.companions, id, COMPANION_CONFIG);
       commitSave({ ...saveState, companions });
-      pushToast(t(isNew ? 'companion.joined' : 'companion.again', { name: t(`companion.${id}.name`) }), 'loot');
+      if (!isNew) pushToast(t('companion.again', { name: t(`companion.${id}.name`) }), 'loot');
     }),
     EventBus.on('companion:learned', ({ exp }) => {
       const { saveState, commitSave, pushToast } = useGameStore.getState();
@@ -1310,6 +1357,7 @@ export function bindGameEvents(): () => void {
       if (known.regions.at !== at) keep({ ...known, regions: { ...known.regions, at } });
       useGameStore.setState({
         runEnded: null,
+        pendingSale: null,
         fightReport: null,
         fightReplay: null,
         replayOpen: false,
@@ -1363,6 +1411,7 @@ export function bindGameEvents(): () => void {
       if (walked > TUTORIAL_MOVE_DISTANCE) teach('moved');
     }),
     EventBus.on('combat:status', (combatStatus) => {
+      if (combatStatus.active) useGameStore.getState().settleSale();
       useGameStore.setState({ combatStatus });
     }),
     EventBus.on('siege:status', (siege) => {
@@ -1455,8 +1504,23 @@ export function bindGameEvents(): () => void {
         useGameStore.setState(({ castsInFight }) => ({ castsInFight: castsInFight + 1 }));
       }
     }),
+    EventBus.on('run:won', (summary) => {
+      const { saveState, commitSave, pushToast } = useGameStore.getState();
+      if (summary.journey) {
+        const { carry, ...place } = summary.journey;
+        const result = carry && recordLeg(saveState, place, carry, JOURNEY_CONFIG);
+        if (result) commitSave(result.saveState);
+        legGold = result?.gold ?? 0;
+        return;
+      }
+      if (!summary.region && !summary.quick) return;
+      const regions = summary.region ? winRegion(saveState.regions, summary.region.id, summary.region.carry, REGIONS) : saveState.regions;
+      const next = applyQuickRun({ ...saveState, regions }, summary.gold, summary.commanderExp, PROGRESSION_CONFIG);
+      commitSave(next);
+      if (next.commander.level > saveState.commander.level) pushToast(t('commander.levelUpToast', { level: next.commander.level }), 'loot');
+    }),
     EventBus.on('run:ended', (summary) => {
-      useGameStore.setState({ runEnded: summary, shopOpen: false, draftOptions: null, relicOptions: null, pickOffers: null, evolving: null });
+      useGameStore.setState({ runEnded: summary, pendingSale: null, shopOpen: false, draftOptions: null, relicOptions: null, pickOffers: null, evolving: null });
       const ended = useGameStore.getState();
       if (summary.match?.cup) {
         const { cup } = ended.saveState;
@@ -1535,28 +1599,11 @@ export function bindGameEvents(): () => void {
         return;
       }
       if (summary.journey) {
-        const { carry, ...place } = summary.journey;
-        const state = useGameStore.getState();
-        const result = carry && recordLeg(state.saveState, place, carry, JOURNEY_CONFIG);
-        if (result) state.commitSave(result.saveState);
-        useGameStore.setState({ runEnded: { ...summary, gold: result?.gold ?? 0, commanderExp: 0 } });
+        useGameStore.setState({ runEnded: { ...summary, gold: summary.victory ? legGold : 0, commanderExp: 0 } });
         return;
       }
-      if (summary.region) {
-        const { saveState, commitSave, pushToast } = useGameStore.getState();
-        const next = applyQuickRun({ ...saveState, regions: winRegion(saveState.regions, summary.region.id, summary.region.carry, REGIONS) }, summary.gold, summary.commanderExp, PROGRESSION_CONFIG);
-        commitSave(next);
-        if (next.commander.level > saveState.commander.level) pushToast(t('commander.levelUpToast', { level: next.commander.level }), 'loot');
-        return;
-      }
-      if (summary.quick) {
-        const { saveState, commitSave, pushToast } = useGameStore.getState();
-        if (!summary.victory) return;
-        const next = applyQuickRun(saveState, summary.gold, summary.commanderExp, PROGRESSION_CONFIG);
-        commitSave(next);
-        if (next.commander.level > saveState.commander.level) pushToast(t('commander.levelUpToast', { level: next.commander.level }), 'loot');
-        return;
-      }
+      // Paid when the boss fell.
+      if (summary.region || summary.quick) return;
       if (summary.workshop) {
         const { saveState, commitSave } = useGameStore.getState();
         commitSave(recordMap(saveState, summary.workshop, summary.victory, WORKSHOP_CONFIG));

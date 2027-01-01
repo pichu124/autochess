@@ -1555,13 +1555,14 @@ export class AutoChessCombatSystem {
     this.placeEach(risen, COMMANDER_ROW, this.helperRow, { ...COMMANDER_BASE_STATS, powerPct: power - 100 });
   }
 
-  /** The foe that changed sides fights along, and is there again in the next fight even if it falls. */
-  joinTamed({ definition, stats }: { definition: UnitDefinition; stats: UnitEffectiveStats }, size: number, star: StarLevel = 1): void {
+  /** The foe that changed sides fights along, and is there again in the next fight even if it falls. So does a companion, with a row of its own. */
+  joinTamed({ definition, stats }: { definition: UnitDefinition; stats: UnitEffectiveStats }, size: number, star: StarLevel = 1, ownerId = COMMANDER_ROW): void {
+    if (ownerId !== COMMANDER_ROW) this.tally.join(ownerId, definition.id, star);
     const row = this.helperRow;
     const x = row.x + (this.helpers.length % 2 === 0 ? 1 : -1) * Math.ceil(this.helpers.length / 2) * 52;
     const { y } = row;
     const instance = { instanceId: `helper_${this.nextHelperId++}`, definitionId: definition.id, star, deployed: true };
-    this.helpers.push({ unit: new AutoUnit(this.scene, instance, definition, stats, x, y, 0, 0, size), ownerId: COMMANDER_ROW });
+    this.helpers.push({ unit: new AutoUnit(this.scene, instance, definition, stats, x, y, 0, 0, size), ownerId });
   }
 
   /** Helpers of the Commander stand with the squad, not with the Commander, who may be far behind. */

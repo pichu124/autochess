@@ -1,7 +1,21 @@
 import { describe, expect, it } from 'vitest';
-import { COMMANDER_ROW, FightTally } from '../core/fightReport';
+import { COMMANDER_ROW, FightTally, isHeroRow } from '../core/fightReport';
 
 const meta = { isBoss: false, victory: true, seconds: 12 };
+
+describe('companions in the report', () => {
+  it('have a row of their own but are never the best of the squad', () => {
+    const tally = new FightTally();
+    tally.join('a', 'forest_ranger', 1);
+    tally.join('companion_la', 'companion_la', 2);
+    tally.add('a', 'dealt', 10);
+    tally.add('companion_la', 'dealt', 90);
+    expect(tally.best()).toBe('a');
+    expect(tally.report({} as never).rows.map(({ id }) => id)).toEqual(['companion_la', 'a']);
+    expect(isHeroRow('companion_la') || isHeroRow(COMMANDER_ROW)).toBe(false);
+    expect(isHeroRow('a')).toBe(true);
+  });
+});
 
 describe('FightTally', () => {
   it('adds up what each unit dealt, took and healed, best damage first', () => {

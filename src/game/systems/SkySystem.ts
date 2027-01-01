@@ -2,8 +2,8 @@ import Phaser from 'phaser';
 import { bridgeLines, closedBy, groundNear, islandAt, openIslands } from '../../core/islands';
 import type { Island, IslandLayout, StageDefinition, StageScenery } from '../../core/types';
 import { t } from '../../data';
-import { TEXT_RESOLUTION } from '../renderScale';
 import { hexColor } from './VfxSystem';
+import { worldText } from '../worldText';
 
 const SKY_KEY = 'sky_gradient';
 const CLOUD_KEY = 'sky_cloud';
@@ -302,14 +302,7 @@ export class SkySystem {
       const angle = Math.atan2(to.y - from.y, to.x - from.x);
       const reach = 1 / Math.hypot(Math.cos(angle) / from.rx, Math.sin(angle) / from.ry) + 34;
       const text = this.scene.add
-        .text(from.x + Math.cos(angle) * reach, from.y + Math.sin(angle) * reach - 34, t(risky ? 'sky.risky' : 'sky.easy'), {
-          resolution: TEXT_RESOLUTION,
-          fontSize: '13px',
-          fontStyle: 'bold',
-          color: risky ? '#fcd34d' : '#bbf7d0',
-          backgroundColor: '#0f1b33e6',
-          padding: { x: 7, y: 4 },
-        })
+        .text(from.x + Math.cos(angle) * reach, from.y + Math.sin(angle) * reach - 34, t(risky ? 'sky.risky' : 'sky.easy'), worldText(13, risky ? '#fcd34d' : '#bbf7d0', { backgroundColor: '#0f1b33e6', padding: { x: 7, y: 4 }, strokeThickness: 0 }))
         .setOrigin(0.5)
         .setDepth(SIGN_DEPTH)
         .setTint(hexColor('#ffffff'));

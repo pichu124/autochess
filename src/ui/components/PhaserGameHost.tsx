@@ -1,6 +1,6 @@
 import type Phaser from 'phaser';
 import React, { useEffect, useRef, useState } from 'react';
-import { t } from '../../data';
+import { REGION_MAP, t } from '../../data';
 import { EventBus } from '../../game/EventBus';
 import { useGameStore } from '../store/useGameStore';
 
@@ -30,7 +30,10 @@ export function PhaserGameHost(): React.ReactElement {
       .then(({ createPhaserGame }) => {
         if (disposed) return;
         const { saveState, takeSavedRun } = useGameStore.getState();
-        game = createPhaserGame(el, saveState.settings.sharp, takeSavedRun());
+        const { settings, regions } = saveState;
+        // Also right after a region was freed, when no run is under way in the next one yet.
+        const place = settings.rpg && regions.at && REGION_MAP[regions.at] ? regions.at : undefined;
+        game = createPhaserGame(el, settings.sharp, takeSavedRun(), place);
         setLoadState('ready');
       })
       .catch((error: unknown) => {

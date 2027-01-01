@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { getEnhanceCost } from '../core/equipment';
 import { createDefaultSaveState, migrateSaveState } from '../core/saveManager';
 import { build, canBuild, houseLevel, residents, villageEffects, withVillage } from '../core/village';
-import { ENEMY_MAP, ENHANCE_CONFIG, IDLE_CONFIG, STAGES, VILLAGE_CONFIG, vi } from '../data';
+import { ENEMY_MAP, ENHANCE_CONFIG, IDLE_CONFIG, STAGES, PET_CONFIG, VILLAGE_CONFIG, vi } from '../data';
 import { bakedUrl } from '../game/art/baked';
 import { useGameStore } from '../ui/store/useGameStore';
 
@@ -11,6 +11,27 @@ const rich = (cleared: number) => {
   return { ...save, highestStageCleared: cleared, commander: { ...save.commander, gold: 99_999 } };
 };
 const forge = VILLAGE_CONFIG.houses.find(({ id }) => id === 'forge')!;
+
+/** Shares of the picture, which is a little taller than wide. Houses are 35 wide and stand on 78% of their height. */
+const TALLER = 720 / 880;
+const HOUSE = 35;
+
+describe('room in the village', () => {
+  const standing = [...VILLAGE_CONFIG.residents, ...PET_CONFIG.pets.map((pet) => ({ ...pet, size: 14 }))].map(({ id, x, y, size }) => ({ id, left: x - size / 2, right: x + size / 2, top: y - size * TALLER, bottom: y }));
+  const shared = (a: { left: number; right: number; top: number; bottom: number }, b: typeof a) =>
+    Math.max(0, Math.min(a.right, b.right) - Math.max(a.left, b.left)) * Math.max(0, Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top));
+
+  it('keeps everyone off the houses, so that a tap finds the house', () => {
+    for (const { id, x, y } of VILLAGE_CONFIG.houses) {
+      const house = { left: x - HOUSE / 2, right: x + HOUSE / 2, top: y - HOUSE * TALLER * 0.78, bottom: y + HOUSE * TALLER * 0.22 };
+      for (const one of standing) expect(shared(one, house), `${one.id} on ${id}`).toBeLessThan(20);
+    }
+  });
+
+  it('gives each a place apart', () => {
+    standing.forEach((a, i) => standing.slice(i + 1).forEach((b) => expect(shared(a, b), `${a.id} and ${b.id}`).toBeLessThan(20)));
+  });
+});
 
 describe('the village', () => {
   it('is home to every boss the player freed', () => {

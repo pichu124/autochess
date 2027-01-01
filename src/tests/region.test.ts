@@ -51,15 +51,19 @@ describe('quests of the valley', () => {
     expect(talkAbout(REGION, 'nobody', newRegion(), [])).toBeNull();
   });
 
-  it('point at the nearest thing to do, and at new quests only when nothing else is left', () => {
+  it('point at the first quest that was begun, and at new ones in their order only when nothing else is left', () => {
     let region = acceptQuest(acceptQuest(newRegion(), quest('road')), quest('herbs'));
     const [west] = REGION_STAGE.camps;
     expect(nextGoal(REGION, REGION_STAGE, region, [], west)).toMatchObject({ questId: 'road' });
     const herb = REGION.finds.find(({ id }) => id === 'herb_2')!;
-    expect(nextGoal(REGION, REGION_STAGE, region, [], herb)).toMatchObject({ questId: 'herbs', x: herb.x, y: herb.y });
+    // The easy camps beside the village come before the mushrooms, also from where the mushrooms grow.
+    expect(nextGoal(REGION, REGION_STAGE, region, [], herb)).toMatchObject({ questId: 'road' });
+    expect(nextGoal(REGION, REGION_STAGE, acceptQuest(newRegion(), quest('herbs')), [], herb)).toMatchObject({ questId: 'herbs', x: herb.x, y: herb.y });
+    expect(nextGoal(REGION, REGION_STAGE, newRegion(), [], REGION.villagers.find(({ id }) => id === 'herbalist')!)).toMatchObject({ questId: 'road', status: 'offer' });
     for (const id of quest('herbs').goal.finds!) region = takeFind(region, id);
     expect(nextGoal(REGION, REGION_STAGE, region, [], west)).toMatchObject({ questId: 'road' });
-    expect(nextGoal(REGION, REGION_STAGE, region, [], REGION.villagers.find(({ id }) => id === 'herbalist')!)).toMatchObject({ questId: 'herbs', status: 'ready' });
+    expect(nextGoal(REGION, REGION_STAGE, region, [], REGION.villagers.find(({ id }) => id === 'herbalist')!)).toMatchObject({ questId: 'road' });
+    expect(nextGoal(REGION, REGION_STAGE, region, quest('road').goal.camps!)).toMatchObject({ questId: 'road', status: 'ready' });
   });
 
   it('always point somewhere until the valley is free', () => {
@@ -146,12 +150,30 @@ describe('one region after the other', () => {
 
   it('lets the squad go on to the next one, and only there', () => {
     const won = winRegion(none, 'region_1', squad, both);
-    expect(won).toEqual({ at: null, wins: { region_1: 1 }, carry: { second: squad } });
+    // Opened again after closing the game, it goes on in the next one.
+    expect(won).toEqual({ at: 'second', wins: { region_1: 1 }, carry: { second: squad } });
     expect(winRegion(won, 'second', squad, both).carry).toEqual({ second: squad });
     const fresh = { gold: 10, runLevel: 1, maxSquadSlots: 3, roster: [] } as unknown as RunState;
     expect(arriveInRegion(fresh, second, won)).toMatchObject({ gold: 40, runLevel: 6, maxSquadSlots: 5 });
     expect(arriveInRegion(fresh, second, none)).toMatchObject({ gold: 160, runLevel: 1, maxSquadSlots: 5 });
     expect(arriveInRegion(fresh, REGION, none)).toEqual(fresh);
+  });
+
+  it('never lets a weaker squad take the place of the one that waits', () => {
+    const carryOf = (runLevel: number, star: number) => ({ ...squad, runLevel, roster: [{ instanceId: 'a', star, deployed: true }] }) as unknown as JourneyCarry;
+    const won = winRegion(none, 'region_1', carryOf(9, 3), both);
+    expect(winRegion(won, 'region_1', carryOf(1, 1), both).carry).toEqual(won.carry);
+    expect(winRegion(won, 'region_1', carryOf(10, 3), both).carry['second']).toMatchObject({ runLevel: 10 });
+    expect(winRegion(won, 'region_1', carryOf(1, 1), both).wins).toEqual({ region_1: 2 });
+  });
+
+  it('brings a purse that still makes the shop matter, and keeps what was eaten before', () => {
+    const rich = { at: null, wins: {}, carry: { second: { ...squad, gold: 9000, squadBuffs: { hpPct: 5 } } as unknown as JourneyCarry } };
+    const fresh = { gold: 25, runLevel: 1, maxSquadSlots: 3, roster: [], squadBuffs: {} } as unknown as RunState;
+    const capped = { ...second, purse: 120 };
+    expect(arriveInRegion(fresh, capped, rich).gold).toBe(120);
+    expect(arriveInRegion(fresh, capped, rich, { gold: 15, squad: { hpPct: 10 } })).toMatchObject({ gold: 135, squadBuffs: { hpPct: 15 } });
+    expect(arriveInRegion(fresh, capped, none, { gold: 15, squad: { hpPct: 10 } }).gold).toBe(175);
   });
 
   it('knows who is carried home for free and who came along', () => {

@@ -3,6 +3,12 @@ import type { FightReport, FightReportRow, StarLevel } from './types';
 /** Skills and relics of the Commander count for this row. */
 export const COMMANDER_ROW = 'commander';
 
+/** Companions have rows too, named like their fighters. */
+export const COMPANION_ROWS = 'companion_';
+
+/** Whether a row is about somebody of the squad. */
+export const isHeroRow = (id: string): boolean => id !== COMMANDER_ROW && !id.startsWith(COMPANION_ROWS);
+
 export type FightDeed = 'dealt' | 'taken' | 'healed';
 
 /** Counts what everyone did in one fight. */
@@ -24,7 +30,7 @@ export class FightTally {
   /** Who of the squad did the most damage so far; null before the first blow. */
   best(): string | null {
     let top: FightReportRow | null = null;
-    for (const row of this.rows.values()) if (row.id !== COMMANDER_ROW && row.dealt > (top?.dealt ?? 0)) top = row;
+    for (const row of this.rows.values()) if (isHeroRow(row.id) && row.dealt > (top?.dealt ?? 0)) top = row;
     return top?.id ?? null;
   }
 

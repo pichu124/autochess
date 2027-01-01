@@ -11,7 +11,7 @@ export const regionSlot = (regionId: string): string => (regionId === 'region_1'
 export function isSquadKnown({ roster, relics, gearBag }: Pick<RunState, 'roster' | 'relics' | 'gearBag'>, content: RunContent): boolean {
   return (
     roster.length > 0 &&
-    roster.every((unit) => content.units.has(unit.definitionId)) &&
+    roster.every((unit) => content.units.has(unit?.definitionId)) &&
     relics.every((id) => content.relics.has(id)) &&
     gearBag.every((id) => content.gear.has(id))
   );

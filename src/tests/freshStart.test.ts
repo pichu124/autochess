@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
+import { regionSlot } from '../core/runSave';
 import { createDefaultSaveState } from '../core/saveManager';
 import type { CloudApi, StorageLike } from '../core/types';
 import { createCloudStore } from '../ui/cloud/cloudStore';
@@ -57,6 +58,19 @@ describe('handing the phone to someone else', () => {
     expect(now()).toMatchObject({ totalRunsCompleted: 40, commander: { level: 12 } });
     expect(later.getState().kept).toBeNull();
     expect(createFreshStart(cloud, storage).getState().kept).toBeNull();
+  });
+
+  it('puts the runs of the regions aside too, so nobody plays on with the squad of another', () => {
+    const storage = memory();
+    const fresh = createFreshStart(createCloudStore(server().api, storage), storage);
+    const slot = regionSlot('region_2');
+    play(12, 40);
+    storage.setItem(slot, 'the run of the owner');
+    fresh.getState().startOver();
+    expect(storage.getItem(slot)).toBeNull();
+    storage.setItem(slot, 'the run of the guest');
+    fresh.getState().takeBack();
+    expect(storage.getItem(slot)).toBe('the run of the owner');
   });
 
   it('keeps the longest played progress when the phone goes round', () => {

@@ -1,9 +1,9 @@
-import { TEXT_RESOLUTION } from '../renderScale';
 import Phaser from 'phaser';
 import type { ImpactMaterial, SkillLook, UltimateLook } from '../../core/types';
 import { COMFORT_CONFIG, VFX_CONFIG } from '../../data';
 import { look } from '../look';
 import type { CharacterRig } from '../entities/CharacterRig';
+import { worldText } from '../worldText';
 
 interface Point {
   readonly x: number;
@@ -577,7 +577,7 @@ export class VfxSystem {
   /** A small word that floats up and fades. */
   callout(x: number, y: number, text: string, color = '#dbeafe'): void {
     const label = this.scene.add
-      .text(x, y, text, { resolution: TEXT_RESOLUTION, fontSize: '12px', fontStyle: 'bold', color, stroke: '#0f172a', strokeThickness: 3 })
+      .text(x, y, text, worldText(13, color))
       .setOrigin(0.5)
       .setDepth(AIR_DEPTH + 2);
     this.scene.tweens.add({ targets: label, y: y - 26, alpha: 0, duration: 750, onComplete: () => label.destroy() });
